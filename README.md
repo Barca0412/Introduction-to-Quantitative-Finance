@@ -62,12 +62,12 @@
   <a href="https://quant.hfthnu.com/arxiv/"><img src="./.github/assets/radar-snapshot.svg" width="100%" alt="论文雷达快照：网站收录 471 篇 AI × 金融论文，核心 325 篇，最新论文 2026-11-25。按金融领域：资产定价与因子 84，信用、银行与支付 78，交易与执行 70，组合与风险管理 70，金融文本与舆情 70，公司金融与会计 66。arXiv 停发：11 月 26 日（周四）美国感恩节；周五、周六本来不发。下一期预计北京时间 11 月 30 日（周一）上午。"></a>
 </p>
 
-截至 2026-11-28，网站收录 471 篇 AI × 金融论文（核心 325 篇，2022 年起），最新一篇发表于 2026-11-25。11 月 26 日（周四）是美国感恩节，在 [arXiv 官方的 2026 假期名单](https://info.arxiv.org/help/availability.html)上，当天晚上那一期停发了；周五、周六 arXiv 本来不发新论文。所以这几天没有新论文，不是本站出了问题。下一期预计北京时间 11 月 30 日（周一）上午发布，本站当天自动更新。
+截至 2026-11-29，网站收录 471 篇 AI × 金融论文（核心 325 篇，2022 年起），最新一篇发表于 2026-11-25。11 月 26 日（周四）是美国感恩节，在 [arXiv 官方的 2026 假期名单](https://info.arxiv.org/help/availability.html)上，当天晚上那一期停发了；周五、周六 arXiv 本来不发新论文。所以这几天没有新论文，不是本站出了问题。下一期预计北京时间 11 月 30 日（周一）上午发布，本站当天自动更新。
 
 <details>
 <summary>FinPaperRadar machine-updated status (English)</summary>
 
-- Latest update: 2026-11-28
+- Latest update: 2026-11-29
 - AI × finance papers on the site: 471 (core 325; relevance ≥ 2 with an AI/ML method, since 2022-01-01)
 - Latest publication date: 2026-11-25
 - arXiv schedule: No announcement on 2026-11-26 (Thu, US Thanksgiving, on arXiv's holiday list); arXiv does not announce on Fridays or Saturdays. Next announcement expected 2026-11-29 20:00 US Eastern ([arXiv schedule](https://info.arxiv.org/help/availability.html)).
