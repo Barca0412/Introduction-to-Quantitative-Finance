@@ -64,3 +64,14 @@ npm run docs:dev
 ## 研报与论文
 
 `资料/` 和 `论文/` 下的文件不要改名、不要移动，站点目录和外部链接都依赖这些路径。新增文件放进对应的系列或主题目录即可，目录页会在下次构建时自动更新。
+
+## 添加一种新语言
+
+README 已经支持多种语言：中文是仓库首页的 `README.md`，其他语言放在 `.github/i18n/README.<语言代码>.md`。每份 README 顶部的语言切换行、论文雷达状态块和三张图，都由每日任务（`scripts/arxiv_radar/update_readme.mjs`）自动更新。加一种语言（以日语 `ja` 为例）要做四件事：
+
+1. 在 `update_readme.mjs` 的 `README_LANGS` 里加一项：`{ code: 'ja', label: '日本語', file: '.github/i18n/README.ja.md', assets: '.github/assets/ja' }`。
+2. 在 `scripts/arxiv_radar/readme_svg.mjs` 的 `STRINGS` 里加 `ja`：横幅、快照卡、流程图上的文字。不加的话，图上的文字会用英文。
+3. 在 `update_readme.mjs` 的 `SUMMARY` 里加 `ja`：快照卡下面那段说明。不加的话也用英文。
+4. 照着英文版翻译出 `.github/i18n/README.ja.md`。文件里要保留 `<!-- LANG_SWITCH:START -->`/`END` 和 `<!-- ARXIV_RADAR_STATUS:START -->`/`END` 两对标记，标记中间留空即可，运行一次 `npm run arxiv:readme`（需要先有 `data/stats.json`）就会填上。
+
+所有 README 的语言切换行会自动加上新语言，不用逐个改。网站 quant.hfthnu.com 的多语言版本另有安排，完成后会在这里补充说明。

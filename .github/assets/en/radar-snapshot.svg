@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="384" viewBox="0 0 1200 384" role="img" aria-labelledby="t d">
+<title id="t">FinPaperRadar snapshot</title>
+<desc id="d">FinPaperRadar snapshot: 471 AI × finance papers on the site, 325 of them core; newest paper 2026-11-25. By finance domain: Asset pricing &amp; factors 84, Credit &amp; banking 78, Trading &amp; execution 70, Portfolio &amp; risk 70, Financial text &amp; NLP 70, Corporate finance 66. arXiv paused: Thu 26 Nov (US Thanksgiving), and it never announces on Fri–Sat. Next announcement: Sun 29 Nov, 20:00 US Eastern.</desc>
+<rect width="1200" height="384" rx="16" fill="#0d2a1c"/>
+<circle cx="60" cy="60" r="8" fill="#f6e016"/>
+<text x="78" y="66" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" text-anchor="start">FinPaperRadar · AI × Finance Paper Radar</text>
+<text x="1148" y="66" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="end">Data through 2026-11-25</text>
+<text x="52" y="176" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="76" font-weight="600" text-anchor="start" letter-spacing="-1">471</text>
+<text x="52" y="216" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" text-anchor="start">AI × finance papers on the site</text>
+<text x="52" y="246" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">325 core papers · since 2022</text>
+<text x="52" y="274" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">15 arXiv categories, updated daily</text>
+<text x="536" y="112" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">By finance domain (top 6; a paper can have several)</text>
+<text x="536" y="150" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Asset pricing &amp; factors</text>
+<rect x="760" y="136" width="312" height="14" rx="3" fill="#1c3d2e"/>
+<rect x="760" y="136" width="312" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="150" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">84</text>
+<text x="536" y="180" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Credit &amp; banking</text>
+<rect x="760" y="166" width="312" height="14" rx="3" fill="#1c3d2e"/>
+<rect x="760" y="166" width="290" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="180" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">78</text>
+<text x="536" y="210" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Trading &amp; execution</text>
+<rect x="760" y="196" width="312" height="14" rx="3" fill="#1c3d2e"/>
+<rect x="760" y="196" width="260" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="210" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">70</text>
+<text x="536" y="240" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Portfolio &amp; risk</text>
+<rect x="760" y="226" width="312" height="14" rx="3" fill="#1c3d2e"/>
+<rect x="760" y="226" width="260" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="240" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">70</text>
+<text x="536" y="270" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Financial text &amp; NLP</text>
+<rect x="760" y="256" width="312" height="14" rx="3" fill="#1c3d2e"/>
+<rect x="760" y="256" width="260" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="270" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">70</text>
+<text x="536" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Corporate finance</text>
+<rect x="760" y="286" width="312" height="14" rx="3" fill="#1c3d2e"/>
+<rect x="760" y="286" width="245" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">66</text>
+<line x1="52" y1="320" x2="1148" y2="320" stroke="#2a4a3c" stroke-width="1"/>
+<circle cx="60" cy="350" r="6" fill="#f6e016"/>
+<text x="76" y="357" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="400" text-anchor="start">arXiv paused: Thu 26 Nov (US Thanksgiving), and it never announces on Fri–Sat. Next announcement: Sun 29 Nov, 20:00 US Eastern.</text>
+</svg>
