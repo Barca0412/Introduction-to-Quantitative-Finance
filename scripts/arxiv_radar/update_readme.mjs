@@ -1,3 +1,10 @@
+// Daily README refresh, for every README language in README_LANGS:
+//   - the language switch line at the top (<!-- LANG_SWITCH -->),
+//   - the FinPaperRadar status block (<!-- ARXIV_RADAR_STATUS -->),
+//   - that language's three images (hero, radar snapshot, pipeline).
+// To add a language: add an entry to README_LANGS, its text table to STRINGS in
+// readme_svg.mjs and SUMMARY below (both fall back to English), and create its README
+// with both marker pairs. See .github/CONTRIBUTING.md, "添加一种新语言".
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,83 +13,90 @@ import { esc, fmt, heroSvg, pauseLine, radarPipelineSvg, radarSnapshotSvg, snaps
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
-const BASE_DIR = path.resolve(__dirname, '..', '..')
+const BASE_DIR = process.env.README_BASE_DIR || path.resolve(__dirname, '..', '..')
 
-const README_FILE = path.join(BASE_DIR, 'README.md')
-const PAPERS_FILE = path.join(BASE_DIR, 'data', 'papers.json')
 const STATS_FILE = path.join(BASE_DIR, 'data', 'stats.json')
-const SVG_DIR = path.join(BASE_DIR, '.github', 'assets')
 const TUTORIALS_DIR = path.join(BASE_DIR, 'docs', 'tutorials')
 const REPORTS_DIR = path.join(BASE_DIR, '资料', '卖方金工研报')
-
-// Dataset locations come from the environment so the HF namespace is never hard-coded.
-const HF_DATASET_REPO = (process.env.HF_DATASET_REPO || '').trim()
-const GITHUB_REPOSITORY = (process.env.GITHUB_REPOSITORY || 'Barca0412/Introduction-to-Quantitative-Finance').trim()
-const RADAR_RELEASE_TAG = (process.env.RADAR_RELEASE_TAG || 'radar-data').trim()
 const RADAR_URL = 'https://quant.hfthnu.com/arxiv/'
 
-const START_MARKER = '<!-- ARXIV_RADAR_STATUS:START -->'
-const END_MARKER = '<!-- ARXIV_RADAR_STATUS:END -->'
+// Paths are relative to the repository root. The first entry is the default README.
+export const README_LANGS = [
+  { code: 'zh', label: '简体中文', file: 'README.md', assets: '.github/assets' },
+  { code: 'en', label: 'English', file: '.github/i18n/README.en.md', assets: '.github/assets/en' },
+]
+
+const STATUS = ['<!-- ARXIV_RADAR_STATUS:START -->', '<!-- ARXIV_RADAR_STATUS:END -->']
+const SWITCH = ['<!-- LANG_SWITCH:START -->', '<!-- LANG_SWITCH:END -->']
 
 function formatDate(value) {
   if (!value) return 'N/A'
   return new Date(value).toISOString().slice(0, 10)
 }
 
-function datasetLine() {
-  const links = []
-  if (HF_DATASET_REPO) links.push(`[Hugging Face](https://huggingface.co/datasets/${HF_DATASET_REPO})`)
-  links.push(`[GitHub Release mirror](https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RADAR_RELEASE_TAG})`)
-  return `- Full dataset (CC BY 4.0 for FinPaperRadar additions): ${links.join(' · ')}`
+/** A link from one repository file to another, as written in Markdown/HTML. */
+export function relLink(fromFile, target) {
+  const rel = path.posix.relative(path.posix.dirname(fromFile), target)
+  return rel.startsWith('../') ? rel : `./${rel}`
 }
 
-/** The Chinese sentence under the snapshot card; the arXiv-holiday notice links to arXiv's list. */
-export function summaryZh(statsPayload, latestUpdate) {
-  const site = statsPayload.site_summary || {}
-  const since = site.since ? `，${String(site.since).slice(0, 4)} 年起` : ''
-  let text = `截至 ${latestUpdate}，网站收录 ${fmt(site.papers ?? 0)} 篇 AI × 金融论文（核心 ${fmt(site.core_papers ?? 0)} 篇${since}），最新一篇发表于 ${site.latest || 'N/A'}。`
-  const schedule = statsPayload.arxiv_schedule
-  if (schedule?.level === 'holiday' && schedule.notice_zh) {
-    const link = schedule.link_text_zh
-    text += link && schedule.source_url ? schedule.notice_zh.replace(link, `[${link}](${schedule.source_url})`) : schedule.notice_zh
-  } else if (schedule?.level) {
-    text += pauseLine(schedule)
-  }
-  return text
+/** "简体中文 · English": the current language in bold, the others linked. */
+export function langSwitchBlock(current, langs = README_LANGS) {
+  const items = langs.map((l) => (l.code === current.code ? `<strong>${esc(l.label)}</strong>` : `<a href="${relLink(current.file, l.file)}">${esc(l.label)}</a>`))
+  return [SWITCH[0], `<p align="center">${items.join(' · ')}</p>`, SWITCH[1]].join('\n')
 }
 
-export function buildStatusBlock(statsPayload, papersPayload) {
-  const summary = statsPayload.summary || {}
-  const site = statsPayload.site_summary || {}
-  const papers = papersPayload.papers || []
-  const latestPaperDate = summary.latest_published_date || papers[0]?.published_date || 'N/A'
-  const latestUpdate = formatDate(statsPayload.last_updated || papersPayload.last_updated)
-  // Written by arxiv_calendar.py when arXiv itself paused (weekend, holiday list, deferral).
-  const schedule = statsPayload.arxiv_schedule
-  const scheduleLine = schedule?.notice_en ? [`- arXiv schedule: ${schedule.notice_en}`] : []
+// The sentence under the snapshot card, per language; languages without one use English.
+const SUMMARY = {
+  zh(stats, latestUpdate) {
+    const site = stats.site_summary || {}
+    const since = site.since ? `，${String(site.since).slice(0, 4)} 年起` : ''
+    let text = `截至 ${latestUpdate}，网站收录 ${fmt(site.papers ?? 0)} 篇 AI × 金融论文（核心 ${fmt(site.core_papers ?? 0)} 篇${since}），最新一篇发表于 ${site.latest || 'N/A'}。`
+    const schedule = stats.arxiv_schedule
+    if (schedule?.level === 'holiday' && schedule.notice_zh) {
+      const link = schedule.link_text_zh
+      text += link && schedule.source_url ? schedule.notice_zh.replace(link, `[${link}](${schedule.source_url})`) : schedule.notice_zh
+    } else if (schedule?.level) {
+      text += pauseLine(schedule, 'zh')
+    }
+    return text
+  },
+  en(stats, latestUpdate) {
+    const site = stats.site_summary || {}
+    const summary = stats.summary || {}
+    const since = site.since ? `, since ${String(site.since).slice(0, 4)}` : ''
+    let text = `As of ${latestUpdate}, the site lists ${fmt(site.papers ?? 0)} AI × finance papers (${fmt(site.core_papers ?? 0)} core${since}); the newest was published on ${site.latest || 'N/A'}.`
+    if (summary.total_papers) text += ` The open dataset holds all ${fmt(summary.total_papers)} papers fetched so far, relevant or not.`
+    // notice_en (arxiv_calendar.py) already links to arXiv's schedule page.
+    if (stats.arxiv_schedule?.notice_en) text += ` ${stats.arxiv_schedule.notice_en}`
+    return text
+  },
+}
 
+export function summaryText(stats, latestUpdate, code = 'zh') {
+  return (SUMMARY[code] || SUMMARY.en)(stats, latestUpdate)
+}
+
+/** The status block for one README: the snapshot card, then the sentence under it. */
+export function buildStatusBlock(stats, lang = README_LANGS[0]) {
+  const latestUpdate = formatDate(stats.last_updated)
+  const img = relLink(lang.file, `${lang.assets}/radar-snapshot.svg`)
   return [
-    START_MARKER,
+    STATUS[0],
     '<p align="center">',
-    `  <a href="${RADAR_URL}"><img src="./.github/assets/radar-snapshot.svg" width="100%" alt="${esc(snapshotDescription(statsPayload))}"></a>`,
+    `  <a href="${RADAR_URL}"><img src="${img}" width="100%" alt="${esc(snapshotDescription(stats, { lang: lang.code }))}"></a>`,
     '</p>',
     '',
-    summaryZh(statsPayload, latestUpdate),
-    '',
-    '<details>',
-    '<summary>FinPaperRadar machine-updated status (English)</summary>',
-    '',
-    `- Latest update: ${latestUpdate}`,
-    `- AI × finance papers on the site: ${site.papers ?? 0} (core ${site.core_papers ?? 0}; relevance ≥ 2 with an AI/ML method, since ${site.since || 'N/A'})`,
-    `- Latest publication date: ${site.latest || latestPaperDate}`,
-    ...scheduleLine,
-    `- Monitored arXiv categories: ${summary.monitored_categories ?? 15} (plus finance papers from cs.LG and stat.ML)`,
-    `- Papers in the open dataset (all fetched, incl. not relevant): ${summary.total_papers ?? papers.length}`,
-    datasetLine(),
-    '',
-    '</details>',
-    END_MARKER,
+    summaryText(stats, latestUpdate, lang.code),
+    STATUS[1],
   ].join('\n')
+}
+
+/** Replace the text between a marker pair; null when the markers are missing. */
+export function replaceBlock(text, [start, end], replacement) {
+  const pattern = new RegExp(`${start}[\\s\\S]*?${end}`)
+  // A function replacement, so "$" in the text is never read as a regex group.
+  return pattern.test(text) ? text.replace(pattern, () => replacement) : null
 }
 
 async function countLectures() {
@@ -101,46 +115,53 @@ async function countReports(dir = REPORTS_DIR) {
   return n
 }
 
-export async function writeSvgs(statsPayload, dir = SVG_DIR) {
-  const site = statsPayload.site_summary || {}
-  const summary = statsPayload.summary || {}
-  const facts = {
+export async function readmeFacts(stats) {
+  const site = stats.site_summary || {}
+  const summary = stats.summary || {}
+  return {
     lectures: await countLectures(),
     reports: await countReports(),
     sitePapers: site.papers ?? 0,
     datasetPapers: summary.total_papers ?? 0,
     latest: site.latest || summary.latest_published_date || '',
   }
+}
+
+/** Write one language's three images into `dir`. */
+export async function writeSvgs(stats, { lang = 'zh', dir, facts } = {}) {
+  facts = facts || (await readmeFacts(stats))
+  const categories = (stats.summary || {}).monitored_categories ?? 15
   await fs.mkdir(dir, { recursive: true })
   await Promise.all([
-    fs.writeFile(path.join(dir, 'hero.svg'), heroSvg(facts)),
-    fs.writeFile(path.join(dir, 'radar-snapshot.svg'), radarSnapshotSvg(statsPayload)),
-    fs.writeFile(path.join(dir, 'radar-pipeline.svg'), radarPipelineSvg({ categories: summary.monitored_categories ?? 15 })),
+    fs.writeFile(path.join(dir, 'hero.svg'), heroSvg(facts, lang)),
+    fs.writeFile(path.join(dir, 'radar-snapshot.svg'), radarSnapshotSvg(stats, { lang })),
+    fs.writeFile(path.join(dir, 'radar-pipeline.svg'), radarPipelineSvg({ categories, lang })),
   ])
   return facts
 }
 
-async function main() {
-  // papers.json is optional: the post-deploy README job only receives stats.json,
-  // whose summary already carries the totals and the latest publication date.
-  const [readme, papersPayload, statsPayload] = await Promise.all([
-    fs.readFile(README_FILE, 'utf8'),
-    fs.readFile(PAPERS_FILE, 'utf8').then(JSON.parse).catch(() => ({ papers: [] })),
-    fs.readFile(STATS_FILE, 'utf8').then(JSON.parse),
-  ])
-
-  const replacement = buildStatusBlock(statsPayload, papersPayload)
-  const pattern = new RegExp(`${START_MARKER}[\\s\\S]*?${END_MARKER}`)
-
-  if (!pattern.test(readme)) {
-    throw new Error('README status block markers not found')
+/** Refresh every README in `langs`; returns the files it rewrote. */
+export async function updateAll(stats, { baseDir = BASE_DIR, langs = README_LANGS } = {}) {
+  const facts = await readmeFacts(stats)
+  const done = []
+  for (const lang of langs) {
+    const file = path.join(baseDir, lang.file)
+    const original = await fs.readFile(file, 'utf8')
+    const withStatus = replaceBlock(original, STATUS, buildStatusBlock(stats, lang))
+    if (withStatus == null) throw new Error(`${lang.file}: README status block markers not found`)
+    const withSwitch = replaceBlock(withStatus, SWITCH, langSwitchBlock(lang, langs))
+    if (withSwitch == null) throw new Error(`${lang.file}: language switch markers not found`)
+    await fs.writeFile(file, withSwitch)
+    await writeSvgs(stats, { lang: lang.code, dir: path.join(baseDir, lang.assets), facts })
+    done.push(lang.file)
   }
+  return { files: done, facts }
+}
 
-  // A function replacement, so "$" in the text is never read as a regex group.
-  const next = readme.replace(pattern, () => replacement)
-  await fs.writeFile(README_FILE, next)
-  const facts = await writeSvgs(statsPayload)
-  console.log(`Updated README arXiv radar status block and .github/assets/*.svg (${JSON.stringify(facts)})`)
+async function main() {
+  const stats = JSON.parse(await fs.readFile(STATS_FILE, 'utf8'))
+  const { files, facts } = await updateAll(stats)
+  console.log(`Updated ${files.join(', ')} and their images (${JSON.stringify(facts)})`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

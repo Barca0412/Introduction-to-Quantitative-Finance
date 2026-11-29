@@ -1,3 +1,7 @@
+<!-- LANG_SWITCH:START -->
+<p align="center"><strong>简体中文</strong> · <a href="./.github/i18n/README.en.md">English</a></p>
+<!-- LANG_SWITCH:END -->
+
 <p align="center">
   <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="量化研究入门 · Introduction to Quantitative Finance：量化课程讲义、研报与论文目录，和每天更新的 AI × 金融论文雷达"></a>
 </p>
@@ -63,19 +67,6 @@
 </p>
 
 截至 2026-11-29，网站收录 471 篇 AI × 金融论文（核心 325 篇，2022 年起），最新一篇发表于 2026-11-25。11 月 26 日（周四）是美国感恩节，在 [arXiv 官方的 2026 假期名单](https://info.arxiv.org/help/availability.html)上，当天晚上那一期停发了；周五、周六 arXiv 本来不发新论文。所以这几天没有新论文，不是本站出了问题。下一期预计北京时间 11 月 30 日（周一）上午发布，本站当天自动更新。
-
-<details>
-<summary>FinPaperRadar machine-updated status (English)</summary>
-
-- Latest update: 2026-11-29
-- AI × finance papers on the site: 471 (core 325; relevance ≥ 2 with an AI/ML method, since 2022-01-01)
-- Latest publication date: 2026-11-25
-- arXiv schedule: No announcement on 2026-11-26 (Thu, US Thanksgiving, on arXiv's holiday list); arXiv does not announce on Fridays or Saturdays. Next announcement expected 2026-11-29 20:00 US Eastern ([arXiv schedule](https://info.arxiv.org/help/availability.html)).
-- Monitored arXiv categories: 15 (plus finance papers from cs.LG and stat.ML)
-- Papers in the open dataset (all fetched, incl. not relevant): 34461
-- Full dataset (CC BY 4.0 for FinPaperRadar additions): [Hugging Face](https://huggingface.co/datasets/Barca21412/FinPaperRadar) · [GitHub Release mirror](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/releases/tag/radar-data)
-
-</details>
 <!-- ARXIV_RADAR_STATUS:END -->
 
 <p align="center">
