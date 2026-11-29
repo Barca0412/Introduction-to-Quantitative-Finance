@@ -55,7 +55,8 @@ class ListFieldsTest(unittest.TestCase):
         self.assertEqual(record["m"], ["llm-agent"])
         self.assertEqual(record["dm"], ["a-share"])
         self.assertEqual(record["tl"], "用多智能体挖因子。")
-        self.assertEqual(record["kn"], [["alpha-factor-mining", "因子挖掘", "f"], ["new-term", "new term", "t"]])
+        self.assertEqual(record["kn"], [["alpha-factor-mining", "因子挖掘", "f", "alpha factor mining"],
+                                        ["new-term", "new term", "t"]])
         self.assertEqual(record["v"], {"n": "KDD", "k": "conference", "s": "accepted", "y": 2026})
         self.assertNotIn("vm", record)
         self.assertEqual(record["ds"], "cs")

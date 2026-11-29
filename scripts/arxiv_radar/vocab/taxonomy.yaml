@@ -4,71 +4,73 @@
 # Settled 2026-11-15 after three trial rounds on 55 well-known papers; the reasoning and
 # the trial tables are in the pipeline design doc (appendix A to A.4).
 # Changing ids or rules here means bumping ENRICH_VERSION in enrich.py.
+# label_en is the short English name the site shows on buttons and charts (2026-11-30);
+# it is not part of the prompt, so editing it needs no version bump.
 
 relevance:
-  3: {zh: 核心, en: "The research question is itself a finance problem and AI/ML is the method. Example: LLM-mined A-share factors; RL portfolio optimisation; predicting default from financial text. Models, datasets, benchmarks or platforms built only for finance are 3 even when the technique is general: a foundation model pre-trained only on market data, a QA benchmark built from financial reports, a market simulator."}
-  2: {zh: 主要应用, en: "A method meant for many domains, but finance is the main or first validation setting AND there is finance-specific design. Example: a general time-series model with a finance-specific module, evaluated mainly on stock returns."}
-  1: {zh: 顺带, en: "Finance data is only one of several evaluation sets, with no finance-specific design. Example: a general agent benchmark where one task is reading an annual report."}
-  0: {zh: 无关, en: "Not about finance. Example: code generation, medical QA, a general time-series model whose abstract never mentions finance."}
+  3: {zh: 核心, label_en: "Core", en: "The research question is itself a finance problem and AI/ML is the method. Example: LLM-mined A-share factors; RL portfolio optimisation; predicting default from financial text. Models, datasets, benchmarks or platforms built only for finance are 3 even when the technique is general: a foundation model pre-trained only on market data, a QA benchmark built from financial reports, a market simulator."}
+  2: {zh: 主要应用, label_en: "Main application", en: "A method meant for many domains, but finance is the main or first validation setting AND there is finance-specific design. Example: a general time-series model with a finance-specific module, evaluated mainly on stock returns."}
+  1: {zh: 顺带, label_en: "Incidental", en: "Finance data is only one of several evaluation sets, with no finance-specific design. Example: a general agent benchmark where one task is reading an annual report."}
+  0: {zh: 无关, label_en: "Unrelated", en: "Not about finance. Example: code generation, medical QA, a general time-series model whose abstract never mentions finance."}
 
 paper_types:
-  - {id: method, zh: 新方法与模型, en: "Proposes a new method, model or agent framework and shows it works. Most 'we propose the X framework' papers, including multi-agent trading or factor-mining frameworks, are method."}
-  - {id: benchmark, zh: 基准与数据资源, en: "Releases a NEW benchmark, dataset, word list or corpus. Evaluating existing models on existing questions is 'empirical', not this."}
-  - {id: empirical, zh: 实证研究, en: "Measures or evaluates something with data, including evaluating existing models without releasing new data."}
-  - {id: system, zh: 系统与工具, en: "Main contribution is reusable software released for others to build on: a library, platform or environment (e.g. FinRL, Qlib, ABIDES, the FinGPT open-source project). Not for a framework that is mainly evaluated as a method. If the software exists to produce a benchmark and the paper reports that benchmark, use benchmark."}
-  - {id: survey, zh: 综述, en: "Literature survey."}
-  - {id: theory, zh: 理论分析, en: "Main contribution is a theoretical result; data only illustrates it."}
+  - {id: method, zh: 新方法与模型, label_en: "New methods & models", en: "Proposes a new method, model or agent framework and shows it works. Most 'we propose the X framework' papers, including multi-agent trading or factor-mining frameworks, are method."}
+  - {id: benchmark, zh: 基准与数据资源, label_en: "Benchmarks & datasets", en: "Releases a NEW benchmark, dataset, word list or corpus. Evaluating existing models on existing questions is 'empirical', not this."}
+  - {id: empirical, zh: 实证研究, label_en: "Empirical studies", en: "Measures or evaluates something with data, including evaluating existing models without releasing new data."}
+  - {id: system, zh: 系统与工具, label_en: "Systems & tools", en: "Main contribution is reusable software released for others to build on: a library, platform or environment (e.g. FinRL, Qlib, ABIDES, the FinGPT open-source project). Not for a framework that is mainly evaluated as a method. If the software exists to produce a benchmark and the paper reports that benchmark, use benchmark."}
+  - {id: survey, zh: 综述, label_en: "Surveys", en: "Literature survey."}
+  - {id: theory, zh: 理论分析, label_en: "Theory", en: "Main contribution is a theoretical result; data only illustrates it."}
 
 task_types:
-  - {id: forecasting, zh: 预测, en: "Returns or prices, volatility, macro indicators, company results."}
-  - {id: pricing, zh: 定价与模型估计, en: "Derivative pricing, model calibration, estimating asset-pricing models or the SDF, testing or selecting existing factors, valuation, insurance premium pricing."}
-  - {id: decision, zh: 交易与配置决策, en: "Trading strategies, portfolio rebalancing, hedging, market making, execution."}
-  - {id: signal-mining, zh: 因子与信号挖掘, en: "Discovering NEW formulaic factors or alpha signals."}
-  - {id: understanding, zh: 理解与问答, en: "Sentiment, information extraction, report QA, numerical reasoning, measuring something from text."}
-  - {id: risk-assessment, zh: 风险识别与评估, en: "Credit scoring, default, fraud, AML, compliance review."}
-  - {id: generation, zh: 生成, en: "Writing reports, generating synthetic financial data."}
-  - {id: simulation, zh: 市场模拟, en: "Order-flow simulation, agent-based market simulation."}
-  - {id: multi-task, zh: 多任务综合, en: "Benchmarks or surveys covering many tasks."}
+  - {id: forecasting, zh: 预测, label_en: "Forecasting", en: "Returns or prices, volatility, macro indicators, company results."}
+  - {id: pricing, zh: 定价与模型估计, label_en: "Pricing & estimation", en: "Derivative pricing, model calibration, estimating asset-pricing models or the SDF, testing or selecting existing factors, valuation, insurance premium pricing."}
+  - {id: decision, zh: 交易与配置决策, label_en: "Trading & allocation", en: "Trading strategies, portfolio rebalancing, hedging, market making, execution."}
+  - {id: signal-mining, zh: 因子与信号挖掘, label_en: "Factor & signal mining", en: "Discovering NEW formulaic factors or alpha signals."}
+  - {id: understanding, zh: 理解与问答, label_en: "Understanding & QA", en: "Sentiment, information extraction, report QA, numerical reasoning, measuring something from text."}
+  - {id: risk-assessment, zh: 风险识别与评估, label_en: "Risk assessment", en: "Credit scoring, default, fraud, AML, compliance review."}
+  - {id: generation, zh: 生成, label_en: "Generation", en: "Writing reports, generating synthetic financial data."}
+  - {id: simulation, zh: 市场模拟, label_en: "Market simulation", en: "Order-flow simulation, agent-based market simulation."}
+  - {id: multi-task, zh: 多任务综合, label_en: "Multi-task", en: "Benchmarks or surveys covering many tasks."}
 
 finance_domains:
-  - {id: asset-pricing, zh: 资产定价与因子, en: "Factors, cross-sectional stock selection or ranking, medium/long-horizon returns, monthly/annual market-return (equity premium) prediction."}
-  - {id: trading, zh: 交易与执行, en: "Intraday/daily timing of a single asset, high frequency, market making, order books, execution."}
-  - {id: portfolio-risk, zh: 组合与风险管理, en: "Portfolio optimisation, risk models, volatility, VaR, hedging, synthetic data for risk scenarios or backtests."}
-  - {id: derivatives, zh: 衍生品与定价, en: "Option pricing, implied volatility, calibration, rates models."}
-  - {id: credit-banking, zh: 信用、银行与支付, en: "Credit scoring, default, anti-fraud, AML, payment risk control."}
-  - {id: corporate-finance, zh: 公司金融与会计, en: "Financial statements, earnings, M&A, disclosure, ESG and climate disclosure."}
-  - {id: fin-nlp, zh: 金融文本与舆情, en: "ONLY when understanding financial text is itself the research goal (news, reports, calls, social media)."}
-  - {id: crypto-defi, zh: 加密资产与 DeFi, en: "Cryptocurrencies, blockchains, DeFi."}
-  - {id: macro-policy, zh: 宏观与政策, en: "Macro forecasting, central banks, regulation."}
-  - {id: insurance-household, zh: 保险与个人金融, en: "Insurance pricing and claims, robo-advising, household finance."}
-  - {id: market-structure, zh: 市场结构与行为, en: "Microstructure, behavioural finance, market simulation, order-book simulation data."}
-  - {id: general, zh: 通用金融（多领域）, en: "Not one area: general financial language models, multi-area benchmarks, surveys. Use ALONE, never with another domain. Models of prices or market data are never general: choose by what they predict."}
+  - {id: asset-pricing, zh: 资产定价与因子, label_en: "Asset pricing & factors", en: "Factors, cross-sectional stock selection or ranking, medium/long-horizon returns, monthly/annual market-return (equity premium) prediction."}
+  - {id: trading, zh: 交易与执行, label_en: "Trading & execution", en: "Intraday/daily timing of a single asset, high frequency, market making, order books, execution."}
+  - {id: portfolio-risk, zh: 组合与风险管理, label_en: "Portfolio & risk", en: "Portfolio optimisation, risk models, volatility, VaR, hedging, synthetic data for risk scenarios or backtests."}
+  - {id: derivatives, zh: 衍生品与定价, label_en: "Derivatives", en: "Option pricing, implied volatility, calibration, rates models."}
+  - {id: credit-banking, zh: 信用、银行与支付, label_en: "Credit, banking & payments", en: "Credit scoring, default, anti-fraud, AML, payment risk control."}
+  - {id: corporate-finance, zh: 公司金融与会计, label_en: "Corporate finance & accounting", en: "Financial statements, earnings, M&A, disclosure, ESG and climate disclosure."}
+  - {id: fin-nlp, zh: 金融文本与舆情, label_en: "Financial text & sentiment", en: "ONLY when understanding financial text is itself the research goal (news, reports, calls, social media)."}
+  - {id: crypto-defi, zh: 加密资产与 DeFi, label_en: "Crypto & DeFi", en: "Cryptocurrencies, blockchains, DeFi."}
+  - {id: macro-policy, zh: 宏观与政策, label_en: "Macro & policy", en: "Macro forecasting, central banks, regulation."}
+  - {id: insurance-household, zh: 保险与个人金融, label_en: "Insurance & personal finance", en: "Insurance pricing and claims, robo-advising, household finance."}
+  - {id: market-structure, zh: 市场结构与行为, label_en: "Market structure & behavior", en: "Microstructure, behavioural finance, market simulation, order-book simulation data."}
+  - {id: general, zh: 通用金融（多领域）, label_en: "General finance", en: "Not one area: general financial language models, multi-area benchmarks, surveys. Use ALONE, never with another domain. Models of prices or market data are never general: choose by what they predict."}
 
 methods:
-  - {id: llm-agent, zh: 大模型智能体, en: "Multi-agent, tool use, deep-research agents."}
-  - {id: llm, zh: 大模型与语言模型, en: "Pre-training or fine-tuning (financial) LLMs, prompting, BERT-style models."}
-  - {id: rl, zh: 强化学习, en: "Reinforcement learning."}
-  - {id: deep-ts, zh: 神经网络与深度学习（含时序模型）, en: "Any neural network incl. early shallow ones, CNN/LSTM/Transformer time-series models, time-series foundation models."}
-  - {id: graph, zh: 图模型, en: "Graph neural networks, graph learning."}
-  - {id: generative, zh: 生成模型与仿真, en: "Diffusion, GANs, generative or agent-based market simulation."}
-  - {id: classic-ml, zh: 传统机器学习, en: "Trees, boosting, SVM, LASSO, random features, genetic programming."}
-  - {id: econometrics, zh: 计量与统计方法, en: "Econometric or statistical methods."}
-  - {id: other, zh: 其他, en: "Dictionaries, rules, optimisers or anything else."}
+  - {id: llm-agent, zh: 大模型智能体, label_en: "LLM agents", en: "Multi-agent, tool use, deep-research agents."}
+  - {id: llm, zh: 大模型与语言模型, label_en: "LLMs & language models", en: "Pre-training or fine-tuning (financial) LLMs, prompting, BERT-style models."}
+  - {id: rl, zh: 强化学习, label_en: "Reinforcement learning", en: "Reinforcement learning."}
+  - {id: deep-ts, zh: 神经网络与深度学习（含时序模型）, label_en: "Deep learning & time series", en: "Any neural network incl. early shallow ones, CNN/LSTM/Transformer time-series models, time-series foundation models."}
+  - {id: graph, zh: 图模型, label_en: "Graph models", en: "Graph neural networks, graph learning."}
+  - {id: generative, zh: 生成模型与仿真, label_en: "Generative models & simulation", en: "Diffusion, GANs, generative or agent-based market simulation."}
+  - {id: classic-ml, zh: 传统机器学习, label_en: "Classical ML", en: "Trees, boosting, SVM, LASSO, random features, genetic programming."}
+  - {id: econometrics, zh: 计量与统计方法, label_en: "Econometrics & statistics", en: "Econometric or statistical methods."}
+  - {id: other, zh: 其他, label_en: "Other", en: "Dictionaries, rules, optimisers or anything else."}
 
 data_markets:
-  - {id: a-share, zh: A股}
-  - {id: hk, zh: 港股}
-  - {id: us, zh: 美股}
-  - {id: europe, zh: 欧洲股市}
-  - {id: other-equity, zh: 其他股市}
-  - {id: crypto, zh: 加密资产}
-  - {id: fx, zh: 外汇}
-  - {id: bond, zh: 债券}
-  - {id: futures-commodity, zh: 期货与商品}
-  - {id: options, zh: 期权}
-  - {id: multi-market, zh: 跨市场}
-  - {id: chinese-text, zh: 中文金融文本}
-  - {id: none, zh: 无或未说明}
+  - {id: a-share, zh: A股, label_en: "China A-shares"}
+  - {id: hk, zh: 港股, label_en: "Hong Kong stocks"}
+  - {id: us, zh: 美股, label_en: "US stocks"}
+  - {id: europe, zh: 欧洲股市, label_en: "European stocks"}
+  - {id: other-equity, zh: 其他股市, label_en: "Other stock markets"}
+  - {id: crypto, zh: 加密资产, label_en: "Crypto assets"}
+  - {id: fx, zh: 外汇, label_en: "FX"}
+  - {id: bond, zh: 债券, label_en: "Bonds"}
+  - {id: futures-commodity, zh: 期货与商品, label_en: "Futures & commodities"}
+  - {id: options, zh: 期权, label_en: "Options"}
+  - {id: multi-market, zh: 跨市场, label_en: "Multi-market"}
+  - {id: chinese-text, zh: 中文金融文本, label_en: "Chinese financial text"}
+  - {id: none, zh: 无或未说明, label_en: "None / not stated"}
 
 # Disambiguation rules, copied into the prompt verbatim.
 rules:

@@ -19,9 +19,9 @@ class SiteDomainCountsTest(unittest.TestCase):
             {},
         ]
         self.assertEqual(site_domain_counts(shown), [
-            {"id": "trading", "zh": "交易与执行", "papers": 2},
-            {"id": "asset-pricing", "zh": "资产定价与因子", "papers": 1},
-            {"id": "portfolio-risk", "zh": "组合与风险管理", "papers": 1},
+            {"id": "trading", "zh": "交易与执行", "en": "Trading & execution", "papers": 2},
+            {"id": "asset-pricing", "zh": "资产定价与因子", "en": "Asset pricing & factors", "papers": 1},
+            {"id": "portfolio-risk", "zh": "组合与风险管理", "en": "Portfolio & risk", "papers": 1},
         ])
 
     def test_empty(self):

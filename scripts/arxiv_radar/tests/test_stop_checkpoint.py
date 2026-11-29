@@ -117,6 +117,7 @@ class PipelineStopTest(unittest.TestCase):
              mock.patch.object(fp, "LLM_API_KEY", "fake"), \
              mock.patch.object(lp, "LLM_API_KEY", "fake"), \
              mock.patch.object(lp, "CHECKPOINT_EVERY", every), \
+             mock.patch.object(fp.enrich_en, "ENRICH_EN_LIMIT", 0), \
              mock.patch.object(lp, "LLMClient", lambda *a, **k: FakeClient(ok=ok)), \
              mock.patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}):
             try:

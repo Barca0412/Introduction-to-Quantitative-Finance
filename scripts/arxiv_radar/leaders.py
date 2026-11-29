@@ -39,6 +39,19 @@ COUNTRY_ZH = {
 }
 TYPE_ZH = {"education": "高校", "company": "企业", "government": "政府机构", "facility": "研究机构",
            "nonprofit": "非营利机构", "healthcare": "医疗机构", "funder": "资助机构", "archive": "档案机构"}
+# English names for the site's English pages; same keys as COUNTRY_ZH / TYPE_ZH.
+COUNTRY_EN = {
+    "CN": "Mainland China", "US": "United States", "GB": "United Kingdom", "HK": "Hong Kong (China)",
+    "SG": "Singapore", "KR": "South Korea", "FR": "France", "CA": "Canada", "AE": "UAE", "JP": "Japan",
+    "AU": "Australia", "NL": "Netherlands", "DE": "Germany", "CH": "Switzerland", "IT": "Italy", "ES": "Spain",
+    "IN": "India", "TW": "Taiwan (China)", "MO": "Macao (China)", "SA": "Saudi Arabia", "IE": "Ireland",
+    "SE": "Sweden", "GR": "Greece", "IL": "Israel", "BR": "Brazil", "TR": "Türkiye", "VN": "Vietnam",
+    "BG": "Bulgaria", "AT": "Austria", "BE": "Belgium", "DK": "Denmark", "FI": "Finland", "NO": "Norway",
+    "PL": "Poland", "PT": "Portugal", "RU": "Russia", "MY": "Malaysia", "TH": "Thailand", "ID": "Indonesia",
+    "NZ": "New Zealand",
+}
+TYPE_EN = {"education": "University", "company": "Company", "government": "Government", "facility": "Research institute",
+           "nonprofit": "Nonprofit", "healthcare": "Healthcare", "funder": "Funder", "archive": "Archive"}
 
 
 def _slug(text: str) -> str:
@@ -187,7 +200,8 @@ def _leader_lists(rows: List[Dict[str, Any]], names: Dict[str, Counter], person_
     def inst_entry(key: str) -> Dict[str, Any]:
         info = inst_info[key]
         return {"id": key, "name": info["label"], "name_en": info["name"], "type": info["type"],
-                "type_zh": TYPE_ZH.get(info["type"], ""), "country": info["country"],
+                "type_zh": TYPE_ZH.get(info["type"], ""), "type_en": TYPE_EN.get(info["type"], ""),
+                "country": info["country"], "country_en": COUNTRY_EN.get(info["country"], info["country"]),
                 "n": inst_n[key], "core": inst_core[key]}
 
     ranked = sorted(inst_n, key=lambda k: (-inst_n[k], -inst_core[k], inst_info[k]["label"].lower(), k))
@@ -204,13 +218,16 @@ def _leader_lists(rows: List[Dict[str, Any]], names: Dict[str, Counter], person_
         "companies": [inst_entry(k) for k in ranked if inst_info[k]["type"] == "company"][:TOP],
         "authors": [{"id": p, "name": _ranked(names[p], 1)[0][0],
                      "institution": inst_info[top]["label"] if (top := _top(person_inst[p])) else "",
+                     "institution_en": inst_info[top]["name"] if top else "",
                      "institution_id": top or "",
                      "n": person_n[p], "core": person_core[p]}
                     for p in sorted(person_n, key=lambda p: (-person_n[p], -person_core[p], _ranked(names[p], 1)[0][0].lower(), p))[:TOP]],
-        "countries": [{"code": c, "name": COUNTRY_ZH.get(c, c), "n": n} for c, n in _ranked(country_n, TOP)],
+        "countries": [{"code": c, "name": COUNTRY_ZH.get(c, c), "name_en": COUNTRY_EN.get(c, c), "n": n}
+                      for c, n in _ranked(country_n, TOP)],
         # Papers per institution (the top GRID_INSTITUTIONS) and finance domain (ids in taxonomy.yaml).
         "institution_domain": {"domains": domains,
-                               "rows": [{"id": k, "name": inst_info[k]["label"], "counts": [grid[k][d] for d in domains]}
+                               "rows": [{"id": k, "name": inst_info[k]["label"], "name_en": inst_info[k]["name"],
+                                         "counts": [grid[k][d] for d in domains]}
                                         for k in grid_rows]},
         "totals": {"institutions": len(inst_n), "authors": len(person_n),
                    "companies": sum(1 for k in inst_n if inst_info[k]["type"] == "company"), "countries": len(country_n)},
@@ -218,7 +235,8 @@ def _leader_lists(rows: List[Dict[str, Any]], names: Dict[str, Counter], person_
         # lab); unknown: no institution found for the paper.
         "collaboration": {"education": mix["education"], "company": mix["company"],
                           "mixed": mix["mixed"], "other": mix["other"], "unknown": mix["unknown"]},
-        "cross_country": {"papers": cross, "pairs": [{"pair": k, "names": [COUNTRY_ZH.get(c, c) for c in k.split("-")], "n": n}
+        "cross_country": {"papers": cross, "pairs": [{"pair": k, "names": [COUNTRY_ZH.get(c, c) for c in k.split("-")],
+                                                      "names_en": [COUNTRY_EN.get(c, c) for c in k.split("-")], "n": n}
                                                      for k, n in _ranked(pairs, 10)]},
     }
 
@@ -298,7 +316,7 @@ def build(papers: Iterable[Dict[str, Any]], out_dir: Path, today: Optional[date]
 
     def inst_ref(key: str, n: int) -> Dict[str, Any]:
         # page: file name under institution/ when the institution has its own page, else "".
-        return {"id": key, "name": inst_info[key]["label"], "n": n,
+        return {"id": key, "name": inst_info[key]["label"], "name_en": inst_info[key]["name"], "n": n,
                 "page": _slug(key) if len(by_inst[key]) >= DETAIL_MIN_PAPERS else ""}
 
     def person_ref(person: str, n: int) -> Dict[str, Any]:
@@ -348,8 +366,9 @@ def build(papers: Iterable[Dict[str, Any]], out_dir: Path, today: Optional[date]
         authors = Counter(p for r in group for p, _, own in r["authors"] if key in own)
         info = inst_info[key]
         payload = {"id": key, "name": info["label"], "name_en": info["name"], "type": info["type"],
-                   "type_zh": TYPE_ZH.get(info["type"], ""), "country": info["country"],
-                   "country_zh": COUNTRY_ZH.get(info["country"], info["country"]), **summary(group),
+                   "type_zh": TYPE_ZH.get(info["type"], ""), "type_en": TYPE_EN.get(info["type"], ""),
+                   "country": info["country"], "country_zh": COUNTRY_ZH.get(info["country"], info["country"]),
+                   "country_en": COUNTRY_EN.get(info["country"], info["country"]), **summary(group),
                    "co_institutions": _by_name([inst_ref(k, n) for k, n in co_inst.items()])[:10],
                    "authors": _by_name([person_ref(p, n) for p, n in authors.items()])[:10]}
         path = out_dir / "institution" / f"{_slug(key)}.json"
@@ -415,7 +434,8 @@ def build_teams(rows, names, person_inst, inst_info, by_person) -> List[Dict[str
                                 "page": _slug(p)} for p in group), key=lambda m: (-m["n"], m["name"].lower(), m["id"])),
             "papers": len(papers),
             "core": sum(1 for r in papers if r["paper"].get("relevance") == 3),
-            "institutions": [{"id": k, "name": inst_info[k]["label"], "n": n} for k, n in _ranked(inst, 3)],
+            "institutions": [{"id": k, "name": inst_info[k]["label"], "name_en": inst_info[k]["name"], "n": n}
+                             for k, n in _ranked(inst, 3)],
             "domains": _ranked(Counter(d for r in papers for d in r["paper"].get("finance_domains") or []), 3),
             "paper_ids": [r["paper"]["id"] for r in sorted(papers, key=lambda r: (r["paper"]["published_date"], r["paper"]["id"]), reverse=True)],
         })

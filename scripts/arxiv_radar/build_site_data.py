@@ -8,7 +8,7 @@ published dataset.
     manifest.json                    what exists, sizes, theme vectors, schema
     stats.json                       trend statistics of the shown papers (Trends / overview)
     recent/papers-N.json             last ~90 days, slim records (first load)
-    recent/details-N.json           Chinese key points and stable entity links, on demand
+    recent/details-N.json           Chinese and English key points, stable entity links, on demand
     recent/vectors-N.i8              int8 embeddings, row-major, loaded on demand
     recent/vectors-N.json            {"ids": [...], "scales": [...]} for that .i8
     archive/YYYY-MM/...              same four kinds for older months, on demand
@@ -16,8 +16,8 @@ published dataset.
 Constraints (see config.py): every file <= SITE_MAX_FILE_BYTES and the Papers
 page's first load (manifest + recent/papers-*) <= SITE_FIRST_LOAD_BUDGET. If the
 budget is exceeded the recent window shrinks week by week (not below
-SITE_MIN_RECENT_DAYS). Only metadata and our Chinese summaries are published; no English abstracts,
-full text or figures.
+SITE_MIN_RECENT_DAYS). Only metadata and our own Chinese and English summaries (written by the
+LLM, enrich.py / enrich_en.py) are published; no abstracts, full text or figures.
 
 Usage::
 
@@ -49,6 +49,7 @@ from .compute_stats import build_stats
 from . import leaders, trends
 from .arxiv_calendar import announcement_status
 from .enrich import ENRICH_VERSION, taxonomy
+from .enrich_en import ENRICH_EN_VERSION
 from .site_filter import site_visible
 from .utils import is_arxiv_id
 from .data_store import load_local_embeddings
@@ -78,7 +79,8 @@ SCHEMA = {
     "m": "method ids",
     "dm": "data market ids (omitted when not stated)",
     "tl": "one-sentence Chinese summary (tldr_zh)",
-    "kn": "standard keywords: [id, Chinese name or English, kind f|t]",
+    "te": "one-sentence English summary (tldr_en), when written",
+    "kn": "standard keywords: [id, Chinese name or English, kind f|t, English name when the 2nd is Chinese]",
     "v": "venue: n=name, k=kind, s=status, y=year (only when recognised); o=1 when it comes from the"
          " venue's official accepted list, t=track/decision from that list (e.g. Spotlight)",
     "vm": "venue as the authors wrote it, when not recognised",
@@ -91,7 +93,10 @@ SCHEMA = {
 DETAIL_SCHEMA = {
     "pz": "Chinese key points: problem, method, result, limitation",
     "rr": "one-line Chinese reason for the relevance score",
-    "ins": "institutions: n=name, c=country code, t=type (education/company/...)",
+    "pe": "English key points: problem, method, result, limitation",
+    "re": "one-line English reason for the relevance score (only when written for the current score)",
+    "ins": "institutions: n=name (Chinese when known), ne=English name when different, c=country code,"
+           " t=type (education/company/...); names for c and t are in taxonomy.json",
     "aa": "per author (same order as au), indices into ins",
     "au": "authors: id=stable identity, n=name, page=existing author page or empty",
 }
@@ -154,11 +159,17 @@ def _v2_fields(paper: Dict[str, Any]) -> Dict[str, Any]:
         out["dm"] = markets
     if paper.get("tldr_zh"):
         out["tl"] = paper["tldr_zh"]
-    keywords = [
-        [k.get("id", ""), k.get("zh") or k.get("en") or k.get("raw", ""), "f" if k.get("kind") == "finance" else "t"]
-        for k in paper.get("keywords_norm") or []
-        if isinstance(k, dict) and (k.get("zh") or k.get("en") or k.get("raw"))
-    ]
+    if paper.get("tldr_en"):
+        out["te"] = paper["tldr_en"]
+    keywords = []
+    for k in paper.get("keywords_norm") or []:
+        if not isinstance(k, dict) or not (k.get("zh") or k.get("en") or k.get("raw")):
+            continue
+        name, english = k.get("zh") or k.get("en") or k.get("raw", ""), k.get("en") or k.get("raw", "")
+        entry = [k.get("id", ""), name, "f" if k.get("kind") == "finance" else "t"]
+        if english and english != name:
+            entry.append(english)  # 4th element only when the 2nd is not already English
+        keywords.append(entry)
     if keywords:
         out["kn"] = keywords
     venue = paper.get("venue")
@@ -185,14 +196,24 @@ def paper_detail(paper: Dict[str, Any], refs: Optional[Dict[str, Any]] = None) -
         out["pz"] = {key: points.get(key, "") for key in ("problem", "method", "result", "limitation")}
     if paper.get("relevance_reason_zh"):
         out["rr"] = paper["relevance_reason_zh"]
+    points_en = paper.get("points_en")
+    if isinstance(points_en, dict) and any(points_en.values()):
+        out["pe"] = {key: points_en.get(key, "") for key in ("problem", "method", "result", "limitation")}
+    # The English reason explains one score; a later Chinese enrichment may have changed it.
+    if paper.get("relevance_reason_en") and (paper.get("en_state") or {}).get("relevance") == paper.get("relevance"):
+        out["re"] = paper["relevance_reason_en"]
     institutions = [
         {key: inst[field] for key, field in (("n", "name"), ("c", "country"), ("t", "type")) if inst.get(field)}
         for inst in paper.get("institutions") or []
         if isinstance(inst, dict) and inst.get("name")
     ]
     if refs is not None:
-        institutions = [{"id": i["id"], "n": i["name"], "page": i["page"], "c": i["country"], "t": i["type"]}
-                        for i in refs.get("institutions", [])]
+        institutions = []
+        for i in refs.get("institutions", []):
+            entry = {"id": i["id"], "n": i["name"], "page": i["page"], "c": i["country"], "t": i["type"]}
+            if i.get("name_en") and i["name_en"] != i["name"]:
+                entry["ne"] = i["name_en"]
+            institutions.append(entry)
         out["au"] = [{"id": a["id"], "n": a["name"], "page": a["page"]} for a in refs.get("authors", [])]
     if institutions:
         out["ins"] = institutions
@@ -328,15 +349,20 @@ def _round_vector(values: List[float]) -> List[float]:
 
 
 def site_taxonomy() -> Dict[str, Any]:
-    """Chinese names for every classification id, from vocab/taxonomy.yaml: the site
+    """Chinese and short English names for every classification id, from
+    vocab/taxonomy.yaml, plus institution types and countries (leaders.py): the site
     reads this one file instead of keeping its own copy of the labels."""
     tax = taxonomy()
     out: Dict[str, Any] = {
-        key: [{"id": item["id"], "zh": item["zh"]} for item in tax[key]]
+        key: [{"id": item["id"], "zh": item["zh"], "en": item["label_en"]} for item in tax[key]]
         for key in ("paper_types", "task_types", "finance_domains", "methods", "data_markets")
     }
     out["relevance"] = {str(score): value["zh"] for score, value in tax["relevance"].items()}
+    out["relevance_en"] = {str(score): value["label_en"] for score, value in tax["relevance"].items()}
+    out["institution_types"] = {key: {"zh": leaders.TYPE_ZH[key], "en": leaders.TYPE_EN[key]} for key in leaders.TYPE_ZH}
+    out["countries"] = {code: {"zh": leaders.COUNTRY_ZH[code], "en": leaders.COUNTRY_EN[code]} for code in leaders.COUNTRY_ZH}
     out["version"] = ENRICH_VERSION
+    out["version_en"] = ENRICH_EN_VERSION
     return out
 
 
@@ -425,6 +451,10 @@ def build(today: Optional[date] = None, now: Optional[datetime] = None) -> Dict[
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source_last_updated": payload.get("last_updated"),
         "total_papers": len(papers),
+        # The English pages fall back to the Chinese text (or the title) while the
+        # English summaries are still being written (enrich_en, a few days of backlog).
+        "languages": ["zh", "en"],
+        "english": {"version": ENRICH_EN_VERSION, "papers": sum(1 for p in papers if p.get("tldr_en"))},
         "history_papers": len(history),
         "min_relevance": SITE_MIN_RELEVANCE,
         "require_ai_method": SITE_REQUIRE_AI_METHOD,

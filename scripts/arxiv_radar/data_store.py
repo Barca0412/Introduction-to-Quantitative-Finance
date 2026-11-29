@@ -127,7 +127,7 @@ def _papers_schema():
             ("venue_mention", pa.string()),
             ("withdrawn", pa.bool_()),
             ("schema_version", pa.int8()),
-            ("stage_versions", pa.struct([("enrich", pa.string())])),
+            ("stage_versions", pa.struct([("enrich", pa.string()), ("enrich_en", pa.string())])),
             ("attempts", pa.struct([("enrich", pa.int32()), ("enrich_version", pa.string())])),
             ("last_error", pa.string()),
             ("enrich_warnings", strings),
@@ -152,6 +152,12 @@ def _papers_schema():
             # S11: match in the top-venue accepted-paper library (venue_library.py).
             ("venue_list", pa.struct([("venue_id", pa.string()), ("year", pa.int32()), ("track", pa.string()),
                                       ("decision", pa.string()), ("match_method", pa.string())])),
+            # English summaries for the site's English pages (enrich_en.py), shown papers only.
+            ("tldr_en", pa.string()),
+            ("points_en", pa.struct([(k, pa.string()) for k in ("problem", "method", "result", "limitation")])),
+            ("relevance_reason_en", pa.string()),
+            ("en_state", pa.struct([("relevance", pa.int8()), ("attempts", pa.int32()), ("version", pa.string()),
+                                    ("error", pa.string()), ("warnings", strings)])),
         ]
     )
 
@@ -239,7 +245,8 @@ def _clean_paper_for_parquet(paper: Dict[str, Any]) -> Dict[str, Any]:
         "venue_mention": paper.get("venue_mention"),
         "withdrawn": paper.get("withdrawn"),
         "schema_version": paper.get("schema_version"),
-        "stage_versions": {"enrich": (paper.get("stage_versions") or {}).get("enrich")} if paper.get("stage_versions") else None,
+        "stage_versions": {key: (paper.get("stage_versions") or {}).get(key) for key in ("enrich", "enrich_en")}
+                          if paper.get("stage_versions") else None,
         "attempts": {
             "enrich": int((paper.get("attempts") or {}).get("enrich", 0) or 0),
             "enrich_version": (paper.get("attempts") or {}).get("enrich_version"),
@@ -268,6 +275,16 @@ def _clean_paper_for_parquet(paper: Dict[str, Any]) -> Dict[str, Any]:
         "discipline_basis": paper.get("discipline_basis"),
         "venue_list": {k: paper["venue_list"].get(k) for k in ("venue_id", "year", "track", "decision", "match_method")}
                       if isinstance(paper.get("venue_list"), dict) else None,
+        "tldr_en": paper.get("tldr_en"),
+        "points_en": paper.get("points_en") if isinstance(paper.get("points_en"), dict) else None,
+        "relevance_reason_en": paper.get("relevance_reason_en"),
+        "en_state": {
+            "relevance": (paper["en_state"]).get("relevance"),
+            "attempts": int(paper["en_state"].get("attempts", 0) or 0),
+            "version": paper["en_state"].get("version"),
+            "error": paper["en_state"].get("error"),
+            "warnings": list(paper["en_state"].get("warnings") or []),
+        } if isinstance(paper.get("en_state"), dict) else None,
     })
 
 

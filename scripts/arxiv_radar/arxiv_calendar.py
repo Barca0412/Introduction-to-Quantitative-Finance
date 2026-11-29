@@ -97,6 +97,10 @@ def _wd(day: date) -> str:
     return "周" + WEEKDAY_ZH[day.weekday()]
 
 
+def _en_day(day: date) -> str:
+    return f"{day:%a}, {day:%b} {day.day}"
+
+
 def _texts(skipped: List[Dict[str, Any]], next_et: datetime, source_url: str) -> Dict[str, str]:
     special = [s for s in skipped if s["reason"] != "weekend"]
     has_weekend = any(s["reason"] == "weekend" for s in skipped)
@@ -105,19 +109,25 @@ def _texts(skipped: List[Dict[str, Any]], next_et: datetime, source_url: str) ->
 
     zh_parts: List[str] = []
     en_parts: List[str] = []
+    plain_parts: List[str] = []
     link_text = ""
+    link_text_en = ""
     for s in sorted(special, key=lambda s: s["date"]):
         day = date.fromisoformat(s["date"])
         if s["reason"] == "holiday":
             link_text = link_text or f"arXiv 官方的 {day.year} 假期名单"
+            link_text_en = link_text_en or f"arXiv's {day.year} holiday list"
             zh_parts.append(f"{_md(day)}（{_wd(day)}）是{s['name_zh']}，在 {link_text}上，当天晚上那一期停发了")
             en_parts.append(f"no announcement on {s['date']} ({day.strftime('%a')}, {s['name_en']}, on arXiv's holiday list)")
+            plain_parts.append(f"{_en_day(day)} was {s['name_en']}, on {link_text_en}, so arXiv skipped that evening's announcement")
         else:
             zh_parts.append(f"{_md(day)}（{_wd(day)}）arXiv 临时停发了一期（{s['reason_zh']}）")
             en_parts.append(f"no announcement on {s['date']} ({s.get('reason_en') or 'deferred by arXiv'})")
+            plain_parts.append(f"arXiv skipped the announcement of {_en_day(day)} ({s.get('reason_en') or 'deferred by arXiv'})")
     if has_weekend:
         zh_parts.append("周五、周六 arXiv 本来不发新论文")
         en_parts.append("arXiv does not announce on Fridays or Saturdays")
+        plain_parts.append("arXiv does not announce new papers on Fridays or Saturdays")
 
     span = "这几天" if len(skipped) > 1 else "这一天"
     notice_zh = "；".join(zh_parts) + f"。所以{span}没有新论文，不是本站出了问题。" + next_line
@@ -127,7 +137,19 @@ def _texts(skipped: List[Dict[str, Any]], next_et: datetime, source_url: str) ->
         f"([arXiv schedule]({source_url}))."
     )
     short_zh = "arXiv 周五、周六不发新论文" if not special else "遇 arXiv 停发"
-    return {"notice_zh": notice_zh, "notice_en": notice_en, "short_zh": short_zh, "link_text_zh": link_text}
+    # notice_en (Markdown link) is for the README; the site's English pages use the plain
+    # text and turn link_text_en, which it contains, into the link to source_url.
+    plain = "; ".join(plain_parts)
+    notice_en_plain = (
+        (plain if plain.startswith("arXiv") else plain[0].upper() + plain[1:])
+        + f". That is why there are no new papers for {'these days' if len(skipped) > 1 else 'this day'}; "
+        "the site is working normally. "
+        f"The next announcement is expected on {_en_day(next_et.date())} at {next_et:%H:%M} US Eastern "
+        f"({_en_day(next_bj.date())}, {next_bj:%H:%M} Beijing time); the site updates the same day."
+    )
+    short_en = "No arXiv announcements on Fridays or Saturdays" if not special else "arXiv paused announcements"
+    return {"notice_zh": notice_zh, "notice_en": notice_en, "short_zh": short_zh, "link_text_zh": link_text,
+            "notice_en_plain": notice_en_plain, "short_en": short_en, "link_text_en": link_text_en}
 
 
 def announcement_status(

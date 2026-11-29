@@ -27,6 +27,7 @@ from .config import (
 )
 from .generate_charts import generate_all_charts, generate_combined_chart
 from .enrich import ENRICH_VERSION, needs_enrich
+from . import enrich_en
 from .llm_processor import LLMBudgetExhausted, fallback_tags_for_paper, process_papers_batch
 from .storage import (
     append_checkpoint,
@@ -139,6 +140,34 @@ def report_enrichment(papers: List[Dict[str, Any]]) -> Dict[str, Any]:
         with open(path, "a", encoding="utf-8") as fh:
             fh.write("\n".join(lines) + "\n\n")
     return summary
+
+
+def report_english(report: Dict[str, Any]) -> None:
+    """Job-summary lines for the English summaries (enrich_en): done, failed, left."""
+    lines = [f"### English summaries ({report['version']})", ""]
+    if report.get("skipped"):
+        lines.append(f"- skipped: {report['skipped']}; {report['candidates']} shown papers still need English")
+    else:
+        lines += [
+            f"- shown papers without current English before this run: {report['candidates']} "
+            f"(at most {report['limit']} per run)",
+            f"- attempted {report['attempted']}, succeeded {report['succeeded']}, failed {report['failed']}; "
+            f"still to do: {report['left']}",
+        ]
+    if report.get("failed_ids"):
+        lines.append("- failed ids: " + ", ".join(report["failed_ids"][:20]))
+        print(f"::warning title=English summaries::{report['failed']} of {report['attempted']} papers failed; "
+              "they are retried on the next run", flush=True)
+    if report.get("stopped"):
+        message = (f"LLM API refused requests ({report['stopped']}). Kept {report['attempted']} finished papers; "
+                   "the rest were not attempted and keep no failure count.")
+        lines.append(f"- **stopped early:** {message}")
+        print(f"::error title=English summaries stopped::{message}", flush=True)
+    logger.info("English summaries: %s", {k: v for k, v in report.items() if k != "failed_ids"})
+    path = os.getenv("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n\n")
 
 
 def report_keywords(report: Dict[str, Any]) -> None:
@@ -359,6 +388,13 @@ async def run_pipeline(fetched: Optional[List[Dict[str, Any]]] = None) -> Option
     # Papers never seen by the LLM carry rule-based tags; keep them in step with the rules.
     retagged = refresh_rule_tags(merged["papers"], fallback_tags_for_paper)
     logger.info("Re-applied keyword-rule tags to %s papers without an LLM summary", retagged)
+
+    # English summaries for the site's English pages: shown papers only, after the
+    # Chinese stage has decided relevance. At most RADAR_ENRICH_EN_LIMIT per run, so the
+    # backlog is cleared over a few days. A refused key keeps what was finished and lets
+    # the run go on: the Chinese site still updates.
+    logger.info("\n[Step 4a] English summaries...")
+    report_english(await enrich_en.backfill(merged["papers"], enrich_en.ENRICH_EN_LIMIT))
 
     # S5: map the LLM's keywords to the standard vocabulary (vocab/keywords.yaml).
     keyword_report = normalize_all(merged["papers"])
