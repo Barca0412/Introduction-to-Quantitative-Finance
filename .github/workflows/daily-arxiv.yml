@@ -91,8 +91,10 @@ jobs:
 
       - name: Fetch and tag new arXiv papers
         env:
-          # Any OpenAI-compatible endpoint. Defaults to DeepSeek; override with
-          # repository variables LLM_BASE_URL / LLM_MODEL (e.g. DashScope + qwen).
+          # Any OpenAI-compatible endpoint. Defaults to Alibaba Cloud Model Studio
+          # (Bailian), Singapore, deepseek-v4.1-flash-1017, so LLM_API_KEY must be a
+          # Singapore-region Model Studio key. Override with repository variables
+          # LLM_BASE_URL / LLM_MODEL (e.g. https://api.deepseek.com + deepseek-flash).
           # Backfill window (workflow_dispatch only); empty on scheduled runs.
           RADAR_FETCH_SINCE: ${{ inputs.since }}
           RADAR_FETCH_UNTIL: ${{ inputs.until }}

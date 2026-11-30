@@ -1,6 +1,6 @@
 """
 LLM processing module for LLM-Finance-Radar.
-Handles paper analysis via an OpenAI-compatible chat API (DeepSeek by default).
+Handles paper analysis via an OpenAI-compatible chat API (Alibaba Cloud Model Studio by default).
 """
 
 import asyncio
@@ -14,9 +14,8 @@ import aiohttp
 from .config import (
     LLM_API_KEY,
     LLM_API_URL,
-    THINKING_TOGGLE_PREFIXES,
+    THINKING_OFF_FIELDS,
     MODEL_NAME,
-    DISABLE_THINKING,
     MAX_CONCURRENT,
     MAX_RETRIES,
     REQUEST_TIMEOUT,
@@ -224,6 +223,16 @@ def fallback_tags_for_paper(paper: Dict[str, Any]) -> List[str]:
 # The API refuses every request with these (no balance, bad or revoked key): retrying
 # a paper, or moving on to the next one, cannot help. Stop the batch instead.
 FATAL_STATUSES = (401, 402, 403)
+# Alibaba Cloud Model Studio answers some of these with a 400/404 and an error code in the
+# body: an overdue account ("Arrearage") or a model the region does not serve.
+FATAL_ERROR_CODES = ("Arrearage", "model_not_found")
+
+
+def is_fatal_response(status: int, body: str) -> bool:
+    """True when the API will refuse every request, not just this one."""
+    if status in FATAL_STATUSES:
+        return True
+    return status in (400, 404) and any(code in body for code in FATAL_ERROR_CODES)
 
 
 class FatalLLMError(Exception):
@@ -328,8 +337,7 @@ class LLMClient:
                 "response_format": {"type": "json_object"},
             }
 
-            if DISABLE_THINKING and MODEL_NAME.startswith(THINKING_TOGGLE_PREFIXES):
-                payload["thinking"] = {"type": "disabled"}
+            payload.update(THINKING_OFF_FIELDS)
 
             async with self.session.post(
                 LLM_API_URL,
@@ -337,10 +345,10 @@ class LLMClient:
                 json=payload,
                 timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
             ) as response:
-                if response.status in FATAL_STATUSES:
-                    raise FatalLLMError(f"API error {response.status}: {(await response.text())[:300]}")
                 if response.status != 200:
                     error_text = await response.text()
+                    if is_fatal_response(response.status, error_text):
+                        raise FatalLLMError(f"API error {response.status}: {error_text[:300]}")
                     raise Exception(f"API error {response.status}: {error_text}")
 
                 data = await response.json()

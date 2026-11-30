@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 from typing import List, Dict
+from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 
@@ -562,23 +563,45 @@ def _env(*names: str, default: str = "") -> str:
             return value
     return default
 
-# Defaults follow whichever key is present: LLM_API_KEY -> DeepSeek,
-# legacy DASHSCOPE_API_KEY only -> the DashScope endpoint it was issued for.
+# Defaults follow whichever key is present: LLM_API_KEY -> Alibaba Cloud Model Studio
+# (Bailian), Singapore, DeepSeek V4.1 Flash; legacy DASHSCOPE_API_KEY only -> the
+# DashScope endpoint it was issued for. Set LLM_BASE_URL / LLM_MODEL to use another
+# provider, e.g. DeepSeek's own API: https://api.deepseek.com and deepseek-flash.
+# The Singapore shared address takes a key from any workspace in that region; a key
+# from another region (or billing plan) gets HTTP 401.
+BAILIAN_SINGAPORE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 _USING_LEGACY_DASHSCOPE = not _env("LLM_API_KEY") and bool(_env("DASHSCOPE_API_KEY"))
 LLM_API_KEY = _env("LLM_API_KEY", "DASHSCOPE_API_KEY")
 LLM_BASE_URL = _env(
     "LLM_BASE_URL", "DASHSCOPE_BASE_URL",
-    default="https://coding.dashscope.aliyuncs.com/v1" if _USING_LEGACY_DASHSCOPE else "https://api.deepseek.com",
+    default="https://coding.dashscope.aliyuncs.com/v1" if _USING_LEGACY_DASHSCOPE else BAILIAN_SINGAPORE_URL,
 ).rstrip("/")
 LLM_API_URL = f"{LLM_BASE_URL}/chat/completions"
 MODEL_NAME = _env(
     "LLM_MODEL", "DASHSCOPE_MODEL",
-    default="qwen3.5-plus" if _USING_LEGACY_DASHSCOPE else "deepseek-flash",
+    default="qwen3.5-plus" if _USING_LEGACY_DASHSCOPE else "deepseek-v4.1-flash-1017",
 )
 DISABLE_THINKING = _env("LLM_DISABLE_THINKING", "DASHSCOPE_DISABLE_THINKING", default="true").lower() == "true"
-# Model families that accept {"thinking": {"type": "disabled"}}.
-# DeepSeek turns thinking on by default; tagging does not need it.
+# Tagging and summaries do not need thinking, and thinking tokens are billed as output.
+# How to switch it off depends on the provider:
+# - DeepSeek's own API and GLM: {"thinking": {"type": "disabled"}};
+# - Alibaba Cloud Model Studio (any *.aliyuncs.com address): top-level
+#   "enable_thinking": false, for its hybrid DeepSeek V3.1+/V4 and Qwen models.
 THINKING_TOGGLE_PREFIXES = ("glm-", "deepseek-")
+DASHSCOPE_THINKING_PREFIXES = ("deepseek-v", "qwen")
+
+
+def thinking_off_fields(base_url: str, model: str) -> Dict[str, object]:
+    """Request fields that switch thinking off for this endpoint and model ({} if none)."""
+    host = (urlparse(base_url).hostname or "").lower()
+    if host == "aliyuncs.com" or host.endswith(".aliyuncs.com"):
+        return {"enable_thinking": False} if model.startswith(DASHSCOPE_THINKING_PREFIXES) else {}
+    if model.startswith(THINKING_TOGGLE_PREFIXES):
+        return {"thinking": {"type": "disabled"}}
+    return {}
+
+
+THINKING_OFF_FIELDS = thinking_off_fields(LLM_BASE_URL, MODEL_NAME) if DISABLE_THINKING else {}
 
 MAX_CONCURRENT = 20
 MAX_RETRIES = 3
