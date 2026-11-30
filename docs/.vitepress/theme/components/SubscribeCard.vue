@@ -7,18 +7,16 @@ import { withBase } from 'vitepress'
 import GitHubStar from './GitHubStar.vue'
 import { closeSubscribe, markSubscribed, subscribeState } from '../subscribe.js'
 import { track } from '../analytics.js'
+import { useI18n } from '../i18n/index.js'
+const { t, link, isZh } = useI18n()
 
 // 和论文雷达"金融领域 × 任务"同一套分类（scripts/arxiv_radar/vocab/taxonomy.yaml），去掉"通用金融"
-const DOMAINS = [
-  ['asset-pricing', '资产定价'], ['trading', '交易执行'], ['portfolio-risk', '组合风险'], ['derivatives', '衍生品'],
-  ['credit-banking', '信用银行'], ['corporate-finance', '公司金融'], ['fin-nlp', '文本舆情'], ['crypto-defi', '加密资产'],
-  ['macro-policy', '宏观政策'], ['insurance-household', '保险个人'], ['market-structure', '市场结构'],
-]
-const TASKS = [
-  ['forecasting', '预测'], ['pricing', '定价'], ['decision', '交易决策'], ['signal-mining', '因子挖掘'],
-  ['understanding', '理解问答'], ['risk-assessment', '风险评估'], ['generation', '生成'], ['simulation', '市场模拟'],
-  ['multi-task', '多任务'],
-]
+// 名称在 i18n/messages/subscribe.mjs（'subscribe.domain.<id>'、'subscribe.task.<id>'）
+const DOMAIN_IDS = ['asset-pricing', 'trading', 'portfolio-risk', 'derivatives', 'credit-banking', 'corporate-finance', 'fin-nlp', 'crypto-defi',
+  'macro-policy', 'insurance-household', 'market-structure']
+const TASK_IDS = ['forecasting', 'pricing', 'decision', 'signal-mining', 'understanding', 'risk-assessment', 'generation', 'simulation', 'multi-task']
+const DOMAINS = computed(() => DOMAIN_IDS.map((id) => [id, t(`subscribe.domain.${id}`)]))
+const TASKS = computed(() => TASK_IDS.map((id) => [id, t(`subscribe.task.${id}`)]))
 const MAX = 9
 // 公众号二维码：图片放到 docs/public/subscribe/wechat-qr.png 后把这里改成 true
 const HAS_WECHAT_QR = false
@@ -63,10 +61,11 @@ function toggleCol(t) {
 }
 function toggleCell(d, t) { if (!covered(d, t)) toggle(cellKey(d, t)) }
 
+// 服务器的错误代码 → 文案的 key（error 存 key，显示时再翻译）
 const MESSAGES = {
-  'bad-email': '这个邮箱格式好像不对，再检查一下？',
-  'too-many': '提交次数有点多，过一会儿再试吧。',
-  'mail-failed': '确认信没发出去，请稍后再试，或者去"投稿与联系"告诉我们。',
+  'bad-email': 'subscribe.badEmail',
+  'too-many': 'subscribe.tooMany',
+  'mail-failed': 'subscribe.mailFailed',
 }
 
 async function submit() {
@@ -88,7 +87,7 @@ async function submit() {
     markSubscribed()
   } catch (e) {
     state.value = 'error'
-    error.value = MESSAGES[e.message] || '网络好像出了点问题，请稍后再试。'
+    error.value = MESSAGES[e.message] || 'subscribe.network'
   }
 }
 
@@ -115,43 +114,43 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.d
   </Transition>
   <Transition :name="centered ? 'sub-pop' : 'sub'">
     <section v-if="open" class="sub-card" :class="{ centered }" role="dialog" :aria-modal="centered ? 'true' : 'false'" aria-labelledby="sub-title">
-      <button type="button" class="sub-close" aria-label="关闭" @click="close">×</button>
+      <button type="button" class="sub-close" :aria-label="t('subscribe.close')" @click="close">×</button>
       <template v-if="state !== 'done'">
-        <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i><span><span class="nb">全球 AI × 金融资讯，</span><span class="nb">每周一份精选</span></span></h2>
-        <p class="sub-lead">产业动态、监管政策、顶会顶刊与权威机构的新研究，我们每周替你读遍全网、筛出重点，配上中文摘要和原文链接，发到你的邮箱。免费订阅，随时退订。</p>
+        <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i><span><span class="nb">{{ t('subscribe.titleA') }}</span>{{ isZh ? '' : ' ' }}<span class="nb">{{ t('subscribe.titleB') }}</span></span></h2>
+        <p class="sub-lead">{{ t('subscribe.lead') }}</p>
         <form class="sub-form" novalidate @submit.prevent="submit">
-          <label class="sr-only" for="sub-email">邮箱</label>
-          <input id="sub-email" ref="input" v-model="email" type="email" inputmode="email" autocomplete="email" placeholder="你的邮箱" maxlength="254" required>
+          <label class="sr-only" for="sub-email">{{ t('subscribe.emailLabel') }}</label>
+          <input id="sub-email" ref="input" v-model="email" type="email" inputmode="email" autocomplete="email" :placeholder="t('subscribe.emailPlaceholder')" maxlength="254" required>
           <input v-model="website" class="sub-trap" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button type="submit" class="btn btn-accent sub-submit" :disabled="state === 'sending'">{{ state === 'sending' ? '提交中…' : '订阅' }}</button>
+          <button type="submit" class="btn btn-accent sub-submit" :disabled="state === 'sending'">{{ state === 'sending' ? t('subscribe.sending') : t('subscribe.submit') }}</button>
         </form>
-        <p v-if="error" class="sub-error" role="alert">{{ error }}</p>
+        <p v-if="error" class="sub-error" role="alert">{{ t(error) }}</p>
 
-        <button v-if="!centered" type="button" class="sub-more" @click="expanded = true">选关心的方向（可选）</button>
+        <button v-if="!centered" type="button" class="sub-more" @click="expanded = true">{{ t('subscribe.more') }}</button>
         <div v-else class="sub-pick">
           <div class="sub-pick-head">
-            <p class="sub-pick-title">更关心哪些方向？<span>可选，最多 {{ MAX }} 个，不选就收全部</span></p>
-            <p class="sub-pick-count"><span class="num">{{ picks.length }}/{{ MAX }}</span><button v-if="picks.length" type="button" @click="picks = []">清空</button></p>
+            <p class="sub-pick-title">{{ t('subscribe.pickTitle') }}<span>{{ t('subscribe.pickHint', { max: MAX }) }}</span></p>
+            <p class="sub-pick-count"><span class="num">{{ picks.length }}/{{ MAX }}</span><button v-if="picks.length" type="button" @click="picks = []">{{ t('subscribe.clear') }}</button></p>
           </div>
           <div class="sub-grid-wrap">
             <table class="sub-grid">
-              <caption>点一格选一个组合；点行名或列名，选整行或整列（各算 1 个）。</caption>
+              <caption>{{ t('subscribe.gridCaption') }}</caption>
               <thead>
                 <tr>
-                  <th scope="col" class="corner"><span class="sr-only">金融领域 / 任务</span></th>
-                  <th v-for="[t, tn] in TASKS" :key="t" scope="col" class="col-h">
-                    <button type="button" :aria-pressed="has(colKey(t))" :disabled="full && !has(colKey(t))" :title="`整列：${tn}`" @click="toggleCol(t)"><span>{{ tn }}</span></button>
+                  <th scope="col" class="corner"><span class="sr-only">{{ t('subscribe.gridCorner') }}</span></th>
+                  <th v-for="[k, tn] in TASKS" :key="k" scope="col" class="col-h">
+                    <button type="button" :aria-pressed="has(colKey(k))" :disabled="full && !has(colKey(k))" :title="t('subscribe.wholeColumn', { name: tn })" @click="toggleCol(k)"><span>{{ tn }}</span></button>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="[d, dn] in DOMAINS" :key="d">
                   <th scope="row" class="row-h">
-                    <button type="button" :aria-pressed="has(rowKey(d))" :disabled="full && !has(rowKey(d))" :title="`整行：${dn}`" @click="toggleRow(d)">{{ dn }}</button>
+                    <button type="button" :aria-pressed="has(rowKey(d))" :disabled="full && !has(rowKey(d))" :title="t('subscribe.wholeRow', { name: dn })" @click="toggleRow(d)">{{ dn }}</button>
                   </th>
-                  <td v-for="[t, tn] in TASKS" :key="t" class="cell">
-                    <button type="button" :class="{ on: has(cellKey(d, t)), covered: covered(d, t) }" :aria-pressed="has(cellKey(d, t)) || covered(d, t)"
-                      :disabled="covered(d, t) || (full && !has(cellKey(d, t)))" :aria-label="`${dn} × ${tn}`" :title="`${dn} × ${tn}`" @click="toggleCell(d, t)"><i></i></button>
+                  <td v-for="[k, tn] in TASKS" :key="k" class="cell">
+                    <button type="button" :class="{ on: has(cellKey(d, k)), covered: covered(d, k) }" :aria-pressed="has(cellKey(d, k)) || covered(d, k)"
+                      :disabled="covered(d, k) || (full && !has(cellKey(d, k)))" :aria-label="`${dn} × ${tn}`" :title="`${dn} × ${tn}`" @click="toggleCell(d, k)"><i></i></button>
                   </td>
                 </tr>
               </tbody>
@@ -160,23 +159,23 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.d
         </div>
 
         <div v-if="HAS_WECHAT_QR" class="sub-wechat">
-          <img :src="withBase('/subscribe/wechat-qr.png')" alt="湖南大学金融科技协会公众号二维码" width="88" height="88">
-          <p>不想留邮箱？<br>扫码关注协会公众号，每周同步推送。</p>
+          <img :src="withBase('/subscribe/wechat-qr.png')" :alt="t('subscribe.wechatAlt')" width="88" height="88">
+          <p>{{ t('subscribe.wechatA') }}<br>{{ t('subscribe.wechatB') }}</p>
         </div>
       </template>
       <template v-else>
         <template v-if="queued">
-          <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>订阅成功</h2>
-          <p class="sub-lead">已经记下 <strong>{{ email.trim() }}</strong>。第一期周报发出前，我们会先给这个邮箱发一封确认信，点一下确认就好。</p>
+          <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.queuedTitle') }}</h2>
+          <p class="sub-lead">{{ t('subscribe.queuedBefore') }}<strong>{{ email.trim() }}</strong>{{ t('subscribe.queuedAfter') }}</p>
         </template>
         <template v-else>
-          <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>还差一步：去邮箱点确认</h2>
-          <p class="sub-lead">确认信已经发到 <strong>{{ email.trim() }}</strong>。点信里的链接就订阅好了；没收到的话，看看垃圾邮件。</p>
+          <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.confirmTitle') }}</h2>
+          <p class="sub-lead">{{ t('subscribe.confirmBefore') }}<strong>{{ email.trim() }}</strong>{{ t('subscribe.confirmAfter') }}</p>
         </template>
       </template>
       <div class="sub-foot">
-        <div class="sub-star"><GitHubStar /><span>觉得有用，去点个 Star</span></div>
-        <p>欢迎交流 AI + 金融的新想法和需求，也欢迎<a :href="withBase('/contact')">参与贡献</a>。</p>
+        <div class="sub-star"><GitHubStar /><span>{{ t('subscribe.star') }}</span></div>
+        <p>{{ t('subscribe.footBefore') }}<a :href="link('/contact')">{{ t('subscribe.footLink') }}</a>{{ t('subscribe.footAfter') }}</p>
       </div>
     </section>
   </Transition>

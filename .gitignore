@@ -30,6 +30,8 @@ docs/public/models/
 # Library index pages, generated from the PDFs by scripts/site/gen_library.mjs
 docs/library/reports.md
 docs/library/papers.md
+docs/en/library/reports.md
+docs/en/library/papers.md
 
 # Resource pages, generated from data/registry/ by scripts/site/gen_resources.mjs
 docs/resources/*.md

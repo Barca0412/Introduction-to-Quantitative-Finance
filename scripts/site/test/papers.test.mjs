@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initialState, stateQuery, dateSpan, matches, matrixCounts, publication, entityPath, orderPapers, keywordMatch } from '../../../docs/.vitepress/theme/components/radar/paperFilters.mjs'
+import { initialState, stateQuery, dateSpan, matches, matrixCounts, publication, entityPath, orderPapers, keywordMatch,
+  facetLabel, facetTitle, facetVocabulary } from '../../../docs/.vitepress/theme/components/radar/paperFilters.mjs'
 import { createSemanticSession } from '../../../docs/.vitepress/theme/components/radar/semanticSession.mjs'
 
 function paper(id, date, domains, tasks, relevance = 2) {
@@ -64,6 +65,45 @@ test('semantic order is deterministic and excludes papers without a vector', () 
   const scores = { 1: .2, 2: .7 }
   const found = rows.filter((row) => matches(row, state, ['', '2026-11-14'], { scores }))
   assert.deepEqual(orderPapers(found, 'new', scores).map((row) => row.id), ['2', '1'])
+})
+
+// loadTaxonomy(code) gives names in the page's language; these stand in for both.
+const TAX_ZH = { finance_domains: new Map([['credit-banking', '信用、银行与支付'], ['general', '通用金融（多领域）']]), data_markets: new Map([['us', '美股'], ['none', '无或未说明']]) }
+const TAX_EN = { finance_domains: new Map([['credit-banking', 'Credit, banking & payments'], ['general', 'General finance']]), data_markets: new Map([['us', 'US stocks'], ['none', 'None / not stated']]) }
+
+test('Chinese labels are unchanged: short names, publication, discipline and group titles', () => {
+  assert.equal(facetLabel(TAX_ZH, 'domain', 'credit-banking', 'zh', true), '信用银行')
+  assert.equal(facetLabel(TAX_ZH, 'domain', 'credit-banking', 'zh'), '信用、银行与支付')
+  assert.equal(facetLabel(TAX_ZH, 'domain', 'credit-banking'), '信用、银行与支付')
+  assert.equal(facetLabel(null, 'pub', 'working-paper', 'zh'), '工作论文')
+  assert.equal(facetLabel(null, 'discipline', 'finance-econ', 'zh', true), '金融经济')
+  assert.equal(facetTitle('domain'), '金融领域')
+  assert.equal(facetTitle('pub', 'zh'), '发表状态')
+  assert.deepEqual(facetVocabulary(TAX_ZH, 'domain', 'zh'), [
+    { id: 'credit-banking', name: '信用、银行与支付', short: '信用银行' }, { id: 'general', name: '通用金融（多领域）', short: '通用金融' }])
+  assert.deepEqual(facetVocabulary(null, 'pub', 'zh').map((item) => item.name), ['已发表', '已录用', '工作论文', '预印本'])
+})
+
+test('English labels come from the English taxonomy and the papers text table', () => {
+  assert.equal(facetLabel(TAX_EN, 'domain', 'credit-banking', 'en', true), 'Credit, banking & payments')
+  assert.equal(facetLabel(TAX_EN, 'domain', 'general', 'en'), 'General finance')
+  assert.equal(facetLabel(null, 'pub', 'working-paper', 'en'), 'Working paper')
+  assert.equal(facetLabel(null, 'pub', 'unknown-status', 'en'), 'unknown-status')
+  assert.equal(facetLabel(null, 'discipline', 'cs', 'en', true), 'Computer science')
+  assert.equal(facetTitle('domain', 'en'), 'Finance domain')
+  assert.deepEqual(facetVocabulary(TAX_EN, 'market', 'en'), [{ id: 'us', name: 'US stocks', short: 'US stocks' }])
+  for (const [id, item] of facetVocabulary(TAX_EN, 'domain', 'en').entries()) assert.doesNotMatch(item.short, /[\u4e00-\u9fff]/, String(id))
+})
+
+test('English keyword search also reads English summaries and keyword names', () => {
+  const row = { ...paper('1', '2026-11-14', [], []), tldr_en: 'Credit risk forecasting with LLMs', keywords_std: [{ label: '大语言模型', label_en: 'large language models' }] }
+  assert.equal(keywordMatch(row, 'credit risk', 'en'), true)
+  assert.equal(keywordMatch(row, 'large language models', 'en'), true)
+  assert.equal(keywordMatch(row, '大语言模型', 'en'), true)
+  assert.equal(keywordMatch(row, 'credit risk', 'zh'), false, 'Chinese search is unchanged')
+  const state = initialState('range=all&q=credit', '2026-11-14')
+  assert.equal(matches(row, state, ['', '2026-11-14'], { code: 'en' }), true)
+  assert.equal(matches(row, state, ['', '2026-11-14']), false)
 })
 
 function mockWorker() {

@@ -4,18 +4,25 @@
 import { computed } from 'vue'
 import { withBase } from 'vitepress'
 import { data as tutorials } from '../tutorials.data.js'
+import { lectureView, levelText } from '../paths.js'
+import { useI18n } from '../i18n/index.js'
 
 const props = defineProps({
   mode: { type: String, default: 'list' },
 })
 
-const showLevel = computed(() => tutorials.some((t) => t.level))
-const showDuration = computed(() => tutorials.some((t) => t.duration))
+const { t, code, isZh } = useI18n()
+const view = (lec) => lectureView(lec, code.value)
+// Report titles and lecture durations are written in Chinese.
+const zhLang = computed(() => (isZh.value ? undefined : 'zh'))
+
+const showLevel = computed(() => tutorials.some((lec) => lec.level))
+const showDuration = computed(() => tutorials.some((lec) => lec.duration))
 
 const reproductions = computed(() =>
-  tutorials.flatMap((t) =>
-    t.reports.map((report) => ({
-      tutorial: t,
+  tutorials.flatMap((lec) =>
+    lec.reports.map((report) => ({
+      tutorial: lec,
       title: typeof report === 'string' ? report : report.title,
       link: typeof report === 'string' ? '' : report.link || '',
     })),
@@ -27,40 +34,40 @@ const reproductions = computed(() =>
   <div class="tutorial-list">
     <template v-if="props.mode === 'reports'">
       <table v-if="reproductions.length">
-        <thead><tr><th>研报</th><th>复现它的讲义</th></tr></thead>
+        <thead><tr><th>{{ t('tutorials.colReport') }}</th><th>{{ t('tutorials.colReproducedBy') }}</th></tr></thead>
         <tbody>
           <tr v-for="item in reproductions" :key="item.tutorial.slug + item.title">
-            <td>
+            <td :lang="zhLang">
               <a v-if="item.link" :href="item.link" target="_blank" rel="noopener">{{ item.title }}</a>
               <span v-else>{{ item.title }}</span>
             </td>
-            <td><a :href="withBase(item.tutorial.url)">{{ item.tutorial.title }}</a></td>
+            <td><a :href="withBase(view(item.tutorial).href)" :lang="view(item.tutorial).titleLang">{{ view(item.tutorial).title }}</a><span v-if="view(item.tutorial).inChinese" class="tutorial-list-lang">{{ ' ' + t('tutorials.inChinese') }}</span></td>
           </tr>
         </tbody>
       </table>
-      <p v-else class="tutorial-list-empty">还没有讲义复现研报。讲义上线后，复现过的研报会自动列在这里。</p>
+      <p v-else class="tutorial-list-empty">{{ t('tutorials.emptyReports') }}</p>
     </template>
 
     <template v-else>
       <table v-if="tutorials.length">
         <thead>
           <tr>
-            <th class="tutorial-list-title">讲义</th>
-            <th v-if="showLevel">难度</th>
-            <th v-if="showDuration">时长</th>
-            <th>你会做出什么</th>
+            <th class="tutorial-list-title">{{ t('tutorials.colLecture') }}</th>
+            <th v-if="showLevel">{{ t('tutorials.colLevel') }}</th>
+            <th v-if="showDuration">{{ t('tutorials.colDuration') }}</th>
+            <th>{{ t('tutorials.colOutcome') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="t in tutorials" :key="t.slug">
-            <td class="tutorial-list-title"><a :href="withBase(t.url)">{{ t.title }}</a></td>
-            <td v-if="showLevel" class="tutorial-list-nowrap">{{ t.level }}</td>
-            <td v-if="showDuration" class="tutorial-list-nowrap">{{ t.duration }}</td>
-            <td>{{ t.description }}</td>
+          <tr v-for="lec in tutorials" :key="lec.slug">
+            <td class="tutorial-list-title"><a :href="withBase(view(lec).href)" :lang="view(lec).titleLang">{{ view(lec).title }}</a><span v-if="view(lec).inChinese" class="tutorial-list-lang">{{ ' ' + t('tutorials.inChinese') }}</span></td>
+            <td v-if="showLevel" class="tutorial-list-nowrap">{{ levelText(lec.level, t) }}</td>
+            <td v-if="showDuration" class="tutorial-list-nowrap" :lang="zhLang">{{ lec.duration }}</td>
+            <td :lang="view(lec).descriptionLang">{{ view(lec).description }}</td>
           </tr>
         </tbody>
       </table>
-      <p v-else class="tutorial-list-empty">首批因子投资讲义正在整理，上线后会自动出现在这里。</p>
+      <p v-else class="tutorial-list-empty">{{ t('tutorials.emptyList') }}</p>
     </template>
   </div>
 </template>
@@ -74,5 +81,8 @@ const reproductions = computed(() =>
 }
 .tutorial-list-nowrap {
   white-space: nowrap;
+}
+.tutorial-list-lang {
+  color: var(--vp-c-text-2);
 }
 </style>

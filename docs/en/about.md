@@ -1,0 +1,85 @@
+---
+layout: page
+sidebar: false
+title: About and citation
+description: Introduction to Quantitative Finance is maintained by the Hunan University FinTech Association, Quant Group. This page explains authorship, licenses, how to cite the project and the FinPaperRadar dataset, and how to contact us.
+---
+
+<SiteArticle>
+
+**Introduction to Quantitative Finance** is an open-source resource site for quantitative research, written first in Chinese and maintained by the Hunan University FinTech Association, Quant Group. It includes quant research tutorials, a list of open-source resources with notes on research methods, a catalog of research reports and papers, and FinPaperRadar (the AI × Finance Paper Radar), which is updated every day.
+
+## Authorship
+
+Different parts of the site have different authors: some come from individuals, some from the association, and some from course teams. Each lecture names its authors at the top. Pages without their own credit are compiled by the project maintainers.
+
+## Licenses
+
+- Code: [MIT](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/LICENSE).
+- Knowledge-base pages and resource notes (the text this project writes itself): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en). You may republish, adapt, and use them in courses or for commercial purposes, as long as you credit "Introduction to Quantitative Finance" and link to the original page.
+- Lectures: each lecture states its license at the top.
+- FinPaperRadar dataset: the labels, summaries, scores and embeddings we generate are licensed under CC BY 4.0; the arXiv metadata itself is CC0.
+- Research reports and papers: copyright stays with the original authors and institutions. This project only indexes them for study and research.
+
+## How to cite
+
+To cite this project:
+
+```bibtex
+@misc{introduction_to_quantitative_finance,
+  title        = {Introduction to Quantitative Finance},
+  author       = {{Hunan University FinTech Association, Quant Group}},
+  howpublished = {\url{https://github.com/Barca0412/Introduction-to-Quantitative-Finance}},
+  note         = {GitHub repository}
+}
+```
+
+To cite the FinPaperRadar dataset:
+
+```bibtex
+@misc{finpaperradar,
+  title        = {FinPaperRadar: AI × Finance arXiv Paper Radar},
+  author       = {{Hunan University FinTech Association, Quant Group}},
+  howpublished = {\url{https://huggingface.co/datasets/Barca21412/FinPaperRadar}},
+  note         = {Hugging Face dataset}
+}
+```
+
+## Collaboration and contact
+
+We are happy to talk about the lectures, using the dataset, course partnerships or research collaboration.
+
+- Email: qgh124430@hnu.edu.cn / guohaoqi@u.nus.edu
+- WeChat: qgh985695077
+- [About the Hunan University FinTech Association](https://www.guohaoqi.cn/hft-association) (in Chinese)
+- Questions and suggestions: [GitHub Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions)
+
+## Visitor statistics
+
+To learn which content is useful to readers, this site records visits with [Umami](https://umami.is/), an open-source analytics tool that we host ourselves. It records things like page views, referring sites, time on page, and actions such as opening a PDF or clicking a link to code.
+
+- No cookies and no cross-site tracking.
+- Your IP address is not stored, and no personal information such as your name or email is collected.
+- What you search for in the Paper Radar is not recorded, only that a search happened.
+- The data stays on the association's own server. It is used only to improve the content and is never shared with third parties.
+
+The numbers on the home page (how many people and how many agents are reading right now, and the running totals) are totals the server works out once a minute:
+
+- The number of people comes from Umami. "Right now" means visitors active in the last 5 minutes. AI crawlers we have identified (such as ExaSearchBot, which fetches pages with a real browser) are not counted.
+- "Agents" means AI crawlers and AI assistants. The numbers come from the web server's access logs and only count agents that name themselves in the request, such as GPTBot, ClaudeBot, ChatGPT-User and PerplexityBot. Agents that pretend to be an ordinary browser cannot be told apart and are counted as people. Ordinary search engines such as Google, Bing and Baidu are not counted as agents.
+- Only these totals and the list of agents that have visited are public. Nothing about any individual visitor is published.
+
+## Newsletter subscription and privacy
+
+The "Subscribe" button at the top right signs you up for a weekly roundup of AI × finance news from around the world (in Chinese).
+
+- We collect only the email address you enter and the topics you choose (choosing topics is optional). We do not collect your name, phone number or anything else.
+- Your email is used only to send the newsletter and the confirmation email. It is never shared with third parties or used for advertising.
+- The subscription starts only after you click the link in the confirmation email, so nobody can subscribe you with your address.
+- Every newsletter has an unsubscribe link at the bottom. One click unsubscribes you, with no login needed.
+- The data is stored on the association's own server. New subscriptions and unsubscriptions are posted to the association's internal Feishu group, which we use to manage the mailing list. This is not public.
+- If you want your record deleted completely, tell us through the [contribute and contact](/en/contact) page.
+
+This project is for education and research. Nothing here is investment advice.
+
+</SiteArticle>

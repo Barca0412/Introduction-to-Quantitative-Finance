@@ -11,7 +11,9 @@ origin = sys.argv[2].rstrip('/')
 expected = (root / 'arxiv-data/manifest.json').read_bytes()
 digest = hashlib.sha256(expected).hexdigest()
 paths = ['/', '/tutorials/', '/resources/', '/library/', '/contact', '/arxiv/',
-         '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about']
+         '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about',
+         # One sample of each language other than Chinese (docs/.vitepress/locales.mjs).
+         '/en/', '/en/arxiv/', '/en/arxiv/papers', '/en/about']
 for kind in ['institution', 'author']:
     examples = sorted((root / 'arxiv-data/agg' / kind).glob('*.json'))
     if examples: paths.append(f'/arxiv/{kind}?id={examples[0].stem}')

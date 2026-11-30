@@ -1,0 +1,42 @@
+---
+layout: page
+sidebar: false
+title: Tutorials
+description: Lectures based on Prof. Tang Guohao's Quantitative Investment course at the School of Finance and Statistics, Hunan University. They go from data preparation to reproducing a study, with example prompts for coding with AI. The lectures are in Chinese for now.
+---
+
+<div class="content-view"><main id="main" class="page index-page">
+
+<header class="read-head"><h1>Tutorials</h1><div class="prose index-intro">
+
+**The lectures are in Chinese for now.** An English translation is planned.
+
+The lectures in this section come from **the Quantitative Investment (《量化投资》) course taught by Prof. Tang Guohao (唐国豪) at the School of Finance and Statistics, Hunan University**. They have been edited and released as open source. You are welcome to follow the course through them.
+
+Each lecture is a complete small project: it starts with the theory and data preparation, then builds the study step by step, runs it and explains the results. It also gives example prompts for writing the code with AI coding tools. Each lecture says at the top which data it uses: the two current lectures use the CSMAR database, which needs a university or institutional account; later lectures will try public data interfaces such as AKShare and Tushare.
+
+</div></header>
+
+<TutorialIndex />
+
+<div class="index-rest prose">
+
+## How to study
+
+- **If you are just starting**: first read the [multi-factor research framework](/en/resources/method-framework) in the research methods, to see the steps a quant study is made of, then work through the lectures in order.
+- **If you already write Python**: pick any lecture that interests you and build it yourself, following the step-by-step notes and the example prompts.
+- **If you want the latest research**: the "further reading" section at the end of each lecture links to related reports, papers and the [Paper Radar](/en/arxiv/).
+
+## Open to everyone, open to collaboration
+
+All lectures and code are public. You can use them to study on your own, or in a class, a reading group or a student society. Each lecture states its license at the top.
+
+We also welcome help in making these tutorials better:
+
+- **Improve a lecture**: if you find a mistake or want to add an example or exercise, open an issue or a pull request. See [CONTRIBUTING.md](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md) for how.
+- **Contribute a new project**: if you have a good small quant research project, write it up with the lecture template and submit it.
+- **Course and research collaboration**: if you teach at a university, run a student society, or do quant research at an institution, and would like to work with us on courses, data or research, contact us as described on the [about page](/en/about#collaboration-and-contact).
+
+This project is for education and research. Nothing here is investment advice.
+
+</div></main></div>

@@ -74,4 +74,16 @@ README 已经支持多种语言：中文是仓库首页的 `README.md`，其他�
 3. 在 `update_readme.mjs` 的 `SUMMARY` 里加 `ja`：快照卡下面那段说明。不加的话也用英文。
 4. 照着英文版翻译出 `.github/i18n/README.ja.md`。文件里要保留 `<!-- LANG_SWITCH:START -->`/`END` 和 `<!-- ARXIV_RADAR_STATUS:START -->`/`END` 两对标记，标记中间留空即可，运行一次 `npm run arxiv:readme`（需要先有 `data/stats.json`）就会填上。
 
-所有 README 的语言切换行会自动加上新语言，不用逐个改。网站 quant.hfthnu.com 的多语言版本另有安排，完成后会在这里补充说明。
+所有 README 的语言切换行会自动加上新语言，不用逐个改。
+
+### 网站加一种语言
+
+网站 quant.hfthnu.com 的中文在根路径（`/arxiv/`），其他语言放在各自的目录下（英文是 `/en/arxiv/`）。顶栏的语言按钮会跳到当前页面的另一种语言版本；那种语言没有这一页时，跳到它的首页。还是以日语 `ja` 为例：
+
+1. 在 `docs/.vitepress/locales.mjs` 的 `LOCALES` 里加一项，比如 `{ code: 'ja', prefix: 'ja', lang: 'ja', label: '日本語', short: '日本語', og: 'ja_JP', dir: 'ltr' }`。语言超过两种时，顶栏按钮会自动变成下拉菜单。
+2. 在 `docs/.vitepress/theme/i18n/messages/` 下的每个文件里加 `ja: { ... }`，照着 `en` 逐条翻译界面文字。没翻译的条目会先用英文；`npm run test:site` 会列出缺了哪些。
+3. 在 `docs/.vitepress/config.ts` 的 `TEXT` 里加 `ja`：侧栏、搜索框和 VitePress 自带按钮的文字。
+4. 照着 `docs/en/` 在 `docs/ja/` 下写页面，路径和中文页面一一对应。正文里的站内链接要写成 `/ja/...`。研报和论文目录由 `scripts/site/gen_library.mjs` 生成，在它的语言表里加一项即可。
+5. 论文雷达的英文摘要来自 `scripts/arxiv_radar/enrich_en.py`；其他语言目前显示英文摘要，要加自己的摘要需要另外扩展流水线。
+
+`hreflang`、站点地图里的多语言对应关系，都会按实际存在的页面自动生成。

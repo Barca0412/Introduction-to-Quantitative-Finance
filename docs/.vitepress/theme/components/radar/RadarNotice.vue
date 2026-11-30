@@ -4,15 +4,20 @@
 // 周末只在 RadarNav 的"数据截至"旁轻提示，这里只处理 level === 'holiday'。
 import { computed, onMounted, ref } from 'vue'
 import { loadManifest } from '../../radarData.js'
+import { useI18n } from '../../i18n/index.js'
+const { code } = useI18n()
 const props = defineProps({ variant: { type: String, default: 'banner' } })
 const schedule = ref(null)
 onMounted(async () => { try { schedule.value = (await loadManifest()).arxiv_schedule || null } catch { schedule.value = null } })
 const parts = computed(() => {
   const s = schedule.value
-  if (s?.level !== 'holiday' || !s.notice_zh) return null
-  const link = s.link_text_zh
-  const at = link ? s.notice_zh.indexOf(link) : -1
-  return at < 0 ? { before: s.notice_zh, link: '', after: '' } : { before: s.notice_zh.slice(0, at), link, after: s.notice_zh.slice(at + link.length) }
+  if (s?.level !== 'holiday') return null
+  // Chinese: notice_zh / link_text_zh; other languages: notice_<code>_plain, else English.
+  const own = code.value === 'zh' ? [s.notice_zh, s.link_text_zh] : [s[`notice_${code.value}_plain`], s[`link_text_${code.value}`]]
+  const [text, link] = own[0] ? own : [s.notice_en_plain, s.link_text_en]
+  if (!text) return null
+  const at = link ? text.indexOf(link) : -1
+  return at < 0 ? { before: text, link: '', after: '' } : { before: text.slice(0, at), link, after: text.slice(at + link.length) }
 })
 </script>
 

@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path'
 import { loadRegistry, publishedPages } from '../../scripts/site/registry.mjs'
 import { parse as parseYaml } from 'yaml'
 import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
-import { METHOD_NAV } from '../../scripts/site/routes.mjs'
+import { methodNav } from '../../scripts/site/routes.mjs'
+import { LOCALES, ROOT_LOCALE, localizeRelativePath, splitLocale } from './locales.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -13,21 +14,41 @@ const SITE = `${ORIGIN}/`
 let stars: number | null = null
 try { stars = JSON.parse(readFileSync(new URL('../../.site-build/github.json', import.meta.url), 'utf8')).stars ?? null } catch {}
 
-// Sidebar block shared by every section.
-const quickNav = {
-  text: '全部栏目',
-  items: [
-    { text: '教程', link: '/tutorials/' },
-    { text: '研究方法', link: '/resources/method-framework' },
-    { text: '研报与论文', link: '/library/' },
-    { text: 'FinPaperRadar 论文雷达', link: '/arxiv/' },
-    { text: '资源', link: '/resources/' },
-    { text: '关于与引用', link: '/about' }
-  ]
-}
-
-const SITE_NAME = '量化研究入门与AI+金融'
 const OG_IMAGE = `${SITE}og-cover.png`
+const DOCS_DIR = join(dirname(new URL(import.meta.url).pathname), '..')
+
+// Text in the config, per language (the theme's own text is in theme/i18n/messages/).
+// A language added to locales.mjs needs an entry here too.
+const TEXT: Record<string, Record<string, any>> = {
+  zh: {
+    siteName: '量化研究入门与AI+金融',
+    description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
+    ogAlt: '量化研究入门与AI+金融：量化研究资源与 AI × 金融论文雷达',
+    org: '湖南大学金融科技协会 Quant Group',
+    sections: { tutorials: '教程', wiki: '知识库', library: '研报与论文', arxiv: '论文雷达', resources: '开源资源清单', contact: '投稿与联系', about: '关于', careers: '求职' },
+    all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '研报与论文', radar: 'FinPaperRadar 论文雷达', resources: '资源', aboutCite: '关于与引用',
+    reports: '卖方金工研报', papers: '论文', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    resourcesGroup: '开源资源', resourcesList: '开源资源清单', credits: '致谢与来源',
+    search: { button: '搜索', details: '显示详情', reset: '清除', back: '关闭', none: '没有找到相关结果', select: '选择', navigate: '切换', close: '关闭' },
+    labels: { sidebarMenuLabel: '菜单', returnToTopLabel: '回到顶部', darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色模式', darkModeSwitchTitle: '切换到深色模式', langMenuLabel: '语言' },
+    lastUpdated: '最后更新', prev: '上一页', next: '下一页', outline: '目录'
+  },
+  en: {
+    siteName: 'Introduction to Quantitative Finance',
+    description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
+    ogAlt: 'Introduction to Quantitative Finance: quant research resources and the AI × finance paper radar',
+    org: 'Hunan University FinTech Association, Quant Group',
+    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Reports & papers', arxiv: 'Paper Radar', resources: 'Open-source resources', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
+    all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Reports & papers', radar: 'FinPaperRadar', resources: 'Resources', aboutCite: 'About & citation',
+    reports: 'Sell-side quant reports', papers: 'Papers', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    resourcesGroup: 'Open-source resources', resourcesList: 'Resource list', credits: 'Credits & sources',
+    search: { button: 'Search', details: 'Show details', reset: 'Clear', back: 'Close', none: 'No results for', select: 'to select', navigate: 'to navigate', close: 'to close' },
+    labels: { sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top', darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light mode', darkModeSwitchTitle: 'Switch to dark mode', langMenuLabel: 'Language' },
+    lastUpdated: 'Last updated', prev: 'Previous', next: 'Next', outline: 'On this page'
+  }
+}
+const text = (code: string) => TEXT[code] || TEXT.en
+const SITE_NAME = TEXT.zh.siteName
 
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
 const pagePath = (relativePath: string) =>
@@ -51,15 +72,123 @@ const LECTURES = (existsSync(TUTORIALS_DIR) ? readdirSync(TUTORIALS_DIR) : [])
 const REGISTRY = loadRegistry()
 const RESOURCE_PAGES = publishedPages(REGISTRY)
 
-const SECTION_NAMES: Record<string, string> = {
-  tutorials: '教程',
-  wiki: '知识库',
-  library: '研报与论文',
-  arxiv: '论文雷达',
-  resources: '开源资源清单',
-  contact: '投稿与联系',
-  about: '关于',
-  careers: '求职'
+// Pages of each language, as site paths inside that language ('/arxiv/', '/about'),
+// for the header's language switch and for hreflang links (only pages that exist).
+function listPages(dir: string, rel = ''): string[] {
+  if (!existsSync(dir)) return []
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const relPath = rel ? `${rel}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      if (entry.name.startsWith('.') || ['public', 'wiki', 'code', 'data', 'node_modules'].includes(entry.name)) continue
+      if (!rel && LOCALES.some((l) => l.prefix && l.prefix === entry.name)) continue
+      out.push(...listPages(join(dir, entry.name), relPath))
+    } else if (entry.name.endsWith('.md')) {
+      out.push(`/${pagePath(relPath)}`)
+    }
+  }
+  return out
+}
+const LOCALE_PAGES: Record<string, string[]> = Object.fromEntries(
+  LOCALES.map((l) => [l.code, listPages(l.prefix ? join(DOCS_DIR, l.prefix) : DOCS_DIR)])
+)
+const hasPage = (code: string, inside: string) => (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
+
+/** Sidebar for one language; links are inside that language's folder. */
+function sidebarFor(code: string) {
+  const prefix = LOCALES.find((l) => l.code === code)?.prefix || ''
+  const L = (path: string) => (prefix ? `/${prefix}${path}` : path)
+  const x = text(code)
+  const quickNav = {
+    text: x.all,
+    items: [
+      { text: x.tutorials, link: L('/tutorials/') },
+      { text: x.methods, link: L('/resources/method-framework') },
+      { text: x.library, link: L('/library/') },
+      { text: x.radar, link: L('/arxiv/') },
+      { text: x.resources, link: L('/resources/') },
+      { text: x.aboutCite, link: L('/about') }
+    ]
+  }
+  return {
+    [L('/tutorials/')]: [
+      {
+        text: x.tutorials,
+        link: L('/tutorials/'),
+        collapsed: false,
+        // Lectures exist in a language only once translated; until then link to the Chinese one.
+        items: LECTURES.map((l) => ({
+          text: (code !== 'zh' && l.t?.[`title_${code}`]) || l.title,
+          link: hasPage(code, `/tutorials/${l.name}/`) ? L(`/tutorials/${l.name}/`) : `/tutorials/${l.name}/`
+        }))
+      },
+      quickNav
+    ],
+    [L('/library/')]: [
+      {
+        text: x.library,
+        link: L('/library/'),
+        collapsed: false,
+        items: [
+          { text: x.reports, link: L('/library/reports') },
+          { text: x.papers, link: L('/library/papers') }
+        ]
+      },
+      quickNav
+    ],
+    [L('/arxiv/')]: [
+      {
+        text: 'FinPaperRadar',
+        link: L('/arxiv/'),
+        collapsed: false,
+        items: [
+          { text: x.overview, link: L('/arxiv/') },
+          { text: x.radarPapers, link: L('/arxiv/papers') },
+          { text: x.trends, link: L('/arxiv/trends') },
+          { text: x.radarAbout, link: L('/arxiv/about') }
+        ]
+      },
+      quickNav
+    ],
+    [L('/resources/')]: [
+      {
+        text: x.resourcesGroup, link: L('/resources/'), collapsed: false,
+        items: [
+          { text: x.resourcesList, link: L('/resources/') },
+          { text: x.library, link: L('/library/') },
+          ...RESOURCE_PAGES.map((p) => ({ text: p.title, link: L(`/resources/${p.key}`) })),
+          ...(RESOURCE_PAGES.length && REGISTRY.options.credits_page ? [{ text: x.credits, link: L('/resources/credits') }] : [])
+        ]
+      },
+      { text: x.methods, collapsed: false, items: methodNav(code, prefix) }
+    ],
+    [L('/about')]: [quickNav]
+  }
+}
+
+/** The language-specific part of themeConfig. */
+function themeFor(code: string) {
+  const x = text(code)
+  return {
+    sidebar: sidebarFor(code),
+    ...x.labels,
+    lastUpdated: { text: x.lastUpdated, formatOptions: { dateStyle: 'medium' } },
+    docFooter: { prev: x.prev, next: x.next },
+    outline: { level: [2, 3], label: x.outline }
+  }
+}
+const searchTranslations = (code: string) => {
+  const s = text(code).search
+  return {
+    button: { buttonText: s.button, buttonAriaLabel: s.button },
+    modal: {
+      displayDetails: s.details,
+      resetButtonTitle: s.reset,
+      backButtonTitle: s.back,
+      noResultsText: s.none,
+      footer: { selectText: s.select, navigateText: s.navigate, closeText: s.close }
+    }
+  }
 }
 
 // Search-console verification tokens come from repository variables at build time;
@@ -88,8 +217,17 @@ const umamiTracker: [string, Record<string, string>][] = UMAMI_WEBSITE_ID
 
 export default defineConfig({
   vite: {
+    // Local preview only (npm run docs:dev): the home page's visitor counts come from the
+    // live site, which does not allow localhost to read them directly. The build ignores this.
+    server: {
+      proxy: {
+        [`${BASE}site-stats.json`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: () => '/site-stats.json' },
+      },
+    },
     define: {
       __SITE_GITHUB_STARS__: JSON.stringify(stars),
+      // Pages of each language, for the header's language switch (LangSwitch.vue).
+      __LOCALE_PAGES__: JSON.stringify(LOCALE_PAGES),
       // Full-dataset location for the FinPaperRadar pages, read at build time.
       // Empty (the default) hides the Hugging Face link.
       __HF_DATASET_REPO__: JSON.stringify((process.env.HF_DATASET_REPO || '').trim()),
@@ -100,7 +238,18 @@ export default defineConfig({
   },
   title: SITE_NAME,
   titleTemplate: `:title | ${SITE_NAME}`,
-  description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
+  description: TEXT.zh.description,
+  // Chinese at the root, other languages under /<prefix>/ (locales.mjs).
+  locales: Object.fromEntries(LOCALES.map((l) => [l.prefix ? l.prefix : 'root', {
+    label: l.label,
+    lang: l.lang,
+    dir: l.dir,
+    ...(l.prefix ? { link: `/${l.prefix}/` } : {}),
+    title: text(l.code).siteName,
+    titleTemplate: `:title | ${text(l.code).siteName}`,
+    description: text(l.code).description,
+    themeConfig: themeFor(l.code)
+  }])),
   // LaTeX in markdown ($…$ and $$…$$), rendered at build time by markdown-it-mathjax3.
   markdown: {
     math: true,
@@ -123,7 +272,7 @@ export default defineConfig({
   ignoreDeadLinks: true,
   base: BASE,
   // Lecture code/ and data/ folders hold notebooks and sample data, not pages.
-  srcExclude: ['tutorials/*/code/**', 'tutorials/*/data/**', 'wiki/**'],
+  srcExclude: ['tutorials/*/code/**', 'tutorials/*/data/**', 'wiki/**', ...LOCALES.filter((l) => l.prefix).flatMap((l) => [`${l.prefix}/tutorials/*/code/**`, `${l.prefix}/tutorials/*/data/**`])],
 
   // Old URL -> new URL. Both 'old.html' and 'old/index.html' are written so the
   // redirect also works once cleanUrls is turned on.
@@ -132,39 +281,59 @@ export default defineConfig({
   },
   sitemap: {
     hostname: ORIGIN,
-    transformItems: (items) => items.map((item) => ({
-      ...item,
-      url: item.url.replace(/^\//, ''),
-      links: item.links?.map((link) => ({ ...link, url: link.url.replace(/^\//, '') }))
-    }))
+    // Each page lists its versions in every language that has it (hreflang).
+    transformItems: (items) => items.map((item) => {
+      const url = item.url.replace(/^\//, '')
+      const { rest } = splitLocale(`/${url}`)
+      const versions = LOCALES.filter((l) => hasPage(l.code, rest))
+      return {
+        ...item,
+        url,
+        ...(versions.length > 1 ? { links: versions.map((l) => ({ lang: l.lang, url: `${l.prefix ? `${l.prefix}/` : ''}${rest.replace(/^\//, '')}` })) } : {})
+      }
+    })
   },
   transformHead: ({ pageData, title, description }) => {
     if (pageData.isNotFound) return []
     const path = pagePath(pageData.relativePath)
     const url = `${SITE}${path}`
-    const isHome = path === ''
+    const { locale, rest } = splitLocale(pageData.relativePath)
+    const x = text(locale.code)
+    const inside = pagePath(rest)
+    const home = `${SITE}${locale.prefix ? `${locale.prefix}/` : ''}`
+    const isHome = inside === ''
     const head: [string, Record<string, string>, string?][] = [
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }],
-      ['meta', { property: 'og:site_name', content: SITE_NAME }],
+      ['meta', { property: 'og:site_name', content: x.siteName }],
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }],
       ['meta', { property: 'og:image', content: OG_IMAGE }],
-      ['meta', { property: 'og:image:alt', content: `${SITE_NAME}：量化研究资源与 AI × 金融论文雷达` }],
-      ['meta', { property: 'og:locale', content: 'zh_CN' }],
+      ['meta', { property: 'og:image:alt', content: x.ogAlt }],
+      ['meta', { property: 'og:locale', content: locale.og }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
       ['meta', { name: 'twitter:image', content: OG_IMAGE }]
     ]
+    // hreflang: this page in every language that has it; x-default is the root language.
+    const versions = LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    if (versions.length > 1) {
+      for (const l of versions) {
+        if (l.code !== locale.code) head.push(['meta', { property: 'og:locale:alternate', content: l.og }])
+        head.push(['link', { rel: 'alternate', hreflang: l.lang, href: `${SITE}${pagePath(localizeRelativePath(pageData.relativePath, l.code))}` }])
+      }
+      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE}${pagePath(localizeRelativePath(pageData.relativePath, ROOT_LOCALE.code))}` }])
+    }
 
     const graph: Record<string, unknown>[] = []
-    // Breadcrumb: 首页 > section > page (section pages stop at the section).
-    const section = path.split('/')[0]
-    if (!isHome && SECTION_NAMES[section]) {
-      const crumbs = [{ name: SITE_NAME, url: SITE }, { name: SECTION_NAMES[section], url: `${SITE}${section}${section === 'about' ? '' : '/'}` }]
-      if (path !== section && path !== `${section}/`) crumbs.push({ name: pageData.title || title, url })
+    // Breadcrumb: home > section > page (section pages stop at the section).
+    const section = inside.split('/')[0]
+    if (!isHome && x.sections[section]) {
+      const sectionUrl = `${home}${section}${section === 'about' ? '' : '/'}`
+      const crumbs = [{ name: x.siteName, url: home }, { name: x.sections[section], url: sectionUrl }]
+      if (inside !== section && inside !== `${section}/`) crumbs.push({ name: pageData.title || title, url })
       graph.push({
         '@type': 'BreadcrumbList',
         itemListElement: crumbs.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, item: c.url }))
@@ -172,18 +341,18 @@ export default defineConfig({
     }
     // Knowledge-base concept pages with a `wiki:` block are TechArticles too.
     const wiki = pageData.frontmatter.wiki
-    if (wiki && path.startsWith('resources/method-')) {
+    if (wiki && inside.startsWith('resources/method-')) {
       graph.push({
         '@type': 'TechArticle',
         headline: pageData.title,
         description,
         url,
-        inLanguage: 'zh-CN',
-        author: { '@type': 'Organization', name: '湖南大学金融科技协会 Quant Group' },
+        inLanguage: locale.lang,
+        author: { '@type': 'Organization', name: x.org },
         license: 'https://creativecommons.org/licenses/by/4.0/',
         ...(wiki.level ? { proficiencyLevel: wiki.level } : {}),
         ...(pageData.lastUpdated ? { dateModified: new Date(pageData.lastUpdated).toISOString() } : {}),
-        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE }
+        isPartOf: { '@type': 'WebSite', name: x.siteName, url: home }
       })
     }
     // Lectures are TechArticles with their author, level and dates.
@@ -194,11 +363,11 @@ export default defineConfig({
         headline: pageData.title,
         description,
         url,
-        inLanguage: 'zh-CN',
-        author: { '@type': 'Organization', name: tutorial.author || '湖南大学金融科技协会 Quant Group' },
+        inLanguage: locale.lang,
+        author: { '@type': 'Organization', name: tutorial.author || x.org },
         ...(tutorial.level ? { proficiencyLevel: tutorial.level } : {}),
         ...(pageData.lastUpdated ? { dateModified: new Date(pageData.lastUpdated).toISOString() } : {}),
-        isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: SITE }
+        isPartOf: { '@type': 'WebSite', name: x.siteName, url: home }
       })
     }
     if (graph.length) {
@@ -227,123 +396,30 @@ export default defineConfig({
           '@type': 'WebSite',
           name: SITE_NAME,
           url: SITE,
-          inLanguage: 'zh-CN',
+          inLanguage: LOCALES.map((l) => l.lang),
           description: '基于多因子股票量化投研框架的开源教程，并提供每日更新的 FinPaperRadar（AI × 金融论文雷达）。'
         }
       ]
     })],
   ],
 
+  // Shared by every language; the language-specific part is themeFor() in `locales` above.
   themeConfig: {
-    
-    nav: [
-      { text: '首页', link: '/' },
-      { text: '教程', link: '/tutorials/' },
-      { text: '开源资源清单', link: '/resources/' },
-      { text: '研报与论文', link: '/library/' },
-      { text: 'AI × 金融论文雷达 FinPaperRadar', link: '/arxiv/' },
-      { text: '投稿与联系', link: '/contact' }
-    ],
-
-    sidebar: {
-      '/tutorials/': [
-        {
-          text: '教程',
-          link: '/tutorials/',
-          collapsed: false,
-          items: LECTURES.map((l) => ({ text: l.title, link: `/tutorials/${l.name}/` }))
-        },
-        quickNav
-      ],
-      '/library/': [
-        {
-          text: '研报与论文',
-          link: '/library/',
-          collapsed: false,
-          items: [
-            { text: '卖方金工研报', link: '/library/reports' },
-            { text: '论文', link: '/library/papers' }
-          ]
-        },
-        quickNav
-      ],
-      '/arxiv/': [
-        {
-          text: 'FinPaperRadar',
-          link: '/arxiv/',
-          collapsed: false,
-          items: [
-            { text: '总览', link: '/arxiv/' },
-            { text: 'Papers', link: '/arxiv/papers' },
-            { text: 'Trends', link: '/arxiv/trends' },
-            { text: 'About', link: '/arxiv/about' }
-          ]
-        },
-        quickNav
-      ],
-      '/resources/': [
-        {
-          text: '开源资源', link: '/resources/', collapsed: false,
-          items: [
-            { text: '开源资源清单', link: '/resources/' },
-            { text: '研报与论文', link: '/library/' },
-            ...RESOURCE_PAGES.map((p) => ({ text: p.title, link: `/resources/${p.key}` })),
-            ...(RESOURCE_PAGES.length && REGISTRY.options.credits_page ? [{ text: '致谢与来源', link: '/resources/credits' }] : [])
-          ]
-        },
-        { text: '研究方法', collapsed: false, items: METHOD_NAV }
-      ],
-      '/about': [quickNav]
-    },
+    ...themeFor(ROOT_LOCALE.code),
+    // VitePress' own language menu (hidden with its navbar, but still in the HTML) would
+    // link every page to a same-path page in each language, which may not exist. Our
+    // header switch (LangSwitch.vue) checks first; this one goes to the language's home.
+    i18nRouting: false,
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance' }
     ],
 
-    footer: {
-      message: [
-        `<a href="${BASE}about">关于</a>`,
-        '<a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md">参与贡献</a>',
-        `<a href="${BASE}about#如何引用">如何引用</a>`,
-        `<a href="${BASE}about#合作与联系">合作联系</a>`
-      ].join(' · '),
-      copyright: 'Copyright © 2024–2026 湖南大学金融科技协会 Quant Group · 仅供教育与研究，不构成投资建议'
-    },
-
     search: {
       provider: 'local',
       options: {
-        translations: {
-          button: { buttonText: '搜索', buttonAriaLabel: '搜索' },
-          modal: {
-            displayDetails: '显示详情',
-            resetButtonTitle: '清除',
-            backButtonTitle: '关闭',
-            noResultsText: '没有找到相关结果',
-            footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
-          }
-        }
+        locales: Object.fromEntries(LOCALES.map((l) => [l.prefix ? l.prefix : 'root', { translations: searchTranslations(l.code) }]))
       }
-    },
-
-    // VitePress' own UI labels in Chinese.
-    sidebarMenuLabel: '菜单',
-    returnToTopLabel: '回到顶部',
-    darkModeSwitchLabel: '外观',
-    lightModeSwitchTitle: '切换到浅色模式',
-    darkModeSwitchTitle: '切换到深色模式',
-    langMenuLabel: '语言',
-
-    lastUpdated: {
-      text: '最后更新',
-      formatOptions: { dateStyle: 'medium' }
-    },
-
-    docFooter: { prev: '上一页', next: '下一页' },
-
-    outline: {
-      level: [2, 3],
-      label: '目录'
     }
   }
 })

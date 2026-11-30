@@ -1,0 +1,23 @@
+// All message tables, merged into { <code>: { '<area>.<key>': value } }.
+// One file per area, so different parts of the site can be translated separately.
+import site from './site.mjs'
+import home from './home.mjs'
+import subscribe from './subscribe.mjs'
+import tutorials from './tutorials.mjs'
+import resources from './resources.mjs'
+import radar from './radar.mjs'
+import papers from './papers.mjs'
+import overview from './overview.mjs'
+import trends from './trends.mjs'
+import people from './people.mjs'
+import radarAbout from './radarAbout.mjs'
+
+export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout }
+
+export const MESSAGES = {}
+for (const [area, table] of Object.entries(AREAS)) {
+  for (const [code, entries] of Object.entries(table)) {
+    MESSAGES[code] ||= {}
+    for (const [key, value] of Object.entries(entries)) MESSAGES[code][`${area}.${key}`] = value
+  }
+}
