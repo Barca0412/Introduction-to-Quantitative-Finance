@@ -1,0 +1,56 @@
+// Text for the static paper pages (/arxiv/paper/<id>/, RadarPaperPage.vue) and the
+// build-time numbers on the radar pages. Keys are used as 'paperPage.<key>'; see ../core.mjs.
+// Labels shared with the paper drawer (PDF, arXiv page, classification...) are 'papers.*'.
+const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`
+
+export default {
+  zh: {
+    crumbsLabel: '位置',
+    crumbRadar: 'FinPaperRadar',
+    crumbPapers: '论文列表',
+    summaryTitle: '一句话总结',
+    pointsTitle: '要点',
+    noSummary: '这篇论文的中文总结还没有写好。可以先看 {source} 上的原文摘要。',
+    sourceArxiv: 'arXiv',
+    sourcePage: '论文页面',
+    openInList: '在论文列表里查看',
+    drawerLink: '这篇论文的单独页面',
+    similarTitle: '相近的论文',
+    reason: '为什么收录',
+    authorsTitle: '作者',
+    institutionsTitle: '机构',
+    note: '一句话总结和要点由大模型根据论文的标题和摘要写成，可能有错；引用时请以原文为准。',
+    aboutLink: '选文标准与数据说明',
+    fallbackTopic: '金融问题',
+    fallbackDescription: ({ date, topic, methods }) => `${date} 的 AI × 金融论文，研究${topic}${methods ? `，方法：${methods}` : ''}。收录于 FinPaperRadar 论文雷达。`,
+    // Build-time numbers (radarSnapshot.data.js).
+    heroStats: ({ n, core, date }) => `已收录 ${n} 篇，其中核心 ${core} 篇；最新一篇的日期是 ${date}。`,
+    staticListTitle: '最新的 AI × 金融论文',
+    loadingFull: '正在加载完整列表和筛选…',
+    dataDate: '数据更新到 {date}。',
+  },
+  en: {
+    crumbsLabel: 'Breadcrumb',
+    crumbRadar: 'FinPaperRadar',
+    crumbPapers: 'Papers',
+    summaryTitle: 'In one sentence',
+    pointsTitle: 'Key points',
+    noSummary: 'The English summary of this paper has not been written yet; summaries are added in the daily data update. Until then, read the abstract on {source}.',
+    sourceArxiv: 'arXiv',
+    sourcePage: 'the paper page',
+    openInList: 'Open in the paper list',
+    drawerLink: 'Page for this paper',
+    similarTitle: 'Similar papers',
+    reason: 'Why it is included',
+    authorsTitle: 'Authors',
+    institutionsTitle: 'Institutions',
+    note: 'The one-sentence summary and key points were written by a language model from the paper’s title and abstract and may contain mistakes. Please read and cite the original paper.',
+    aboutLink: 'How papers are selected',
+    fallbackTopic: 'finance',
+    fallbackDescription: ({ date, topic, methods }) => `AI-in-finance paper from ${date} on ${topic}${methods ? `, using ${methods}` : ''}. Listed in FinPaperRadar, a daily selection of AI-in-finance research.`,
+    heroStats: ({ n, core, date }) => `${plural(n, 'paper', 'papers')} so far, ${core} of them core. Newest paper: ${date}.`,
+    staticListTitle: 'Latest AI-in-finance papers',
+    loadingFull: 'Loading the full list and filters…',
+    dataDate: 'Data as of {date}.',
+  },
+}

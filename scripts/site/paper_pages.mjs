@@ -1,0 +1,218 @@
+// Build-time data for the static FinPaperRadar pages, read from the site data that
+// scripts/arxiv_radar/build_site_data.py writes to docs/public/arxiv-data/:
+//
+//   paperRoutes(code)   one page per shown paper (docs/<lang>/arxiv/paper/[id]/index.paths.mjs)
+//   paperIndex()        slug, id and date of every paper (config.ts: sitemap, hreflang)
+//   radarSnapshot()     counts, dates and the newest papers, written into the HTML of the
+//                       home page and the radar pages (theme/radarSnapshot.data.js)
+//
+// Only what the site data already publishes is used: metadata and our own Chinese and
+// English summaries. No arXiv abstracts (build_site_data.py leaves them out on purpose).
+// Without site data (a fresh checkout before `npm run arxiv:site-data`) every function
+// returns an empty result, and the site builds without paper pages.
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
+
+export const DATA_DIR = fileURLToPath(new URL('../../docs/public/arxiv-data/', import.meta.url))
+const SIMILAR = 5
+const SNAPSHOT_PAPERS = 30
+// enrich_en.py writes this where the abstract says nothing; such points are not shown.
+const NOT_STATED = /^not stated in the abstract\.?$/i
+
+const cache = new Map()
+const readJson = (dir, file) => JSON.parse(readFileSync(join(dir, file), 'utf8'))
+
+/** Everything the pages need, read once per data directory. */
+export function loadRadar(dir = DATA_DIR) {
+  if (cache.has(dir)) return cache.get(dir)
+  let radar = null
+  if (existsSync(join(dir, 'manifest.json'))) {
+    const manifest = readJson(dir, 'manifest.json')
+    const taxonomy = manifest.taxonomy && existsSync(join(dir, manifest.taxonomy.file)) ? readJson(dir, manifest.taxonomy.file) : {}
+    const stats = existsSync(join(dir, 'stats.json')) ? readJson(dir, 'stats.json') : {}
+    const groups = [manifest.recent, ...(manifest.archive || [])].filter(Boolean)
+    const papers = []
+    const vectors = new Map()
+    const dim = manifest.embedding?.dimension || 0
+    for (const group of groups) {
+      const details = (group.details || []).map((part) => readJson(dir, part.file))
+      for (const part of group.papers || []) {
+        for (const record of readJson(dir, part.file).papers || []) {
+          papers.push({ record, detail: details[record.dc]?.[record.id] || null })
+        }
+      }
+      for (const part of group.vectors || []) {
+        if (!dim || !existsSync(join(dir, part.bin.file))) continue
+        const index = readJson(dir, part.index.file)
+        const data = new Int8Array(readFileSync(join(dir, part.bin.file)).buffer.slice(0))
+        index.ids.forEach((id, row) => {
+          const vector = new Float32Array(dim)
+          for (let k = 0; k < dim; k += 1) vector[k] = data[row * dim + k] * index.scales[row]
+          vectors.set(id, vector)
+        })
+      }
+    }
+    papers.sort((a, b) => (b.record.d || '').localeCompare(a.record.d || '') || b.record.id.localeCompare(a.record.id))
+    // Two ids that would share an address: the newer paper keeps it, the other gets no page.
+    const seen = new Set()
+    const shown = papers.filter(({ record }) => {
+      const slug = paperSlug(record.id)
+      if (!slug || seen.has(slug)) { console.warn(`[paper pages] no page for ${record.id}: address ${slug || '(empty)'} is taken`); return false }
+      seen.add(slug)
+      return true
+    })
+    radar = { manifest, taxonomy, stats, papers: shown, vectors }
+  }
+  cache.set(dir, radar)
+  return radar
+}
+
+/** The five most similar shown papers (same int8 vectors as the list's "similar" box). */
+function similarIds(radar, id) {
+  const own = radar.vectors.get(id)
+  if (!own) return []
+  const scored = []
+  for (const { record } of radar.papers) {
+    if (record.id === id) continue
+    const other = radar.vectors.get(record.id)
+    if (!other) continue
+    let total = 0
+    for (let k = 0; k < own.length; k += 1) total += own[k] * other[k]
+    scored.push([record.id, total])
+  }
+  return scored.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, SIMILAR).map(([other]) => other)
+}
+
+const nameIn = (taxonomy, group, id, code) => {
+  const item = (taxonomy[group] || []).find((entry) => entry.id === id)
+  return item ? (code !== 'zh' && item[code]) || item.zh || id : id
+}
+const names = (taxonomy, group, ids, code) => (ids || []).filter((id) => id && id !== 'none').map((id) => nameIn(taxonomy, group, id, code))
+const summaryIn = (record, code) => (code === 'zh' ? record.tl || record.z || '' : record[`t${code[0]}`] || '')
+
+function publicationOf(record) {
+  if (record.v?.k === 'working-paper' || String(record.id).startsWith('nber:')) return 'working-paper'
+  return ['published', 'accepted', 'working-paper'].includes(record.v?.s) ? record.v.s : 'preprint'
+}
+
+/** Cut `text` to at most `max` characters at a word (or, for Chinese, any) boundary. */
+export function clip(text, max) {
+  const value = String(text || '').replace(/\s+/g, ' ').trim()
+  if (value.length <= max) return value
+  const cut = value.slice(0, max - 1)
+  const space = cut.lastIndexOf(' ')
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:，；：、]+$/, '')}…`
+}
+
+/** The page data of one paper in language `code` (what [id]/index.md shows). */
+export function paperView(radar, entry, code) {
+  const { record, detail } = entry
+  const tax = radar.taxonomy
+  const summary = summaryIn(record, code)
+  const rawPoints = code === 'zh' ? detail?.pz : detail?.pe
+  const points = ['problem', 'method', 'result', 'limitation']
+    .map((key) => [key, String(rawPoints?.[key] || '').trim()])
+    .filter(([, value]) => value && !NOT_STATED.test(value))
+  const authors = (detail?.au?.length ? detail.au.map((a) => a.n) : record.a || []).filter(Boolean)
+  const institutions = detail?.ins?.length
+    ? detail.ins.map((i) => (code === 'zh' ? i.n : i.ne || i.n)).filter(Boolean)
+    : record.f || []
+  const keywords = (record.kn || []).map(([, label, , labelEn]) => (code === 'zh' ? label : labelEn || label)).filter(Boolean)
+  const relevance = record.r === 3 ? 3 : 2
+  const relevanceNames = code === 'zh' ? tax.relevance : tax[`relevance_${code}`] || tax.relevance
+  const similar = similarIds(radar, record.id).map((id) => {
+    const other = radar.papers.find((item) => item.record.id === id)?.record
+    return other ? { slug: paperSlug(other.id), title: other.t || '', summary: clip(summaryIn(other, code), 160) } : null
+  }).filter(Boolean)
+  return {
+    id: record.id,
+    slug: paperSlug(record.id),
+    title: record.t || record.id,
+    date: record.d || '',
+    authors,
+    authorCount: Math.max(record.an || 0, authors.length),
+    institutions,
+    isArxiv: record.ar === 1,
+    abs: record.u || '',
+    pdf: record.p || '',
+    venue: record.v ? { name: record.v.n || '', note: record.v.t || '', official: record.v.o === 1 } : null,
+    publication: translate(code, `papers.pub.${publicationOf(record)}`),
+    summary,
+    points,
+    reason: (code === 'zh' ? detail?.rr : detail?.re) || '',
+    relevance,
+    relevanceName: relevanceNames?.[relevance] || '',
+    type: names(tax, 'paper_types', [record.pt], code)[0] || '',
+    domains: names(tax, 'finance_domains', record.fd, code),
+    tasks: names(tax, 'task_types', record.tt, code),
+    methods: names(tax, 'methods', record.m, code),
+    markets: names(tax, 'data_markets', record.dm, code),
+    keywords,
+    hasCode: record.cd === 1,
+    similar,
+  }
+}
+
+/** Search-result description: the summary in this language, else a factual line. */
+export function paperDescription(view, code) {
+  if (view.summary) return clip(view.summary, code === 'zh' ? 110 : 155)
+  const topic = [...view.domains, ...view.tasks].slice(0, 3)
+  return clip(translate(code, 'paperPage.fallbackDescription', {
+    date: view.date, topic: topic.join(code === 'zh' ? '、' : ', ') || translate(code, 'paperPage.fallbackTopic'),
+    methods: view.methods.join(code === 'zh' ? '、' : ', '),
+  }), code === 'zh' ? 110 : 155)
+}
+
+/** Routes for docs/<lang>/arxiv/paper/[id]/index.md: [{ params: { id, paper, description } }]. */
+export function paperRoutes(code, dir = DATA_DIR) {
+  const radar = loadRadar(dir)
+  if (!radar) { console.warn('[paper pages] no site data in docs/public/arxiv-data; building without paper pages'); return [] }
+  return radar.papers.map((entry) => {
+    const paper = paperView(radar, entry, code)
+    return { params: { id: paper.slug, paper, description: paperDescription(paper, code) } }
+  })
+}
+
+/**
+ * Map slug -> { id, date, languages } for every paper page (config.ts). `languages` lists
+ * the languages whose page has its own summary: 'zh' always, 'en' once tldr_en is written.
+ * A page without one is built but kept out of search (noindex, not in the sitemap, no hreflang).
+ */
+export function paperIndex(dir = DATA_DIR) {
+  const radar = loadRadar(dir)
+  return new Map((radar?.papers || []).map(({ record }) => [paperSlug(record.id), {
+    id: record.id, date: record.d || '', languages: ['zh', ...(record.te ? ['en'] : [])],
+  }]))
+}
+
+/**
+ * Numbers and the newest papers at build time, so the pages show them before (and
+ * without) JavaScript. Records keep the site-data field names (radarData.js hydratePaper).
+ */
+export function radarSnapshot(dir = DATA_DIR) {
+  const radar = loadRadar(dir)
+  if (!radar) return null
+  const { manifest, stats, taxonomy } = radar
+  const keep = ['id', 't', 'an', 'd', 'r', 'tl', 'te', 'fd', 'tt', 'm', 'pt', 'v', 'cd', 'u', 'p', 'ar']
+  const papers = radar.papers.slice(0, SNAPSHOT_PAPERS).map(({ record }) => ({
+    ...Object.fromEntries(keep.filter((key) => record[key] !== undefined).map((key) => [key, record[key]])),
+    ...(record.f?.length ? { f: record.f.slice(0, 2) } : {}),
+  }))
+  const groups = ['paper_types', 'task_types', 'finance_domains', 'methods', 'data_markets']
+  return {
+    total: manifest.total_papers ?? radar.papers.length,
+    core: stats.summary?.core_papers ?? radar.papers.filter(({ record }) => record.r === 3).length,
+    english: manifest.english?.papers ?? 0,
+    latest: manifest.latest_published_date || '',
+    generated: String(manifest.generated_at || '').slice(0, 10),
+    taxonomy: {
+      ...Object.fromEntries(groups.map((group) => [group, (taxonomy[group] || []).map(({ id, zh, en }) => ({ id, zh, en }))])),
+      relevance: taxonomy.relevance || {},
+      relevance_en: taxonomy.relevance_en || {},
+    },
+    papers,
+  }
+}

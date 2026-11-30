@@ -7,6 +7,9 @@ import { parse as parseYaml } from 'yaml'
 import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizeRelativePath, splitLocale } from './locales.mjs'
+// Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
+import { paperIndex } from '../../scripts/site/paper_pages.mjs'
+import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -58,6 +61,16 @@ const X_DEFAULT_CODE = (versions: { code: string }[]) =>
 // Site paths (inside a language) kept out of the sitemap.
 const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/]
 
+// slug -> { id, date, languages } of every static paper page. Pages are built in every
+// language, but one without its own summary yet (an English page before tldr_en is written)
+// is not offered to search engines: noindex, left out of the sitemap and of hreflang.
+const PAPERS = paperIndex()
+const paperPageOf = (inside: string) => {
+  const slug = paperSlugOfPath(inside)
+  return slug && PAPERS.has(slug) ? { slug, ...PAPERS.get(slug)! } : null
+}
+const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(inside)?.languages.includes(code))
+
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
 const pagePath = (relativePath: string) =>
   relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
@@ -88,6 +101,8 @@ function listPages(dir: string, rel = ''): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const relPath = rel ? `${rel}/${entry.name}` : entry.name
     if (entry.isDirectory()) {
+      // [id] folders are page templates (dynamic routes), not pages.
+      if (entry.name.includes('[')) continue
       if (entry.name.startsWith('.') || ['public', 'wiki', 'code', 'data', 'node_modules'].includes(entry.name)) continue
       if (!rel && LOCALES.some((l) => l.prefix && l.prefix === entry.name)) continue
       out.push(...listPages(join(dir, entry.name), relPath))
@@ -100,7 +115,8 @@ function listPages(dir: string, rel = ''): string[] {
 const LOCALE_PAGES: Record<string, string[]> = Object.fromEntries(
   LOCALES.map((l) => [l.code, listPages(l.prefix ? join(DOCS_DIR, l.prefix) : DOCS_DIR)])
 )
-const hasPage = (code: string, inside: string) => (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
+const hasPage = (code: string, inside: string) =>
+  paperIndexedIn(code, inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
 
 /** Sidebar for one language; links are inside that language's folder. */
 function sidebarFor(code: string) {
@@ -288,6 +304,9 @@ export default defineConfig({
   },
   // URLs without .html; canonical, og:url and the sitemap all use this form.
   cleanUrls: true,
+  // The table of every page's script (about 1,000 entries with the paper pages) goes into
+  // one cached file instead of being repeated in each page's HTML.
+  metaChunk: true,
   // Per-page "last updated" from git history; also feeds <lastmod> in the sitemap.
   // CI checks out full history (fetch-depth: 0) so these are real edit dates.
   lastUpdated: true,
@@ -308,22 +327,34 @@ export default defineConfig({
     // Left out: pages marked noindex (subscription receipts) and the author/institution
     // templates, which only show something with ?id= and canonicalize to the bare page.
     transformItems: (items) => items.filter((item) => {
-      const { rest } = splitLocale(`/${item.url.replace(/^\//, '')}`)
+      const { locale, rest } = splitLocale(`/${item.url.replace(/^\//, '')}`)
+      if (paperPageOf(rest) && !paperIndexedIn(locale.code, rest)) return false
       return !SITEMAP_SKIP.some((re) => re.test(rest))
     }).map((item) => {
       const url = item.url.replace(/^\//, '')
       const { rest } = splitLocale(`/${url}`)
       const versions = LOCALES.filter((l) => hasPage(l.code, rest))
       const inLang = (code: string) => { const l = localeByCode(code); return `${l.prefix ? `${l.prefix}/` : ''}${rest.replace(/^\//, '')}` }
+      // Paper pages have no git history of their own: their date is the paper's.
+      const paper = paperPageOf(rest)
       return {
         ...item,
         url,
+        ...(paper?.date ? { lastmod: paper.date } : {}),
         ...(versions.length > 1 ? { links: [
           ...versions.map((l) => ({ lang: l.lang, url: inLang(l.code) })),
           { lang: 'x-default', url: inLang(X_DEFAULT_CODE(versions)) }
         ] } : {})
       }
     })
+  },
+  // Paper pages: title and description come from the paper (scripts/site/paper_pages.mjs).
+  transformPageData(pageData) {
+    const paper = pageData.params?.paper
+    if (!paper) return
+    pageData.title = paper.title
+    pageData.description = pageData.params!.description
+    pageData.titleTemplate = ':title | FinPaperRadar'
   },
   transformHead: ({ pageData, title, description }) => {
     if (pageData.isNotFound) return []
@@ -351,7 +382,9 @@ export default defineConfig({
     ]
     // hreflang: this page in every language that has it. x-default is the language a
     // visitor from an unlisted country gets (FALLBACK_CODE, English), as the site does.
-    const versions = LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    const paperPage = paperPageOf(inside)
+    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    if (paperPage && !paperIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (versions.length > 1) {
       for (const l of versions) {
         if (l.code !== locale.code) head.push(['meta', { property: 'og:locale:alternate', content: l.og }])
@@ -419,6 +452,48 @@ export default defineConfig({
         author: { '@type': 'Organization', name: tutorial.author || x.org },
         ...(tutorial.level ? { proficiencyLevel: tutorial.level } : {}),
         ...(pageData.lastUpdated ? { dateModified: new Date(pageData.lastUpdated).toISOString() } : {}),
+        isPartOf: { '@type': 'WebSite', name: x.siteName, url: home }
+      })
+    }
+    // The radar's about page describes the dataset (download links and license are on it).
+    if (inside === 'arxiv/about') {
+      graph.push({
+        '@type': 'Dataset',
+        '@id': `${SITE}arxiv/about#dataset`,
+        name: 'FinPaperRadar',
+        alternateName: locale.code === 'zh' ? 'AI × 金融论文雷达' : 'FinPaperRadar: AI-in-finance paper radar',
+        description: locale.code === 'zh'
+          ? '每天从 arXiv、NBER 工作论文和顶会录用名单里挑出的 AI × 金融论文，附大模型写的总结，并按金融领域、任务和方法分类。'
+          : 'A daily selection of AI-in-finance papers from arXiv, NBER working papers and conference acceptance lists, with model-written summaries and classification by finance domain, task and method.',
+        url,
+        inLanguage: LOCALES.map((l) => l.lang),
+        license: 'https://creativecommons.org/licenses/by/4.0/',
+        isAccessibleForFree: true,
+        creator: { '@id': `${SITE}#org` },
+        keywords: ['AI in finance', 'quantitative finance', 'arXiv', 'machine learning', 'large language models'],
+        ...(HF_DATASET_URL ? { sameAs: [HF_DATASET_URL] } : {}),
+        // The site's own JSON (the full history is on Hugging Face, sameAs above).
+        distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}arxiv-data/manifest.json` }]
+      })
+    }
+    // A paper page describes the paper itself (written in English, on arXiv or its venue).
+    const paper = pageData.params?.paper
+    if (paper && paperPage) {
+      graph.push({
+        '@type': 'ScholarlyArticle',
+        '@id': `${url}#paper`,
+        headline: paper.title.length > 110 ? `${paper.title.slice(0, 109)}…` : paper.title,
+        name: paper.title,
+        url,
+        mainEntityOfPage: url,
+        inLanguage: 'en',
+        ...(paper.date ? { datePublished: paper.date } : {}),
+        author: paper.authors.map((name: string) => ({ '@type': 'Person', name })),
+        ...(paper.summary ? { description: paper.summary } : {}),
+        ...(paper.abs ? { sameAs: [paper.abs] } : {}),
+        identifier: paper.isArxiv ? `arXiv:${paper.id}` : paper.id,
+        ...([...paper.domains, ...paper.tasks, ...paper.methods].length ? { keywords: [...paper.domains, ...paper.tasks, ...paper.methods].join(', ') } : {}),
+        ...(paper.venue?.name ? { publisher: { '@type': 'Organization', name: paper.venue.name } } : {}),
         isPartOf: { '@type': 'WebSite', name: x.siteName, url: home }
       })
     }

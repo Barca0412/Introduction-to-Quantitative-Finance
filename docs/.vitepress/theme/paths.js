@@ -37,6 +37,10 @@ export function lectureView(t, code = 'zh') {
     titleLang: !zh && !t.title_en ? 'zh' : undefined,
     description,
     descriptionLang: !zh && !t.description_en ? 'zh' : undefined,
+    // Prerequisites and data: English when the frontmatter has them (prerequisites_en, data_en).
+    prerequisites: !zh && t.prerequisites_en ? t.prerequisites_en : t.prerequisites,
+    data: !zh && t.data_en ? t.data_en : t.data,
+    metaLang: !zh && !(t.prerequisites_en && t.data_en) ? 'zh' : undefined,
     // Title without its "实战一：" / "Lecture 1:" number.
     shortTitle: title.replace(/^实战[一二三四五六七八九十]+[：:]\s*/, '').replace(/^Lecture\s+\d+[：:]\s*/i, ''),
   }

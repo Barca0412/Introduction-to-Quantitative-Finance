@@ -1,7 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { withBase } from 'vitepress'
 import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail,
-  loadGroupVectors, scoreAgainst, vectorFor } from '../../radarData.js'
+  loadGroupVectors, scoreAgainst, vectorFor, hydratePaper, taxonomyFrom } from '../../radarData.js'
+import { data as snapshot } from '../../radarSnapshot.data.js'
+import { paperSitePath } from './paperLinks.mjs'
 import { FACETS, facetTitle, facetLabel, facetVocabulary, publication, entityPath, values, initialState, stateQuery,
   dateSpan, utc, iso, matches, orderPapers, matrixCounts } from './paperFilters.mjs'
 import { useI18n } from '../../i18n/index.js'
@@ -13,7 +16,7 @@ const { t, link, fmt, code, isZh } = useI18n()
 const manifest = shallowRef(null)
 const taxonomy = shallowRef(null)
 const papers = shallowRef([])
-const state = reactive(initialState())
+const state = reactive(initialState('', snapshot?.latest || ''))
 const ready = ref(false)
 const mounted = ref(false)
 const loading = ref(true)
@@ -40,7 +43,10 @@ let rangeRequest = 0, searchRequest = 0, detailRequest = 0, locationRequest = 0,
 let applyingLocation = false
 let previousFocus, filterFocus, savedOverflow = '', disposed = false
 
-const latest = computed(() => manifest.value?.latest_published_date || '')
+const latest = computed(() => manifest.value?.latest_published_date || snapshot?.latest || '')
+// Until the data loads (and in the HTML itself): the newest papers as of the build.
+const snapshotPapers = (snapshot?.papers || []).map((record) => hydratePaper(record, 'recent'))
+const snapshotTaxonomy = computed(() => (snapshot ? taxonomyFrom(snapshot.taxonomy, code.value) : null))
 const span = computed(() => dateSpan(state.range, state.anchor, latest.value))
 const scores = computed(() => state.mode === 'sem' && state.query.trim() === semanticQuery.value ? semanticScores.value : null)
 const filtered = computed(() => orderPapers(papers.value.filter((paper) => matches(paper, state, span.value, { scores: scores.value, code: code.value })), state.sort, scores.value))
@@ -71,7 +77,7 @@ const rangeName = computed(() => {
   if (state.range === 'month') return t('papers.rangeSinceMonth', { month: isZh.value ? Number(state.anchor.slice(5, 7)) : fmt.month(state.anchor.slice(0, 7)) })
   return dateSpan('week', latest.value, latest.value)[0] === span.value[0] ? t('papers.rangeThisWeek') : t('papers.rangeWeekOf', { date: shortDate(span.value[0]) })
 })
-const title = computed(() => loading.value && !papers.value.length ? t('papers.loadingTitle') : t('papers.title', { range: rangeName.value, filtering: Boolean(activeCount.value || state.query.trim()), n: filtered.value.length, core: coreCount.value }))
+const title = computed(() => loading.value && !papers.value.length ? (snapshotPapers.length ? t('paperPage.staticListTitle') : t('papers.loadingTitle')) : t('papers.title', { range: rangeName.value, filtering: Boolean(activeCount.value || state.query.trim()), n: filtered.value.length, core: coreCount.value }))
 const rangeLabel = computed(() => state.range === 'day' ? dateZh(state.anchor) : t('papers.rangeSpan', { from: shortDate(span.value[0]), to: shortDate(span.value[1]) }))
 const canNext = computed(() => state.range === 'day' ? state.anchor < latest.value : span.value[1] < latest.value)
 const codeCount = computed(() => papers.value.filter((paper) => matches(paper, state, span.value, { skip: 'code', scores: scores.value, code: code.value }) && paper.has_code).length)
@@ -85,7 +91,15 @@ function dateZh(date) {
 }
 // Row dates: '11-26' / '26 Nov' in the latest year, else the year.
 function shortDate(date) { return date ? date.slice(0, 4) === latest.value.slice(0, 4) ? (isZh.value ? date.slice(5, 10) : fmt.monthDay(date)) : date.slice(0, 4) : '' }
-function label(group, id, short = false) { return facetLabel(taxonomy.value, group, id, code.value, short) }
+function label(group, id, short = false) { return facetLabel(taxonomy.value || snapshotTaxonomy.value, group, id, code.value, short) }
+// Each paper has its own page; a plain click still opens it here, in the drawer. Those links
+// carry .vp-raw so VitePress' router (which handles clicks first) leaves them to us.
+function paperHref(paper) { return withBase(paperSitePath(paper.id, code.value)) }
+function onPaperClick(event, paper) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openPaper(paper)
+}
 function vocabulary(group) { return facetVocabulary(taxonomy.value, group, code.value) }
 // Chinese pages show the Chinese summary; other languages show their own or nothing.
 function summary(paper) { return isZh.value ? paper.tldr_zh || paper.summary_zh : paper.tldr_en || '' }
@@ -336,7 +350,8 @@ onBeforeUnmount(() => {
       </div>
       <button type="button" class="rp-toggle rp-core-toggle" :aria-pressed="state.core" @click="state.core = !state.core">{{ t('papers.coreOnly') }}</button>
       <button ref="filterTrigger" type="button" class="rp-filter-open" :aria-expanded="filtersOpen" aria-controls="radar-paper-filters" @click="toggleFilters(true)">{{ t('papers.filters') }}<span v-if="activeCount">{{ activeCount }}</span></button>
-      <p class="rp-count" aria-live="polite">{{ t('papers.count', { n: filtered.length }) }}<span v-if="!state.core">{{ t('papers.countCore', { n: coreCount }) }}</span></p>
+      <p v-if="!ready && snapshot" class="rp-count">{{ t('papers.count', { n: snapshot.total }) }}{{ t('papers.countCore', { n: snapshot.core }) }}</p>
+      <p v-else class="rp-count" aria-live="polite">{{ t('papers.count', { n: filtered.length }) }}<span v-if="!state.core">{{ t('papers.countCore', { n: coreCount }) }}</span></p>
     </div>
     <p v-if="semanticStatus === 'loading'" class="rp-search-status" role="status">{{ t('papers.semLoading') }}</p>
     <p v-else-if="semanticStatus === 'ready' && scores" class="rp-search-status" role="status">{{ t('papers.semReady') }}</p>
@@ -351,10 +366,20 @@ onBeforeUnmount(() => {
     <div class="rp-work">
       <section class="rp-list rp-panel" :aria-label="t('papers.listLabel')" :aria-busy="loading">
         <ul class="rp-rows">
-          <li v-if="loading && !papers.length" class="rp-empty" role="status">{{ t('papers.listLoading') }}</li>
+          <template v-if="loading && !papers.length">
+            <li v-for="paper in snapshotPapers" :key="paper.id" class="rp-row" :class="{ 'is-core': paper.relevance === 3 }">
+              <a class="rp-row-link" :href="paperHref(paper)">
+                <span class="rp-row-date">{{ shortDate(paper.published_date) }}</span>
+                <span class="rp-row-core"><span v-if="paper.relevance === 3" class="rp-core-mark">{{ t('papers.core') }}</span></span>
+                <span class="rp-row-main"><span class="rp-row-title" lang="en" :title="paper.title">{{ paper.title }}</span><span class="rp-row-tldr">{{ summary(paper) }}</span></span>
+                <span class="rp-row-meta"><span class="rp-row-what">{{ [rowLabels(paper, 'domain'), rowLabels(paper, 'task')].filter(Boolean).join(' · ') }}</span><span class="rp-row-how">{{ rowHow(paper) }}</span></span>
+              </a>
+            </li>
+            <li class="rp-empty" role="status">{{ snapshotPapers.length ? t('paperPage.loadingFull') : t('papers.listLoading') }}</li>
+          </template>
           <li v-else-if="!filtered.length" class="rp-empty">{{ t('papers.listEmpty') }}</li>
           <li v-for="paper in visible" :key="paper.id" class="rp-row" :class="{ 'is-core': paper.relevance === 3 }">
-            <a class="rp-row-link" :href="`#paper=${encodeURIComponent(paper.id)}`" :aria-current="selected?.id === paper.id ? 'true' : undefined" @click.prevent="openPaper(paper)">
+            <a class="rp-row-link vp-raw" :href="paperHref(paper)" :aria-current="selected?.id === paper.id ? 'true' : undefined" @click="onPaperClick($event, paper)">
               <span class="rp-row-date">{{ shortDate(paper.published_date) }}</span>
               <span class="rp-row-core"><span v-if="paper.relevance === 3" class="rp-core-mark">{{ t('papers.core') }}</span></span>
               <span class="rp-row-main"><span class="rp-row-title" lang="en" :title="paper.title">{{ paper.title }}</span><span class="rp-row-tldr">{{ summary(paper) }}</span></span>
@@ -407,7 +432,7 @@ onBeforeUnmount(() => {
           <p v-if="detailError" class="rp-status" role="status">{{ detailError }} <button type="button" @click="openPaper(selected)">{{ t('papers.retry') }}</button></p>
           <dl v-if="isZh || hasPoints || detailLoading" class="rp-points"><div v-for="[key, name] in pointFields" :key="key"><dt>{{ name }}</dt><dd>{{ pointData[key] || (detailLoading ? t('papers.pointLoading') : t('papers.pointMissing')) }}</dd></div></dl>
           <p v-else-if="!detailError" class="rp-status">{{ t('papers.noPoints') }}</p>
-          <p class="rp-drawer-actions"><a v-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a></p>
+          <p class="rp-drawer-actions"><a v-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
           <section class="rp-drawer-section"><h3>{{ t('papers.classification') }}</h3><dl class="rp-kvs">
             <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ relevanceName }}</b>　{{ drawerReason }}</dd></div>
             <div v-for="group in ['type', 'domain', 'task', 'method', 'market']" v-show="values(selected, group).length" :key="group"><dt>{{ facetTitle(group, code) }}</dt><dd>{{ values(selected, group).map((id) => label(group, id)).join(' · ') }}</dd></div>
@@ -416,7 +441,7 @@ onBeforeUnmount(() => {
             <div v-if="selected.has_code"><dt>{{ t('papers.reproducible') }}</dt><dd>{{ t('papers.hasCode') }}</dd></div>
             <div v-if="selected.keywords_std?.length || selected.keywords?.length"><dt>{{ t('papers.keywords') }}</dt><dd>{{ keywordNames(selected) }}</dd></div>
           </dl></section>
-          <section class="rp-drawer-section"><h3>{{ t('papers.similar') }}</h3><p v-if="similarLoading" class="rp-status" role="status">{{ t('papers.similarLoading') }}</p><p v-else-if="similarError" class="rp-status">{{ similarError }}</p><ul v-else class="rp-similar"><li v-for="paper in similarPapers" :key="paper.id"><a :href="`#paper=${encodeURIComponent(paper.id)}`" @click.prevent="openPaper(paper)"><span lang="en">{{ paper.title }}</span><small v-if="isZh || summary(paper)">{{ summary(paper) }}</small></a></li></ul></section>
+          <section class="rp-drawer-section"><h3>{{ t('papers.similar') }}</h3><p v-if="similarLoading" class="rp-status" role="status">{{ t('papers.similarLoading') }}</p><p v-else-if="similarError" class="rp-status">{{ similarError }}</p><ul v-else class="rp-similar"><li v-for="paper in similarPapers" :key="paper.id"><a class="vp-raw" :href="paperHref(paper)" @click="onPaperClick($event, paper)"><span lang="en">{{ paper.title }}</span><small v-if="isZh || summary(paper)">{{ summary(paper) }}</small></a></li></ul></section>
           <nav class="rp-drawer-pager" :aria-label="t('papers.pager')"><button type="button" :disabled="currentIndex <= 0" @click="navigatePaper(-1)">{{ t('papers.previous') }}</button><span>{{ t('papers.keysHint') }}</span><button type="button" :disabled="currentIndex < 0 || currentIndex >= filtered.length - 1" @click="navigatePaper(1)">{{ t('papers.next') }}</button></nav>
         </div>
       </aside>

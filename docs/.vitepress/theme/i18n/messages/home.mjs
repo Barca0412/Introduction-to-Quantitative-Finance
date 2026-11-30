@@ -37,6 +37,7 @@ export default {
     // Chinese pages show the lecture's own title prefix ('实战一') instead.
     lectureNumber: '第 {n} 讲',
     inChinese: '（中文）',
+    lectureInChinese: '中文讲义',
     allLectures: '全部讲义和学习顺序',
     latest: '最新一讲',
     lectureFigAlt: '{title}图表',
@@ -96,6 +97,7 @@ export default {
     lecturesLabel: 'Lectures',
     lectureNumber: 'Lecture {n}',
     inChinese: '(in Chinese)',
+    lectureInChinese: 'Lecture in Chinese',
     allLectures: 'All lectures and the suggested order',
     latest: 'Latest',
     lectureFigAlt: 'Chart from this lecture',
