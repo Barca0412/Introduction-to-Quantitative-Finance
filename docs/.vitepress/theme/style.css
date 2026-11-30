@@ -31,6 +31,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .site-nav { position: relative; }
 /* English and later languages have longer labels: a little less space between header items. */
 @media (min-width: 1101px) { html:not([lang="zh-CN"]) .site-nav { column-gap: 22px; } }
+/* 顶栏一行的宽度（2026-11-30 量）：站名、五个链接、订阅、语言按钮、GitHub 加起来，
+   中文论文雷达页（当前项加粗）约 1310px，带"FinPaperRadar"小字；不带约 1215px。
+   所以：宽于 1340px 时一行显示，间距收紧；窄于 1440px（顶栏内宽不到 1360px）时去掉小字；
+   1340px 及以下改用"菜单"按钮（tokens.css）。加新的顶栏项时要重新量。 */
+@media (min-width: 1341px) { .site-nav, html:not([lang="zh-CN"]) .site-nav { column-gap: 20px; } .site-links { gap: 22px; } }
+@media (max-width: 1439px) { .site-links .sub { display: none; } .site-nav.open .site-links .sub { display: inline; } }
 .site-tools { position:absolute; right:8px; top:17px; font-size:14px; }
 .site-tools summary { list-style:none; cursor:pointer; padding:0 4px; }
 .site-tools summary::-webkit-details-marker { display:none; }
@@ -146,7 +152,7 @@ mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
  .VPSidebar { left:calc((100vw - 1440px)/2) !important; }
 }
 @media(max-width:1100px){ .site-nav {column-gap:18px;} .site-links {gap:16px;} }
-@media(max-width:1240px){ .site-tools {display:none;position:static;} .site-nav.open .site-tools {display:block;order:10;margin-bottom:10px;} .site-tools > div {position:static;margin-top:8px;} }
+@media(max-width:1340px){ .site-tools {display:none;position:static;} .site-nav.open .site-tools {display:block;order:10;margin-bottom:10px;} .site-tools > div {position:static;margin-top:8px;} }
 @media(max-width:959px){
  .VPDoc {padding:28px 20px 0 !important;} .VPDoc .content {padding:0 !important;}
  .VPSidebar {padding-left:24px !important;} .lecture-heading h1 {font-size:30px;}
