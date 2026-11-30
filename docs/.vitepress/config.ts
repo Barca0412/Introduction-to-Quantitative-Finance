@@ -6,7 +6,7 @@ import { loadRegistry, publishedPages } from '../../scripts/site/registry.mjs'
 import { parse as parseYaml } from 'yaml'
 import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
-import { LOCALES, ROOT_LOCALE, localizeRelativePath, splitLocale } from './locales.mjs'
+import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizeRelativePath, splitLocale } from './locales.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -48,7 +48,15 @@ const TEXT: Record<string, Record<string, any>> = {
   }
 }
 const text = (code: string) => TEXT[code] || TEXT.en
-const SITE_NAME = TEXT.zh.siteName
+const REPOSITORY = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
+const HF_DATASET_REPO = (process.env.HF_DATASET_REPO || '').trim()
+const HF_DATASET_URL = HF_DATASET_REPO ? `https://huggingface.co/datasets/${HF_DATASET_REPO}` : ''
+// x-default (hreflang): the language a visitor from a country no language lists gets
+// (FALLBACK_CODE), or the root language when the page has no version in it.
+const X_DEFAULT_CODE = (versions: { code: string }[]) =>
+  versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
+// Site paths (inside a language) kept out of the sitemap.
+const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/]
 
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
 const pagePath = (relativePath: string) =>
@@ -245,14 +253,14 @@ export default defineConfig({
       __LOCALE_PAGES__: JSON.stringify(LOCALE_PAGES),
       // Full-dataset location for the FinPaperRadar pages, read at build time.
       // Empty (the default) hides the Hugging Face link.
-      __HF_DATASET_REPO__: JSON.stringify((process.env.HF_DATASET_REPO || '').trim()),
+      __HF_DATASET_REPO__: JSON.stringify(HF_DATASET_REPO),
       __RADAR_RELEASE_URL__: JSON.stringify(
         `https://github.com/${process.env.GITHUB_REPOSITORY || 'Barca0412/Introduction-to-Quantitative-Finance'}/releases/tag/${process.env.RADAR_RELEASE_TAG || 'radar-data'}`
       ),
     },
   },
-  title: SITE_NAME,
-  titleTemplate: `:title | ${SITE_NAME}`,
+  title: TEXT.zh.siteName,
+  titleTemplate: `:title | ${TEXT.zh.siteName}`,
   description: TEXT.zh.description,
   // Chinese at the root, other languages under /<prefix>/ (locales.mjs).
   locales: Object.fromEntries(LOCALES.map((l) => [l.prefix ? l.prefix : 'root', {
@@ -287,7 +295,7 @@ export default defineConfig({
   ignoreDeadLinks: true,
   base: BASE,
   // Lecture code/ and data/ folders hold notebooks and sample data, not pages.
-  srcExclude: ['tutorials/*/code/**', 'tutorials/*/data/**', 'wiki/**', ...LOCALES.filter((l) => l.prefix).flatMap((l) => [`${l.prefix}/tutorials/*/code/**`, `${l.prefix}/tutorials/*/data/**`])],
+  srcExclude: ['public/**', 'tutorials/*/code/**', 'tutorials/*/data/**', 'wiki/**', ...LOCALES.filter((l) => l.prefix).flatMap((l) => [`${l.prefix}/tutorials/*/code/**`, `${l.prefix}/tutorials/*/data/**`])],
 
   // Old URL -> new URL. Both 'old.html' and 'old/index.html' are written so the
   // redirect also works once cleanUrls is turned on.
@@ -297,14 +305,23 @@ export default defineConfig({
   sitemap: {
     hostname: ORIGIN,
     // Each page lists its versions in every language that has it (hreflang).
-    transformItems: (items) => items.map((item) => {
+    // Left out: pages marked noindex (subscription receipts) and the author/institution
+    // templates, which only show something with ?id= and canonicalize to the bare page.
+    transformItems: (items) => items.filter((item) => {
+      const { rest } = splitLocale(`/${item.url.replace(/^\//, '')}`)
+      return !SITEMAP_SKIP.some((re) => re.test(rest))
+    }).map((item) => {
       const url = item.url.replace(/^\//, '')
       const { rest } = splitLocale(`/${url}`)
       const versions = LOCALES.filter((l) => hasPage(l.code, rest))
+      const inLang = (code: string) => { const l = localeByCode(code); return `${l.prefix ? `${l.prefix}/` : ''}${rest.replace(/^\//, '')}` }
       return {
         ...item,
         url,
-        ...(versions.length > 1 ? { links: versions.map((l) => ({ lang: l.lang, url: `${l.prefix ? `${l.prefix}/` : ''}${rest.replace(/^\//, '')}` })) } : {})
+        ...(versions.length > 1 ? { links: [
+          ...versions.map((l) => ({ lang: l.lang, url: inLang(l.code) })),
+          { lang: 'x-default', url: inLang(X_DEFAULT_CODE(versions)) }
+        ] } : {})
       }
     })
   },
@@ -332,17 +349,37 @@ export default defineConfig({
       ['meta', { name: 'twitter:description', content: description }],
       ['meta', { name: 'twitter:image', content: OG_IMAGE }]
     ]
-    // hreflang: this page in every language that has it; x-default is the root language.
+    // hreflang: this page in every language that has it. x-default is the language a
+    // visitor from an unlisted country gets (FALLBACK_CODE, English), as the site does.
     const versions = LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (versions.length > 1) {
       for (const l of versions) {
         if (l.code !== locale.code) head.push(['meta', { property: 'og:locale:alternate', content: l.og }])
         head.push(['link', { rel: 'alternate', hreflang: l.lang, href: `${SITE}${pagePath(localizeRelativePath(pageData.relativePath, l.code))}` }])
       }
-      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE}${pagePath(localizeRelativePath(pageData.relativePath, ROOT_LOCALE.code))}` }])
+      head.push(['link', { rel: 'alternate', hreflang: 'x-default', href: `${SITE}${pagePath(localizeRelativePath(pageData.relativePath, X_DEFAULT_CODE(versions)))}` }])
     }
 
-    const graph: Record<string, unknown>[] = []
+    head.push(['meta', { name: 'author', content: x.org }])
+    const graph: Record<string, unknown>[] = [
+      {
+        '@type': 'Organization',
+        '@id': `${SITE}#org`,
+        name: x.org,
+        alternateName: LOCALES.filter((l) => l.code !== locale.code).map((l) => text(l.code).org),
+        url: SITE,
+        sameAs: [REPOSITORY, ...(HF_DATASET_URL ? [HF_DATASET_URL] : [])]
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${home}#website`,
+        name: x.siteName,
+        url: home,
+        inLanguage: locale.lang,
+        description: x.description,
+        publisher: { '@id': `${SITE}#org` }
+      }
+    ]
     // Breadcrumb: home > section > page (section pages stop at the section).
     const section = inside.split('/')[0]
     if (!isHome && x.sections[section]) {
@@ -397,25 +434,7 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', href: `${BASE}apple-touch-icon.png` }],
     ...umamiTracker,
     ...siteVerification,
-    ['meta', { name: 'author', content: '湖南大学金融科技协会 Quant Group' }],
-    ['script', { type: 'application/ld+json' }, JSON.stringify({
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Organization',
-          name: '湖南大学金融科技协会 Quant Group',
-          url: SITE,
-          sameAs: ['https://github.com/Barca0412/Introduction-to-Quantitative-Finance']
-        },
-        {
-          '@type': 'WebSite',
-          name: SITE_NAME,
-          url: SITE,
-          inLanguage: LOCALES.map((l) => l.lang),
-          description: '基于多因子股票量化投研框架的开源教程，并提供每日更新的 FinPaperRadar（AI × 金融论文雷达）。'
-        }
-      ]
-    })],
+    // author and the Organization / WebSite data are per language: transformHead.
   ],
 
   // Shared by every language; the language-specific part is themeFor() in `locales` above.
@@ -427,7 +446,7 @@ export default defineConfig({
     i18nRouting: false,
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance' }
+      { icon: 'github', link: REPOSITORY }
     ],
 
     search: {

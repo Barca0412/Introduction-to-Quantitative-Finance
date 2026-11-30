@@ -38,7 +38,7 @@ description: 量化研究入门由湖南大学金融科技协会 Quant Group 维
 
 ```bibtex
 @misc{finpaperradar,
-  title        = {FinPaperRadar: AI × Finance arXiv Paper Radar},
+  title        = {FinPaperRadar: AI × Finance Paper Radar},
   author       = {{湖南大学金融科技协会 Quant Group}},
   howpublished = {\url{https://huggingface.co/datasets/Barca21412/FinPaperRadar}},
   note         = {Hugging Face dataset}

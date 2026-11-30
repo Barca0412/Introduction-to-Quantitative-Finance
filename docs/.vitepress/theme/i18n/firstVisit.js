@@ -18,7 +18,8 @@ export const LANG_KEY = 'iqf-lang'
 // Tried this session without an answer (endpoint missing or slow): do not ask on every page.
 const TRIED_KEY = 'iqf-lang-tried'
 const TIMEOUT_MS = 2000
-export const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pagespeed/i
+// Google-InspectionTool (Search Console's URL inspection) has no "bot" in its name.
+export const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pagespeed|inspectiontool/i
 
 /** Remember the visitor's own choice (language switch click). */
 export function rememberLanguage(code, storage = globalThis.localStorage) {

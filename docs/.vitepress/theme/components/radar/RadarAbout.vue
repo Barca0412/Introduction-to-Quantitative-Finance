@@ -9,7 +9,8 @@ const collectionStart=computed(()=>manifest.value?.collection_since || COLLECTIO
 const hfRepo=__HF_DATASET_REPO__
 const releaseUrl=__RADAR_RELEASE_URL__
 const contents=computed(()=>[['what-h','tocWhat'],['pick-h','tocPick'],['src-h','tocSrc'],['dl-h','tocDownload'],['cite-h','tocCite'],['ack-h','tocAck']].map(([id,key])=>[id,t(`radarAbout.${key}`)]))
-const citation=`@misc{finpaperradar2026,\n  title        = {FinPaperRadar: AI × Finance Paper Radar},\n  author       = {Quant Group, Hunan University FinTech Association},\n  year         = {2026},\n  howpublished = {\\url{${REPOSITORY}}}\n}`
+// Same entry as the About page (docs/about.md, docs/en/about.md).
+const citation=computed(()=>`@misc{finpaperradar,\n  title        = {FinPaperRadar: AI × Finance Paper Radar},\n  author       = {{${t('radarAbout.citeAuthor')}}},\n  howpublished = {\\url{${hfRepo ? `https://huggingface.co/datasets/${hfRepo}` : REPOSITORY}}},\n  note         = {${hfRepo ? 'Hugging Face dataset' : 'GitHub repository'}}\n}`)
 async function load(){error.value='';try{const [m,s]=await Promise.all([loadManifest(),loadStats()]);manifest.value=m;stats.value=s}catch{error.value=t('radarAbout.countError')}}
 onMounted(load)
 </script>

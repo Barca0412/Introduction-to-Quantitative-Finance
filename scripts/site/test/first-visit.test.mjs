@@ -86,7 +86,7 @@ test('never again after the first decision or a switch click', async () => {
 })
 
 test('bots, the GitHub Pages mirror and failed lookups never switch', async () => {
-  for (const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1)', 'Baiduspider', 'bingbot/2.0', 'HeadlessChrome']) {
+  for (const ua of ['Mozilla/5.0 (compatible; Googlebot/2.1)', 'Baiduspider', 'bingbot/2.0', 'HeadlessChrome', 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0)']) {
     const win = fakeWindow({ ua, country: 'US' })
     assert.equal(await firstVisitLanguage({ base: '/', pages: PAGES, win }), null, ua)
     assert.deepEqual(win.calls.fetch, [], ua)
