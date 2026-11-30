@@ -158,11 +158,11 @@ def site_domain_counts(shown: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     from .enrich import taxonomy
 
-    labels = {item["id"]: item["zh"] for item in taxonomy()["finance_domains"]}
-    order = list(labels)
-    counts = Counter(d for p in shown for d in dict.fromkeys(p.get("finance_domains") or []) if d in labels)
+    items = {item["id"]: item for item in taxonomy()["finance_domains"]}
+    order = list(items)
+    counts = Counter(d for p in shown for d in dict.fromkeys(p.get("finance_domains") or []) if d in items)
     ranked = sorted(counts, key=lambda d: (-counts[d], order.index(d)))
-    return [{"id": d, "zh": labels[d], "papers": counts[d]} for d in ranked]
+    return [{"id": d, "zh": items[d]["zh"], "en": items[d]["label_en"], "papers": counts[d]} for d in ranked]
 
 
 FACET_DIMENSIONS = (

@@ -54,7 +54,9 @@ Thank you to arXiv for use of its open access interoperability.
 - `papers.parquet`: one row per paper: `id`, `title`, `abstract`, `authors` (name, affiliation),
   `categories`, `published_date`, `pdf_link`, `abs_link`, `tags`, `keywords`, `summary_zh`,
   `affiliation`, `affiliations`, `focus` (score, is_focus, primary_topic, topics, labels,
-  matched_tags, matched_categories, reasons).
+  matched_tags, matched_categories, reasons). Papers shown on the site also carry English
+  summaries: `tldr_en`, `points_en` (problem, method, result, limitation) and
+  `relevance_reason_en`.
 - `embeddings.parquet`: `id`, `text_hash`, `vector` (float32[384]). The Parquet schema metadata
   key `radar_embeddings` holds the model name and the six theme query vectors.
 - `stats.json`: daily / cumulative tag and keyword counts used by the Trends page.
@@ -74,7 +76,7 @@ This dataset mixes two kinds of content under different terms:
 | Part | Fields | Terms |
 |---|---|---|
 | arXiv metadata | `id`, `title`, `abstract`, `authors`, `categories`, `published_date`, `pdf_link`, `abs_link` | CC0 1.0, as released by arXiv. Not restricted by this dataset's license. |
-| FinPaperRadar additions | `tags`, `keywords`, `summary_zh` (Chinese summaries), `affiliation(s)` normalisation, `focus` scores, `embeddings.parquet`, `stats.json`, and the curation / compilation of the dataset | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Please credit "FinPaperRadar" and cite as below. |
+| FinPaperRadar additions | `tags`, `keywords`, `summary_zh` (Chinese summaries), `tldr_en` / `points_en` (English summaries), `affiliation(s)` normalisation, `focus` scores, `embeddings.parquet`, `stats.json`, and the curation / compilation of the dataset | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Please credit "FinPaperRadar" and cite as below. |
 
 The papers themselves (full texts, PDFs, figures) are **not** included; each paper keeps its own
 license on arXiv.

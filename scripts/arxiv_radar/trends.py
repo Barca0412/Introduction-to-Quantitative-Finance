@@ -23,7 +23,7 @@ import os
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 TRENDS_SINCE = os.getenv("RADAR_TRENDS_SINCE", "2026-11-01")
 RISE_MIN_COUNT = 3
@@ -38,16 +38,19 @@ def week_of(day: str) -> str:
     return (d - timedelta(days=d.weekday())).isoformat()
 
 
-def _keywords(paper: Dict[str, Any]) -> List[Tuple[str, str]]:
-    return [(k["id"], k.get("zh") or k["en"]) for k in paper.get("keywords_norm") or [] if not k.get("new")]
+def _keywords(paper: Dict[str, Any]) -> List[Tuple[str, str, str]]:
+    """(id, Chinese name or English, English name) of the standard keywords."""
+    return [(k["id"], k.get("zh") or k["en"], k["en"]) for k in paper.get("keywords_norm") or [] if not k.get("new")]
 
 
-def _institutions(paper: Dict[str, Any]) -> List[Tuple[str, str]]:
+def _institutions(paper: Dict[str, Any]) -> List[Tuple[str, str, str]]:
+    """(key, Chinese name or display name, English display name) per institution."""
     out = []
     for inst in paper.get("institutions") or []:
         key = inst.get("ror") or inst.get("name", "")
         if key:
-            out.append((key, inst.get("zh") or inst.get("short") or inst.get("name", "")))
+            english = inst.get("short") or inst.get("name", "")
+            out.append((key, inst.get("zh") or english, english))
     return list(dict.fromkeys(out))
 
 
@@ -66,7 +69,8 @@ def representative_score(paper: Dict[str, Any], newest: str) -> float:
     return 10 * (paper.get("relevance") or 0) + fresh + code
 
 
-def rising(weekly: Dict[str, Counter], weeks: List[str], names: Dict[str, str]) -> List[Dict[str, Any]]:
+def rising(weekly: Dict[str, Counter], weeks: List[str], names: Dict[str, str],
+           names_en: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
     """Risers of the last week against the HISTORY_WEEKS before it."""
     if not weeks:
         return []
@@ -80,7 +84,8 @@ def rising(weekly: Dict[str, Counter], weeks: List[str], names: Dict[str, str]) 
         score = (n - m) / math.sqrt(m + 1)
         new = bool(history) and not any(past)
         if n >= RISE_MIN_COUNT and (score >= RISE_MIN_SCORE or new):
-            out.append({"id": key, "name": names.get(key, key), "n": n, "mean_before": round(m, 2),
+            out.append({"id": key, "name": names.get(key, key), "name_en": (names_en or names).get(key, key),
+                        "n": n, "mean_before": round(m, 2),
                         "rise": round(score, 2), "new": new})
     return sorted(out, key=lambda r: (-r["rise"], -r["n"]))
 
@@ -108,22 +113,25 @@ def build(papers: Iterable[Dict[str, Any]], out_dir: Path) -> Dict[str, Any]:
              for offset in range(0, (last - start).days + 1, 7)]
     totals = Counter(week_of(p["published_date"]) for p in papers)
 
+    # Domains and methods are named by id; the site labels them from taxonomy.json.
     dims = {
-        "domain": lambda p: [(d, d) for d in p.get("finance_domains") or []],
-        "method": lambda p: [(m, m) for m in p.get("methods") or []],
+        "domain": lambda p: [(d, d, d) for d in p.get("finance_domains") or []],
+        "method": lambda p: [(m, m, m) for m in p.get("methods") or []],
         "keyword": _keywords,
         "institution": _institutions,
     }
     weekly: Dict[str, Dict[str, Counter]] = {d: defaultdict(Counter) for d in dims}
     names: Dict[str, Dict[str, str]] = {d: {} for d in dims}
+    names_en: Dict[str, Dict[str, str]] = {d: {} for d in dims}
     members: Dict[str, Dict[str, List[Dict[str, Any]]]] = {d: defaultdict(list) for d in dims}
     inst_type: Dict[str, str] = {}
     for paper in papers:
         week = week_of(paper["published_date"])
         for dim, get in dims.items():
-            for key, name in get(paper):
+            for key, name, name_en in get(paper):
                 weekly[dim][week][key] += 1
                 names[dim][key] = name
+                names_en[dim][key] = name_en
                 members[dim][key].append(paper)
         for inst in paper.get("institutions") or []:
             key = inst.get("ror") or inst.get("name", "")
@@ -140,15 +148,17 @@ def build(papers: Iterable[Dict[str, Any]], out_dir: Path) -> Dict[str, Any]:
     keep_kw = [k for k in names["keyword"] if sum(series("keyword", k)) >= 2]  # skip one-off keywords
     dump(out_dir / "weekly_keywords.json", {
         "since": first_week, "weeks": weeks, "totals": [totals[w] for w in weeks],
-        "keywords": {k: {"name": names["keyword"][k], "counts": series("keyword", k)} for k in sorted(keep_kw)},
+        "keywords": {k: {"name": names["keyword"][k], "name_en": names_en["keyword"][k], "counts": series("keyword", k)}
+                     for k in sorted(keep_kw)},
     })
     top_inst = Counter({k: len(v) for k, v in members["institution"].items()}).most_common(200)
     dump(out_dir / "weekly_institutions.json", {
         "since": first_week, "weeks": weeks,
-        "institutions": {k: {"name": names["institution"][k], "type": inst_type.get(k, ""),
+        "institutions": {k: {"name": names["institution"][k], "name_en": names_en["institution"][k],
+                             "type": inst_type.get(k, ""),
                              "counts": series("institution", k)} for k, _ in top_inst},
     })
-    lists = {dim: rising(weekly[dim], weeks, names[dim]) for dim in dims}
+    lists = {dim: rising(weekly[dim], weeks, names[dim], names_en[dim]) for dim in dims}
     dump(out_dir / "rising.json", {
         "since": first_week, "week": weeks[-1], "weeks_compared": weeks[-1 - HISTORY_WEEKS:-1],
         # The page should say "not enough history yet" until 4 earlier weeks exist.
@@ -158,14 +168,17 @@ def build(papers: Iterable[Dict[str, Any]], out_dir: Path) -> Dict[str, Any]:
 
     def detail(dim: str, key: str) -> Dict[str, Any]:
         group = members[dim][key]
-        co = Counter(k for p in group for k, _ in _keywords(p) if not (dim == "keyword" and k == key))
-        insts = Counter(i for p in group for i, _ in _institutions(p))
+        co = Counter(k for p in group for k, _, _ in _keywords(p) if not (dim == "keyword" and k == key))
+        insts = Counter(i for p in group for i, _, _ in _institutions(p))
         authors = Counter(a for p in group for a in _authors(p) if a)
         reps = sorted(group, key=lambda p: -representative_score(p, newest))[:5]
         return {
-            "id": key, "name": names[dim][key], "papers": len(group), "weeks": weeks, "counts": series(dim, key),
-            "keywords": [{"id": k, "name": names["keyword"].get(k, k), "n": n} for k, n in co.most_common(TOP)],
-            "institutions": [{"id": k, "name": names["institution"].get(k, k), "n": n} for k, n in insts.most_common(TOP)],
+            "id": key, "name": names[dim][key], "name_en": names_en[dim][key], "papers": len(group), "weeks": weeks,
+            "counts": series(dim, key),
+            "keywords": [{"id": k, "name": names["keyword"].get(k, k), "name_en": names_en["keyword"].get(k, k), "n": n}
+                         for k, n in co.most_common(TOP)],
+            "institutions": [{"id": k, "name": names["institution"].get(k, k),
+                              "name_en": names_en["institution"].get(k, k), "n": n} for k, n in insts.most_common(TOP)],
             "authors": [{"name": a, "n": n} for a, n in authors.most_common(TOP)],
             "representative": [p["id"] for p in reps],
         }

@@ -98,6 +98,9 @@ INSTITUTION_FIELDS = (
     "institutions", "author_affiliations", "affiliation_source", "affiliation_checked_at", "affiliation_raw",
     "author_ids",
 )
+# English summaries for the site's English pages (enrich_en.py). Their version lives in
+# stage_versions.enrich_en; merge_duplicate_paper keeps the newer English on its own.
+EN_FIELDS = ("tldr_en", "points_en", "relevance_reason_en", "en_state")
 V2_FIELDS = (
     "relevance", "relevance_reason_zh", "paper_type", "task_types", "finance_domains",
     "methods", "keywords_raw", "data_market", "reproducibility", "tldr_zh", "points_zh",
@@ -110,7 +113,7 @@ V2_FIELDS = (
 
 def _v2_fields(paper: Dict[str, Any]) -> Dict[str, Any]:
     out: Dict[str, Any] = {key: str(paper.get(key) or "").strip() for key in ARXIV_EXTRA_FIELDS}
-    for key in V2_FIELDS + INSTITUTION_FIELDS:
+    for key in V2_FIELDS + INSTITUTION_FIELDS + EN_FIELDS:
         if paper.get(key) is not None:
             out[key] = paper[key]
     return out
@@ -122,10 +125,49 @@ def _enrich_version(paper: Dict[str, Any]) -> tuple:
     return tuple(int(part) for part in re.findall(r"\d+", version))
 
 
+def _version_tuple(version: Any) -> tuple:
+    """Comparable form of a stage version: "en-v10" > "en-v9" > none."""
+    return tuple(int(part) for part in re.findall(r"\d+", str(version or "")))
+
+
+def _en_part(paper: Dict[str, Any]) -> Dict[str, Any]:
+    """The English stage of one record: its fields and its stage version."""
+    part = {key: paper[key] for key in EN_FIELDS if key in paper}
+    version = (paper.get("stage_versions") or {}).get("enrich_en")
+    if version:
+        part["_version"] = version
+    return part
+
+
+def _pick_en(old: Dict[str, Any], new: Dict[str, Any]) -> Dict[str, Any]:
+    """The newer English wins: a higher version, else the incoming record (the later
+    attempt), unless the incoming record has no English stage at all."""
+    if not new:
+        return old
+    if old and _version_tuple(new.get("_version")) < _version_tuple(old.get("_version")):
+        return old
+    return new
+
+
+def _set_en(merged: Dict[str, Any], part: Dict[str, Any]) -> None:
+    for key in EN_FIELDS:
+        merged.pop(key, None)
+        if key in part:
+            merged[key] = part[key]
+    stages = dict(merged.get("stage_versions") or {})
+    stages.pop("enrich_en", None)
+    if part.get("_version"):
+        stages["enrich_en"] = part["_version"]
+    if stages or "stage_versions" in merged:
+        merged["stage_versions"] = stages
+
+
 def merge_duplicate_paper(existing: Dict[str, Any], incoming: Dict[str, Any]) -> Dict[str, Any]:
     """Merge two records of the same paper, preferring richer fields."""
     merged = normalize_paper(existing)
     candidate = normalize_paper(incoming)
+    # Decided apart from the Chinese stage below, which may replace stage_versions.
+    english = _pick_en(_en_part(merged), _en_part(candidate))
     # The incoming record was enriched by the LLM and the stored one never was: its
     # tags/keywords came from the keyword rules, so replace them instead of merging.
     llm_upgrade = bool(candidate["summary_zh"]) and not merged["summary_zh"]
@@ -163,6 +205,7 @@ def merge_duplicate_paper(existing: Dict[str, Any], incoming: Dict[str, Any]) ->
         # Same version: keep the failure count and error of the newer attempt.
         for key in ("attempts", "last_error"):
             merged[key] = candidate.get(key, merged.get(key))
+    _set_en(merged, english)
     if llm_upgrade or v2_upgrade:
         merged["tags"] = candidate["tags"]
         merged["keywords"] = candidate["keywords"]
