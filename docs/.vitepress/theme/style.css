@@ -29,6 +29,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .VPLocalNav { top: 61px !important; }
 #site-header { width:100%; flex-shrink:0; }
 .site-nav { position: relative; }
+/* English and later languages have longer labels: a little less space between header items. */
+@media (min-width: 1101px) { html:not([lang="zh-CN"]) .site-nav { column-gap: 22px; } }
 .site-tools { position:absolute; right:8px; top:17px; font-size:14px; }
 .site-tools summary { list-style:none; cursor:pointer; padding:0 4px; }
 .site-tools summary::-webkit-details-marker { display:none; }

@@ -18,6 +18,9 @@ export default createContentLoader('tutorials/*/index.md', {
           slug: page.url.replace(/^\/tutorials\//, '').replace(/\/$/, ''),
           title: page.frontmatter.title || page.url,
           description: page.frontmatter.description || '',
+          // Optional English title and description for English pages (lectureView in paths.js).
+          title_en: t.title_en || '',
+          description_en: t.description_en || '',
           order: Number(t.order ?? 999),
           level: t.level || '',
           duration: t.duration || '',

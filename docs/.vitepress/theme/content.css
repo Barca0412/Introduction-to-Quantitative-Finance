@@ -38,6 +38,9 @@
 .content-view .hero-action { margin-block-start: 32px; }
 .content-view .hero-by { margin-block-start: 28px; color: var(--muted); font-size: var(--step-small); max-inline-size: 22em; }
 .content-view .hero-main h1 { font-size: clamp(2.5rem, 0.75rem + 5.55vw, 6.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+/* 英文等拉丁文字的标题比中文长：每行按标题自身宽度缩小字号，保证不折行（11cqi 能放下 "Quantitative Finance"） */
+html:not([lang="zh-CN"]) .content-view .hero-main h1 { container-type: inline-size; inline-size: 100%; }
+html:not([lang="zh-CN"]) .content-view .hero-main h1 .line > span { font-size: min(1em, 11cqi); white-space: nowrap; }
 .content-view .hero-fig { margin-block-start: 28px; }
 .content-view .fig-box { display: block; background: #fff; padding: clamp(10px, 1.2vw, 18px); border-radius: var(--fig-radius); }
 .content-view .hero-fig img { display: block; inline-size: 100%; block-size: auto; max-block-size: calc(100svh - 360px); object-fit: contain; border-radius: 0; }

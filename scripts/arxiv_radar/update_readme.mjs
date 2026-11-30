@@ -18,12 +18,12 @@ const BASE_DIR = process.env.README_BASE_DIR || path.resolve(__dirname, '..', '.
 const STATS_FILE = path.join(BASE_DIR, 'data', 'stats.json')
 const TUTORIALS_DIR = path.join(BASE_DIR, 'docs', 'tutorials')
 const REPORTS_DIR = path.join(BASE_DIR, '资料', '卖方金工研报')
-const RADAR_URL = 'https://quant.hfthnu.com/arxiv/'
 
 // Paths are relative to the repository root. The first entry is the default README.
+// site: that language's home on the website (docs/.vitepress/locales.mjs).
 export const README_LANGS = [
-  { code: 'zh', label: '简体中文', file: 'README.md', assets: '.github/assets' },
-  { code: 'en', label: 'English', file: '.github/i18n/README.en.md', assets: '.github/assets/en' },
+  { code: 'zh', label: '简体中文', file: 'README.md', assets: '.github/assets', site: 'https://quant.hfthnu.com/' },
+  { code: 'en', label: 'English', file: '.github/i18n/README.en.md', assets: '.github/assets/en', site: 'https://quant.hfthnu.com/en/' },
 ]
 
 const STATUS = ['<!-- ARXIV_RADAR_STATUS:START -->', '<!-- ARXIV_RADAR_STATUS:END -->']
@@ -84,7 +84,7 @@ export function buildStatusBlock(stats, lang = README_LANGS[0]) {
   return [
     STATUS[0],
     '<p align="center">',
-    `  <a href="${RADAR_URL}"><img src="${img}" width="100%" alt="${esc(snapshotDescription(stats, { lang: lang.code }))}"></a>`,
+    `  <a href="${lang.site}arxiv/"><img src="${img}" width="100%" alt="${esc(snapshotDescription(stats, { lang: lang.code }))}"></a>`,
     '</p>',
     '',
     summaryText(stats, latestUpdate, lang.code),

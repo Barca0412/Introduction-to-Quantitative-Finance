@@ -2,18 +2,23 @@
 import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 import { data as siteMeta } from '../siteMeta.data.js'
+import { splitLocale } from '../../locales.mjs'
+import { useI18n } from '../i18n/index.js'
 defineProps({ inline: Boolean })
 const expanded = ref(false)
 onMounted(() => { expanded.value = !matchMedia('(max-width: 860px)').matches })
 const { page } = useData()
-const isIndex = computed(() => page.value.relativePath === 'resources/index.md')
+const { t, code } = useI18n()
+const isIndex = computed(() => splitLocale(page.value.relativePath).rest === 'resources/index.md')
+// Entry counts per category, keyed by the heading text of this language's resources/index.md.
+const categories = computed(() => siteMeta.resourceCategoriesByLocale?.[code.value] || (code.value === 'zh' ? siteMeta.resourceCategories : {}))
 const entries = computed(() => (page.value.headers || []).flatMap(h => [h, ...(isIndex.value ? [] : h.children || [])]))
 </script>
 
 <template>
-  <component :is="inline ? 'details' : 'nav'" v-if="entries.length" :class="['resource-outline', inline ? 'resource-outline-inline' : 'resource-outline-side']" :open="inline ? expanded : undefined" :aria-label="inline ? undefined : '本页目录'" @toggle="expanded = $event.target.open">
-    <component :is="inline ? 'summary' : 'p'" class="outline-title">本页目录</component>
-    <ol><li v-for="entry in entries" :key="entry.slug" :class="{ sub: entry.level > 2 }"><a :href="'#' + entry.slug"><span>{{ entry.title }}</span><span v-if="isIndex && siteMeta.resourceCategories[entry.title]" class="num">{{ siteMeta.resourceCategories[entry.title] }}</span></a></li></ol>
+  <component :is="inline ? 'details' : 'nav'" v-if="entries.length" :class="['resource-outline', inline ? 'resource-outline-inline' : 'resource-outline-side']" :open="inline ? expanded : undefined" :aria-label="inline ? undefined : t('resources.onThisPage')" @toggle="expanded = $event.target.open">
+    <component :is="inline ? 'summary' : 'p'" class="outline-title">{{ t('resources.onThisPage') }}</component>
+    <ol><li v-for="entry in entries" :key="entry.slug" :class="{ sub: entry.level > 2 }"><a :href="'#' + entry.slug"><span>{{ entry.title }}</span><span v-if="isIndex && categories[entry.title]" class="num">{{ categories[entry.title] }}</span></a></li></ol>
   </component>
 </template>
 

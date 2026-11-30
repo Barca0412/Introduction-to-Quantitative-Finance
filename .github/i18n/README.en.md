@@ -3,14 +3,14 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><img src="../assets/en/hero.svg" width="100%" alt="Introduction to Quantitative Finance (量化研究入门): quant course lectures, a report and paper index, and a daily AI × finance paper radar"></a>
+  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="Introduction to Quantitative Finance (量化研究入门): quant course lectures, a report and paper index, and a daily AI × finance paper radar"></a>
 </p>
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><strong>Site quant.hfthnu.com</strong></a> ·
-  <a href="https://quant.hfthnu.com/tutorials/"><strong>Tutorials</strong></a> ·
-  <a href="https://quant.hfthnu.com/arxiv/"><strong>Paper Radar</strong></a> ·
-  <a href="https://quant.hfthnu.com/library/"><strong>Reports &amp; papers</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/"><strong>Site quant.hfthnu.com</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/tutorials/"><strong>Tutorials</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/arxiv/"><strong>Paper Radar</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/library/"><strong>Reports &amp; papers</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>Discussions</strong></a>
 </p>
 
@@ -22,7 +22,7 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-> The site quant.hfthnu.com is in Chinese for now; an English version is on the way. The FinPaperRadar data and the code in this repository work the same for every reader.
+> The site has an English version at [quant.hfthnu.com/en](https://quant.hfthnu.com/en/). The two lectures are still in Chinese; their English translation is on the way.
 
 ## What's here
 
@@ -30,16 +30,16 @@ There is a lot of quant material online, but most of it is either concepts or li
 
 | Section | What you get |
 | --- | --- |
-| [Tutorials](https://quant.hfthnu.com/tutorials/) | Each lecture is a complete small project, with code, sample data and exercises |
-| [Knowledge base](https://quant.hfthnu.com/wiki/) | Concept pages on the multi-factor framework, data sources, factors, backtesting and portfolio optimisation |
-| [Reports & papers](https://quant.hfthnu.com/library/) | An index of 194 Chinese sell-side quant research reports and more than a hundred academic papers, plus the reports our lectures reproduce |
-| [Paper Radar](https://quant.hfthnu.com/arxiv/) | New arXiv papers every day, tagged and summarised, with semantic search |
-| [Resources](https://quant.hfthnu.com/resources/) | Hand-picked open-source projects, data APIs, forums and courses |
+| [Tutorials](https://quant.hfthnu.com/en/tutorials/) | Each lecture is a complete small project, with code, sample data and exercises |
+| [Knowledge base](https://quant.hfthnu.com/en/resources/) | Concept pages on the multi-factor framework, data sources, factors, backtesting and portfolio optimisation |
+| [Reports & papers](https://quant.hfthnu.com/en/library/) | An index of 194 Chinese sell-side quant research reports and more than a hundred academic papers, plus the reports our lectures reproduce |
+| [Paper Radar](https://quant.hfthnu.com/en/arxiv/) | New arXiv papers every day, tagged and summarised, with semantic search |
+| [Resources](https://quant.hfthnu.com/en/resources/) | Hand-picked open-source projects, data APIs, forums and courses |
 
 ### Where to start
 
 1. Work through [Lecture 1: CAPM beta for Chinese A-share stocks and industries](https://quant.hfthnu.com/tutorials/01-capm-beta/), from getting the data to reading the betas, in one sitting (in Chinese; the data comes from CSMAR, which needs a university or institutional account).
-2. Open the [Paper Radar](https://quant.hfthnu.com/arxiv/) to see this week's new AI × finance papers, each with a short summary.
+2. Open the [Paper Radar](https://quant.hfthnu.com/en/arxiv/) to see this week's new AI × finance papers, each with a short summary.
 3. To analyse the papers yourself, download the full data from the [Hugging Face dataset](https://huggingface.co/datasets/Barca21412/FinPaperRadar).
 
 If this project helps you, a Star ⭐ helps other quant learners find it.
@@ -53,19 +53,19 @@ The lectures follow Prof. Guohao Tang's *Quantitative Investment* course at the 
 | [Lecture 1: CAPM beta for Chinese A-share stocks and industries](https://quant.hfthnu.com/tutorials/01-capm-beta/) | Estimate industry and stock betas using the CSRC industry classification, plot time-varying betas and compare stocks with their industries |
 | [Lecture 2: The value and size effects in the Chinese stock market](https://quant.hfthnu.com/tutorials/02-size-value-effects/) | Sort stocks into deciles by book-to-market and by size, test the value and size effects, and discuss the effect of shell value |
 
-Both lectures use the CSMAR database (a university or institutional account is required). More lectures are on the way; see the [tutorials page](https://quant.hfthnu.com/tutorials/).
+Both lectures use the CSMAR database (a university or institutional account is required). More lectures are on the way; see the [tutorials page](https://quant.hfthnu.com/en/tutorials/).
 
 <a id="section-arxiv"></a>
 
 ## FinPaperRadar · AI × Finance Paper Radar
 
-Every day we fetch new papers from 15 arXiv categories (from cs.LG and stat.ML we keep only finance-related ones). An LLM tags each paper by research area, extracts keywords and writes a short summary; the site adds trend charts, institution filters and semantic search. Start at [quant.hfthnu.com/arxiv](https://quant.hfthnu.com/arxiv/).
+Every day we fetch new papers from 15 arXiv categories (from cs.LG and stat.ML we keep only finance-related ones). An LLM tags each paper by research area, extracts keywords and writes a short summary; the site adds trend charts, institution filters and semantic search. Start at [quant.hfthnu.com/en/arxiv](https://quant.hfthnu.com/en/arxiv/).
 
 The full history is published as Parquet in the [Hugging Face dataset](https://huggingface.co/datasets/Barca21412/FinPaperRadar), mirrored in the GitHub Release [`radar-data`](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/releases/tag/radar-data); neither is kept in git. The tags, summaries, scores and embeddings we generate are licensed CC BY 4.0; the arXiv metadata itself is CC0. The pipeline code lives in [`scripts/arxiv_radar/`](../../scripts/arxiv_radar/).
 
 <!-- ARXIV_RADAR_STATUS:START -->
 <p align="center">
-  <a href="https://quant.hfthnu.com/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 471 AI × finance papers on the site, 325 of them core; newest paper 2026-11-25. By finance domain: Asset pricing &amp; factors 84, Credit &amp; banking 78, Trading &amp; execution 70, Portfolio &amp; risk 70, Financial text &amp; NLP 70, Corporate finance 66. arXiv paused: Thu 26 Nov (US Thanksgiving), and it never announces on Fri–Sat. Next announcement: Sun 29 Nov, 20:00 US Eastern."></a>
+  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 471 AI × finance papers on the site, 325 of them core; newest paper 2026-11-25. By finance domain: Asset pricing &amp; factors 84, Credit &amp; banking 78, Trading &amp; execution 70, Portfolio &amp; risk 70, Financial text &amp; NLP 70, Corporate finance 66. arXiv paused: Thu 26 Nov (US Thanksgiving), and it never announces on Fri–Sat. Next announcement: Sun 29 Nov, 20:00 US Eastern."></a>
 </p>
 
 As of 2026-11-29, the site lists 471 AI × finance papers (325 core, since 2022); the newest was published on 2026-11-25. The open dataset holds all 34,461 papers fetched so far, relevant or not. No announcement on 2026-11-26 (Thu, US Thanksgiving, on arXiv's holiday list); arXiv does not announce on Fridays or Saturdays. Next announcement expected 2026-11-29 20:00 US Eastern ([arXiv schedule](https://info.arxiv.org/help/availability.html)).
@@ -83,8 +83,8 @@ As of 2026-11-29, the site lists 471 AI × finance papers (325 core, since 2022)
 
 ## Material in this repository
 
-- [Sell-side quant research reports](https://quant.hfthnu.com/library/reports) (Chinese): series from Huatai (AI and multi-factor), Haitong, alternative trading strategies, fund research and more; the original files are in [`资料/卖方金工研报`](../../资料/卖方金工研报)
-- [Papers](https://quant.hfthnu.com/library/papers): investor sentiment, behavioural finance and related topics; the original files are in [`论文`](../../论文)
+- [Sell-side quant research reports](https://quant.hfthnu.com/en/library/reports) (Chinese): series from Huatai (AI and multi-factor), Haitong, alternative trading strategies, fund research and more; the original files are in [`资料/卖方金工研报`](../../资料/卖方金工研报)
+- [Papers](https://quant.hfthnu.com/en/library/papers): investor sentiment, behavioural finance and related topics; the original files are in [`论文`](../../论文)
 - [Backtest code for technical indicators](../../资料/技术指标回测代码)
 - [Code notes from quant research internships](https://github.com/Barca0412/Note-for-Programming)
 
@@ -158,7 +158,7 @@ The notes below are in Chinese.
 ### Fund research
 
 - [FundCombination](https://github.com/MrDujing/FundCombination)
-- Sell-side reports on fund research are in the [report index · fund research](https://quant.hfthnu.com/library/reports#基金研究) (Chinese)
+- Sell-side reports on fund research are in the [report index · fund research](https://quant.hfthnu.com/en/library/reports#基金研究) (Chinese)
 - ...
 
 ### Quant forums

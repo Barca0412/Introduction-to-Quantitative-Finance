@@ -1,14 +1,17 @@
 <script setup>
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useData } from 'vitepress'
 import ResourceOutline from './ResourceOutline.vue'
+import { splitLocale } from '../../locales.mjs'
+import { useI18n } from '../i18n/index.js'
 const { frontmatter, page } = useData()
-const isIndex = computed(() => page.value.relativePath === 'resources/index.md')
+const { t, link } = useI18n()
+const isIndex = computed(() => splitLocale(page.value.relativePath).rest === 'resources/index.md')
 </script>
 
 <template>
   <header class="resource-intro">
-    <nav class="resource-crumbs" aria-label="位置"><a :href="withBase(isIndex ? '/' : '/resources/')">{{ isIndex ? '首页' : '开源资源清单' }}</a></nav>
+    <nav class="resource-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link(isIndex ? '/' : '/resources/')">{{ isIndex ? t('site.navHome') : t('site.navResources') }}</a></nav>
     <h1>{{ frontmatter.title }}</h1>
     <p v-if="frontmatter.description" class="read-lead">{{ frontmatter.description }}</p>
     <ResourceOutline inline />

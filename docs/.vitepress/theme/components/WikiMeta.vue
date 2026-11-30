@@ -7,19 +7,24 @@
 // Authorship and licence are the same for every concept page.
 import { computed } from 'vue'
 import { useData } from 'vitepress'
+import { splitLocale } from '../../locales.mjs'
+import { useI18n } from '../i18n/index.js'
+import { levelText } from '../paths.js'
 
 const { frontmatter, page } = useData()
-const meta = computed(() => (page.value.relativePath.startsWith('resources/method-') ? frontmatter.value.wiki || null : null))
+const { t, fmt } = useI18n()
+// Translated copies (en/resources/method-*.md) carry their own values in the same fields.
+const meta = computed(() => (splitLocale(page.value.relativePath).rest.startsWith('resources/method-') ? frontmatter.value.wiki || null : null))
 const asList = (v) => (Array.isArray(v) ? v : v ? [v] : [])
 
 const rows = computed(() => {
   const w = meta.value
   if (!w) return []
   return [
-    ['难度', w.level],
-    ['前置知识', asList(w.prerequisites).join('、')],
-    ['可运行代码', w.code ? '有' : ''],
-    ['署名', '湖南大学金融科技协会 Quant Group'],
+    [t('resources.wikiLevel'), levelText(w.level, t)],
+    [t('resources.wikiPrereq'), fmt.list(asList(w.prerequisites))],
+    [t('resources.wikiCode'), w.code ? t('resources.wikiCodeYes') : ''],
+    [t('resources.wikiCredit'), t('site.footOrg')],
   ].filter(([, v]) => v)
 })
 </script>
@@ -33,7 +38,7 @@ const rows = computed(() => {
       </template>
     </dl>
     <p class="wiki-meta-license">
-      文字按 <a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hans" target="_blank" rel="noopener">CC BY 4.0</a> 授权，代码按 MIT 授权。
+      {{ t('resources.licenseBefore') }}<a :href="t('resources.licenseUrl')" target="_blank" rel="noopener">CC BY 4.0</a>{{ t('resources.licenseAfter') }}
     </p>
   </div>
 </template>

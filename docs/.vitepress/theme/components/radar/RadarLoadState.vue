@@ -1,13 +1,15 @@
 <script setup>
+import { useI18n } from '../../i18n/index.js'
+const { t } = useI18n()
 defineProps({ loading: Boolean, error: String })
 defineEmits(['retry'])
 </script>
 
 <template>
-  <p v-if="loading" class="radar-load-state" role="status">正在读取论文数据…</p>
+  <p v-if="loading" class="radar-load-state" role="status">{{ t('radar.loading') }}</p>
   <div v-else-if="error" class="radar-load-state" role="alert">
-    <p>暂时无法读取数据。{{ error }}</p>
-    <button type="button" @click="$emit('retry')">重新加载</button>
+    <p>{{ t('radar.loadFailed', { error }) }}</p>
+    <button type="button" @click="$emit('retry')">{{ t('radar.retry') }}</button>
   </div>
 </template>
 

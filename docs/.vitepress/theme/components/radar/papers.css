@@ -170,3 +170,12 @@
 @media (prefers-reduced-motion: reduce) {
   .radar-papers *, .radar-paper-overlay * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Languages other than Chinese: wider label columns for longer words. */
+.radar-papers:not([data-locale="zh"]) .rp-row-link { grid-template-columns: 46px 14px minmax(0, 1fr) 200px; }
+.radar-papers:not([data-locale="zh"]) .rp-row-date { white-space: nowrap; }
+/* Vertical task names read bottom to top on one line, as column headers do in English. */
+.radar-papers:not([data-locale="zh"]) .rp-matrix-task span { white-space: nowrap; letter-spacing: 0; transform: rotate(180deg); }
+.radar-paper-overlay:not([data-locale="zh"]) .rp-points > div { grid-template-columns: 76px minmax(0, 1fr); }
+.radar-paper-overlay:not([data-locale="zh"]) .rp-kvs > div { grid-template-columns: 128px minmax(0, 1fr); }
+.radar-paper-overlay .rp-drawer-tldr.is-missing { color: var(--muted); font-size: 14px; }

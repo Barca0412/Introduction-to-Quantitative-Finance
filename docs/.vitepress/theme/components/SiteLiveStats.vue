@@ -4,13 +4,15 @@
 // 读不到、或数据超过 10 分钟没更新时，整块隐藏，不显示 0。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
+import { useI18n } from '../i18n/index.js'
 
 const MAIN = 'https://quant.hfthnu.com/site-stats.json'
 const STALE_MS = 10 * 60 * 1000
 const stats = ref(null)
 let timer = null
 
-const fmt = (n) => Number(n).toLocaleString('zh-CN')
+const { t, locale } = useI18n()
+const fmt = (n) => Number(n).toLocaleString(locale.value.lang)
 const online = computed(() => stats.value?.online || {})
 const total = computed(() => stats.value?.total || {})
 
@@ -39,12 +41,12 @@ onBeforeUnmount(() => clearInterval(timer))
   <div v-if="stats" class="live-stats" aria-live="off">
     <p class="live-now">
       <i class="live-dot" aria-hidden="true"></i>
-      <template v-if="online.humans != null">此刻 <span class="num">{{ fmt(online.humans) }}</span> 人在看 · </template>
-      <span class="num">{{ fmt(online.agents || 0) }}</span> 个 agent 正在读
+      <template v-if="online.humans != null">{{ t('home.liveNow') }}<span class="num">{{ fmt(online.humans) }}</span>{{ t('home.liveNowAfter', { n: online.humans }) }}</template>
+      <span class="num">{{ fmt(online.agents || 0) }}</span>{{ t('home.liveAgents', { n: online.agents || 0 }) }}
     </p>
     <p class="live-total">
-      累计&nbsp;<template v-if="total.visitors != null"><span class="num">{{ fmt(total.visitors) }}</span> 位访客 · </template>
-      <span class="num">{{ fmt(total.agent_requests || 0) }}</span> 个 agent<span class="since">（自 2026 年 11 月 17 日起）</span>
+      {{ t('home.liveTotal') }}&nbsp;<template v-if="total.visitors != null"><span class="num">{{ fmt(total.visitors) }}</span>{{ t('home.liveVisitors', { n: total.visitors }) }}</template>
+      <span class="num">{{ fmt(total.agent_requests || 0) }}</span>{{ t('home.liveAgentRequests', { n: total.agent_requests || 0 }) }}<span class="since">{{ t('home.liveSince') }}</span>
     </p>
   </div>
 </template>

@@ -1,3 +1,9 @@
+import { translate } from '../../i18n/core.mjs'
+
+// Pure helpers for the paper list (tested in node: no vitepress imports). Every helper
+// that shows text takes the page's language code ('zh' by default). Chinese pages use the
+// short names below; other languages use the names from loadTaxonomy(code), which are
+// short already (taxonomy.yaml label_en).
 export const FACETS = {
   domain: { title: '金融领域', field: 'finance_domains', taxonomy: 'finance_domains' },
   task: { title: '任务', field: 'task_types', taxonomy: 'task_types' },
@@ -18,6 +24,23 @@ export const SHORT = {
   simulation: '市场模拟', 'multi-task': '多任务', 'llm-agent': '智能体', llm: '大模型', rl: '强化学习', 'deep-ts': '深度学习',
   graph: '图模型', generative: '生成模型', 'classic-ml': '传统机器学习', econometrics: '计量统计', other: '其他',
   method: '新方法', benchmark: '基准数据', empirical: '实证', system: '系统工具', survey: '综述', theory: '理论',
+}
+/** The title of a filter group ('金融领域' / 'Finance domain'). */
+export const facetTitle = (group, code = 'zh') => translate(code, `papers.facet.${group}`)
+/**
+ * The name of one value. `taxonomy` is loadTaxonomy(code). With `short`, Chinese pages use
+ * the approved abbreviations in SHORT; other languages use the taxonomy's own name.
+ */
+export function facetLabel(taxonomy, group, id, code = 'zh', short = false) {
+  if (short && code === 'zh' && SHORT[id]) return SHORT[id]
+  if (group === 'pub') return PUBLICATION[id] ? translate(code, `papers.pub.${id}`) : id
+  if (group === 'discipline') return DISCIPLINE[id] ? translate(code, `papers.discipline.${id}`) : id
+  return taxonomy?.[FACETS[group].taxonomy]?.get(id) || id
+}
+/** All values of one group, in taxonomy order: [{ id, name, short }]. */
+export function facetVocabulary(taxonomy, group, code = 'zh') {
+  const ids = group === 'pub' ? Object.keys(PUBLICATION) : group === 'discipline' ? Object.keys(DISCIPLINE) : [...(taxonomy?.[FACETS[group].taxonomy]?.keys() || [])]
+  return ids.filter((id) => id !== 'none').map((id) => ({ id, name: facetLabel(taxonomy, group, id, code), short: facetLabel(taxonomy, group, id, code, true) }))
 }
 export function publication(paper) {
   if (paper.venue?.kind === 'working-paper' || paper.id.startsWith('nber:')) return 'working-paper'
@@ -70,15 +93,17 @@ export function dateSpan(range, anchor, latest) {
   if (range === 'year') return [`${latest.slice(0, 4)}-01-01`, latest]
   return [`${anchor.slice(0, 7)}-01`, latest]
 }
-export function keywordMatch(paper, query) {
+// Other languages also search the English summary and English keyword names.
+export function keywordMatch(paper, query, code = 'zh') {
+  const own = code === 'zh' ? [] : [paper.tldr_en || '', ...(paper.keywords_std || []).map((k) => k.label_en || '')]
   const text = [paper.title, paper.tldr_zh, paper.summary_zh, ...paper.authors.map((a) => a.name),
     ...(paper.affiliations || []), ...(paper.keywords || []), ...(paper.keywords_std || []).map((k) => k.label),
-    paper.venue?.name || ''].join(' ').toLocaleLowerCase()
+    paper.venue?.name || '', ...own].join(' ').toLocaleLowerCase()
   const clean = query.trim().toLocaleLowerCase()
   if (!clean) return true
   return text.includes(clean) || clean.split(/[\s,，;；]+/).filter(Boolean).some((word) => text.includes(word))
 }
-export function matches(paper, state, span, { skip = '', scores = null } = {}) {
+export function matches(paper, state, span, { skip = '', scores = null, code = 'zh' } = {}) {
   if (paper.published_date < span[0] || paper.published_date > span[1]) return false
   if (state.core && paper.relevance !== 3) return false
   if (state.code && skip !== 'code' && !paper.has_code) return false
@@ -87,7 +112,7 @@ export function matches(paper, state, span, { skip = '', scores = null } = {}) {
   }
   if (state.query.trim()) {
     if (scores) return Number.isFinite(scores[paper.id])
-    return keywordMatch(paper, state.query)
+    return keywordMatch(paper, state.query, code)
   }
   return true
 }

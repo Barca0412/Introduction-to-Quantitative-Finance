@@ -91,7 +91,10 @@ export function hydratePaper(record, groupKey) {
     methods: record.m || [],
     data_market: record.dm || [],
     tldr_zh: record.tl || '',
-    keywords_std: (record.kn || []).map(([id, label, kind]) => ({ id, label, kind: kind === 'f' ? 'finance' : 'tech' })),
+    // English one-sentence summary (enrich_en.py); empty until it is written.
+    tldr_en: record.te || '',
+    // label: Chinese name (or the English term when it has none); label_en: English name.
+    keywords_std: (record.kn || []).map(([id, label, kind, labelEn]) => ({ id, label, label_en: labelEn || label, kind: kind === 'f' ? 'finance' : 'tech' })),
     // official: confirmed by the venue's accepted-paper list; note: its track or decision.
     venue: record.v
       ? { name: record.v.n, kind: record.v.k || '', status: record.v.s || '', year: record.v.y || null,
@@ -169,23 +172,33 @@ export async function loadAggregate(name) {
   }
 }
 
-/** Chinese names of the classification ids: { paper_types: Map(id -> zh), ..., relevance }. */
-export async function loadTaxonomy() {
+/**
+ * Names of the classification ids in one language ('zh' by default; other languages use
+ * their own name when taxonomy.json has it, else the Chinese one):
+ * { paper_types: Map(id -> name), ..., relevance: {score: name}, order,
+ *   institution_types: Map(type -> name), countries: Map(code -> name) }.
+ */
+export async function loadTaxonomy(code = 'zh') {
   const manifest = await loadManifest()
   if (!manifest.taxonomy) return null
   const raw = await fetchJson(manifest.taxonomy.file, manifest.generated_at)
-  const out = { relevance: raw.relevance || {}, order: {} }
+  const name = (item) => (code !== 'zh' && item[code]) || item.zh
+  const relevanceOwn = code !== 'zh' ? raw[`relevance_${code}`] : null
+  const out = { relevance: { ...(raw.relevance || {}), ...(relevanceOwn || {}) }, order: {} }
   for (const key of ['paper_types', 'task_types', 'finance_domains', 'methods', 'data_markets']) {
-    out[key] = new Map((raw[key] || []).map((item) => [item.id, item.zh]))
+    out[key] = new Map((raw[key] || []).map((item) => [item.id, name(item)]))
     out.order[key] = (raw[key] || []).map((item) => item.id)
   }
+  out.institution_types = new Map(Object.entries(raw.institution_types || {}).map(([key, item]) => [key, name(item)]))
+  out.countries = new Map(Object.entries(raw.countries || {}).map(([key, item]) => [key, name(item)]))
   return out
 }
 
 /**
  * Key points, relevance reason and institutions for one paper (mutates and returns it).
  * paper.detail = { points: {problem, method, result, limitation}, reason,
- *                  institutions: [{name, country, type}], author_institutions: [[index]] }
+ *                  points_en, reason_en (English, when written; null / '' otherwise),
+ *                  institutions: [{name, name_en, country, type}], author_institutions: [[index]] }
  */
 export async function loadPaperDetail(paper) {
   if (paper.detail || paper.detail_chunk === undefined) return paper
@@ -196,7 +209,9 @@ export async function loadPaperDetail(paper) {
   paper.detail = {
     points: raw.pz || null,
     reason: raw.rr || '',
-    institutions: (raw.ins || []).map((item) => ({ id: item.id || '', name: item.n, page: item.page || '', country: item.c || '', type: item.t || '' })),
+    points_en: raw.pe || null,
+    reason_en: raw.re || '',
+    institutions: (raw.ins || []).map((item) => ({ id: item.id || '', name: item.n, name_en: item.ne || '', page: item.page || '', country: item.c || '', type: item.t || '' })),
     authors: (raw.au || []).map((item) => ({ id: item.id, name: item.n, page: item.page || '' })),
     author_institutions: raw.aa || [],
   }

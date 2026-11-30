@@ -30,13 +30,15 @@ test('reusable deployment receives its explicit key and publishes independent ta
 test('server verification compares the exact public manifest', () => {
   const script = readFileSync(new URL('../verify_deployment.py', import.meta.url), 'utf8')
   assert.match(script, /hashlib.sha256\(actual\).*digest/)
+  for (const path of ['/en/', '/en/arxiv/', '/en/arxiv/papers', '/en/about']) assert.ok(script.includes(`'${path}'`), `verify_deployment.py checks ${path}`)
   const deploy = readFileSync(new URL('../deploy_server.sh', import.meta.url), 'utf8')
   assert.match(deploy, /StrictHostKeyChecking=yes/)
   assert.doesNotMatch(deploy, /StrictHostKeyChecking=no|set -x/)
 })
 test('deployment verification rejects old UI even with the correct data manifest', async () => {
   const root = await mkdtemp(join(tmpdir(), 'quant-deploy-test-'))
-  const pages = ['/', '/tutorials/', '/resources/', '/library/', '/contact', '/arxiv/', '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about']
+  const pages = ['/', '/tutorials/', '/resources/', '/library/', '/contact', '/arxiv/', '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about',
+    '/en/', '/en/arxiv/', '/en/arxiv/papers', '/en/about']
   const files = new Map(pages.map(path => [path, `<html><body>${path}: new UI</body></html>`]))
   files.set('/arxiv-data/manifest.json', JSON.stringify({ latest_published_date: '2026-11-14' }))
   files.set('/build-info.json', JSON.stringify({ commit: 'tested-commit', base: '/' }))
@@ -46,11 +48,11 @@ test('deployment verification rejects old UI even with the correct data manifest
     await mkdir(join(target, '..'), { recursive: true })
     await writeFile(target, contents)
   }
-  let oldUi = false
+  let oldUi = null
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://localhost').pathname
     res.setHeader('Content-Type', path.endsWith('.json') ? 'application/json' : 'text/html')
-    res.end(oldUi && path === '/' ? '<html>old UI</html>' : files.get(path))
+    res.end(oldUi === path ? '<html>old UI</html>' : files.get(path))
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const verify = () => new Promise(resolve => {
@@ -63,10 +65,12 @@ test('deployment verification rejects old UI even with the correct data manifest
   try {
     const good = await verify()
     assert.equal(good.code, 0, good.output)
-    oldUi = true
-    const stale = await verify()
-    assert.notEqual(stale.code, 0)
-    assert.match(stale.output, /published page differs/)
+    for (const path of ['/', '/en/arxiv/papers']) {
+      oldUi = path
+      const stale = await verify()
+      assert.notEqual(stale.code, 0, `${path} should fail when stale`)
+      assert.match(stale.output, new RegExp(`${path}: published page differs`))
+    }
   } finally {
     await new Promise(resolve => server.close(resolve))
     await rm(root, { recursive: true, force: true })
