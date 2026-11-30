@@ -38,7 +38,7 @@ To cite the FinPaperRadar dataset:
 
 ```bibtex
 @misc{finpaperradar,
-  title        = {FinPaperRadar: AI × Finance arXiv Paper Radar},
+  title        = {FinPaperRadar: AI × Finance Paper Radar},
   author       = {{Hunan University FinTech Association, Quant Group}},
   howpublished = {\url{https://huggingface.co/datasets/Barca21412/FinPaperRadar}},
   note         = {Hugging Face dataset}

@@ -1,35 +1,88 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { LEGACY_ROUTES } from './routes.mjs'
 import { LOCALES, localizePath } from '../../docs/.vitepress/locales.mjs'
 
-// llms.txt lists each non-root language's pages in its own section. A language
-// without an entry here is left out of llms.txt until its section is written.
+// llms.txt (https://llmstxt.org): what the site is, its pages with one line each, the
+// radar's data files, and how to cite. Each non-root language has its own section; a
+// language without an entry here is left out of llms.txt until its section is written.
+const ROOT_PAGES = [
+  ['首页', '/', '网站做什么、给谁用，以及各栏目入口'],
+  ['教程', '/tutorials/', '两篇和 AI 一起做的 A 股量化实战讲义：CAPM Beta，价值效应与规模效应'],
+  ['开源资源清单与研究方法', '/resources/', '开源量化库、数据接口、回测框架，以及多因子研究流程的方法笔记'],
+  ['研报与论文', '/library/', '按主题整理的卖方金工研报和学术论文目录'],
+  ['AI × 金融论文雷达 FinPaperRadar', '/arxiv/', '每天从 arXiv 挑出 AI × 金融论文，写中文总结，按领域、任务和方法分类'],
+  ['FinPaperRadar 论文列表', '/arxiv/papers', '按领域、任务、方法和关键词筛选论文'],
+  ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
+  ['投稿与联系', '/contact', '推荐资源、投稿和合作的方式'],
+  ['关于与引用', '/about', '谁在维护、内容授权、如何引用本项目和数据集'],
+]
 export const LLMS_SECTIONS = {
   en: {
     heading: 'English version',
-    intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
+    intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese, and English paper summaries are being added. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
     pages: [
-      ['Home', '/'],
-      ['Tutorials (lectures in Chinese)', '/tutorials/'],
-      ['Open-source resource list and research methods', '/resources/'],
-      ['Research reports and papers', '/library/'],
-      ['AI × Finance Paper Radar (FinPaperRadar)', '/arxiv/'],
-      ['FinPaperRadar paper list', '/arxiv/papers'],
-      ['FinPaperRadar trends', '/arxiv/trends'],
-      ['FinPaperRadar people and institutions', '/arxiv/people'],
-      ['About FinPaperRadar and its dataset', '/arxiv/about'],
-      ['Contribute and contact', '/contact'],
-      ['About and citation', '/about'],
+      ['Home', '/', 'What the site is for and where each section is'],
+      ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
+      ['Open-source resources and research methods', '/resources/', 'Open-source quant libraries, data APIs and backtesting frameworks, plus notes on the multi-factor research workflow'],
+      ['Research reports and papers', '/library/', 'An index of Chinese sell-side quant research reports and academic papers, grouped by topic'],
+      ['FinPaperRadar: AI × Finance Paper Radar', '/arxiv/', 'A daily selection of AI × finance papers from arXiv, classified by finance area, task and method'],
+      ['FinPaperRadar paper list', '/arxiv/papers', 'Filter the papers by area, task, method and keyword'],
+      ['FinPaperRadar trends', '/arxiv/trends', 'How the topics and methods change week by week'],
+      ['FinPaperRadar people and institutions', '/arxiv/people', 'The institutions and authors with the most papers'],
+      ['About FinPaperRadar and its dataset', '/arxiv/about', 'Selection criteria, data sources, download and citation'],
+      ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
+      ['About and citation', '/about', 'Who maintains the site, licences, and how to cite the project and the dataset'],
     ],
   },
 }
+const link = (origin, [name, path, note], code) => `- [${name}](${origin}${code ? localizePath(path, code) : path})${note ? `: ${note}` : ''}`
 export function llmsLocaleSections(origin) {
   return LOCALES.filter((l) => l.prefix && LLMS_SECTIONS[l.code]).map((l) => {
     const x = LLMS_SECTIONS[l.code]
-    const lines = x.pages.map(([name, path]) => `- ${name}: ${origin}${localizePath(path, l.code)}`)
-    return `## ${x.heading}\n\n${x.intro}\n\n${lines.join('\n')}\n\n`
+    return `## ${x.heading}\n\n${x.intro}\n\n${x.pages.map((page) => link(origin, page, l.code)).join('\n')}\n\n`
   }).join('')
+}
+/** The radar's numbers for llms.txt, from the built manifest (null when it is missing). */
+export function radarFacts(outDir) {
+  try {
+    const m = JSON.parse(readFileSync(join(outDir, 'arxiv-data', 'manifest.json'), 'utf8'))
+    return { papers: m.total_papers, latest: m.latest_published_date, built: String(m.generated_at || '').slice(0, 10), english: m.english?.papers ?? 0 }
+  } catch { return null }
+}
+export function llmsText(origin, { facts = null, hfDataset = '' } = {}) {
+  const repo = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
+  const numbers = facts
+    ? `截至 ${facts.built}，雷达收录 ${facts.papers} 篇论文，最新一篇的 arXiv 日期是 ${facts.latest}。As of ${facts.built}, the radar holds ${facts.papers} papers (${facts.english} with English summaries); the newest arXiv date is ${facts.latest}.`
+    : ''
+  const data = [
+    `- [FinPaperRadar manifest (JSON)](${origin}/arxiv-data/manifest.json): 论文数、更新时间和各数据文件的位置 / paper count, update time and where each data file is`,
+    ...(hfDataset ? [`- [FinPaperRadar on Hugging Face](https://huggingface.co/datasets/${hfDataset}): 完整数据集 / the full dataset`] : []),
+    `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,
+    `- [Source code](${repo}): 网站和流水线的源码 / site and pipeline source`,
+  ]
+  return `# 量化研究入门与AI+金融 · Introduction to Quantitative Finance
+
+> 量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
+> Open-source quant research resources, an index of research reports and papers, FinPaperRadar (a daily radar of AI × finance papers from arXiv), and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group.
+
+FinPaperRadar 每天从 arXiv 的金融和相关分类里挑出 AI × 金融论文，按领域、任务和方法分类。FinPaperRadar picks AI × finance papers from arXiv every day and classifies them by finance area, task and method.${numbers ? `\n\n${numbers}` : ''}
+
+## 网站栏目
+
+${ROOT_PAGES.map((page) => link(origin, page)).join('\n')}
+
+${llmsLocaleSections(origin)}## 数据 / Data
+
+${data.join('\n')}
+
+## 引用 / Citation
+
+请使用上述主站网址，并注明湖南大学金融科技协会 Quant Group。论文观点请引用论文页面中的原始来源。
+Please cite the URLs above and credit the Hunan University FinTech Association, Quant Group. For a paper's findings, cite the original paper.
+
+Thank you to arXiv for use of its open access interoperability.
+`
 }
 
 export function siteOrigin(value = 'https://quant.hfthnu.com') {
@@ -52,5 +105,5 @@ export function writeSeoFiles(outDir, base, origin) {
     for (const file of files) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, redirectPage(to, base, origin)) }
   }
   writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`)
-  writeFileSync(join(outDir, 'llms.txt'), `# 量化研究入门与AI+金融资源站\n\n> 量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。\n\n## 网站栏目\n\n- 首页：${origin}/\n- 教程：${origin}/tutorials/\n- 开源资源清单与研究方法：${origin}/resources/\n- 研报与论文：${origin}/library/\n- AI × 金融论文雷达 FinPaperRadar：${origin}/arxiv/\n- 投稿与联系：${origin}/contact\n- 关于与引用：${origin}/about\n- 源码：https://github.com/Barca0412/Introduction-to-Quantitative-Finance\n- 数据下载镜像：https://github.com/Barca0412/Introduction-to-Quantitative-Finance/releases/tag/radar-data\n\n${llmsLocaleSections(origin)}## 引用\n\n请使用上述主站网址，并注明湖南大学金融科技协会 Quant Group。论文观点请引用论文页面中的原始来源。\n\nThank you to arXiv for use of its open access interoperability.\n`)
+  writeFileSync(join(outDir, 'llms.txt'), llmsText(origin, { facts: radarFacts(outDir), hfDataset: (process.env.HF_DATASET_REPO || '').trim() }))
 }

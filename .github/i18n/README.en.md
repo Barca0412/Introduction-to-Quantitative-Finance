@@ -204,7 +204,7 @@ The courses below are in Chinese.
 
 ## Contact and collaboration
 
-This project is maintained by the Quant Group of the Hunan University FinTech Association. We welcome conversations about the lectures, the dataset, course collaboration or research collaboration.
+This project is maintained by the Hunan University FinTech Association, Quant Group. We welcome conversations about the lectures, the dataset, course collaboration or research collaboration.
 
 - Email: qgh124430@hnu.edu.cn / guohaoqi@u.nus.edu
 - WeChat: qgh985695077

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { siteBase, siteOrigin, redirectPage, writeSeoFiles, LLMS_SECTIONS } from '../seo.mjs'
+import { siteBase, siteOrigin, redirectPage, writeSeoFiles, llmsText, LLMS_SECTIONS } from '../seo.mjs'
 import { METHOD_ROUTES, LEGACY_ROUTES } from '../routes.mjs'
 import { TEXT as LIBRARY_TEXT, renderPage as renderLibraryPage } from '../gen_library.mjs'
 import { LOCALES } from '../../../docs/.vitepress/locales.mjs'
@@ -38,16 +38,25 @@ test('llms.txt lists every English page under /en/ and keeps the Chinese section
   try {
     writeSeoFiles(root, '/', 'https://quant.hfthnu.com')
     const llms = readFileSync(join(root, 'llms.txt'), 'utf8')
-    assert.match(llms, /- 首页：https:\/\/quant.hfthnu.com\/\n/)
+    assert.match(llms, /- \[首页\]\(https:\/\/quant.hfthnu.com\/\): /)
     assert.match(llms, /## English version/)
     for (const path of ['en/', 'en/tutorials/', 'en/resources/', 'en/library/', 'en/arxiv/', 'en/arxiv/papers', 'en/contact', 'en/about']) {
-      assert.ok(llms.includes(`https://quant.hfthnu.com/${path}\n`), `llms.txt lists /${path}`)
+      assert.ok(llms.includes(`(https://quant.hfthnu.com/${path}): `), `llms.txt lists /${path} with a description`)
     }
+    assert.ok(llms.includes('(https://quant.hfthnu.com/arxiv-data/manifest.json)'), 'the data manifest is listed')
     assert.ok(llms.indexOf('## English version') < llms.indexOf('## 引用'))
     // Legacy redirects are for old Chinese URLs only.
     assert.match(readFileSync(join(root, 'guide/index.html'), 'utf8'), /lang="zh-CN"/)
     assert.ok(!existsSync(join(root, 'en', 'guide')))
   } finally { rmSync(root, { recursive: true }) }
+})
+test('llms.txt states the radar numbers when the manifest is there', () => {
+  const facts = { papers: 471, latest: '2026-11-27', built: '2026-11-30', english: 0 }
+  const llms = llmsText('https://quant.hfthnu.com', { facts, hfDataset: 'org/data' })
+  assert.match(llms, /截至 2026-11-30，雷达收录 471 篇论文/)
+  assert.match(llms, /As of 2026-11-30, the radar holds 471 papers \(0 with English summaries\)/)
+  assert.ok(llms.includes('(https://huggingface.co/datasets/org/data)'))
+  assert.doesNotMatch(llmsText('https://quant.hfthnu.com'), /截至|As of|huggingface/)
 })
 test('every non-root language has an llms.txt section and library page text', () => {
   for (const locale of LOCALES) {

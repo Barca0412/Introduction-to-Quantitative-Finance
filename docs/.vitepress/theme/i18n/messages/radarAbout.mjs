@@ -43,6 +43,7 @@ export default {
     mirror: 'Hugging Face 无法访问时，可以使用 GitHub Release 下载镜像。',
     citeIntro: '如果这个雷达或它的数据对你的研究有帮助，可以这样引用：',
     citePaper: '引用某一篇论文时，请引用它的原文，不要引用这里的中文总结。',
+    citeAuthor: '湖南大学金融科技协会 Quant Group',
     ack: '感谢 arXiv 开放接口。论文内容的版权属于原作者；雷达展示论文信息和我们生成的中文概括，链接到原文，不转载全文。',
   },
   en: {
@@ -86,6 +87,7 @@ export default {
     mirror: 'If Hugging Face cannot be reached, use the GitHub Release download mirror.',
     citeIntro: 'If the radar or its data helps your research, you can cite it like this:',
     citePaper: 'When you cite a specific paper, cite the original paper, not the summary shown here.',
+    citeAuthor: 'Hunan University FinTech Association, Quant Group',
     ack: 'Copyright in the papers belongs to their authors. The radar shows paper information and the summaries we generate, and links to the original papers; it does not republish full texts.',
   },
 }
