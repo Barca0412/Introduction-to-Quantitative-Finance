@@ -15,6 +15,7 @@ const date = computed(() => (paper.value?.date ? zhDate(paper.value.date, true, 
 const listHref = computed(() => paper.value ? `${link('/arxiv/papers')}?range=all#paper=${encodeURIComponent(paper.value.id)}` : link('/arxiv/papers'))
 const sourceName = computed(() => (paper.value?.isArxiv ? t('paperPage.sourceArxiv') : t('paperPage.sourcePage')))
 const noSummary = computed(() => t('paperPage.noSummary', { source: '\u0000' }).split('\u0000'))
+const abstractNote = computed(() => t('paperPage.abstractNote', { source: '\u0000' }).split('\u0000'))
 const classification = computed(() => {
   const p = paper.value
   if (!p) return []
@@ -43,7 +44,14 @@ const similarHref = (item) => withBase(paperSitePath(item.slug, code.value))
     <section class="pp-summary" aria-labelledby="pp-summary-h">
       <h2 id="pp-summary-h">{{ t('paperPage.summaryTitle') }}</h2>
       <p v-if="paper.summary" class="pp-tldr">{{ paper.summary }}</p>
+      <template v-else-if="paper.abstract">
+        <p class="pp-tldr is-missing">{{ abstractNote[0] }}<a :href="paper.abs" target="_blank" rel="noopener">{{ sourceName }}</a>{{ abstractNote[1] }}</p>
+      </template>
       <p v-else class="pp-tldr is-missing">{{ noSummary[0] }}<a v-if="paper.abs" :href="paper.abs" target="_blank" rel="noopener">{{ sourceName }}</a><template v-else>{{ sourceName }}</template>{{ noSummary[1] }}</p>
+    </section>
+    <section v-if="paper.abstract" class="pp-section" aria-labelledby="pp-abstract-h">
+      <h2 id="pp-abstract-h">{{ t('paperPage.abstractTitle') }}</h2>
+      <blockquote class="pp-abstract" lang="en" :cite="paper.abs">{{ paper.abstract }}</blockquote>
     </section>
     <section v-if="paper.points.length" class="pp-section" aria-labelledby="pp-points-h">
       <h2 id="pp-points-h">{{ t('paperPage.pointsTitle') }}</h2>
@@ -93,6 +101,7 @@ const similarHref = (item) => withBase(paperSitePath(item.slug, code.value))
 .pp-tldr { font-size: 17px; line-height: 28px; }
 .pp-tldr.is-missing { color: var(--muted); font-size: 15px; line-height: 24px; }
 .pp-section { margin-block-start: 28px; }
+.pp-abstract { margin: 0; padding-inline-start: 16px; border-inline-start: 3px solid var(--rule); font-size: 15.5px; line-height: 26px; }
 .pp-points { display: grid; gap: 12px; }
 .pp-points > div, .pp-kvs > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 16px; }
 .pp-points dt { font-size: 14px; line-height: 25px; font-weight: 600; }

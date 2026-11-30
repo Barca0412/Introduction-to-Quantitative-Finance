@@ -28,6 +28,13 @@ function fixture() {
     { ...base, id: '2611.00001', t: 'Paper One', a: ['Ann Lee', 'Bo Wu'], d: '2026-11-30', r: 3, ar: 1, u: 'https://arxiv.org/abs/2611.00001', p: 'https://arxiv.org/pdf/2611.00001', tl: '第一篇的中文总结。', te: 'An English summary of paper one.' },
     { ...base, id: 'nber:w34861', t: 'Paper Two', a: ['Cy Ng'], an: 1, d: '2026-11-29', r: 2, ar: 0, u: 'https://www.nber.org/papers/w34861', tl: '第二篇的中文总结。', v: { n: 'NBER Working Paper', k: 'working-paper' } },
     { ...base, id: 'doi:10.1145/3773966.3785511', t: 'Paper Three', a: ['Di Xu'], an: 1, d: '2026-11-28', r: 2, ar: 0, u: 'https://doi.org/10.1145/3773966.3785511', tl: '第三篇。' },
+    { ...base, id: '2611.00004', t: 'Paper Four', a: ['Ed Yu'], an: 1, d: '2026-11-27', r: 2, ar: 1, u: 'https://arxiv.org/abs/2611.00004', tl: '第四篇。' },
+  ] })
+  // The full history (data/papers.json): abstracts, including one for a non-arXiv paper.
+  write('history.json', { papers: [
+    { id: '2611.00004', abstract: '  We study   factor\n models. ' },
+    { id: 'nber:w34861', abstract: 'An NBER abstract.' },
+    { id: '2611.00001', abstract: 'Paper one abstract.' },
   ] })
   write('recent/details-0.json', {
     '2611.00001': { pz: { problem: '问题。', method: '方法。', result: '结果。', limitation: '局限。' },
@@ -66,11 +73,11 @@ test('a paper page exists in every language, so the language switch keeps the pa
   assert.deepEqual(pageIn('/arxiv/papers', 'en', pages), { path: '/en/', exists: false })
 })
 
-test('one route per paper and language, with that language only and no abstract', () => {
+test('one route per paper and language; an arXiv abstract only where the English summary is missing', () => {
   const dir = fixture()
-  const en = paperRoutes('en', dir)
-  const zh = paperRoutes('zh', dir)
-  assert.deepEqual(en.map((r) => r.params.id), ['2611.00001', 'nber-w34861', 'doi-10.1145-3773966.3785511'])
+  const en = paperRoutes('en', dir, join(dir, 'history.json'))
+  const zh = paperRoutes('zh', dir, join(dir, 'history.json'))
+  assert.deepEqual(en.map((r) => r.params.id), ['2611.00001', 'nber-w34861', 'doi-10.1145-3773966.3785511', '2611.00004'])
   const [one, two] = en.map((r) => r.params)
   assert.equal(one.paper.summary, 'An English summary of paper one.')
   assert.equal(one.description, 'An English summary of paper one.')
@@ -88,7 +95,15 @@ test('one route per paper and language, with that language only and no abstract'
   assert.equal(zh[0].params.paper.summary, '第一篇的中文总结。')
   assert.equal(zh[0].params.paper.points.length, 4)
   assert.deepEqual(zh[0].params.paper.institutions, ['同济大学'])
-  for (const route of [...en, ...zh]) assert.ok(!('abstract' in route.params.paper))
+  // The arXiv abstract only where an English page has no English summary, and only for arXiv papers.
+  assert.equal(one.paper.abstract, '')
+  assert.equal(two.paper.abstract, '')
+  const four = en[3].params
+  assert.equal(four.paper.abstract, 'We study factor models.')
+  assert.equal(four.description, 'We study factor models.')
+  for (const route of zh) assert.equal(route.params.paper.abstract, '')
+  // Without the full history there is simply no abstract.
+  assert.equal(paperRoutes('en', dir, join(dir, 'missing.json'))[3].params.paper.abstract, '')
 })
 
 test('paper index and build-time snapshot', () => {
@@ -98,11 +113,11 @@ test('paper index and build-time snapshot', () => {
   // No English summary yet: the English page is not offered to search engines.
   assert.deepEqual(index[1], ['nber-w34861', { id: 'nber:w34861', date: '2026-11-29', languages: ['zh'] }])
   const snap = radarSnapshot(dir)
-  assert.equal(snap.total, 3)
+  assert.equal(snap.total, 3) // the manifest's count
   assert.equal(snap.core, 1)
   assert.equal(snap.latest, '2026-11-30')
   assert.equal(snap.generated, '2026-11-30')
-  assert.deepEqual(snap.papers.map((p) => p.id), ['2611.00001', 'nber:w34861', 'doi:10.1145/3773966.3785511'])
+  assert.deepEqual(snap.papers.map((p) => p.id), ['2611.00001', 'nber:w34861', 'doi:10.1145/3773966.3785511', '2611.00004'])
   assert.equal(snap.taxonomy.finance_domains[0].en, 'Asset pricing & factors')
 })
 

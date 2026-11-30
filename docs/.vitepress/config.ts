@@ -341,10 +341,12 @@ export default defineConfig({
         ...item,
         url,
         ...(paper?.date ? { lastmod: paper.date } : {}),
-        ...(versions.length > 1 ? { links: [
+        // Replace VitePress' own alternates: it pairs every built language, including a
+        // paper page that is noindex for now; one indexable version means no hreflang at all.
+        links: versions.length > 1 ? [
           ...versions.map((l) => ({ lang: l.lang, url: inLang(l.code) })),
           { lang: 'x-default', url: inLang(X_DEFAULT_CODE(versions)) }
-        ] } : {})
+        ] : undefined
       }
     })
   },
@@ -490,6 +492,7 @@ export default defineConfig({
         ...(paper.date ? { datePublished: paper.date } : {}),
         author: paper.authors.map((name: string) => ({ '@type': 'Person', name })),
         ...(paper.summary ? { description: paper.summary } : {}),
+        ...(paper.abstract ? { abstract: paper.abstract } : {}),
         ...(paper.abs ? { sameAs: [paper.abs] } : {}),
         identifier: paper.isArxiv ? `arXiv:${paper.id}` : paper.id,
         ...([...paper.domains, ...paper.tasks, ...paper.methods].length ? { keywords: [...paper.domains, ...paper.tasks, ...paper.methods].join(', ') } : {}),

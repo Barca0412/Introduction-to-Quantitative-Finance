@@ -6,8 +6,12 @@
 //   radarSnapshot()     counts, dates and the newest papers, written into the HTML of the
 //                       home page and the radar pages (theme/radarSnapshot.data.js)
 //
-// Only what the site data already publishes is used: metadata and our own Chinese and
-// English summaries. No arXiv abstracts (build_site_data.py leaves them out on purpose).
+// Text comes from what the site data already publishes: metadata and our own Chinese and
+// English summaries. One exception, decided by the site owner on 2026-11-30: an English page
+// of an arXiv paper whose English summary is not written yet shows the authors' arXiv
+// abstract instead, labelled as such, read from the full history (data/papers.json, restored
+// before every build). Those pages stay noindex (config.ts) until the summary exists. The
+// site data itself (docs/public/arxiv-data/) still carries no abstracts.
 // Without site data (a fresh checkout before `npm run arxiv:site-data`) every function
 // returns an empty result, and the site builds without paper pages.
 import { existsSync, readFileSync } from 'node:fs'
@@ -17,6 +21,7 @@ import { paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLin
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 
 export const DATA_DIR = fileURLToPath(new URL('../../docs/public/arxiv-data/', import.meta.url))
+export const HISTORY_FILE = fileURLToPath(new URL('../../data/papers.json', import.meta.url))
 const SIMILAR = 5
 const SNAPSHOT_PAPERS = 30
 // enrich_en.py writes this where the abstract says nothing; such points are not shown.
@@ -70,6 +75,28 @@ export function loadRadar(dir = DATA_DIR) {
   return radar
 }
 
+/**
+ * arXiv abstracts of the given paper ids from the full history (Map id -> abstract); empty
+ * when the history file is missing (local checkouts without `npm run arxiv:restore`).
+ */
+const abstractCache = new Map()
+export function arxivAbstracts(ids, file = HISTORY_FILE) {
+  const wanted = new Set(ids)
+  const out = new Map()
+  if (!wanted.size) return out
+  if (!abstractCache.has(file)) {
+    let papers = []
+    try { papers = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).papers || [] : [] }
+    catch (error) { console.warn(`[paper pages] cannot read ${file}: ${error.message}`) }
+    if (!papers.length) console.warn('[paper pages] no full history (data/papers.json); English pages without a summary show no abstract')
+    abstractCache.set(file, papers)
+  }
+  for (const paper of abstractCache.get(file)) {
+    if (wanted.has(paper.id) && paper.abstract) out.set(paper.id, String(paper.abstract).replace(/\s+/g, ' ').trim())
+  }
+  return out
+}
+
 /** The five most similar shown papers (same int8 vectors as the list's "similar" box). */
 function similarIds(radar, id) {
   const own = radar.vectors.get(id)
@@ -107,8 +134,9 @@ export function clip(text, max) {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:，；：、]+$/, '')}…`
 }
 
-/** The page data of one paper in language `code` (what [id]/index.md shows). */
-export function paperView(radar, entry, code) {
+/** The page data of one paper in language `code` (what [id]/index.md shows). `abstract`:
+ *  the arXiv abstract, given only for an English page that has no English summary. */
+export function paperView(radar, entry, code, abstract = '') {
   const { record, detail } = entry
   const tax = radar.taxonomy
   const summary = summaryIn(record, code)
@@ -141,6 +169,7 @@ export function paperView(radar, entry, code) {
     venue: record.v ? { name: record.v.n || '', note: record.v.t || '', official: record.v.o === 1 } : null,
     publication: translate(code, `papers.pub.${publicationOf(record)}`),
     summary,
+    abstract: summary ? '' : abstract,
     points,
     reason: (code === 'zh' ? detail?.rr : detail?.re) || '',
     relevance,
@@ -159,6 +188,7 @@ export function paperView(radar, entry, code) {
 /** Search-result description: the summary in this language, else a factual line. */
 export function paperDescription(view, code) {
   if (view.summary) return clip(view.summary, code === 'zh' ? 110 : 155)
+  if (view.abstract) return clip(view.abstract, 155)
   const topic = [...view.domains, ...view.tasks].slice(0, 3)
   return clip(translate(code, 'paperPage.fallbackDescription', {
     date: view.date, topic: topic.join(code === 'zh' ? '、' : ', ') || translate(code, 'paperPage.fallbackTopic'),
@@ -167,11 +197,14 @@ export function paperDescription(view, code) {
 }
 
 /** Routes for docs/<lang>/arxiv/paper/[id]/index.md: [{ params: { id, paper, description } }]. */
-export function paperRoutes(code, dir = DATA_DIR) {
+export function paperRoutes(code, dir = DATA_DIR, historyFile = HISTORY_FILE) {
   const radar = loadRadar(dir)
   if (!radar) { console.warn('[paper pages] no site data in docs/public/arxiv-data; building without paper pages'); return [] }
+  // English (non-root) pages of arXiv papers without a summary in that language: the abstract.
+  const needAbstract = code === 'zh' ? [] : radar.papers.filter(({ record }) => record.ar === 1 && !summaryIn(record, code)).map(({ record }) => record.id)
+  const abstracts = arxivAbstracts(needAbstract, historyFile)
   return radar.papers.map((entry) => {
-    const paper = paperView(radar, entry, code)
+    const paper = paperView(radar, entry, code, abstracts.get(entry.record.id) || '')
     return { params: { id: paper.slug, paper, description: paperDescription(paper, code) } }
   })
 }
