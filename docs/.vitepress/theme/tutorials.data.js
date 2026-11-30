@@ -26,6 +26,9 @@ export default createContentLoader('tutorials/*/index.md', {
           duration: t.duration || '',
           prerequisites: asList(t.prerequisites).join('、'),
           data: asList(t.data).join('、'),
+          // English versions for English pages (lectureView); empty until written.
+          prerequisites_en: asList(t.prerequisites_en).join(', '),
+          data_en: asList(t.data_en).join(', '),
           author: t.author || '',
           steps: [...(page.src || '').matchAll(/^## (.+)$/gm)].map(m => m[1].replace(/\*\*/g, '')),
           wiki: asList(t.wiki).map(normalizePath),

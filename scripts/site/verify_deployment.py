@@ -14,6 +14,11 @@ paths = ['/', '/tutorials/', '/resources/', '/library/', '/contact', '/arxiv/',
          '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about',
          # One sample of each language other than Chinese (docs/.vitepress/locales.mjs).
          '/en/', '/en/arxiv/', '/en/arxiv/papers', '/en/about']
+# One static paper page in each language (an arXiv id, whose dot must not confuse the server).
+paper_dirs = sorted(d.name for d in (root / 'en/arxiv/paper').glob('*') if (d / 'index.html').is_file()) if (root / 'en/arxiv/paper').is_dir() else []
+if paper_dirs:
+    slug = next((name for name in paper_dirs if name[:1].isdigit() and '.' in name), paper_dirs[0])
+    paths += [f'/arxiv/paper/{slug}/', f'/en/arxiv/paper/{slug}/']
 for kind in ['institution', 'author']:
     examples = sorted((root / 'arxiv-data/agg' / kind).glob('*.json'))
     if examples: paths.append(f'/arxiv/{kind}?id={examples[0].stem}')

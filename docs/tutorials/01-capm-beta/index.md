@@ -3,6 +3,10 @@ title: 实战一：计算 A 股个股与行业的 CAPM Beta
 description: 用 CSMAR 月度数据和 Python，按证监会行业分类估计 A 股各行业和个股的 CAPM Beta，画出时变 Beta，比较个股与所属行业的差异，并附上用 AI 编程工具辅助写代码的参考提示词。
 tutorial:
   order: 1
+  title_en: "Lecture 1: Estimating CAPM Beta for China A-Share Stocks and Industries"
+  description_en: Estimate CAPM betas for China A-share stocks and CSRC industries from CSMAR monthly data in Python, plot time-varying betas, compare each stock with its industry, and use the reference prompts for AI coding tools.
+  prerequisites_en: [Python basics, linear regression]
+  data_en: [CSMAR (needs a university or institutional account)]
   level: 入门
   prerequisites: [Python 基础, 线性回归]
   data: [CSMAR 国泰安（需高校或机构账号）]

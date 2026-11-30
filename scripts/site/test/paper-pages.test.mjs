@@ -1,0 +1,135 @@
+// Static paper pages (scripts/site/paper_pages.mjs, docs/<lang>/arxiv/paper/[id]/) and
+// their addresses (theme/components/radar/paperLinks.mjs). Run with `npm run test:site`.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { paperRoutes, paperIndex, radarSnapshot, clip } from '../paper_pages.mjs'
+import { pageIn } from '../../../docs/.vitepress/locales.mjs'
+
+const TAXONOMY = {
+  paper_types: [{ id: 'method', zh: '新方法与模型', en: 'New methods & models' }],
+  task_types: [{ id: 'forecasting', zh: '预测', en: 'Forecasting' }],
+  finance_domains: [{ id: 'asset-pricing', zh: '资产定价与因子', en: 'Asset pricing & factors' }],
+  methods: [{ id: 'llm', zh: '大模型与语言模型', en: 'LLMs & language models' }],
+  data_markets: [{ id: 'a-share', zh: 'A股', en: 'China A-shares' }],
+  relevance: { 3: '核心', 2: '主要应用' },
+  relevance_en: { 3: 'Core', 2: 'Main application' },
+}
+
+/** A small site-data folder in the shape build_site_data.py writes. */
+function fixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'paper-pages-'))
+  const write = (file, value) => { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), typeof value === 'string' ? value : JSON.stringify(value)) }
+  const base = { an: 2, fd: ['asset-pricing'], tt: ['forecasting'], m: ['llm'], pt: 'method', dc: 0 }
+  write('recent/papers-0.json', { papers: [
+    { ...base, id: '2611.00001', t: 'Paper One', a: ['Ann Lee', 'Bo Wu'], d: '2026-11-30', r: 3, ar: 1, u: 'https://arxiv.org/abs/2611.00001', p: 'https://arxiv.org/pdf/2611.00001', tl: '第一篇的中文总结。', te: 'An English summary of paper one.' },
+    { ...base, id: 'nber:w34861', t: 'Paper Two', a: ['Cy Ng'], an: 1, d: '2026-11-29', r: 2, ar: 0, u: 'https://www.nber.org/papers/w34861', tl: '第二篇的中文总结。', v: { n: 'NBER Working Paper', k: 'working-paper' } },
+    { ...base, id: 'doi:10.1145/3773966.3785511', t: 'Paper Three', a: ['Di Xu'], an: 1, d: '2026-11-28', r: 2, ar: 0, u: 'https://doi.org/10.1145/3773966.3785511', tl: '第三篇。' },
+    { ...base, id: '2611.00004', t: 'Paper Four', a: ['Ed Yu'], an: 1, d: '2026-11-27', r: 2, ar: 1, u: 'https://arxiv.org/abs/2611.00004', tl: '第四篇。' },
+  ] })
+  // The full history (data/papers.json): abstracts, including one for a non-arXiv paper.
+  write('history.json', { papers: [
+    { id: '2611.00004', abstract: '  We study   factor\n models. ' },
+    { id: 'nber:w34861', abstract: 'An NBER abstract.' },
+    { id: '2611.00001', abstract: 'Paper one abstract.' },
+  ] })
+  write('recent/details-0.json', {
+    '2611.00001': { pz: { problem: '问题。', method: '方法。', result: '结果。', limitation: '局限。' },
+      pe: { problem: 'The problem.', method: 'The method.', result: 'Not stated in the abstract', limitation: 'Not stated in the abstract.' },
+      ins: [{ n: '同济大学', ne: 'Tongji University' }], au: [{ n: 'Ann Lee' }, { n: 'Bo Wu' }] },
+  })
+  // Three 2-d vectors: paper one is closest to paper three.
+  write('recent/vectors-0.json', { ids: ['2611.00001', 'nber:w34861', 'doi:10.1145/3773966.3785511'], scales: [1, 1, 1] })
+  writeFileSync(join(dir, 'recent/vectors-0.i8'), Buffer.from(Int8Array.from([10, 0, 0, 10, 9, 1]).buffer))
+  write('taxonomy.json', TAXONOMY)
+  write('stats.json', { summary: { core_papers: 1 } })
+  write('manifest.json', {
+    generated_at: '2026-11-30T14:12:45+00:00', total_papers: 3, latest_published_date: '2026-11-30', english: { papers: 1 },
+    embedding: { dimension: 2 }, taxonomy: { file: 'taxonomy.json' },
+    recent: { papers: [{ file: 'recent/papers-0.json' }], details: [{ file: 'recent/details-0.json' }], vectors: [{ bin: { file: 'recent/vectors-0.i8' }, index: { file: 'recent/vectors-0.json' } }] },
+    archive: [],
+  })
+  return dir
+}
+
+test('paper addresses: arXiv ids stay readable, others lose their colons and slashes', () => {
+  assert.equal(paperSlug('2611.34858'), '2611.34858')
+  assert.equal(paperSlug('nber:w34861'), 'nber-w34861')
+  assert.equal(paperSlug('doi:10.1145/3773966.3785511'), 'doi-10.1145-3773966.3785511')
+  assert.equal(paperSitePath('2611.34858', 'zh'), '/arxiv/paper/2611.34858/')
+  assert.equal(paperSitePath('nber:w34861', 'en'), '/en/arxiv/paper/nber-w34861/')
+  assert.equal(paperSlugOfPath('arxiv/paper/2611.34858/'), '2611.34858')
+  assert.equal(paperSlugOfPath('/arxiv/paper/2611.34858/index.md'), '2611.34858')
+  assert.equal(paperSlugOfPath('arxiv/paper/[id]/index.md'), '')
+  assert.equal(paperSlugOfPath('/arxiv/papers'), '')
+})
+
+test('a paper page exists in every language, so the language switch keeps the paper', () => {
+  const pages = { zh: ['/', '/arxiv/papers'], en: ['/'] }
+  assert.deepEqual(pageIn('/arxiv/paper/2611.34858/', 'en', pages), { path: '/en/arxiv/paper/2611.34858/', exists: true })
+  assert.deepEqual(pageIn('/arxiv/papers', 'en', pages), { path: '/en/', exists: false })
+})
+
+test('one route per paper and language; an arXiv abstract only where the English summary is missing', () => {
+  const dir = fixture()
+  const en = paperRoutes('en', dir, join(dir, 'history.json'))
+  const zh = paperRoutes('zh', dir, join(dir, 'history.json'))
+  assert.deepEqual(en.map((r) => r.params.id), ['2611.00001', 'nber-w34861', 'doi-10.1145-3773966.3785511', '2611.00004'])
+  const [one, two] = en.map((r) => r.params)
+  assert.equal(one.paper.summary, 'An English summary of paper one.')
+  assert.equal(one.description, 'An English summary of paper one.')
+  // "Not stated in the abstract" points are left out, not shown as text.
+  assert.deepEqual(one.paper.points, [['problem', 'The problem.'], ['method', 'The method.']])
+  assert.deepEqual(one.paper.institutions, ['Tongji University'])
+  assert.equal(one.paper.relevanceName, 'Core')
+  assert.deepEqual(one.paper.domains, ['Asset pricing & factors'])
+  assert.equal(one.paper.similar[0].slug, 'doi-10.1145-3773966.3785511')
+  // No English summary yet: empty (the page says so) and never the Chinese text.
+  assert.equal(two.paper.summary, '')
+  assert.match(two.description, /^AI-in-finance paper from 2026-11-29 on Asset pricing & factors, Forecasting, using LLMs & language models\./)
+  assert.doesNotMatch(JSON.stringify(en), /[一-鿿]/)
+  assert.equal(two.paper.publication, 'Working paper')
+  assert.equal(zh[0].params.paper.summary, '第一篇的中文总结。')
+  assert.equal(zh[0].params.paper.points.length, 4)
+  assert.deepEqual(zh[0].params.paper.institutions, ['同济大学'])
+  // The arXiv abstract only where an English page has no English summary, and only for arXiv papers.
+  assert.equal(one.paper.abstract, '')
+  assert.equal(two.paper.abstract, '')
+  const four = en[3].params
+  assert.equal(four.paper.abstract, 'We study factor models.')
+  assert.equal(four.description, 'We study factor models.')
+  for (const route of zh) assert.equal(route.params.paper.abstract, '')
+  // Without the full history there is simply no abstract.
+  assert.equal(paperRoutes('en', dir, join(dir, 'missing.json'))[3].params.paper.abstract, '')
+})
+
+test('paper index and build-time snapshot', () => {
+  const dir = fixture()
+  const index = [...paperIndex(dir).entries()]
+  assert.deepEqual(index[0], ['2611.00001', { id: '2611.00001', date: '2026-11-30', languages: ['zh', 'en'] }])
+  // No English summary yet: the English page is not offered to search engines.
+  assert.deepEqual(index[1], ['nber-w34861', { id: 'nber:w34861', date: '2026-11-29', languages: ['zh'] }])
+  const snap = radarSnapshot(dir)
+  assert.equal(snap.total, 3) // the manifest's count
+  assert.equal(snap.core, 1)
+  assert.equal(snap.latest, '2026-11-30')
+  assert.equal(snap.generated, '2026-11-30')
+  assert.deepEqual(snap.papers.map((p) => p.id), ['2611.00001', 'nber:w34861', 'doi:10.1145/3773966.3785511', '2611.00004'])
+  assert.equal(snap.taxonomy.finance_domains[0].en, 'Asset pricing & factors')
+})
+
+test('without site data there are no paper pages and no snapshot', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'paper-pages-none-'))
+  assert.deepEqual(paperRoutes('en', empty), [])
+  assert.equal(paperIndex(empty).size, 0)
+  assert.equal(radarSnapshot(empty), null)
+})
+
+test('descriptions are cut at a word boundary', () => {
+  assert.equal(clip('short', 10), 'short')
+  assert.equal(clip('one two three four five six', 15), 'one two three…')
+  assert.ok(clip('很'.repeat(200), 110).length <= 110)
+})

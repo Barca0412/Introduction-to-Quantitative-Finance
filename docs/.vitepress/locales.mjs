@@ -68,6 +68,10 @@ export function languageForCountry(country) {
 
 const normPage = (p) => p.replace(/\/index$/, '/').replace(/\.html$/, '')
 
+// Pages built from data for every language at once (not listed in `pages`): the static
+// paper pages, /arxiv/paper/<id>/ (docs/<lang>/arxiv/paper/[id]/).
+export const GENERATED_PAGES = [/^\/arxiv\/paper\/[^/]+\/?$/]
+
 /**
  * Where page `inside` (a path inside its language, e.g. '/arxiv/papers') lives in language
  * `code`: { path, exists }. `pages` lists each language's pages (config.ts LOCALE_PAGES);
@@ -76,6 +80,6 @@ const normPage = (p) => p.replace(/\/index$/, '/').replace(/\.html$/, '')
 export function pageIn(inside, code, pages = {}) {
   const p = normPage(inside || '/')
   const list = pages[code]
-  const exists = !list || list.includes(p) || list.includes(p.replace(/\/$/, '')) || list.includes(`${p}/`)
+  const exists = !list || GENERATED_PAGES.some((re) => re.test(p)) || list.includes(p) || list.includes(p.replace(/\/$/, '')) || list.includes(`${p}/`)
   return { path: localizePath(exists ? p : '/', code), exists }
 }

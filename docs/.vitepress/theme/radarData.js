@@ -181,7 +181,12 @@ export async function loadAggregate(name) {
 export async function loadTaxonomy(code = 'zh') {
   const manifest = await loadManifest()
   if (!manifest.taxonomy) return null
-  const raw = await fetchJson(manifest.taxonomy.file, manifest.generated_at)
+  return taxonomyFrom(await fetchJson(manifest.taxonomy.file, manifest.generated_at), code)
+}
+
+/** loadTaxonomy's result from taxonomy.json already in hand (e.g. the build-time snapshot). */
+export function taxonomyFrom(raw, code = 'zh') {
+  if (!raw) return null
   const name = (item) => (code !== 'zh' && item[code]) || item.zh
   const relevanceOwn = code !== 'zh' ? raw[`relevance_${code}`] : null
   const out = { relevance: { ...(raw.relevance || {}), ...(relevanceOwn || {}) }, order: {} }

@@ -3,6 +3,10 @@ title: 实战二：中国股票市场的价值效应与规模效应
 description: 用 CSMAR 财务报表和月度交易数据，按账面市值比和市值把 A 股分成十组，用投资组合排序法检验价值效应与规模效应，讨论壳价值对 A 股因子的影响，并附上 AI 编程辅助的参考提示词。
 tutorial:
   order: 2
+  title_en: "Lecture 2: Size and Value Effects in China's Stock Market"
+  description_en: Sort China A-shares into deciles by book-to-market and by market value with CSMAR data, test the size and value effects with portfolio sorts, discuss how shell value affects A-share factors, and use the reference prompts for AI coding tools.
+  prerequisites_en: [Lecture 1, pandas, portfolio sorts]
+  data_en: [CSMAR (needs a university or institutional account)]
   level: 进阶
   prerequisites: [实战一, pandas 数据处理, 投资组合排序法]
   data: [CSMAR 国泰安（需高校或机构账号）]
