@@ -114,8 +114,8 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-links { gap: 18px; }
   .site-links .sub { display: none; }
 }
-/* 顶栏：放不下一行时改用"菜单"按钮，避免 GitHub 按钮掉到第二行 */
-@media (max-width: 1240px) {
+/* 顶栏：放不下一行时改用"菜单"按钮，避免 GitHub 按钮掉到第二行（宽度说明见 style.css 顶栏部分） */
+@media (max-width: 1340px) {
   .site-links { display: none; }
   .site-nav { gap: 12px; }
   .site-nav .gh-star { margin-inline-start: auto; }
