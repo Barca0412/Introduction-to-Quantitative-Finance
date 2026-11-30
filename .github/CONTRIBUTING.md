@@ -80,10 +80,12 @@ README 已经支持多种语言：中文是仓库首页的 `README.md`，其他�
 
 网站 quant.hfthnu.com 的中文在根路径（`/arxiv/`），其他语言放在各自的目录下（英文是 `/en/arxiv/`）。顶栏的语言按钮会跳到当前页面的另一种语言版本；那种语言没有这一页时，跳到它的首页。还是以日语 `ja` 为例：
 
-1. 在 `docs/.vitepress/locales.mjs` 的 `LOCALES` 里加一项，比如 `{ code: 'ja', prefix: 'ja', lang: 'ja', label: '日本語', short: '日本語', og: 'ja_JP', dir: 'ltr' }`。语言超过两种时，顶栏按钮会自动变成下拉菜单。
+1. 在 `docs/.vitepress/locales.mjs` 的 `LOCALES` 里加一项，比如 `{ code: 'ja', prefix: 'ja', lang: 'ja', label: '日本語', short: '日本語', og: 'ja_JP', dir: 'ltr', regions: ['JP'] }`。语言超过两种时，顶栏按钮会自动变成下拉菜单。`regions` 写哪些国家或地区的读者第一次访问时看这种语言；服务器上的 IP 地址表也要带上这些地区，见 `scripts/site/geo/README.md`。
 2. 在 `docs/.vitepress/theme/i18n/messages/` 下的每个文件里加 `ja: { ... }`，照着 `en` 逐条翻译界面文字。没翻译的条目会先用英文；`npm run test:site` 会列出缺了哪些。
 3. 在 `docs/.vitepress/config.ts` 的 `TEXT` 里加 `ja`：侧栏、搜索框和 VitePress 自带按钮的文字。
 4. 照着 `docs/en/` 在 `docs/ja/` 下写页面，路径和中文页面一一对应。正文里的站内链接要写成 `/ja/...`。研报和论文目录由 `scripts/site/gen_library.mjs` 生成，在它的语言表里加一项即可。
 5. 论文雷达的英文摘要来自 `scripts/arxiv_radar/enrich_en.py`；其他语言目前显示英文摘要，要加自己的摘要需要另外扩展流水线。
 
 `hreflang`、站点地图里的多语言对应关系，都会按实际存在的页面自动生成。
+
+读者第一次访问时，网站按 IP 所在地区选择语言，之后只听读者自己的选择，见 `scripts/site/geo/README.md`。

@@ -217,6 +217,21 @@ const umamiTracker: [string, Record<string, string>][] = UMAMI_WEBSITE_ID
 
 export default defineConfig({
   vite: {
+    plugins: [{
+      // Local preview only: the server's /api/geo (scripts/site/geo/) does not exist here.
+      // Start the preview with IQF_DEV_COUNTRY=US (or CN, or - for "unknown") to try the
+      // first-visit language; without it the lookup fails and nothing switches.
+      name: 'iqf-dev-geo',
+      configureServer(server) {
+        server.middlewares.use(`${BASE}api/geo`, (req, res) => {
+          const country = process.env.IQF_DEV_COUNTRY
+          if (!country) { res.statusCode = 404; res.end(); return }
+          res.setHeader('Content-Type', 'application/json')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(JSON.stringify({ country: country === '-' ? '' : country }))
+        })
+      },
+    }],
     // Local preview only (npm run docs:dev): the home page's visitor counts come from the
     // live site, which does not allow localhost to read them directly. The build ignores this.
     server: {

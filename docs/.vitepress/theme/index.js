@@ -18,6 +18,7 @@ import SubscribeCard from './components/SubscribeCard.vue'
 import { installSubscribeTimer } from './subscribe.js'
 import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
+import { firstVisitLanguage } from './i18n/firstVisit.js'
 const TutorialIndex = defineAsyncComponent(() => import('./components/TutorialIndex.vue'))
 const HomePage = defineAsyncComponent(() => import('./components/HomePage.vue'))
 const LibraryIndex = defineAsyncComponent(() => import('./components/LibraryIndex.vue'))
@@ -43,7 +44,9 @@ const Layout = {setup(){const {frontmatter,page}=useData();const {t,link}=useI18
  'doc-after':()=>h(WikiBacklinks),
  'layout-bottom':()=>[h(SiteFooter),h(SubscribeCard)]
 })}}
-export default {extends:DefaultTheme,Layout,enhanceApp({app,router}){
+export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
+ // First visit only: the language of the visitor's country (i18n/firstVisit.js).
+ if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
  if(typeof window!=='undefined') installAnalytics(router)
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})

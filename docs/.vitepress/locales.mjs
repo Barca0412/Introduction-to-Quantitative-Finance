@@ -10,10 +10,12 @@
 //
 // Fields: code (message tables), prefix (URL folder, '' for the root language),
 // lang (<html lang>, hreflang), label (switch menu), short (switch button),
-// og (og:locale), dir (text direction).
+// og (og:locale), dir (text direction), regions (country codes whose visitors get this
+// language on their first visit; see theme/i18n/firstVisit.js; a country in no list
+// gets FALLBACK_CODE).
 export const LOCALES = [
-  { code: 'zh', prefix: '', lang: 'zh-CN', label: '简体中文', short: '中文', og: 'zh_CN', dir: 'ltr' },
-  { code: 'en', prefix: 'en', lang: 'en', label: 'English', short: 'EN', og: 'en_US', dir: 'ltr' },
+  { code: 'zh', prefix: '', lang: 'zh-CN', label: '简体中文', short: '中文', og: 'zh_CN', dir: 'ltr', regions: ['CN', 'HK', 'MO', 'TW'] },
+  { code: 'en', prefix: 'en', lang: 'en', label: 'English', short: 'EN', og: 'en_US', dir: 'ltr', regions: [] },
 ]
 
 export const ROOT_LOCALE = LOCALES[0]
@@ -56,4 +58,24 @@ export function localizeRelativePath(relativePath, code) {
   const { rest } = splitLocale(relativePath)
   const locale = localeByCode(code)
   return locale.prefix ? `${locale.prefix}/${rest}` : rest
+}
+
+/** The language for a visitor from `country` (ISO code; '' when unknown): see `regions`. */
+export function languageForCountry(country) {
+  const c = String(country || '').trim().toUpperCase()
+  return (c && LOCALES.find((l) => (l.regions || []).includes(c)))?.code || FALLBACK_CODE
+}
+
+const normPage = (p) => p.replace(/\/index$/, '/').replace(/\.html$/, '')
+
+/**
+ * Where page `inside` (a path inside its language, e.g. '/arxiv/papers') lives in language
+ * `code`: { path, exists }. `pages` lists each language's pages (config.ts LOCALE_PAGES);
+ * when that language lacks the page, path is its home. Paths are without the site base.
+ */
+export function pageIn(inside, code, pages = {}) {
+  const p = normPage(inside || '/')
+  const list = pages[code]
+  const exists = !list || list.includes(p) || list.includes(p.replace(/\/$/, '')) || list.includes(`${p}/`)
+  return { path: localizePath(exists ? p : '/', code), exists }
 }
