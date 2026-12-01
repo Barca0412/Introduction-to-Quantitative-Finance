@@ -5,8 +5,9 @@
 //
 // Run by the deploy-server job after the site is published and verified. Compares the new
 // sitemap with the one that was live before (<loc> not there before, or a different
-// <lastmod>) and sends those URLs; with --all (first run, or no previous sitemap) it sends
-// every URL in the sitemap. Only this site's own URLs are sent. The key is public by design:
+// <lastmod>) and sends those URLs; with --all (the first run, when the key file was not live
+// yet) it sends every URL in the sitemap. Without --all and without the previous sitemap
+// (its download failed) it sends nothing, rather than everything again. Only this site's own URLs are sent. The key is public by design:
 // it is also served at https://quant.hfthnu.com/<key>.txt. Never fails the deployment.
 import { readFileSync, existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -43,8 +44,9 @@ async function main(argv) {
   if (!files[0] || !existsSync(files[0])) { console.log('IndexNow: no sitemap given; nothing sent'); return }
   const next = sitemapEntries(readFileSync(files[0], 'utf8'))
   const previous = files[1] && existsSync(files[1]) ? sitemapEntries(readFileSync(files[1], 'utf8')) : null
-  const urls = changedUrls(next, previous, { all: all || !previous })
-  console.log(`IndexNow: ${urls.length} of ${next.size} sitemap URLs to send (${all || !previous ? 'all' : 'new or changed'})`)
+  if (!all && !previous) { console.log('IndexNow: the previous sitemap is missing; nothing sent this time'); return }
+  const urls = changedUrls(next, previous, { all })
+  console.log(`IndexNow: ${urls.length} of ${next.size} sitemap URLs to send (${all ? 'all' : 'new or changed'})`)
   for (const url of urls.slice(0, 20)) console.log(`  ${url}`)
   if (urls.length > 20) console.log(`  … and ${urls.length - 20} more`)
   if (!urls.length || dry) return

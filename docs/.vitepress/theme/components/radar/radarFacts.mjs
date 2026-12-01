@@ -30,13 +30,16 @@ export function fivePoints(f) {
   ].join(' ')
 }
 
-/** Search-result description for the English home page. */
-export const homeMeta = (f) =>
-  `Open-source quant tools, research notes and FinPaperRadar: ${f.total} AI-in-finance papers, updated daily (data to ${dayEn(f.latest)}), with summaries, search, RSS and JSON.`
+/** "300 with English summaries" or "all with English summaries". */
+const englishShort = (f) => (f.english >= f.total ? 'all' : f.english)
 
-/** Search-result description for /en/arxiv/about. */
+/** Search-result description for the English home page (155 characters or fewer). */
+export const homeMeta = (f) =>
+  `Open-source quant tools, notes and FinPaperRadar: ${f.total} AI-in-finance papers (${englishShort(f)} with English summaries), updated daily, with RSS and JSON.`
+
+/** Search-result description for /en/arxiv/about (155 characters or fewer). */
 export const aboutMeta = (f) =>
-  `FinPaperRadar: AI-in-finance papers only, updated daily (data to ${dayEn(f.latest)}); ${f.total} papers with structured summaries, searchable, as RSS, JSON${f.hf ? ' and Hugging Face' : ''}.`
+  `FinPaperRadar: AI-in-finance papers only, updated daily (data to ${dayEn(f.latest)}); ${f.total} papers, ${englishShort(f)} with English summaries; RSS, JSON${f.hf ? ' and Hugging Face' : ''}.`
 
 /**
  * Questions people ask, with answers that match the rest of the site. `links` are shown under
