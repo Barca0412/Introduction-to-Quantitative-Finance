@@ -149,6 +149,18 @@ jobs:
           path: .site-build
       - name: Refuse an outdated server build
         run: python3 scripts/site/check_release_freshness.py .site-build/server https://quant.hfthnu.com
+      - name: Remember the live sitemap (for IndexNow)
+        # Main only. Before publishing: the live sitemap tells which URLs this deployment adds or
+        # changes. If it cannot be read, nothing is sent this time. If it can and the IndexNow key
+        # file is not live yet, this is the first run: send every URL.
+        if: (inputs.ref || github.ref_name) == 'main'
+        run: |
+          if curl -fsS --max-time 30 "$SITE_URL/sitemap.xml" -o .site-build/previous-sitemap.xml; then
+            key=$(node --input-type=module -e "import('./scripts/site/indexnow.mjs').then((m) => console.log(m.INDEXNOW_KEY))")
+            if curl -fsS --max-time 30 "$SITE_URL/$key.txt" -o /dev/null; then echo 'INDEXNOW_ALL=' >> "$GITHUB_ENV"; else echo 'INDEXNOW_ALL=--all' >> "$GITHUB_ENV"; fi
+          else
+            rm -f .site-build/previous-sitemap.xml
+          fi
       - name: Publish to the approved webroot and verify
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
@@ -158,3 +170,8 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: bash scripts/site/deploy_server.sh .site-build/server
+      - name: Notify IndexNow of new and changed pages
+        # Main only; only this site's own URLs (scripts/site/indexnow.mjs); a failure here never fails the deployment.
+        if: (inputs.ref || github.ref_name) == 'main'
+        continue-on-error: true
+        run: node scripts/site/indexnow.mjs .site-build/server/sitemap.xml .site-build/previous-sitemap.xml $INDEXNOW_ALL

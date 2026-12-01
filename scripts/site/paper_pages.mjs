@@ -249,3 +249,100 @@ export function radarSnapshot(dir = DATA_DIR) {
     papers,
   }
 }
+
+// ---- Weekly digests (/en/arxiv/weekly/<yyyy-wNN>/) -------------------------------------
+// One page per ISO week (Monday to Sunday) since daily arXiv collection began, listing that
+// week's core papers with their English summaries and linking to each paper's page. A week
+// with no English summary yet among its core papers is built but noindex (like the paper pages).
+export const WEEKLY_SINCE = '2026-11-02' // the first Monday after daily collection began (2026-11-01)
+const DAY_MS = 86_400_000
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10)
+const utcMs = (iso) => Date.parse(`${iso}T00:00:00Z`)
+/** Monday of the week of `iso`. */
+export const mondayOf = (iso) => { const ms = utcMs(iso); return isoDay(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY_MS) }
+/** ISO week id of the week starting on Monday `monday`: '2026-w49'. */
+export function weekId(monday) {
+  const thursday = utcMs(monday) + 3 * DAY_MS
+  const year = new Date(thursday).getUTCFullYear()
+  const week = Math.floor((thursday - Date.UTC(year, 0, 1)) / (7 * DAY_MS)) + 1
+  return `${year}-w${String(week).padStart(2, '0')}`
+}
+
+/** The weeks with papers, newest first: [{ id, from, to, current, papers, core: [view], indexable }]. */
+export function weeks(dir = DATA_DIR) {
+  const radar = loadRadar(dir)
+  if (!radar) return []
+  const latest = radar.manifest.latest_published_date || ''
+  const byWeek = new Map()
+  for (const entry of radar.papers) {
+    const d = entry.record.d || ''
+    if (!d || d < WEEKLY_SINCE) continue
+    const monday = mondayOf(d)
+    if (!byWeek.has(monday)) byWeek.set(monday, [])
+    byWeek.get(monday).push(entry)
+  }
+  return [...byWeek.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([monday, entries]) => {
+    const core = entries.filter(({ record }) => record.r === 3)
+      .map((entry) => { const v = paperView(radar, entry, 'en'); return { slug: v.slug, title: v.title, date: v.date, summary: v.summary, domains: v.domains, tasks: v.tasks, methods: v.methods, venue: v.venue?.name || '' } })
+    const to = isoDay(utcMs(monday) + 6 * DAY_MS)
+    return {
+      id: weekId(monday), from: monday, to, current: latest >= monday && latest <= to,
+      papers: entries.length, lastDate: entries.map(({ record }) => record.d).sort().at(-1),
+      core, indexable: core.some((p) => p.summary),
+    }
+  })
+}
+
+/** Routes for docs/en/arxiv/weekly/[week]/index.md. */
+export function weekRoutes(dir = DATA_DIR) {
+  const list = weeks(dir)
+  return list.map((week, i) => ({ params: { week: week.id, digest: { ...week, newer: list[i - 1]?.id || '', older: list[i + 1]?.id || '' } } }))
+}
+
+/** The weekly list without the papers (the /en/arxiv/weekly/ page and config.ts). */
+export const weekSummaries = (dir = DATA_DIR) =>
+  weeks(dir).map(({ core, ...week }) => ({ ...week, coreCount: core.length, englishCount: core.filter((p) => p.summary).length }))
+
+// ---- RSS feeds (/arxiv/feed.xml, /en/arxiv/feed.xml) -----------------------------------
+const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const rfc822 = (iso) => new Date(`${iso}T00:00:00Z`).toUTCString()
+
+/** RSS 2.0 of the newest `count` papers in language `code`, linking to the paper pages. */
+export function feedXml(code, origin, { dir = DATA_DIR, count = 50, prefix = code === 'zh' ? '' : `/${code}` } = {}) {
+  const radar = loadRadar(dir)
+  if (!radar) return ''
+  const zh = code === 'zh'
+  const self = `${origin}${prefix}/arxiv/feed.xml`
+  const items = radar.papers.slice(0, count).map((entry) => {
+    const v = paperView(radar, entry, code)
+    const url = `${origin}${prefix}/arxiv/paper/${v.slug}/`
+    const text = v.summary || (zh ? '中文总结还没有写好。' : 'English summary not written yet; it is added by the daily update.')
+    const tags = [...v.domains, ...v.tasks, ...v.methods]
+    return [
+      '    <item>',
+      `      <title>${xml(v.title)}</title>`,
+      `      <link>${xml(url)}</link>`,
+      `      <guid isPermaLink="true">${xml(url)}</guid>`,
+      ...(v.date ? [`      <pubDate>${rfc822(v.date)}</pubDate>`] : []),
+      `      <description>${xml(text)}${v.abs ? xml(` ${v.isArxiv ? 'arXiv' : zh ? '原文' : 'Paper'}: ${v.abs}`) : ''}</description>`,
+      ...tags.map((t) => `      <category>${xml(t)}</category>`),
+      '    </item>',
+    ].join('\n')
+  })
+  const latest = radar.manifest.latest_published_date || ''
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    `    <title>${zh ? 'FinPaperRadar · AI × 金融论文雷达' : 'FinPaperRadar: AI in Finance Papers'}</title>`,
+    `    <link>${origin}${prefix}/arxiv/</link>`,
+    `    <atom:link href="${self}" rel="self" type="application/rss+xml"/>`,
+    `    <description>${xml(zh ? '每天从 arXiv、NBER 工作论文和顶会录用名单里挑出的 AI × 金融论文，附大模型写的中文总结。' : 'New AI-in-finance papers from arXiv, NBER working papers and conference acceptance lists, with model-written English summaries.')}</description>`,
+    `    <language>${zh ? 'zh-CN' : 'en'}</language>`,
+    ...(latest ? [`    <lastBuildDate>${rfc822(latest)}</lastBuildDate>`] : []),
+    ...items,
+    '  </channel>',
+    '</rss>',
+    '',
+  ].join('\n')
+}
