@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
 <title id="t">Introduction to Quantitative Finance · 量化研究入门</title>
-<desc id="d">Quant course lectures, a report and paper index, and a daily AI × finance paper radar. Hands-on projects: 2 lectures; Sell-side quant research: 194 reports; AI × finance, on the site: 485 papers; In the open dataset: 35,061 papers. Updated daily · papers through 2026-11-30.</desc>
+<desc id="d">Quant course lectures, a report and paper index, and a daily AI × finance paper radar. Hands-on projects: 2 lectures; Sell-side quant research: 194 reports; AI × finance, on the site: 578 papers; In the open dataset: 35,945 papers. Updated daily · papers through 2026-11-30.</desc>
 <rect width="1200" height="360" rx="16" fill="#0d2a1c"/>
 <circle cx="60" cy="64" r="8" fill="#f6e016"/>
 <text x="78" y="70" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="500" text-anchor="start">quant.hfthnu.com</text>
@@ -16,9 +16,9 @@
 <text x="944" y="106" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">194<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">reports</tspan></text>
 <text x="944" y="144" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">Sell-side quant research</text>
 <rect x="680" y="188" width="226" height="128" rx="6" fill="#123526"/>
-<text x="702" y="250" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">485<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">papers</tspan></text>
+<text x="702" y="250" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">578<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">papers</tspan></text>
 <text x="702" y="288" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">AI × finance, on the site</text>
 <rect x="922" y="188" width="226" height="128" rx="6" fill="#123526"/>
-<text x="944" y="250" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">35,061<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">papers</tspan></text>
+<text x="944" y="250" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">35,945<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">papers</tspan></text>
 <text x="944" y="288" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">In the open dataset</text>
 </svg>
