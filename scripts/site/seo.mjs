@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { LEGACY_ROUTES } from './routes.mjs'
 import { LOCALES, localizePath } from '../../docs/.vitepress/locales.mjs'
+import { fivePoints, feedPath } from '../../docs/.vitepress/theme/components/radar/radarFacts.mjs'
 
 // llms.txt (https://llmstxt.org): what the site is, its pages with one line each, the
 // radar's data files, and how to cite. Each non-root language has its own section; a
@@ -31,6 +32,8 @@ export const LLMS_SECTIONS = {
       ['FinPaperRadar trends', '/arxiv/trends', 'How the topics and methods change week by week'],
       ['FinPaperRadar people and institutions', '/arxiv/people', 'The institutions and authors with the most papers'],
       ['About FinPaperRadar and its dataset', '/arxiv/about', 'Selection criteria, data sources, download and citation'],
+      ['FinPaperRadar FAQ', '/arxiv/faq', 'Is there a daily digest of AI-in-finance papers, how papers are selected, update frequency, RSS and data, citation'],
+      ['FinPaperRadar weekly digests', '/arxiv/weekly/', "One page per week with that week's core papers and their English summaries"],
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
       ['About and citation', '/about', 'Who maintains the site, licences, and how to cite the project and the dataset'],
     ],
@@ -50,12 +53,14 @@ export function radarFacts(outDir) {
     return { papers: m.total_papers, latest: m.latest_published_date, built: String(m.generated_at || '').slice(0, 10), english: m.english?.papers ?? 0 }
   } catch { return null }
 }
-export function llmsText(origin, { facts = null, hfDataset = '' } = {}) {
+export function llmsText(origin, { facts = null, hfDataset = '', radar = null } = {}) {
   const repo = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
   const numbers = facts
     ? `截至 ${facts.built}，雷达收录 ${facts.papers} 篇论文，最新一篇的 arXiv 日期是 ${facts.latest}。As of ${facts.built}, the radar holds ${facts.papers} papers (${facts.english} with English summaries); the newest arXiv date is ${facts.latest}.`
     : ''
   const data = [
+    `- [FinPaperRadar RSS (English)](${origin}${feedPath('en')}): 最新论文 / the newest papers, with English summaries`,
+    `- [FinPaperRadar RSS (中文)](${origin}${feedPath('zh')}): 最新论文，附中文总结 / the newest papers, with Chinese summaries`,
     `- [FinPaperRadar manifest (JSON)](${origin}/arxiv-data/manifest.json): 论文数、更新时间和各数据文件的位置 / paper count, update time and where each data file is`,
     ...(hfDataset ? [`- [FinPaperRadar on Hugging Face](https://huggingface.co/datasets/${hfDataset}): 完整数据集 / the full dataset`] : []),
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,
@@ -65,7 +70,7 @@ export function llmsText(origin, { facts = null, hfDataset = '' } = {}) {
 
 > 量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
 > Open-source quant research resources, an index of research reports and papers, FinPaperRadar (a daily radar of AI × finance papers from arXiv), and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group.
-
+${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
 FinPaperRadar 每天从 arXiv 的金融和相关分类里挑出 AI × 金融论文，按领域、任务和方法分类；每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。FinPaperRadar picks AI × finance papers from arXiv every day and classifies them by finance area, task and method; each paper has its own page at /en/arxiv/paper/<id>/, listed in sitemap.xml once its English summary is written.${numbers ? `\n\n${numbers}` : ''}
 
 ## 网站栏目
@@ -99,11 +104,11 @@ export function redirectPage(target, base, origin) {
   const canonical = `${origin}/${target}`
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>页面已移动</title><link rel="canonical" href="${canonical}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${local}"><script>location.replace(${JSON.stringify(local)} + location.search + location.hash)</script></head><body><p>页面已移动到 <a href="${local}">新位置</a>。</p></body></html>`
 }
-export function writeSeoFiles(outDir, base, origin) {
+export function writeSeoFiles(outDir, base, origin, { facts: radar = null } = {}) {
   for (const [from, to] of Object.entries(LEGACY_ROUTES)) {
     const files = from.endsWith('/') ? [join(outDir, from, 'index.html')] : [join(outDir, `${from}.html`), join(outDir, from, 'index.html')]
     for (const file of files) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, redirectPage(to, base, origin)) }
   }
   writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`)
-  writeFileSync(join(outDir, 'llms.txt'), llmsText(origin, { facts: radarFacts(outDir), hfDataset: (process.env.HF_DATASET_REPO || '').trim() }))
+  writeFileSync(join(outDir, 'llms.txt'), llmsText(origin, { facts: radarFacts(outDir), hfDataset: (process.env.HF_DATASET_REPO || '').trim(), radar }))
 }

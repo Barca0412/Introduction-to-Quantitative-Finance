@@ -8,8 +8,11 @@ import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
-import { paperIndex } from '../../scripts/site/paper_pages.mjs'
+import { paperIndex, radarSnapshot, weekSummaries, feedXml } from '../../scripts/site/paper_pages.mjs'
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
+// What the radar is, with this build's numbers, for meta descriptions and structured data.
+import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
+import { weekTitle, weekDescription } from './theme/components/radar/weekText.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -56,6 +59,9 @@ const text = (code: string) => TEXT[code] || TEXT.en
 const REPOSITORY = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
 const HF_DATASET_REPO = (process.env.HF_DATASET_REPO || '').trim()
 const HF_DATASET_URL = HF_DATASET_REPO ? `https://huggingface.co/datasets/${HF_DATASET_REPO}` : ''
+// The radar's current numbers (null without site data).
+const SNAPSHOT = radarSnapshot()
+const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: SNAPSHOT.english, latest: SNAPSHOT.latest, origin: ORIGIN, hf: HF_DATASET_REPO } : null
 // x-default (hreflang): the language a visitor from a country no language lists gets
 // (FALLBACK_CODE), or the root language when the page has no version in it.
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
@@ -72,6 +78,10 @@ const paperPageOf = (inside: string) => {
   return slug && PAPERS.has(slug) ? { slug, ...PAPERS.get(slug)! } : null
 }
 const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(inside)?.languages.includes(code))
+// Weekly digests (English only, docs/en/arxiv/weekly/[week]/): id -> summary. A week whose
+// core papers have no English summary yet is built but noindex and left out of the sitemap.
+const WEEKS = new Map(weekSummaries().map((w) => [w.id, w]))
+const weekOf = (inside: string) => WEEKS.get(String(inside).match(/^\/?arxiv\/weekly\/([^/]+)\/?(?:index(?:\.md)?)?$/)?.[1] || '') || null
 
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
 const pagePath = (relativePath: string) =>
@@ -323,7 +333,15 @@ export default defineConfig({
   // Old URL -> new URL. Both 'old.html' and 'old/index.html' are written so the
   // redirect also works once cleanUrls is turned on.
   buildEnd({ outDir }) {
-    writeSeoFiles(outDir, BASE, ORIGIN)
+    writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })
+    // RSS of the newest papers, one per language (links to the main site's paper pages).
+    for (const l of LOCALES) {
+      const feed = feedXml(l.code, ORIGIN)
+      if (!feed) continue
+      const file = join(outDir, feedPath(l.code))
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, feed)
+    }
   },
   sitemap: {
     hostname: ORIGIN,
@@ -333,6 +351,7 @@ export default defineConfig({
     transformItems: (items) => items.filter((item) => {
       const { locale, rest } = splitLocale(`/${item.url.replace(/^\//, '')}`)
       if (paperPageOf(rest) && !paperIndexedIn(locale.code, rest)) return false
+      if (weekOf(rest) && !weekOf(rest)!.indexable) return false
       return !SITEMAP_SKIP.some((re) => re.test(rest))
     }).map((item) => {
       const url = item.url.replace(/^\//, '')
@@ -344,7 +363,7 @@ export default defineConfig({
       return {
         ...item,
         url,
-        ...(paper?.date ? { lastmod: paper.date } : {}),
+        ...(paper?.date ? { lastmod: paper.date } : weekOf(rest)?.lastDate ? { lastmod: weekOf(rest)!.lastDate } : {}),
         // Replace VitePress' own alternates: it pairs every built language, including a
         // paper page that is noindex for now; one indexable version means no hreflang at all.
         links: versions.length > 1 ? [
@@ -364,6 +383,16 @@ export default defineConfig({
     if (seoTitle) {
       pageData.title = String(seoTitle)
       pageData.titleTemplate = false
+    }
+    // The English home and radar-about pages: the five points, with this build's numbers.
+    if (FACTS && pageData.relativePath === 'en/index.md') pageData.description = homeMeta(FACTS)
+    if (FACTS && pageData.relativePath === 'en/arxiv/about.md') pageData.description = aboutMeta(FACTS)
+    const digest = pageData.params?.digest
+    if (digest) {
+      pageData.title = weekTitle(digest)
+      pageData.description = weekDescription(digest)
+      pageData.titleTemplate = false
+      return
     }
     const paper = pageData.params?.paper
     if (!paper) return
@@ -404,6 +433,10 @@ export default defineConfig({
     const paperPage = paperPageOf(inside)
     const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (paperPage && !paperIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    const digest = pageData.params?.digest
+    if (digest && !digest.indexable) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    // RSS of the newest papers in this page's language.
+    if (SNAPSHOT) head.push(['link', { rel: 'alternate', type: 'application/rss+xml', title: locale.code === 'zh' ? 'FinPaperRadar 最新论文' : 'FinPaperRadar: new AI in finance papers', href: `${ORIGIN}${feedPath(locale.code)}` }])
     if (versions.length > 1) {
       for (const l of versions) {
         if (l.code !== locale.code) head.push(['meta', { property: 'og:locale:alternate', content: l.og }])
@@ -483,7 +516,8 @@ export default defineConfig({
         alternateName: locale.code === 'zh' ? 'AI × 金融论文雷达' : 'FinPaperRadar: AI-in-finance paper radar',
         description: locale.code === 'zh'
           ? '每天从 arXiv、NBER 工作论文和顶会录用名单里挑出的 AI × 金融论文，附大模型写的总结，并按金融领域、任务和方法分类。'
-          : 'A daily selection of AI-in-finance papers from arXiv, NBER working papers and conference acceptance lists, with model-written summaries and classification by finance domain, task and method.',
+          : FACTS ? fivePoints(FACTS) : 'A daily selection of AI-in-finance papers from arXiv, NBER working papers and conference acceptance lists, with model-written summaries and classification by finance domain, task and method.',
+        ...(FACTS ? { dateModified: FACTS.latest } : {}),
         url,
         inLanguage: LOCALES.map((l) => l.lang),
         license: 'https://creativecommons.org/licenses/by/4.0/',
@@ -492,7 +526,17 @@ export default defineConfig({
         keywords: ['AI in finance', 'quantitative finance', 'arXiv', 'machine learning', 'large language models'],
         ...(HF_DATASET_URL ? { sameAs: [HF_DATASET_URL] } : {}),
         // The site's own JSON (the full history is on Hugging Face, sameAs above).
-        distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}arxiv-data/manifest.json` }]
+        distribution: [
+          { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}arxiv-data/manifest.json` },
+          ...LOCALES.map((l) => ({ '@type': 'DataDownload', encodingFormat: 'application/rss+xml', contentUrl: `${ORIGIN}${feedPath(l.code)}`, inLanguage: l.lang }))
+        ]
+      })
+    }
+    // The FAQ page: its visible questions and answers (radarFacts.mjs faqEn), as FAQPage data.
+    if (FACTS && inside === 'arxiv/faq' && locale.code === 'en') {
+      graph.push({
+        '@type': 'FAQPage',
+        mainEntity: faqEn(FACTS).map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } }))
       })
     }
     // A paper page describes the paper itself (written in English, on arXiv or its venue).
