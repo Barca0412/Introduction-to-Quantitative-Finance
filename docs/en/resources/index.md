@@ -1,7 +1,9 @@
 ---
 title: Open-source resource list
+seoTitle: "Curated Open-Source Quant Finance Libraries & Tools"
 outline: 2
-description: "Selected open-source projects and material for quantitative finance: multi-factor frameworks, backtesting engines, factor mining, machine learning and reinforcement learning for trading, portfolio optimization, high-frequency trading, financial data interfaces and courses, each with a one-line reason to use it."
+description: "Open-source quant projects for backtesting, factor mining, portfolio optimization, RL trading, HFT and data APIs, each with a reason to use it."
+lead: "Selected open-source projects and material for quantitative finance: multi-factor frameworks, backtesting engines, factor mining, machine learning and reinforcement learning for trading, portfolio optimization, high-frequency trading, financial data interfaces and courses, each with a one-line reason to use it."
 ---
 
 # Open-source resource list

@@ -34,7 +34,8 @@ const TEXT: Record<string, Record<string, any>> = {
     resourcesGroup: '开源资源', resourcesList: '开源资源清单', credits: '致谢与来源',
     search: { button: '搜索', details: '显示详情', reset: '清除', back: '关闭', none: '没有找到相关结果', select: '选择', navigate: '切换', close: '关闭' },
     labels: { sidebarMenuLabel: '菜单', returnToTopLabel: '回到顶部', darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色模式', darkModeSwitchTitle: '切换到深色模式', langMenuLabel: '语言' },
-    lastUpdated: '最后更新', prev: '上一页', next: '下一页', outline: '目录'
+    lastUpdated: '最后更新', prev: '上一页', next: '下一页', outline: '目录',
+    notFound: { title: '页面不存在', quote: '这个地址没有对应的页面，可能已经改名或删除。', linkText: '回到首页', linkLabel: '回到首页' }
   },
   en: {
     siteName: 'Introduction to Quantitative Finance',
@@ -47,7 +48,8 @@ const TEXT: Record<string, Record<string, any>> = {
     resourcesGroup: 'Open-source resources', resourcesList: 'Resource list', credits: 'Credits & sources',
     search: { button: 'Search', details: 'Show details', reset: 'Clear', back: 'Close', none: 'No results for', select: 'to select', navigate: 'to navigate', close: 'to close' },
     labels: { sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top', darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light mode', darkModeSwitchTitle: 'Switch to dark mode', langMenuLabel: 'Language' },
-    lastUpdated: 'Last updated', prev: 'Previous', next: 'Next', outline: 'On this page'
+    lastUpdated: 'Last updated', prev: 'Previous', next: 'Next', outline: 'On this page',
+    notFound: { title: 'Page not found', quote: 'There is no page at this address. It may have been moved or removed.', linkText: 'Go to the home page', linkLabel: 'Go to the home page' }
   }
 }
 const text = (code: string) => TEXT[code] || TEXT.en
@@ -198,6 +200,8 @@ function themeFor(code: string) {
     ...x.labels,
     lastUpdated: { text: x.lastUpdated, formatOptions: { dateStyle: 'medium' } },
     docFooter: { prev: x.prev, next: x.next },
+    // The 404 page is one file for every address; this text follows the address's language.
+    notFound: { code: '404', ...x.notFound },
     outline: { level: [2, 3], label: x.outline }
   }
 }
@@ -350,13 +354,26 @@ export default defineConfig({
       }
     })
   },
+  // Search titles and descriptions, separate from what the page shows:
+  //   seoTitle    the whole <title> (no site-name suffix); `title` stays the page's heading
+  //   description the search-result summary (aim for 155 characters or fewer)
+  //   lead        the intro shown under the heading (falls back to description)
   // Paper pages: title and description come from the paper (scripts/site/paper_pages.mjs).
   transformPageData(pageData) {
+    const seoTitle = pageData.frontmatter.seoTitle
+    if (seoTitle) {
+      pageData.title = String(seoTitle)
+      pageData.titleTemplate = false
+    }
     const paper = pageData.params?.paper
     if (!paper) return
     pageData.title = paper.title
     pageData.description = pageData.params!.description
     pageData.titleTemplate = ':title | FinPaperRadar'
+  },
+  // One 404.html serves every language (the server has a single error page): name it in both.
+  transformHtml(code, id, { pageData }) {
+    if (pageData.isNotFound) return code.replace(/<title>[^<]*<\/title>/, '<title>404 · Page not found · 页面不存在</title>')
   },
   transformHead: ({ pageData, title, description }) => {
     if (pageData.isNotFound) return []

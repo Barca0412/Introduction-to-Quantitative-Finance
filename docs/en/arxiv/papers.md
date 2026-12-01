@@ -2,7 +2,8 @@
 layout: page
 sidebar: false
 title: "Papers · FinPaperRadar"
-description: "Filter AI × finance papers by date, finance domain, task and method, search by keyword or meaning, and read a summary, classification and key points for each paper."
+seoTitle: "Search AI in Finance Papers by Topic | FinPaperRadar"
+description: "Search AI-in-finance papers by keyword or by meaning. Filter by date, finance domain (asset pricing, trading, credit), task and method such as LLMs or RL."
 ---
 
 <RadarPapers />

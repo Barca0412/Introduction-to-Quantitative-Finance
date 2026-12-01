@@ -71,8 +71,24 @@ test('English library pages translate the page text but keep Chinese folder name
   assert.match(md, /^title: Sell-side quant reports$/m)
   assert.match(md, /^description: "A: b"$/m)
   assert.match(md, /2 files in all, grouped by folder:/)
-  assert.match(md, /- \[华泰人工智能\]\(#华泰人工智能\) \(2\)/)
-  assert.match(md, /## 华泰人工智能\n\n2 files · \[Open the folder on GitHub\]/)
+  // Group names: English name (Chinese folder name), anchors stay those of the Chinese name.
+  assert.match(md, /- \[Huatai Securities: AI series \(华泰人工智能\)\]\(#华泰人工智能\) \(2\)/)
+  assert.match(md, /## Huatai Securities: AI series \(华泰人工智能\) \{#华泰人工智能\}\n\n2 files · \[Open the folder on GitHub\]/)
+  // The Chinese page keeps the plain folder name.
+  const zh = renderLibraryPage(LIBRARY_TEXT.zh, { title: 'T', description: 'D', intro: 'I' }, files, 2)
+  assert.match(zh, /^## 华泰人工智能$/m)
+  assert.doesNotMatch(zh, /^seoTitle:/m)
   assert.match(x.notice((p) => `/en${p}`), /\(\/en\/about#collaboration-and-contact\)/)
   assert.match(LIBRARY_TEXT.zh.notice((p) => p), /\(\/about#合作与联系\)/)
+})
+
+test('library group names: English with the folder name kept, copy markers dropped from file names', async () => {
+  const { groupName, cleanFileTitle } = await import('../../../docs/.vitepress/theme/libraryNames.mjs')
+  assert.deepEqual(groupName('海通报告', 'en'), { name: 'Haitong Securities: stock-selection factor series', original: '海通报告' })
+  assert.deepEqual(groupName('投资者情绪相关论文 / Top Journals / 金融研究', 'en'),
+    { name: 'Investor sentiment papers / Leading Chinese journals / Journal of Financial Research', original: '投资者情绪相关论文 / Top Journals / 金融研究' })
+  assert.deepEqual(groupName('Related', 'en'), { name: 'Related', original: '' })
+  assert.deepEqual(groupName('海通报告', 'zh'), { name: '海通报告', original: '' })
+  assert.equal(cleanFileTitle('2_选股因子研究系列（二）：因子模型的尾部相关性研究-海通证券 - 副本'), '2_选股因子研究系列（二）：因子模型的尾部相关性研究-海通证券')
+  assert.equal(cleanFileTitle('report (1)'), 'report')
 })

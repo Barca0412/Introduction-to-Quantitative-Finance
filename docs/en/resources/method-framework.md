@@ -1,11 +1,13 @@
 ---
 title: Multi-factor research framework
-description: "The full workflow of multi-factor quant equity research: what the data, factor, model, strategy and execution layers each do, and how they connect."
+seoTitle: "Multi-Factor Equity Research Workflow, Step by Step"
+description: "An outline of a multi-factor stock research pipeline: data, factor, model, strategy and execution layers and the tasks in each, with a framework diagram."
+lead: "The workflow of multi-factor quant equity research, layer by layer: data, factors, models, strategy and execution, and the main tasks in each."
 ---
 
 # Multi-factor research framework
 
-This section is open-sourced from the research of the Hunan University FinTech Association, Quant Group.
+This framework comes from the Quant Group's own research and is shared under CC BY 4.0.
 
 ## Overview
 

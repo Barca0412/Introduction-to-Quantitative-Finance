@@ -1,6 +1,7 @@
 // Client-side loader for the light-weight Radar data in /arxiv-data/.
 // Layout and record schema are produced by scripts/arxiv_radar/build_site_data.py.
 import { withBase } from 'vitepress'
+import { translate } from './i18n/core.mjs'
 
 const FOCUS_LABELS = {
   'ai-finance': 'AI + Finance',
@@ -189,7 +190,8 @@ export function taxonomyFrom(raw, code = 'zh') {
   if (!raw) return null
   const name = (item) => (code !== 'zh' && item[code]) || item.zh
   const relevanceOwn = code !== 'zh' ? raw[`relevance_${code}`] : null
-  const out = { relevance: { ...(raw.relevance || {}), ...(relevanceOwn || {}) }, order: {} }
+  // Score 2's name comes from the site's text: taxonomy.json's label is also used in the model's prompt.
+  const out = { relevance: { ...(raw.relevance || {}), ...(relevanceOwn || {}), 2: translate(code, 'papers.relevanceName2') }, order: {} }
   for (const key of ['paper_types', 'task_types', 'finance_domains', 'methods', 'data_markets']) {
     out[key] = new Map((raw[key] || []).map((item) => [item.id, name(item)]))
     out.order[key] = (raw[key] || []).map((item) => item.id)

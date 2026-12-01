@@ -62,7 +62,7 @@ export default {
   en: {
     heroTitle1: 'AI × Finance',
     heroTitle2: 'Paper Radar',
-    heroLead: 'AI × finance papers picked from arXiv, NBER working papers and the accepted-paper lists of top conferences, sorted by finance domain and task, with a one-sentence summary for each.',
+    heroLead: 'AI-in-finance papers picked from arXiv, NBER working papers and the accepted-paper lists of top conferences, sorted by finance domain, task and method, each with a one-line summary. English summaries are still being added for some papers.',
     openList: 'Open the paper list',
     instTitle: 'The 5 institutions with the most papers in the last two weeks',
     instHeader: 'Institution',

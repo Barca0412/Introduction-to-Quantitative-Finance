@@ -2,7 +2,9 @@
 layout: page
 sidebar: false
 title: Contribute and contact
-description: This site is open source and maintained by the Hunan University FinTech Association, Quant Group. All its content lives in the GitHub repository. Below, find where to go and what to do for each thing you might want to do. Contributions and collaborations are welcome.
+seoTitle: "Contribute or Contact Us"
+description: "How to fix a page, suggest a resource, submit a lecture or propose a collaboration. Everything lives in a public GitHub repository; issues and PRs welcome."
+lead: "This site is open source and maintained by the Hunan University FinTech Association, Quant Group. All its content lives in the GitHub repository. Here is where to go to fix a page, suggest a resource, submit a lecture or propose a collaboration. Contributions and collaborations are welcome."
 ---
 
 <SiteArticle>

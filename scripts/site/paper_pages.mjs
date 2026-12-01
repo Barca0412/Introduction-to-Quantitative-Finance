@@ -150,7 +150,7 @@ export function paperView(radar, entry, code, abstract = '') {
     : record.f || []
   const keywords = (record.kn || []).map(([, label, , labelEn]) => (code === 'zh' ? label : labelEn || label)).filter(Boolean)
   const relevance = record.r === 3 ? 3 : 2
-  const relevanceNames = code === 'zh' ? tax.relevance : tax[`relevance_${code}`] || tax.relevance
+  const relevanceNames = { ...(code === 'zh' ? tax.relevance : tax[`relevance_${code}`] || tax.relevance), 2: translate(code, 'papers.relevanceName2') }
   const similar = similarIds(radar, record.id).map((id) => {
     const other = radar.papers.find((item) => item.record.id === id)?.record
     return other ? { slug: paperSlug(other.id), title: other.t || '', summary: clip(summaryIn(other, code), 160) } : null

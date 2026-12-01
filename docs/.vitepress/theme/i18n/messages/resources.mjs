@@ -44,7 +44,7 @@ export default {
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
     libIntro: 'The repository holds a collection of sell-side financial engineering reports and academic papers. This section does not move any files: it only indexes them by series and topic, and each link opens the original file on GitHub. Series, topic and file names are kept as they are in the repository, mostly in Chinese.',
     libNotesBefore: 'The repository’s ',
-    libNotesAfter: ' folder (AI finance paper notes) also keeps the paper radar’s early notes, organised by day and by topic.',
+    libNotesAfter: ' folder (AI finance paper notes) also keeps the paper radar’s early notes, organized by day and by topic.',
     libReports: 'Sell-side quant reports',
     libPapers: 'Papers',
     libReproduced: 'Reports reproduced in lectures',

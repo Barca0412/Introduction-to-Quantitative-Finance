@@ -61,7 +61,7 @@ export default {
     retryLater: 'Please try again later.',
     weeksTitle: 'Papers per week',
     legendCore: 'Core',
-    legendRest: 'Main application',
+    legendRest: 'Finance-focused application',
     weeksNote: 'Counted by the publication date of collected papers, for up to the last 12 weeks. The last week may not be over yet.',
     weekRange: '{from} – {to}',
     daysTitle: 'Papers per day',
