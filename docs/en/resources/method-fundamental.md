@@ -1,5 +1,6 @@
 ---
 title: Fundamental factors
+seoTitle: "Fundamental Factors for Stock Selection: Common Ratios"
 description: "A list of common fundamental factors: valuation (P/E, P/B, P/S), growth and more. This page is still being written."
 ---
 

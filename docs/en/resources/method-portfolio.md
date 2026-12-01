@@ -1,5 +1,6 @@
 ---
 title: "Portfolio optimization and risk management"
+seoTitle: "Portfolio Optimization & Risk Models: Papers and Tools"
 description: "Introductory material on portfolio optimization and risk management: classic papers and references on estimating covariances and choosing a risk model."
 ---
 

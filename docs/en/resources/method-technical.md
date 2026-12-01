@@ -1,5 +1,6 @@
 ---
 title: Technical factors
+seoTitle: "Technical Indicators for Quant Factors: MA, MACD, RSI"
 description: "A list of common technical indicators for trend, momentum, volatility and volume, plus the TA-Lib technical analysis library and its Chinese documentation."
 ---
 

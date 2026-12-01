@@ -1,5 +1,6 @@
 ---
 title: Factor mining
+seoTitle: "Quant Factor Mining: Fundamental, Technical, ML & LLM"
 description: "The four main kinds of quant factors: fundamental, technical, machine-learning and LLM-generated, with the idea, tools and further reading for each."
 lead: "The four main kinds of quant factors: fundamental factors, technical factors, factors mined with machine learning, and factors generated with large language models (LLMs). For each: the idea, common tools and further reading."
 ---

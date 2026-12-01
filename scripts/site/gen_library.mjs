@@ -55,7 +55,7 @@ export const TEXT = {
     papers: {
       title: 'Papers',
       seoTitle: 'Investor Sentiment & Behavioral Finance Papers List',
-      description: 'Papers on investor sentiment, text sentiment and behavioral finance, grouped by topic and journal, many from leading Chinese journals. Each links to the file.',
+      description: 'Papers on investor sentiment, text sentiment and behavioral finance, grouped by topic and journal, many from leading Chinese journals. Links go to GitHub.',
       intro: (notice, L) => `Academic papers grouped by topic. Folder names are in Chinese. For the latest AI × finance papers, see the [Paper Radar](${L('/arxiv/')}). ${notice}`,
     },
   },
