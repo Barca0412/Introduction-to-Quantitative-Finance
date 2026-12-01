@@ -1,6 +1,8 @@
 ---
 title: Data sources and alternative data
-description: "A comparison of the data interfaces commonly used in quant research on China's A-share market: market and financial data sources such as JQData, RiceQuant, Tushare and AKShare, plus alternative data and financial text datasets."
+seoTitle: "China A-Share Data APIs: Tushare, AKShare, JQData"
+description: "Data interfaces for China A-share quant research: JQData, RiceQuant, Tushare and AKShare for market and financial data, plus financial text datasets."
+lead: "The data interfaces commonly used in quant research on China A-shares (stocks listed in Shanghai and Shenzhen): JQData, RiceQuant, Tushare and AKShare for market and financial data, plus financial text datasets."
 ---
 
 # Data sources and alternative data
@@ -11,7 +13,7 @@ description: "A comparison of the data interfaces commonly used in quant researc
 |--------|------|
 | [JQData](https://github.com/JoinQuant/jqdatasdk) | JoinQuant's data SDK |
 | [RiceQuant (米筐投资)](https://www.ricequant.com/welcome/datahub) | RiceQuant's data service |
-| [Tushare](https://tushare.pro/) | Financial data interface |
+| [Tushare](https://tushare.pro/) | Python API for China market and financial data |
 | [AKShare](https://akshare.akfamily.xyz/introduction.html) | Open-source financial and economic data |
 | [SmoothNLP](https://github.com/smoothnlp/FinancialDatasets) | Financial text datasets |
 
@@ -19,6 +21,6 @@ description: "A comparison of the data interfaces commonly used in quant researc
 
 *Coming soon*
 
-## Datasets from top journals
+## Datasets from leading journals
 
 *Coming soon*

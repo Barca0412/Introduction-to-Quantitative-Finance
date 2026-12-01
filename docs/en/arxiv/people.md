@@ -2,7 +2,8 @@
 layout: page
 sidebar: false
 title: "Institutions & authors · FinPaperRadar"
-description: "See which institutions, companies and authors publish AI × finance research, and who works with whom, over any period."
+seoTitle: "Top Institutions & Authors in AI Finance Research"
+description: "Which universities, companies and authors publish the most AI-in-finance papers, what they work on, and who co-authors with whom. Last 30 days to all time."
 ---
 
 <RadarPeople />

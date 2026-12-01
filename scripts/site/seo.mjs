@@ -20,7 +20,7 @@ const ROOT_PAGES = [
 export const LLMS_SECTIONS = {
   en: {
     heading: 'English version',
-    intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<arXiv id>/ (all listed in sitemap.xml). When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
+    intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources); papers with an English summary are listed in sitemap.xml. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
     pages: [
       ['Home', '/', 'What the site is for and where each section is'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
@@ -66,7 +66,7 @@ export function llmsText(origin, { facts = null, hfDataset = '' } = {}) {
 > 量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
 > Open-source quant research resources, an index of research reports and papers, FinPaperRadar (a daily radar of AI × finance papers from arXiv), and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group.
 
-FinPaperRadar 每天从 arXiv 的金融和相关分类里挑出 AI × 金融论文，按领域、任务和方法分类；每篇论文有单独的页面 /arxiv/paper/<arXiv 编号>/，全部列在 sitemap.xml 里。FinPaperRadar picks AI × finance papers from arXiv every day and classifies them by finance area, task and method; each paper has its own page at /en/arxiv/paper/<arXiv id>/, all listed in sitemap.xml.${numbers ? `\n\n${numbers}` : ''}
+FinPaperRadar 每天从 arXiv 的金融和相关分类里挑出 AI × 金融论文，按领域、任务和方法分类；每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。FinPaperRadar picks AI × finance papers from arXiv every day and classifies them by finance area, task and method; each paper has its own page at /en/arxiv/paper/<id>/, listed in sitemap.xml once its English summary is written.${numbers ? `\n\n${numbers}` : ''}
 
 ## 网站栏目
 

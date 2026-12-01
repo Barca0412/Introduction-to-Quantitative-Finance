@@ -113,6 +113,7 @@ html:not([lang="zh-CN"]) .content-view .hero-main h1 .line > span { font-size: m
 .content-view .ledger-row { display: grid; grid-template-columns: minmax(9em, 1fr) minmax(0, 2.4fr) minmax(7em, auto); gap: 24px; align-items: baseline; padding: 20px 12px; transition: background-color 120ms ease-out; }
 .content-view a.ledger-row:hover, .content-view .wiki-row:hover { background: var(--surface); }
 .content-view .lr-name { font-weight: 600; font-size: 1.0625rem; }
+.content-view .lr-orig { color: var(--muted); font-weight: 400; }
 .content-view a.lr-name:hover { text-decoration: underline; text-underline-offset: 4px; }
 .content-view .lr-desc { line-height: 1.6; }
 .content-view .lr-num { color: var(--muted); font-size: var(--step-small); text-align: end; white-space: nowrap; }

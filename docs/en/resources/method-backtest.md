@@ -1,6 +1,8 @@
 ---
 title: Backtesting frameworks
-description: "A comparison of the main quant backtesting frameworks: what Backtrader, Qlib, QUANTAXIS, QuantLib and others are for and when to use them, plus this repository's example code for backtesting technical indicators."
+seoTitle: "Python Backtesting Frameworks: Backtrader, Qlib & More"
+description: "Notes on quant backtesting frameworks such as Backtrader, Qlib, QUANTAXIS and QuantLib, plus example Python code for backtesting technical indicators."
+lead: "Short notes on the main quant backtesting frameworks (Backtrader, Qlib, QUANTAXIS, QuantLib), plus this repository's example code for backtesting technical indicators."
 ---
 
 # Backtesting frameworks

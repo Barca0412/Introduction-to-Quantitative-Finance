@@ -67,7 +67,7 @@ export default {
   en: {
     titleLine1: 'Introduction to',
     titleLine2: 'Quantitative Finance',
-    heroSentence: 'Resources for quant research and AI × finance, gathered in one place: open-source projects, research reports and papers, AI × finance research from across the web to read side by side, and hands-on quant research tutorials to work through with AI.',
+    heroSentence: 'Open-source tools, research notes, an index of Chinese quant research reports and a daily AI-in-finance paper radar, for quant students and researchers, plus hands-on lectures to work through with AI.',
     heroAction: 'See the open-source resources',
     // Empty: the English home page shows no maintainer line under the button.
     heroBy: '',
@@ -83,8 +83,8 @@ export default {
     methodCount: ({ n }) => plural(n, 'method note', 'method notes'),
     reportCount: ({ n }) => plural(n, 'research report', 'research reports'),
     paperCount: ({ n }) => plural(n, 'paper', 'papers'),
-    radarName: 'New AI × finance papers',
-    radarDesc: 'Research on AI in finance from across the web, gathered in one place. Papers are collected and updated automatically: computer science papers come from arXiv, finance papers from NBER working papers and the accepted-paper lists of top conferences, and sources such as SSRN are planned. Each paper is tagged by topic and gets a one-sentence summary. English summaries are still being added.',
+    radarName: 'FinPaperRadar: new AI-in-finance papers',
+    radarDesc: 'AI-in-finance research from arXiv, NBER and top conferences, in one place. Papers are collected and updated automatically: computer science papers come from arXiv, finance papers from NBER working papers and the accepted-paper lists of top conferences, and sources such as SSRN are planned. Each paper is classified by finance domain, task and method and gets a one-line summary; English summaries are still being added for some papers.',
     radarCount: 'Papers so far: {n}',
     radarLink: 'Browse the papers',
     tutName: 'Quant research tutorials to work through with AI',
@@ -92,7 +92,7 @@ export default {
     tutCount: ({ n }) => `${plural(n, 'lecture', 'lectures')} (in Chinese)`,
     tutLink: 'See the lectures',
 
-    lecturesTitle: 'Tutorials: reproduce ideas from top journal papers with AI',
+    lecturesTitle: 'Tutorials: reproduce classic quant studies with Python and AI',
     lecturesSub: 'Each lecture takes the idea of a classic paper or a broker research report and reproduces it from scratch with Chinese market data: it starts with preparing the data, then builds the analysis step by step, runs it and explains the results. Every step comes with reference prompts for AI coding tools, so you write the code together with AI and check together that the results are right. The lectures are in Chinese for now; English translations are planned.',
     lecturesLabel: 'Lectures',
     lectureNumber: 'Lecture {n}',
@@ -107,8 +107,8 @@ export default {
     stepsHeading: 'Steps in this lecture',
     readLecture: 'Read this lecture (in Chinese)',
 
-    radarTitle: 'AI × Finance Paper Radar (FinPaperRadar)',
-    radarSubBefore: 'AI × finance research from across the web, to read in one place. Papers are fetched and updated automatically: computer science papers come from arXiv, finance papers from NBER working papers and the accepted-paper lists of top conferences, and sources such as SSRN are planned. Each paper is tagged by topic and gets a one-sentence summary. Papers so far: ',
+    radarTitle: 'FinPaperRadar: the AI-in-finance paper radar',
+    radarSubBefore: 'AI-in-finance research from arXiv, NBER and top conferences, in one place. Papers are fetched and updated automatically: computer science papers come from arXiv, finance papers from NBER working papers and the accepted-paper lists of top conferences, and sources such as SSRN are planned. Each paper is classified by finance domain, task and method and gets a one-line summary. Papers so far: ',
     radarSubAfter: '. Below are the core papers of the last few days. English summaries are still being added; until a paper has one, it shows only its title and tags.',
     openRadar: 'Open the paper radar',
     loadError: "The paper data didn't load this time. You can try again on the paper radar.",

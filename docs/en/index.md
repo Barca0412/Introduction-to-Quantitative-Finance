@@ -1,9 +1,9 @@
 ---
 layout: page
 sidebar: false
-titleTemplate: false
-title: "Introduction to Quantitative Finance · Open-source resources, AI × finance papers and quant tutorials"
-description: "Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and quant tutorials that reproduce classic studies together with AI."
+title: "Introduction to Quantitative Finance"
+seoTitle: "Open-Source Quant Finance Resources & AI Finance Papers"
+description: "Open-source quant tools, method notes, a report index and a daily AI-in-finance paper radar, from the Hunan University FinTech Association."
 ---
 
 <HomePage />

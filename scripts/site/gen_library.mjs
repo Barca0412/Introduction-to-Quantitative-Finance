@@ -13,6 +13,7 @@ import { join, basename, extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ROOT, collator, walk, repoPath, githubUrl, escapeText, anchor } from './lib.mjs'
 import { LOCALES, localizePath } from '../../docs/.vitepress/locales.mjs'
+import { groupName, cleanFileTitle } from '../../docs/.vitepress/theme/libraryNames.mjs'
 
 // Page text per language (keyed by locales.mjs `code`). A language without an entry
 // here gets no library pages yet.
@@ -22,6 +23,7 @@ export const TEXT = {
     count: (n) => `${n} 份`,
     openFolder: '在 GitHub 打开目录',
     tocItem: (name, n) => `- [${name}](#${anchor(name)})（${n}）`,
+    code: 'zh',
     total: (n) => `共 ${n} 份，按目录分组：`,
     notice: (L) => `研报和论文的版权归原作者和原机构所有，这里只做学习研究用的索引，文件保存在 GitHub 仓库里。如果权利人认为某份文件不宜公开，请通过[关于页](${L('/about')}#合作与联系)联系我们处理。`,
     reports: {
@@ -39,17 +41,21 @@ export const TEXT = {
     other: 'Other',
     count: (n) => `${n} ${n === 1 ? 'file' : 'files'}`,
     openFolder: 'Open the folder on GitHub',
-    tocItem: (name, n) => `- [${name}](#${anchor(name)}) (${n})`,
+    // Group names: English name (the repository's Chinese folder name); the anchor stays Chinese.
+    tocItem: (name, n) => { const g = groupName(name, 'en'); return `- [${g.name}${g.original ? ` (${g.original})` : ''}](#${anchor(name)}) (${n})` },
+    code: 'en',
     total: (n) => `${n} ${n === 1 ? 'file' : 'files'} in all, grouped by folder:`,
     notice: (L) => 'Copyright in the reports and papers stays with their original authors and institutions. This is only an index for study and research; the files are kept in the GitHub repository. If you hold the rights to a file and think it should not be public, please contact us through the [about page](' + L('/about') + '#collaboration-and-contact) and we will deal with it.',
     reports: {
       title: 'Sell-side quant reports',
-      description: 'A catalog of sell-side financial engineering reports from Chinese brokers, grouped by series (Huatai AI, Huatai multi-factor, Haitong, alternative trading strategies, fund research and more). Each links to the original file on GitHub. The reports are in Chinese.',
+      seoTitle: 'Chinese Broker Quant Reports: Haitong, Huatai & More',
+      description: 'Index of financial engineering (quant) reports from Chinese brokers: Haitong stock-selection factor series, Huatai AI and multi-factor series. In Chinese.',
       intro: (notice) => `Financial engineering research reports from Chinese brokers, grouped by broker and series. The reports and their folder names are in Chinese. ${notice}`,
     },
     papers: {
       title: 'Papers',
-      description: 'A catalog of academic papers on investor sentiment, behavioral finance and related topics, grouped by topic. Each links to the original file on GitHub.',
+      seoTitle: 'Investor Sentiment & Behavioral Finance Papers List',
+      description: 'Papers on investor sentiment, text sentiment and behavioral finance, grouped by topic and journal, many from leading Chinese journals. Links go to GitHub.',
       intro: (notice, L) => `Academic papers grouped by topic. Folder names are in Chinese. For the latest AI × finance papers, see the [Paper Radar](${L('/arxiv/')}). ${notice}`,
     },
   },
@@ -71,8 +77,11 @@ function renderGroups(groups, x) {
     .map(([name, items]) => {
       const lines = items
         .sort((a, b) => collator.compare(a.at(-1), b.at(-1)))
-        .map((parts) => `- [${escapeText(basename(parts.at(-1), extname(parts.at(-1))).trim())}](${githubUrl('blob', parts)})`)
-      return `## ${name}\n\n${x.count(items.length)} · [${x.openFolder}](${githubUrl('tree', items[0].slice(0, -1))})\n\n${lines.join('\n')}\n`
+        .map((parts) => `- [${escapeText(cleanFileTitle(basename(parts.at(-1), extname(parts.at(-1)))))}](${githubUrl('blob', parts)})`)
+      // Other languages: "English name (原名)", with the Chinese name's anchor kept.
+      const g = groupName(name, x.code || 'zh')
+      const heading = g.original ? `${g.name} (${g.original}) {#${anchor(name)}}` : name
+      return `## ${heading}\n\n${x.count(items.length)} · [${x.openFolder}](${githubUrl('tree', items[0].slice(0, -1))})\n\n${lines.join('\n')}\n`
     })
     .join('\n')
 }
@@ -80,12 +89,13 @@ function renderGroups(groups, x) {
 // YAML-safe frontmatter value (titles and descriptions may contain a colon).
 const yamlValue = (s) => (/[:#]/.test(s) ? JSON.stringify(s) : s)
 
-export function renderPage(x, { title, description, intro }, pdfs, depth) {
+export function renderPage(x, { title, seoTitle, description, intro }, pdfs, depth) {
   const groups = group(pdfs, depth, x.other)
   const toc = groups.map(([name, items]) => x.tocItem(name, items.length)).join('\n')
   return [
     '---',
     `title: ${yamlValue(title)}`,
+    ...(seoTitle ? [`seoTitle: ${yamlValue(seoTitle)}`] : []),
     `description: ${yamlValue(description)}`,
     'outline: false',
     '---',

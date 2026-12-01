@@ -1,9 +1,10 @@
 ---
-title: Portfolio optimization and risk control
-description: "Introductory material on portfolio optimization and risk control: classic papers and references on estimating covariances and choosing a risk model."
+title: "Portfolio optimization and risk management"
+seoTitle: "Portfolio Optimization & Risk Models: Papers and Tools"
+description: "Introductory material on portfolio optimization and risk management: classic papers and references on estimating covariances and choosing a risk model."
 ---
 
-# Portfolio optimization and risk control
+# Portfolio optimization and risk management
 
 ## Convex optimization
 

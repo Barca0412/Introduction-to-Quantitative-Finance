@@ -2,7 +2,8 @@
 layout: page
 sidebar: false
 title: "About · FinPaperRadar"
-description: "How FinPaperRadar selects papers, where the data comes from, how to download it and how to cite it."
+seoTitle: "FinPaperRadar Dataset: Method, Download & Citation"
+description: "How FinPaperRadar scores papers for finance relevance, its sources (arXiv, NBER, conference lists), and how to download the CC BY 4.0 dataset and cite it."
 ---
 
 <RadarAbout />

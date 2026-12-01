@@ -1,6 +1,8 @@
 ---
 title: Machine-learning factor mining
-description: "Mining quant factors automatically with machine learning such as genetic programming and neural networks: open-source tools like GPlearn and DEAP, related open-source projects, sell-side financial engineering reports, and the association's notes on mining factors with neural networks."
+seoTitle: "Machine-Learning Factor Mining: Genetic Programming & More"
+description: "Mining quant factors with genetic programming and neural networks: open-source tools such as GPlearn and DEAP, GitHub projects and sell-side reports."
+lead: "Mining quant factors automatically with machine learning such as genetic programming and neural networks: open-source tools like GPlearn and DEAP, related open-source projects, sell-side financial engineering reports, and the association's notes on mining factors with neural networks."
 ---
 
 # Machine-learning factor mining

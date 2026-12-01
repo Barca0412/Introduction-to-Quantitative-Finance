@@ -2,7 +2,9 @@
 layout: page
 sidebar: false
 title: About and citation
-description: Introduction to Quantitative Finance is maintained by the Hunan University FinTech Association, Quant Group. This page explains authorship, licenses, how to cite the project and the FinPaperRadar dataset, and how to contact us.
+seoTitle: "About & Citation | Hunan University FinTech Association"
+description: "Who maintains this open-source quant finance site, licenses (MIT, CC BY 4.0), how to cite the project and the FinPaperRadar dataset, and how to reach us."
+lead: "Introduction to Quantitative Finance is maintained by the Hunan University FinTech Association, Quant Group. This page explains authorship, licenses, how to cite the project and the FinPaperRadar dataset, and how to contact us."
 ---
 
 <SiteArticle>

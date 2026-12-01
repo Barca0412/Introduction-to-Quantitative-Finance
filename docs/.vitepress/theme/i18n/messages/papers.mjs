@@ -22,6 +22,8 @@ export default {
     'discipline.other': '其他',
     // Title row and toolbar.
     loadingTitle: '论文',
+    // Relevance score 2 by name (taxonomy.json's own label_en is also part of the model's prompt).
+    relevanceName2: '主要应用',
     rangeAll: '全部论文',
     rangeLastDays: '最近 {n} 天',
     rangeYear: '{year} 年',
@@ -123,6 +125,7 @@ export default {
     'discipline.interdisciplinary': 'Interdisciplinary',
     'discipline.other': 'Other',
     loadingTitle: 'Papers',
+    relevanceName2: 'Finance-focused application',
     rangeAll: 'All papers',
     rangeLastDays: 'Last {n} days',
     rangeYear: '{year}',
@@ -183,7 +186,7 @@ export default {
     'point.problem': 'Problem',
     'point.method': 'Method',
     'point.result': 'Results',
-    'point.limitation': 'Limits',
+    'point.limitation': 'Limitations',
     pointLoading: 'Loading…',
     pointMissing: 'Not available',
     noPoints: 'No English key points yet.',
