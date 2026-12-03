@@ -30,7 +30,7 @@ research tags, focus scores and embeddings for AI + Finance, agent planning and 
 It is the full history behind the [FinPaperRadar pages](https://quant.hfthnu.com/arxiv/)
 of [Introduction-to-Quantitative-Finance](https://github.com/Barca0412/Introduction-to-Quantitative-Finance).
 
-FinPaperRadar（AI × 金融论文雷达）每天从上述 10 个 arXiv 分类收录新论文，并附上机器生成的研究标签、
+FinPaperRadar（AI × 金融论文雷达）每天从上述 15 个 arXiv 分类（以及 cs.LG、stat.ML 中与金融相关的论文）收录新论文，并附上机器生成的研究标签、
 关注度评分和语义向量，是"量化研究入门"站点论文雷达页面背后的完整数据。
 
 Thank you to arXiv for use of its open access interoperability.
@@ -99,12 +99,9 @@ CC BY 4.0 授权；arXiv 元数据（标题、作者、摘要、分类等）本�
   author       = {Qi, Guohao and {Quant Group, FinTech Association of Hunan University}},
   year         = {{{year}}},
   howpublished = {\url{{{dataset_url}}}},
-  note         = {Snapshot {{generated_date}}. Dataset licensed under CC BY 4.0},
-  doi          = {10.XXXX/TBD}
+  note         = {Snapshot {{generated_date}}. Dataset licensed under CC BY 4.0}
 }
 ```
-
-The DOI above is a placeholder until one is minted.
 
 ## Acknowledgement
 

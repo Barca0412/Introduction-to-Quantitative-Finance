@@ -27,7 +27,7 @@ const listHref = (w) => withBase(`/en/arxiv/papers?range=week&date=${w.from}`)
     </template>
     <template v-else-if="week">
       <h1>{{ weekTitle(week) }}</h1>
-      <p class="wk-lead">{{ week.papers }} AI-in-finance {{ week.papers === 1 ? 'paper' : 'papers' }} from {{ weekRange(week) }}, picked from arXiv, NBER working papers and conference acceptance lists. Below are the {{ week.core.length }} core {{ week.core.length === 1 ? 'paper' : 'papers' }}: the research question is a finance question and AI is the method. <template v-if="week.current">This week is still in progress; the page updates every day.</template></p>
+      <p class="wk-lead">Issue {{ week.issue }} of the FinPaperRadar weekly digest. Of the {{ week.papers }} AI-in-finance {{ week.papers === 1 ? 'paper' : 'papers' }} from {{ weekRange(week) }}, picked from arXiv, NBER working papers and conference acceptance lists, {{ week.core.length }} {{ week.core.length === 1 ? 'is' : 'are' }} core: the research question is a finance question and AI is the method. They are listed below. <template v-if="week.current">This week is still in progress; the page updates every day.</template></p>
       <p class="wk-actions"><a :href="listHref(week)">All {{ week.papers }} papers of this week in the paper list</a></p>
       <ol v-if="week.core.length" class="wk-papers">
         <li v-for="p in week.core" :key="p.slug">

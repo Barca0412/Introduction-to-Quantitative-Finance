@@ -8,7 +8,9 @@ import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
-import { paperIndex, radarSnapshot, weekSummaries, feedXml } from '../../scripts/site/paper_pages.mjs'
+import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents } from '../../scripts/site/paper_pages.mjs'
+// When each generated page last changed (sitemap <lastmod>), carried over between deployments.
+import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 // What the radar is, with this build's numbers, for meta descriptions and structured data.
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
@@ -78,6 +80,11 @@ const paperPageOf = (inside: string) => {
   return slug && PAPERS.has(slug) ? { slug, ...PAPERS.get(slug)! } : null
 }
 const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(inside)?.languages.includes(code))
+// Generated pages (paper pages, weekly digests): site path -> { h: fingerprint, d: last change }.
+// The previous deployment's /page-dates.json comes in as PAGE_DATES_PREVIOUS (deploy-site.yml);
+// SITE_BUILT_AT is one time for both site builds (build_dual.mjs).
+const BUILT_AT = process.env.SITE_BUILT_AT || new Date().toISOString()
+const PAGE_DATES = pageDates(pageContents(LOCALES.map((l) => l.code)), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
 // Weekly digests (English only, docs/en/arxiv/weekly/[week]/): id -> summary. A week whose
 // core papers have no English summary yet is built but noindex and left out of the sitemap.
 const WEEKS = new Map(weekSummaries().map((w) => [w.id, w]))
@@ -334,6 +341,7 @@ export default defineConfig({
   // redirect also works once cleanUrls is turned on.
   buildEnd({ outDir }) {
     writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })
+    if (PAGE_DATES.size) writeFileSync(join(outDir, PAGE_DATES_FILE), pageDatesJson(PAGE_DATES, BUILT_AT))
     // RSS of the newest papers, one per language (links to the main site's paper pages).
     for (const l of LOCALES) {
       const feed = feedXml(l.code, ORIGIN)
@@ -358,12 +366,13 @@ export default defineConfig({
       const { rest } = splitLocale(`/${url}`)
       const versions = LOCALES.filter((l) => hasPage(l.code, rest))
       const inLang = (code: string) => { const l = localeByCode(code); return `${l.prefix ? `${l.prefix}/` : ''}${rest.replace(/^\//, '')}` }
-      // Paper pages have no git history of their own: their date is the paper's.
-      const paper = paperPageOf(rest)
+      // Generated pages (paper pages, weekly digests) have no git history: their date is
+      // when their content last changed (PAGE_DATES); Markdown pages keep their git date.
+      const generated = PAGE_DATES.get(`/${url}`)
       return {
         ...item,
         url,
-        ...(paper?.date ? { lastmod: paper.date } : weekOf(rest)?.lastDate ? { lastmod: weekOf(rest)!.lastDate } : {}),
+        ...(generated ? { lastmod: generated.d } : {}),
         // Replace VitePress' own alternates: it pairs every built language, including a
         // paper page that is noindex for now; one indexable version means no hreflang at all.
         links: versions.length > 1 ? [
@@ -539,26 +548,36 @@ export default defineConfig({
         mainEntity: faqEn(FACTS).map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } }))
       })
     }
-    // A paper page describes the paper itself (written in English, on arXiv or its venue).
+    // A paper page is our introduction to a paper, not the paper: the page is a WebPage by
+    // this site (its description is our summary), and the paper it is about is a
+    // ScholarlyArticle with its own address (arXiv or the publisher), authors and date.
     const paper = pageData.params?.paper
     if (paper && paperPage) {
+      const topics = [...paper.domains, ...paper.tasks, ...paper.methods]
       graph.push({
-        '@type': 'ScholarlyArticle',
-        '@id': `${url}#paper`,
-        headline: paper.title.length > 110 ? `${paper.title.slice(0, 109)}…` : paper.title,
-        name: paper.title,
+        '@type': 'WebPage',
+        '@id': url,
         url,
-        mainEntityOfPage: url,
-        inLanguage: 'en',
-        ...(paper.date ? { datePublished: paper.date } : {}),
-        author: paper.authors.map((name: string) => ({ '@type': 'Person', name })),
-        ...(paper.summary ? { description: paper.summary } : {}),
-        ...(paper.abstract ? { abstract: paper.abstract } : {}),
-        ...(paper.abs ? { sameAs: [paper.abs] } : {}),
-        identifier: paper.isArxiv ? `arXiv:${paper.id}` : paper.id,
-        ...([...paper.domains, ...paper.tasks, ...paper.methods].length ? { keywords: [...paper.domains, ...paper.tasks, ...paper.methods].join(', ') } : {}),
-        ...(paper.venue?.name ? { publisher: { '@type': 'Organization', name: paper.venue.name } } : {}),
-        isPartOf: { '@type': 'WebSite', name: x.siteName, url: home }
+        name: title,
+        description,
+        inLanguage: locale.lang,
+        isPartOf: { '@id': `${home}#website` },
+        publisher: { '@id': `${SITE}#org` },
+        ...(topics.length ? { keywords: topics.join(', ') } : {}),
+        about: {
+          '@type': 'ScholarlyArticle',
+          ...(paper.abs ? { '@id': paper.abs, url: paper.abs } : {}),
+          headline: paper.title.length > 110 ? `${paper.title.slice(0, 109)}…` : paper.title,
+          name: paper.title,
+          inLanguage: 'en',
+          ...(paper.date ? { datePublished: paper.date } : {}),
+          author: paper.authors.map((name: string) => ({ '@type': 'Person', name })),
+          // The authors' own abstract, where the page shows it (English pages without a summary yet).
+          ...(paper.abstract ? { abstract: paper.abstract } : {}),
+          ...(paper.pdf ? { sameAs: [paper.pdf] } : {}),
+          identifier: paper.isArxiv ? `arXiv:${paper.id}` : paper.id,
+          ...(paper.venue?.name ? { publisher: { '@type': 'Organization', name: paper.venue.name } } : {}),
+        },
       })
     }
     if (graph.length) {

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { sitemapEntries, changedUrls, payload, INDEXNOW_KEY, SITE } from '../indexnow.mjs'
 import { fivePoints, homeMeta, aboutMeta, faqEn, dayEn } from '../../../docs/.vitepress/theme/components/radar/radarFacts.mjs'
-import { weekId, mondayOf } from '../paper_pages.mjs'
-import { weekRange, weekTitle } from '../../../docs/.vitepress/theme/components/radar/weekText.mjs'
+import { weekId, mondayOf, weekIssue } from '../paper_pages.mjs'
+import { weekRange, weekTitle, weekDescription } from '../../../docs/.vitepress/theme/components/radar/weekText.mjs'
 
 const sitemap = (rows) => `<urlset>${rows.map(([loc, mod]) => `<url><loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`).join('')}</urlset>`
 
@@ -51,6 +51,18 @@ test('weekly digests: ISO weeks, ranges and titles', () => {
   assert.equal(weekRange({ from: '2026-11-30', to: '2026-12-06' }), 'Nov 30 – Dec 6, 2026')
   assert.equal(weekRange({ from: '2026-11-23', to: '2026-11-29' }), 'Nov 23 – 29, 2026')
   assert.equal(weekRange({ from: '2026-12-28', to: '2027-01-03' }), 'Dec 28, 2026 – Jan 3, 2027')
-  assert.equal(weekTitle({ from: '2026-11-30', to: '2026-12-06', current: true }), 'AI in Finance Papers This Week (Nov 30 – Dec 6, 2026)')
-  assert.equal(weekTitle({ from: '2026-11-23', to: '2026-11-29', current: false }), 'AI in Finance Papers: Week of Nov 23 – 29, 2026')
+  // Issue numbers: the week of 2 Nov 2026 (daily collection began) is No. 1.
+  assert.equal(weekIssue('2026-11-02'), 1)
+  assert.equal(weekIssue('2026-11-30'), 5)
+  assert.equal(weekIssue('2027-01-04'), 10)
+  const w = { issue: 5, from: '2026-11-30', to: '2026-12-06', papers: 61, core: new Array(28) }
+  assert.equal(weekTitle(w), 'AI in Finance Paper Digest No. 5 (Nov 30 – Dec 6, 2026)')
+  assert.equal(weekDescription(w), 'FinPaperRadar weekly digest No. 5: 28 core papers out of 61 new AI-in-finance papers from Nov 30 – Dec 6, 2026, each with a one-line summary.')
+  assert.match(weekDescription({ ...w, current: true }), /28 core papers so far out of 61/)
+  assert.match(weekDescription({ ...w, core: undefined, coreCount: 0, papers: 1 }), /: 1 new AI-in-finance paper from .*; no core papers yet\.$/)
+  // Search titles and descriptions stay short, even for a week across two years.
+  const long = { issue: 123, from: '2027-12-27', to: '2028-01-02', papers: 1234, coreCount: 567, current: true }
+  assert.ok(weekTitle(long).length <= 64, weekTitle(long))
+  assert.ok(weekDescription(long).length <= 160, weekDescription(long))
+  assert.ok(weekTitle(w).length <= 60 && weekDescription(w).length <= 155)
 })

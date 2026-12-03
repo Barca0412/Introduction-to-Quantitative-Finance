@@ -83,8 +83,20 @@ jobs:
         with:
           path: docs/public/models
           key: search-assets-${{ hashFiles('scripts/site/search_model.json', 'package-lock.json') }}
+      - name: Previous page dates (sitemap lastmod)
+        # Generated pages (paper pages, weekly digests) keep their <lastmod> until their content
+        # changes: the deployed site publishes the dates it used, and this build compares against
+        # them (scripts/site/page_dates.mjs). Without the file, every such page gets this build's time.
+        run: |
+          mkdir -p .site-build
+          for url in "$SITE_URL/page-dates.json" "https://barca0412.github.io/Introduction-to-Quantitative-Finance/page-dates.json"; do
+            if curl -fsS --retry 2 --max-time 30 "$url" -o .site-build/previous-page-dates.json; then echo "Page dates from $url"; exit 0; fi
+          done
+          rm -f .site-build/previous-page-dates.json
+          echo "::warning title=Page dates::no previous page-dates.json; generated pages get this build's time as lastmod"
       - name: Build and verify both site paths
         env:
+          PAGE_DATES_PREVIOUS: .site-build/previous-page-dates.json
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
           BAIDU_SITE_VERIFICATION: ${{ vars.BAIDU_SITE_VERIFICATION }}
@@ -152,10 +164,15 @@ jobs:
       - name: Remember the live sitemap (for IndexNow)
         # Main only. Before publishing: the live sitemap tells which URLs this deployment adds or
         # changes. If it cannot be read, nothing is sent this time. If it can and the IndexNow key
-        # file is not live yet, this is the first run: send every URL.
+        # file is not live yet, this is the first run: send every URL. If page-dates.json is not
+        # live yet, this deployment is the first with real page dates: every paper page's lastmod
+        # moves once, which is not news, so nothing is sent this time either.
         if: (inputs.ref || github.ref_name) == 'main'
         run: |
-          if curl -fsS --max-time 30 "$SITE_URL/sitemap.xml" -o .site-build/previous-sitemap.xml; then
+          if ! curl -fsS --max-time 30 "$SITE_URL/page-dates.json" -o /dev/null; then
+            echo 'IndexNow: skipped, first deployment with page dates (every lastmod changes once)'
+            rm -f .site-build/previous-sitemap.xml
+          elif curl -fsS --max-time 30 "$SITE_URL/sitemap.xml" -o .site-build/previous-sitemap.xml; then
             key=$(node --input-type=module -e "import('./scripts/site/indexnow.mjs').then((m) => console.log(m.INDEXNOW_KEY))")
             if curl -fsS --max-time 30 "$SITE_URL/$key.txt" -o /dev/null; then echo 'INDEXNOW_ALL=' >> "$GITHUB_ENV"; else echo 'INDEXNOW_ALL=--all' >> "$GITHUB_ENV"; fi
           else
