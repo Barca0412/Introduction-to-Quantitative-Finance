@@ -268,6 +268,9 @@ export function weekId(monday) {
   return `${year}-w${String(week).padStart(2, '0')}`
 }
 
+/** Issue number of the digest for the week starting on `monday`: the week of WEEKLY_SINCE is No. 1. */
+export const weekIssue = (monday) => Math.round((utcMs(monday) - utcMs(WEEKLY_SINCE)) / (7 * DAY_MS)) + 1
+
 /** The weeks with papers, newest first: [{ id, from, to, current, papers, core: [view], indexable }]. */
 export function weeks(dir = DATA_DIR) {
   const radar = loadRadar(dir)
@@ -286,7 +289,7 @@ export function weeks(dir = DATA_DIR) {
       .map((entry) => { const v = paperView(radar, entry, 'en'); return { slug: v.slug, title: v.title, date: v.date, summary: v.summary, domains: v.domains, tasks: v.tasks, methods: v.methods, venue: v.venue?.name || '' } })
     const to = isoDay(utcMs(monday) + 6 * DAY_MS)
     return {
-      id: weekId(monday), from: monday, to, current: latest >= monday && latest <= to,
+      id: weekId(monday), issue: weekIssue(monday), from: monday, to, current: latest >= monday && latest <= to,
       papers: entries.length, lastDate: entries.map(({ record }) => record.d).sort().at(-1),
       core, indexable: core.some((p) => p.summary),
     }
@@ -302,6 +305,28 @@ export function weekRoutes(dir = DATA_DIR) {
 /** The weekly list without the papers (the /en/arxiv/weekly/ page and config.ts). */
 export const weekSummaries = (dir = DATA_DIR) =>
   weeks(dir).map(({ core, ...week }) => ({ ...week, coreCount: core.length, englishCount: core.filter((p) => p.summary).length }))
+
+// ---- What each generated page shows (scripts/site/page_dates.mjs) ------------------------
+/**
+ * Map site path -> the content of every generated page, for its "last changed" date: the
+ * paper pages in each language, the weekly digests and their list. A paper page's similar
+ * papers are left out: they shift a little whenever new papers arrive, which is not a change
+ * to the page's own content.
+ */
+export function pageContents(codes, dir = DATA_DIR, historyFile = HISTORY_FILE) {
+  const out = new Map()
+  for (const code of codes) {
+    const prefix = code === 'zh' ? '' : `/${code}`
+    for (const { params } of paperRoutes(code, dir, historyFile)) {
+      const { similar, ...paper } = params.paper
+      out.set(`${prefix}/arxiv/paper/${params.id}/`, { paper, description: params.description })
+    }
+  }
+  for (const { params } of weekRoutes(dir)) out.set(`/en/arxiv/weekly/${params.week}/`, params.digest)
+  const summaries = weekSummaries(dir)
+  if (summaries.length) out.set('/en/arxiv/weekly/', summaries)
+  return out
+}
 
 // ---- RSS feeds (/arxiv/feed.xml, /en/arxiv/feed.xml) -----------------------------------
 const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')

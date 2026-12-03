@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
-import { paperRoutes, paperIndex, radarSnapshot, clip } from '../paper_pages.mjs'
+import { paperRoutes, paperIndex, radarSnapshot, clip, pageContents } from '../paper_pages.mjs'
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
 
 const TAXONOMY = {
@@ -132,4 +132,19 @@ test('descriptions are cut at a word boundary', () => {
   assert.equal(clip('short', 10), 'short')
   assert.equal(clip('one two three four five six', 15), 'one two three…')
   assert.ok(clip('很'.repeat(200), 110).length <= 110)
+})
+
+test('what each generated page shows, for its last-changed date', () => {
+  const dir = fixture()
+  const contents = pageContents(['zh', 'en'], dir, join(dir, 'history.json'))
+  assert.ok(contents.has('/arxiv/paper/2611.00001/'))
+  assert.ok(contents.has('/en/arxiv/paper/nber-w34861/'))
+  assert.ok(contents.has('/en/arxiv/weekly/2026-w49/'))
+  assert.ok(contents.has('/en/arxiv/weekly/'))
+  const one = contents.get('/en/arxiv/paper/2611.00001/')
+  assert.equal(one.paper.summary, 'An English summary of paper one.')
+  // Similar papers shift as new papers arrive; that is not a change to this page.
+  assert.ok(!('similar' in one.paper))
+  // The weekly digest carries its issue number (the week of 2026-11-30 is No. 5).
+  assert.equal(contents.get('/en/arxiv/weekly/2026-w49/').issue, 5)
 })

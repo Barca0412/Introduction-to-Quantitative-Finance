@@ -53,11 +53,26 @@ export function radarFacts(outDir) {
     return { papers: m.total_papers, latest: m.latest_published_date, built: String(m.generated_at || '').slice(0, 10), english: m.english?.papers ?? 0 }
   } catch { return null }
 }
+/**
+ * The first lines of llms.txt: FinPaperRadar in one sentence (what it is, how often it is
+ * updated, how many papers), in English and Chinese, with the manifest's numbers and date.
+ */
+export function radarLine(facts) {
+  if (!facts?.papers) {
+    return [
+      'FinPaperRadar is a free, daily-updated index of AI-in-finance research papers from arXiv, NBER working papers and top conferences, each with a structured summary.',
+      'FinPaperRadar（AI × 金融论文雷达）每天更新，收录用 AI 方法研究金融问题的论文，每篇附结构化总结。',
+    ]
+  }
+  const english = facts.english >= facts.papers ? 'in English and Chinese' : `in Chinese (English for ${facts.english} so far)`
+  const englishZh = facts.english >= facts.papers ? '中英文' : `中文（已有 ${facts.english} 篇附英文）`
+  return [
+    `FinPaperRadar is a free, daily-updated index of AI-in-finance research papers from arXiv, NBER working papers and top conferences: ${facts.papers} papers as of ${facts.built}, each with a structured summary ${english}.`,
+    `FinPaperRadar（AI × 金融论文雷达）每天更新，收录 arXiv、NBER 工作论文和顶会里用 AI 方法研究金融问题的论文；截至 ${facts.built} 共 ${facts.papers} 篇，每篇附${englishZh}结构化总结。`,
+  ]
+}
 export function llmsText(origin, { facts = null, hfDataset = '', radar = null } = {}) {
   const repo = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
-  const numbers = facts
-    ? `截至 ${facts.built}，雷达收录 ${facts.papers} 篇论文，最新一篇的 arXiv 日期是 ${facts.latest}。As of ${facts.built}, the radar holds ${facts.papers} papers (${facts.english} with English summaries); the newest arXiv date is ${facts.latest}.`
-    : ''
   const data = [
     `- [FinPaperRadar RSS (English)](${origin}${feedPath('en')}): 最新论文 / the newest papers, with English summaries`,
     `- [FinPaperRadar RSS (中文)](${origin}${feedPath('zh')}): 最新论文，附中文总结 / the newest papers, with Chinese summaries`,
@@ -68,10 +83,11 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
   ]
   return `# 量化研究入门与AI+金融 · Introduction to Quantitative Finance
 
-> 量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
-> Open-source quant research resources, an index of research reports and papers, FinPaperRadar (a daily radar of AI × finance papers from arXiv), and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group.
+${radarLine(facts).map((line) => `> ${line}`).join('\n')}
+
+The site also has open-source quant research resources, an index of research reports and papers, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报与论文目录，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
 ${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
-FinPaperRadar 每天从 arXiv 的金融和相关分类里挑出 AI × 金融论文，按领域、任务和方法分类；每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。FinPaperRadar picks AI × finance papers from arXiv every day and classifies them by finance area, task and method; each paper has its own page at /en/arxiv/paper/<id>/, listed in sitemap.xml once its English summary is written.${numbers ? `\n\n${numbers}` : ''}
+FinPaperRadar 每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。Each FinPaperRadar paper has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources), listed in sitemap.xml once its English summary is written.
 
 ## 网站栏目
 

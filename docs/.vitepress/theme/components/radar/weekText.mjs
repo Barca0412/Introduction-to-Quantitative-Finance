@@ -7,11 +7,16 @@ export function weekRange({ from, to }) {
   if (a.y !== b.y) return `${a.m} ${a.d}, ${a.y} – ${b.m} ${b.d}, ${b.y}`
   return a.m === b.m ? `${a.m} ${a.d} – ${b.d}, ${b.y}` : `${a.m} ${a.d} – ${b.m} ${b.d}, ${b.y}`
 }
-/** The current week is "This Week"; a past week names its dates. */
-export const weekTitle = (w) => (w.current ? `AI in Finance Papers This Week (${weekRange(w)})` : `AI in Finance Papers: Week of ${weekRange(w)}`)
-/** Search description of one week. */
+/**
+ * Title of one weekly digest: its issue number (the first week of daily collection is No. 1)
+ * and dates, worded the way people search for it ("AI in finance paper digest").
+ */
+export const weekTitle = (w) => `AI in Finance Paper Digest No. ${w.issue} (${weekRange(w)})`
+/** Search description of one week: how many core papers out of how many this week. */
 export const weekDescription = (w) => {
   const n = w.core?.length ?? w.coreCount ?? 0
-  if (!n) return `AI-in-finance papers from ${weekRange(w)}, picked from arXiv, NBER and top conferences. No core papers yet this week.`
-  return `${n} core AI-in-finance ${n === 1 ? 'paper' : 'papers'} from ${weekRange(w)}, picked from arXiv, NBER and top conferences, each with a one-line summary and a link to its page.`
+  const head = `FinPaperRadar weekly digest No. ${w.issue}`
+  const all = `${w.papers} new AI-in-finance ${w.papers === 1 ? 'paper' : 'papers'} from ${weekRange(w)}`
+  if (!n) return `${head}: ${all}; no core papers yet.`
+  return `${head}: ${n} core ${n === 1 ? 'paper' : 'papers'}${w.current ? ' so far' : ''} out of ${all}, each with a one-line summary.`
 }
