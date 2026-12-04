@@ -13,12 +13,20 @@ name: arXiv Radar data update
 
 on:
   schedule:
-    # 03:00 UTC (11:00 Beijing), every day: after arXiv's daily announcement
+    # 03:17 UTC (11:17 Beijing), every day: after arXiv's daily announcement
     # (20:00 US Eastern = 00:00/01:00 UTC), so each run sees the newest batch.
+    # Off the top of the hour, as GitHub advises. Even so, scheduled runs have
+    # started 8–23 hours late (Nov–Dec 2026), so the server also triggers this
+    # workflow at 03:10 UTC with `auto: true` (scripts/site/DEPLOYMENT.md).
+    # Whichever comes second is skipped by the `guard` job.
     # The fetch looks back 7 days, so a missed or failed day is picked up later.
-    - cron: '0 3 * * *'
+    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
+      auto:
+        description: 'Set by the server''s daily trigger: skip if today''s arXiv batch is already done. Leave off for manual runs.'
+        type: boolean
+        default: false
       since:
         description: 'Backfill from this date, YYYY-MM-DD (empty = the usual last 7 days)'
         type: string
@@ -45,7 +53,39 @@ env:
   RADAR_RELEASE_TAG: radar-data
 
 jobs:
+  guard:
+    # Scheduled and server-triggered runs stop here if a run already succeeded
+    # after the latest arXiv announcement. Manual runs always go ahead.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Checkout the guard script
+        if: github.event_name == 'schedule' || inputs.auto
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/arxiv_radar/batch_guard.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Skip if today's arXiv batch is already done
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTO: ${{ github.event_name == 'schedule' || inputs.auto }}
+        run: |
+          if [ "${AUTO}" = "true" ]; then
+            node scripts/arxiv_radar/batch_guard.mjs
+          else
+            echo "Manual run: always go ahead."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     # Backfill runs (inputs.since) tag and embed ~1,500 new papers per half month.
     timeout-minutes: 120
