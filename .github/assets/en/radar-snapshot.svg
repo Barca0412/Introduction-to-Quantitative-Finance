@@ -1,37 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="t d">
 <title id="t">FinPaperRadar snapshot</title>
-<desc id="d">FinPaperRadar snapshot: 585 AI × finance papers on the site, 419 of them core; newest paper 2026-12-01. By finance domain: Credit, banking &amp; payments 104, Portfolio &amp; risk 97, Asset pricing &amp; factors 95, Trading &amp; execution 91, Financial text &amp; sentiment 81, Corporate finance &amp; accounting 80.</desc>
+<desc id="d">FinPaperRadar snapshot: 608 AI × finance papers on the site, 431 of them core; newest paper 2026-12-03. By finance domain: Credit, banking &amp; payments 110, Portfolio &amp; risk 100, Asset pricing &amp; factors 99, Trading &amp; execution 93, Corporate finance &amp; accounting 85, Financial text &amp; sentiment 83.</desc>
 <rect width="1200" height="330" rx="16" fill="#0d2a1c"/>
 <circle cx="60" cy="60" r="8" fill="#f6e016"/>
 <text x="78" y="66" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" text-anchor="start">FinPaperRadar · AI × Finance Paper Radar</text>
-<text x="1148" y="66" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="end">Data through 2026-12-01</text>
-<text x="52" y="176" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="76" font-weight="600" text-anchor="start" letter-spacing="-1">585</text>
+<text x="1148" y="66" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="end">Data through 2026-12-03</text>
+<text x="52" y="176" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="76" font-weight="600" text-anchor="start" letter-spacing="-1">608</text>
 <text x="52" y="216" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="21" font-weight="400" text-anchor="start">AI × finance papers on the site</text>
-<text x="52" y="246" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">419 core papers · since 2022</text>
+<text x="52" y="246" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">431 core papers · since 2022</text>
 <text x="52" y="274" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">15 arXiv categories, updated daily</text>
 <text x="536" y="112" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">By finance domain (top 6; a paper can have several)</text>
 <text x="536" y="150" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Credit, banking &amp; payments</text>
 <rect x="760" y="136" width="312" height="14" rx="3" fill="#1c3d2e"/>
 <rect x="760" y="136" width="312" height="14" rx="3" fill="#f6e016"/>
-<text x="1148" y="150" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">104</text>
+<text x="1148" y="150" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">110</text>
 <text x="536" y="180" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Portfolio &amp; risk</text>
 <rect x="760" y="166" width="312" height="14" rx="3" fill="#1c3d2e"/>
-<rect x="760" y="166" width="291" height="14" rx="3" fill="#f6e016"/>
-<text x="1148" y="180" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">97</text>
+<rect x="760" y="166" width="284" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="180" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">100</text>
 <text x="536" y="210" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Asset pricing &amp; factors</text>
 <rect x="760" y="196" width="312" height="14" rx="3" fill="#1c3d2e"/>
-<rect x="760" y="196" width="285" height="14" rx="3" fill="#f6e016"/>
-<text x="1148" y="210" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">95</text>
+<rect x="760" y="196" width="281" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="210" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">99</text>
 <text x="536" y="240" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Trading &amp; execution</text>
 <rect x="760" y="226" width="312" height="14" rx="3" fill="#1c3d2e"/>
-<rect x="760" y="226" width="273" height="14" rx="3" fill="#f6e016"/>
-<text x="1148" y="240" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">91</text>
-<text x="536" y="270" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Financial text &amp; sentiment</text>
+<rect x="760" y="226" width="264" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="240" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">93</text>
+<text x="536" y="270" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Corporate finance &amp; accounting</text>
 <rect x="760" y="256" width="312" height="14" rx="3" fill="#1c3d2e"/>
-<rect x="760" y="256" width="243" height="14" rx="3" fill="#f6e016"/>
-<text x="1148" y="270" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">81</text>
-<text x="536" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Corporate finance &amp; accounting</text>
+<rect x="760" y="256" width="241" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="270" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">85</text>
+<text x="536" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="start">Financial text &amp; sentiment</text>
 <rect x="760" y="286" width="312" height="14" rx="3" fill="#1c3d2e"/>
-<rect x="760" y="286" width="240" height="14" rx="3" fill="#f6e016"/>
-<text x="1148" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">80</text>
+<rect x="760" y="286" width="235" height="14" rx="3" fill="#f6e016"/>
+<text x="1148" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">83</text>
 </svg>
