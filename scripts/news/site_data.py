@@ -8,9 +8,10 @@ event: the day, the kind of news, the checked one-sentence summaries in Chinese 
 English, and the links to every source (official ones first). The site build
 (scripts/site/news_pages.mjs) turns this file into pages; it writes no text itself.
 
-Each week is one issue. 本周要闻 (1-5 events) is picked by the LLM from the best-scored
-events (picks.py); the picks of a week that has ended are kept as they were
-(data/news/picks.json), the current week's are picked again on every run.
+Each week is one issue. First, reports of the same event that got different keys are merged
+(dedup.py); then 本周要闻 (1-5 events) is picked by the LLM from the best-scored events
+(picks.py). Both are kept as they were once a week has ended (data/news/merges.json,
+data/news/picks.json); the current week's are worked out again on every run.
 """
 
 from __future__ import annotations
@@ -21,10 +22,11 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from . import store, weekly
+from . import dedup, store, weekly
 
 SITE_FILE = store.NEWS_DIR / "site.json"
 PICKS_FILE = store.NEWS_DIR / "picks.json"
+MERGES_FILE = store.NEWS_DIR / "merges.json"
 # Issue 1 is the week of this Monday; earlier weeks are not published.
 NEWS_SINCE = "2026-11-30"
 MAX_LINKS = 5
@@ -100,6 +102,23 @@ def load_picks(path: Path = None) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+def load_merges(path: Path = None) -> Dict[str, Any]:
+    path = path or MERGES_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def merged_events(week_items: List[Dict[str, Any]], stored: Dict[str, Any], use_llm: bool) -> tuple:
+    """(events, merge record). A stored final record is applied as it is; otherwise the groups
+    are worked out again."""
+    if stored.get("final"):
+        merged = stored.get("map") or {}
+        return weekly.events(dedup.apply(week_items, merged)), stored
+    evts = weekly.events(week_items)
+    groups, how = dedup.find_groups(evts, use_llm)
+    merged = dedup.mapping(groups, evts)
+    return weekly.events(dedup.apply(week_items, merged)), {"map": merged, "groups": groups, "how": how}
+
+
 def pick(evts: List[Dict[str, Any]], use_llm: bool) -> Dict[str, Any]:
     if not evts:
         return {"ids": [], "how": "没有候选"}
@@ -108,9 +127,10 @@ def pick(evts: List[Dict[str, Any]], use_llm: bool) -> Dict[str, Any]:
 
 
 def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_llm: bool = True,
-          n_sources: int = 0) -> Dict[str, Any]:
-    """(site data). `picks` is updated in place: the current week's are picked again, a
-    finished week's only once (after it ended)."""
+          n_sources: int = 0, merges: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """(site data). `picks` and `merges` are updated in place: the current week's are worked out
+    again, a finished week's only once (after it ended)."""
+    merges = {} if merges is None else merges
     weeks_out, events_out = [], []
     sources = source_info()
     start = date.fromisoformat(NEWS_SINCE)
@@ -120,9 +140,11 @@ def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_l
         week = mon.isoformat()
         end = (mon + timedelta(days=6)).isoformat()
         collected = [i for i in items if week <= weekly.local_day(i) <= end]
-        evts = weekly.events(weekly.week_items(items, week))
         wid = week_id(week)
         finished = today.isoformat() > end
+        evts, merge = merged_events(weekly.week_items(items, week), merges.get(wid) or {}, use_llm)
+        if not merge.get("final"):
+            merges[wid] = dict(merge, final=finished, at=today.isoformat())
         stored = picks.get(wid) or {}
         if not stored.get("final"):
             stored = dict(pick(evts, use_llm), final=finished, at=today.isoformat())
@@ -137,7 +159,7 @@ def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_l
             "sources_total": n_sources,
             "relevant": len(weekly.week_items(items, week)),
             "events": len(records),
-            "picks": [k for k in stored.get("ids", []) if k in keys],
+            "picks": list(dict.fromkeys(m for m in ((merges[wid].get("map") or {}).get(k, k) for k in stored.get("ids", [])) if m in keys)),
         })
         mon += timedelta(days=7)
     weeks_out.reverse()
@@ -162,11 +184,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--no-llm", action="store_true", help="pick 本周要闻 by the fixed rule")
     args = parser.parse_args(argv)
-    picks = load_picks()
+    picks, merges = load_picks(), load_merges()
     data = build(store.load_items(), picks, datetime.now(weekly.CST).date(), not args.no_llm,
-                 len(store.load_sources()))
+                 len(store.load_sources()), merges)
     write_json(SITE_FILE, data)
     write_json(PICKS_FILE, picks)
+    write_json(MERGES_FILE, merges)
+    for wid, merge in merges.items():
+        if not merge.get("final"):
+            print(f"{wid}: {merge.get('how', '')}")
     print(f"{len(data['events'])} events in {len(data['weeks'])} weeks written to {SITE_FILE}")
     return 0
 

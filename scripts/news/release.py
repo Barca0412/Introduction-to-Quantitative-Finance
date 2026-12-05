@@ -32,6 +32,7 @@ REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quan
 ASSETS: Dict[str, str] = {
     "items.json": "news-items.json",
     "picks.json": "news-picks.json",
+    "merges.json": "news-merges.json",
     "site.json": "news-site.json",
     "collect_log.jsonl": "news-collect-log.jsonl",
     "run.json": "news-run.json",
