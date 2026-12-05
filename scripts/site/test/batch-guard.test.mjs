@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
-import { batchStart, decide } from '../../arxiv_radar/batch_guard.mjs'
+import { batchStart, decide, batchDone, runsToInspect, KEY_JOBS } from '../../arxiv_radar/batch_guard.mjs'
 
 const at = iso => new Date(iso)
-const run = (id, started, conclusion = 'success') => ({ id, conclusion, run_started_at: started })
+const run = (id, started, conclusion = 'success') => ({ id, status: 'completed', conclusion, run_started_at: started })
+const job = (name, conclusion = 'success') => ({ name, conclusion })
 
 test('the batch starts at the latest 01:30 UTC', () => {
   assert.equal(batchStart(at('2026-12-04T03:10:00Z')).toISOString(), '2026-12-04T01:30:00.000Z')
@@ -26,6 +27,27 @@ test('an automatic run is skipped only when this batch already succeeded', () =>
   assert.equal(decide({ runs: [], now }).run, true)
 })
 
+test('a run whose key jobs succeeded counts, even if only the mirror failed (2026-12-05)', () => {
+  const now = at('2026-12-05T11:56:01Z')
+  const failedMirror = [job('guard'), job('build'), job('publish-data'), job('deploy-site / build'), job('deploy-site / deploy-pages', 'failure'), job('deploy-site / deploy-server'), job('commit-readme', 'skipped')]
+  const runs = [run(47471701636, '2026-12-05T03:10:03Z', 'failure')]
+  // The 03:10 run fetched, published and deployed the main site; only GitHub Pages failed.
+  assert.deepEqual(runsToInspect({ runs, now, currentRunId: 47516975046 }).map(r => r.id), [47471701636])
+  const decision = decide({ runs, now, currentRunId: 47516975046, jobsOf: { 47471701636: failedMirror } })
+  assert.equal(decision.run, false)
+  assert.match(decision.reason, /key jobs succeeded; run failure/)
+  // A key job that failed (here: the main site) means the batch is not done.
+  for (const name of KEY_JOBS) {
+    const jobs = failedMirror.map(j => (j.name === name ? job(name, 'failure') : j))
+    assert.equal(batchDone(runs[0], jobs), false, name)
+    assert.equal(decide({ runs, now, currentRunId: 1, jobsOf: { 47471701636: jobs } }).run, true, name)
+  }
+  // Without the jobs (not looked up, or the API gave none) a failed run does not count.
+  assert.equal(decide({ runs, now, currentRunId: 1 }).run, true)
+  // A run still in progress, or from before this batch, is not inspected.
+  assert.deepEqual(runsToInspect({ runs: [{ ...runs[0], status: 'in_progress' }, run(9, '2026-12-04T20:00:00Z', 'failure')], now }), [])
+})
+
 test('the daily workflow guards automatic runs and skips the rest of the chain', () => {
   const daily = parse(readFileSync(new URL('../../../.github/workflows/daily-arxiv.yml', import.meta.url), 'utf8'))
   const cron = daily.on.schedule[0].cron
@@ -37,4 +59,9 @@ test('the daily workflow guards automatic runs and skips the rest of the chain',
   assert.equal(daily.jobs.build.needs, 'guard')
   assert.equal(daily.jobs.build.if, "needs.guard.outputs.run == 'true'")
   assert.equal(daily.concurrency.group, 'radar-data')
+  // The key jobs the guard looks for exist under those names.
+  const deploy = parse(readFileSync(new URL('../../../.github/workflows/deploy-site.yml', import.meta.url), 'utf8'))
+  const names = [...Object.keys(daily.jobs), ...Object.keys(deploy.jobs).map(j => `deploy-site / ${j}`)]
+  assert.equal(daily.jobs['deploy-site'].uses, './.github/workflows/deploy-site.yml')
+  for (const name of KEY_JOBS) assert.ok(names.includes(name), name)
 })
