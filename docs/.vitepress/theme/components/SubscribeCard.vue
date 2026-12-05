@@ -1,5 +1,6 @@
 <script setup>
-// 订阅框：点右上角"一键订阅"时在屏幕正中弹出（背后毛玻璃虚化）；站内看满 45 秒自动弹出时是右下角的小卡片，
+// 订阅框：点右上角"一键订阅"时在屏幕正中弹出（背后毛玻璃虚化）；自动弹出时是右下角的小卡片（站内读满 45 秒弹第一次，
+// 每关掉一次，下次要多读的时间翻倍，见 subscribeSchedule.mjs），
 // 在小卡片里点"选关心的方向"会换成正中的大框。
 // 提交到 /api/subscribe/（服务器上的 scripts/site/subscribe/subscribe_server.py）。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -91,12 +92,15 @@ async function submit() {
   }
 }
 
-function close() { closeSubscribe(); expanded.value = false }
+function close() {
+  track('subscribe-close', { source: subscribeState.source, round: subscribeState.round, done: state.value === 'done' })
+  closeSubscribe(); expanded.value = false
+}
 function onKey(e) { if (e.key === 'Escape' && open.value) close() }
 
 watch(open, async (v) => {
   if (!v) return
-  track('subscribe-shown', { source: subscribeState.source })
+  track('subscribe-shown', { source: subscribeState.source, round: subscribeState.round })
   if (state.value !== 'done') { state.value = 'idle'; error.value = '' }
   await nextTick()
   // 读者自己点开的才把光标放进邮箱框；自动弹出的不抢焦点
