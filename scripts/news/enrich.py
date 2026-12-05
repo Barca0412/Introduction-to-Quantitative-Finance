@@ -125,8 +125,22 @@ _MONTH_NO = {m: str(n) for n, m in enumerate(("jan", "feb", "mar", "apr", "may",
                                               "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 
 
-_CN_SCALED = re.compile(r"(\d+(?:[.,]\d+)*)\s*(亿|万)")
-_SCALED = re.compile(r"(\d+(?:[.,]\d+)*)\s*(bn|billion|million|mn)\b", re.I)
+# A month name on its own ("in November" may be written "11 月"). "May" only before a day or a year,
+# so the verb does not count.
+_MONTH_NAMES = re.compile(r"\b(January|February|March|April|June|July|August|September|October|November|December)\b|\bMay(?=\s+\d)")
+_MONTH_FULL = {m: str(n) for n, m in enumerate(("January", "February", "March", "April", "May", "June", "July",
+                                               "August", "September", "October", "November", "December"), 1)}
+# Quarters: 第四季度 / 四季度 / fourth quarter may be written Q4, 4 and the other way round.
+_QUARTER = re.compile(r"第?([一二三四])季度|\b(first|second|third|fourth)[- ]quarter\b", re.I)
+_QUARTER_NO = {"一": "1", "二": "2", "三": "3", "四": "4", "first": "1", "second": "2", "third": "3", "fourth": "4"}
+
+_CN_SCALED = re.compile(r"(\d+(?:[.,]\d+)*)\s*(万亿|亿|万)")
+_SCALED = re.compile(r"(\d+(?:[.,]\d+)*)\s*(bn|billion|million|mn|m|trillion|tn|thousand|k)\b", re.I)
+# How a number with a unit may be written with another unit: (multiplier, ...) for each unit.
+#   $81bn -> 810 亿; $900m -> 9 亿 or 90000 万; $40m -> 4000 万; 50 thousand -> 5 万; 1.25 trillion -> 1.25 万亿
+_EN_FACTORS = {"b": (10,), "m": (100, 0.01), "t": (1,), "k": (0.1,)}
+#   9.52 亿 -> 0.952 billion or 952 million or 952000000; 5 万 -> 0.05 million or 50000; 1.25 万亿 -> 1.25 trillion
+_CN_FACTORS = {"亿": (0.1, 100, 1e8), "万": (0.01, 1e4), "万亿": (1, 1e12)}
 
 
 def _plain(x: float) -> str:
@@ -134,17 +148,24 @@ def _plain(x: float) -> str:
 
 
 def source_number_set(text: str) -> set:
-    """Numbers in the source, plus month numbers for English month names
-    ("Nov 24" may be written "11 月 24 日"; nothing else may be converted)."""
+    """Numbers in the source, plus the same numbers written another way: in another unit
+    (亿/万 <-> billion/million/thousand, $900m <-> 9 亿), month and quarter names as numbers
+    ("November" -> 11 月, 第四季度 -> Q4), and large numbers in 万 (48,000 -> 4.8 万).
+    Nothing else may be converted."""
+    text = re.sub(r"(?<=\d)，(?=\d{3})", ",", text or "")          # 48，000 (a full-width comma)
     found = set(numbers(text))
-    # "$81bn" / "81 billion" may be written 810 亿; "5 million" 500 万. Nothing else.
-    for value, unit in _SCALED.findall(text or ""):
-        factor = 10 if unit.lower().startswith("b") else 100
-        found.add(_plain(float(value.replace(",", "")) * factor))
-    # Chinese 亿 / 万 may be written in English as billion / million: 95.2亿 -> 9.52 (billion).
-    for value, unit in _CN_SCALED.findall(text or ""):
-        found.add(_plain(float(value.replace(",", "")) / (10 if unit == "亿" else 100)))
-    found |= {_MONTH_NO[(m.group(1) or m.group(2)).lower()[:3]] for m in _MONTHS.finditer(text or "")}
+    for value, unit in _SCALED.findall(text):
+        for factor in _EN_FACTORS[unit.lower()[0] if unit.lower() != "mn" else "m"]:
+            found.add(_plain(float(value.replace(",", "")) * factor))
+    for value, unit in _CN_SCALED.findall(text):
+        for factor in _CN_FACTORS[unit]:
+            found.add(_plain(float(value.replace(",", "")) * factor))
+    for n in list(found):
+        if float(n) >= 10000:                                          # 48000 -> 4.8 (万), 120000000 -> 1.2 (亿)
+            found |= {_plain(float(n) / 1e4), _plain(float(n) / 1e8)}
+    found |= {_MONTH_NO[(m.group(1) or m.group(2)).lower()[:3]] for m in _MONTHS.finditer(text)}
+    found |= {_MONTH_FULL[m.group(0)] for m in _MONTH_NAMES.finditer(text)}
+    found |= {_QUARTER_NO[(m.group(1) or m.group(2)).lower() if m.group(2) else m.group(1)] for m in _QUARTER.finditer(text)}
     return found
 
 

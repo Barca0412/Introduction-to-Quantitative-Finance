@@ -6,7 +6,10 @@ the same story several times. Once per run and per week, after scoring:
 
   - with the LLM: it reads the week's events, one line each (id, date, English summary), and
     returns the groups of ids that report the same event. It only returns ids; checks below
-    drop anything else (unknown ids, an id in two groups, dates more than 3 days apart);
+    drop anything else (unknown ids, an id in two groups, dates more than 3 days apart).
+    Then each group is checked again on its own (REVIEW): the LLM keeps only the ids that are
+    the very same event, so two related stories it put together are split apart again (the
+    first live run merged "Anthropic shares rose 8%" with "Anthropic joins the Nasdaq 100");
   - without the LLM: a fixed rule merges events within 2 days whose summaries share most of
     their words.
 
@@ -45,6 +48,16 @@ When unsure, leave them apart.
 
 Return only JSON: {{"groups": [["id", "id", ...], ...]}}, each group with 2 or more ids. Ids that
 are not the same as any other are left out.
+
+{lines}"""
+
+REVIEW = """These news lines were grouped as reports of the same event. Check them one by one.
+Keep together only the lines that report the very same event: the same announcement, filing,
+deal, statement or the same day's market move. Two different things about one company (a share
+move and an index inclusion, a filing and a hearing) are NOT the same event.
+
+Return only JSON: {{"groups": [["id", "id", ...], ...]}}: the subgroups that are the same event, each
+with 2 or more ids; {{"groups": []}} if none of them are.
 
 {lines}"""
 
@@ -101,20 +114,46 @@ def rule_groups(evts: List[Dict[str, Any]]) -> List[List[str]]:
     return [g for g in groups.values() if len(g) > 1]
 
 
+def _line(e: Dict[str, Any]) -> str:
+    return f"{e['key']} | {_day(e).isoformat()} | {(e['lead'].get('summary_en') or e['lead'].get('summary_zh', '')).strip()}"
+
+
+async def _json_groups(client, content: str, evts: List[Dict[str, Any]]) -> Optional[List[List[str]]]:
+    for _ in range(2):
+        reply = await client.call_llm([{"role": "user", "content": content}])
+        try:
+            return check_groups(json.loads(re.search(r"\{.*\}", reply, re.S).group(0)), evts)
+        except (AttributeError, ValueError):
+            continue
+    return None
+
+
+def review(groups: List[List[str]], answers: List[Optional[List[List[str]]]], evts: List[Dict[str, Any]]) -> List[List[str]]:
+    """The groups that survive their own check: each group is replaced by the subgroups the
+    review kept (ids outside the group are ignored); a group whose review failed is dropped."""
+    out = []
+    for group, answer in zip(groups, answers):
+        if answer is None:
+            continue
+        inside = [e for e in evts if e["key"] in group]
+        out += check_groups({"groups": [[k for k in g if k in group] for g in answer]}, inside)
+    return out
+
+
 async def _ask(evts: List[Dict[str, Any]]) -> Optional[List[List[str]]]:
     from scripts.arxiv_radar.config import LLM_API_KEY
     from scripts.arxiv_radar.llm_processor import LLMClient
 
-    lines = "\n".join(f"{e['key']} | {_day(e).isoformat()} | {(e['lead'].get('summary_en') or e['lead'].get('summary_zh', '')).strip()}"
-                      for e in evts[:MAX_LINES])
+    by_key = {e["key"]: e for e in evts}
     async with LLMClient(LLM_API_KEY, 1) as client:
-        for _ in range(2):
-            reply = await client.call_llm([{"role": "user", "content": PROMPT.format(lines=lines)}])
-            try:
-                return check_groups(json.loads(re.search(r"\{.*\}", reply, re.S).group(0)), evts)
-            except (AttributeError, ValueError):
-                continue
-    return None
+        groups = await _json_groups(client, PROMPT.format(lines="\n".join(_line(e) for e in evts[:MAX_LINES])), evts)
+        if groups is None:
+            return None
+        answers = []
+        for group in groups:
+            inside = [by_key[k] for k in group]
+            answers.append(await _json_groups(client, REVIEW.format(lines="\n".join(_line(e) for e in inside)), inside))
+    return review(groups, answers, evts)
 
 
 def find_groups(evts: List[Dict[str, Any]], use_llm: bool = True) -> tuple:
