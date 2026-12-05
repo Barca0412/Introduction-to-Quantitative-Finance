@@ -531,5 +531,41 @@ class DedupTest(unittest.TestCase):
             self.assertEqual(frozen["2026-w49"]["map"], {"nvidia-taiwan-review": "nvidia-10q-delay"})
 
 
+class NumberConversionTest(unittest.TestCase):
+    """Numbers written in another unit are the same numbers (the first live run rejected 18 such summaries)."""
+
+    def test_units_months_and_quarters(self):
+        cases = [("比特币跌破5万美元", "50000"), ("超53万人爆仓", "530000"), ("成交金额约 8.1亿元", "810"),
+                 ("跌破48，000美元", "48000"), ("跌破48，000美元", "4.8"), ("低于第四季度目标", "4"),
+                 ("losses during October", "10"), ("record RMB9.1tn in September", "9"), ("more than $900m", "9"),
+                 ("Raises $100 Million Fund", "1"), ("about $40m in premiums", "4000"), ("1.25万亿美元", "1.25"),
+                 ("the fourth quarter", "4"), ("on May 4", "5")]
+        for text, number in cases:
+            self.assertIn(number, enrich.source_number_set(text), text)
+
+    def test_still_strict(self):
+        self.assertNotIn("5", enrich.source_number_set("investors may sell"))         # the verb, not the month
+        self.assertNotIn("3", enrich.source_number_set("losses during October"))
+        with self.assertRaisesRegex(enrich.EnrichError, "numbers not in"):
+            enrich.validate(answer(summary_en="Bitcoin fell below $45,000."), dict(ITEM, title="比特币跌破5万美元", summary=""))
+        enrich.validate(answer(summary_zh="比特币跌破5万美元。", summary_en="Bitcoin fell below $50,000."),
+                        dict(ITEM, title="比特币跌破5万美元", summary=""))
+
+
+class MergeReviewTest(unittest.TestCase):
+    def test_review_splits_wrong_groups(self):
+        items = [scored(1, "anthropic-up-8", "2026-12-03", kind="capital"), scored(2, "anthropic-nasdaq-100", "2026-12-04", kind="capital"),
+                 scored(3, "nvidia-10q", "2026-12-04", kind="capital"), scored(4, "nvidia-filing-delay", "2026-12-05", kind="capital"),
+                 scored(5, "nvidia-hearing", "2026-12-04", kind="capital")]
+        evts = weekly.events(items)
+        groups = [["anthropic-up-8", "anthropic-nasdaq-100"], ["nvidia-10q", "nvidia-filing-delay", "nvidia-hearing"]]
+        # The review keeps nothing of the first group, and splits the hearing off the second (an id
+        # from outside the group is ignored).
+        kept = dedup.review(groups, [[], [["nvidia-10q", "nvidia-filing-delay", "anthropic-up-8"]]], evts)
+        self.assertEqual(kept, [["nvidia-10q", "nvidia-filing-delay"]])
+        # A group whose review failed (no usable answer) is not merged.
+        self.assertEqual(dedup.review(groups, [None, None], evts), [])
+
+
 if __name__ == "__main__":
     unittest.main()
