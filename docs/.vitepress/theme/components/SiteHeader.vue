@@ -6,12 +6,14 @@ import LangSwitch from './LangSwitch.vue'
 import RadarNav from './RadarNav.vue'
 import { openSubscribe } from '../subscribe.js'
 import { useI18n } from '../i18n/index.js'
+import { NEWS_LIVE } from './news/newsText.mjs'
 const route = useRoute()
 const { isDark } = useData()
 const { t, link, path } = useI18n()
 const open = ref(false)
 const radar = computed(() => path.value.startsWith('/arxiv'))
-const nav = [['navHome', '/'], ['navTutorials', '/tutorials/'], ['navResources', '/resources/'], ['navLibrary', '/library/'], ['navRadar', '/arxiv/'], ['navContact', '/contact']]
+// The news page joins the header once its trial run is over (NEWS_LIVE in news/newsText.mjs).
+const nav = [['navHome', '/'], ['navTutorials', '/tutorials/'], ['navResources', '/resources/'], ['navLibrary', '/library/'], ['navRadar', '/arxiv/'], ...(NEWS_LIVE ? [['navNews', '/news/']] : []), ['navContact', '/contact']]
 const current = p => p === '/' ? path.value === '/' : path.value.startsWith(p.replace(/\/$/, ''))
 watch(() => route.path, () => { open.value = false })
 function search() { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); open.value = false }

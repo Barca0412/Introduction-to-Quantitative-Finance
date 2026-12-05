@@ -1,9 +1,10 @@
 <script setup>
 import GitHubStar from './GitHubStar.vue'
 import { useI18n } from '../i18n/index.js'
+import { NEWS_LIVE } from './news/newsText.mjs'
 const { t, link } = useI18n()
 const groups = [
- {title:'footResources',links:[['navResources','/resources/'],['navLibrary','/library/'],['navTutorials','/tutorials/']]},
+ {title:'footResources',links:[['navResources','/resources/'],['navLibrary','/library/'],['navTutorials','/tutorials/'],...(NEWS_LIVE?[['footNews','/news/']]:[])]},
  {title:'footRadar',links:[['radarOverview','/arxiv/'],['radarPapers','/arxiv/papers'],['radarTrends','/arxiv/trends'],['radarPeople','/arxiv/people'],['radarAbout','/arxiv/about']]},
  {title:'footAbout',links:[['navContact','/contact'],['footAboutCite','/about']]}
 ]

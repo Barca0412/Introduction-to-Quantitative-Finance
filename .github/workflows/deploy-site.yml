@@ -10,6 +10,7 @@ on:
       - '资料/**'
       - '论文/**'
       - 'data/registry/**'
+      - 'data/news/hidden.yaml'   # a takedown goes live with the next build
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-site.yml'
@@ -78,6 +79,10 @@ jobs:
         run: npm run arxiv:embeddings
       - name: Build public site data
         run: npm run arxiv:site-data
+      - name: Restore news page data
+        # data/news/site.json from the news-data release (news-daily.yml). Without it the
+        # news pages say there is nothing yet; the rest of the site is unaffected.
+        run: python3 -m scripts.news.release restore --site-only || echo "::warning title=News::news data not restored; news pages will be empty"
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:

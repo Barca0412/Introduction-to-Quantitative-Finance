@@ -54,3 +54,33 @@
 - 服务器日志：`/var/log/iqf-daily-dispatch.log`，每天一行。`HTTP 401` 是令牌过期或失效；`HTTP 422` 多半是 main 上的工作流还没有 `auto` 这个输入。
 - GitHub Actions：每天应该有一次完整运行；另一路触发的那次只跑 `guard` 就结束（显示为成功，后面的 job 显示为跳过）。
 - 停用：`sudo rm /etc/cron.d/iqf-daily-dispatch`，再到 GitHub 设置里删掉令牌。
+
+## 资讯页的每日任务（news-daily.yml）
+
+资讯页的采集任务 `news-daily.yml` 和论文雷达分开跑：新闻周末也有，而论文雷达在 arXiv 不更新的日子会被 `guard` 跳过。它也有同样的问题（GitHub 定时会晚），所以用同一个脚本、同一个令牌，再加一行定时，北京时间 10:40（02:40 UTC）触发。它的 `guard` 检查的是"北京时间今天是否已经成功采集过"（`scripts/news/release.py guard`）。
+
+前提：上面第 1–2 步已经做过（令牌已在 `/etc/iqf/github-dispatch-token`），并且包含 `news-daily.yml` 的改动已经合并到 main。
+
+1. **更新脚本**（新版脚本可以用 `WORKFLOW` 选择要触发哪个工作流，默认仍是 `daily-arxiv.yml`，原来那行定时不用改）：
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Barca0412/Introduction-to-Quantitative-Finance/main/scripts/site/trigger/daily-dispatch.sh -o /tmp/iqf-daily-dispatch.sh
+   sudo install -m 755 /tmp/iqf-daily-dispatch.sh /usr/local/bin/iqf-daily-dispatch
+   ```
+
+2. **加一行定时**：
+
+   ```bash
+   case "$(date +%z)" in +0800) H=10 ;; +0000) H=2 ;; *) echo "时区是 $(date +%z)，请手动换算 02:40 UTC"; H= ;; esac
+   [ -n "$H" ] && echo "40 $H * * * root WORKFLOW=news-daily.yml /usr/local/bin/iqf-daily-dispatch" | sudo tee /etc/cron.d/iqf-news-dispatch
+   ```
+
+3. **试一次**（会真的触发一次资讯采集，并在完成后部署网站）：
+
+   ```bash
+   sudo WORKFLOW=news-daily.yml /usr/local/bin/iqf-daily-dispatch; sudo tail -3 /var/log/iqf-daily-dispatch.log
+   ```
+
+   日志最后一行是 `ok: dispatched news-daily.yml` 就成功了。
+
+停用：`sudo rm /etc/cron.d/iqf-news-dispatch`。
