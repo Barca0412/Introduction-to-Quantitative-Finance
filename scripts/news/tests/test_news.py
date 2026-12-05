@@ -13,7 +13,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from scripts.news import benchmark, collect, enrich, fetchers, picks, release, research, site_data, store, weekly
+from scripts.news import benchmark, collect, dedup, enrich, fetchers, picks, release, research, site_data, store, weekly
 
 SINCE = datetime(2026, 11, 15, tzinfo=timezone.utc)
 
@@ -464,6 +464,71 @@ class BenchmarkTest(unittest.TestCase):
         rows = benchmark.check(self.posts[:1], [], self.sources, radar_ids=None)
         self.assertEqual(rows[0]["status"], "未核对（论文列表没取到）")
         self.assertIn("没有新文章", benchmark.markdown([], 14))
+
+
+class AttributionTest(unittest.TestCase):
+    GHANA = {"id": "g", "title": "加纳央行因\"智能体集群\"攻击下调全国取现限额", "summary": "当局认为攻击由\"智能体集群\"发起。",
+             "source_name": "未央网", "published": "2026-12-03T02:00:00Z"}
+
+    def test_reported_claims_stay_attributed(self):
+        bad = answer(summary_zh="加纳央行因AI智能体集群攻击下调全国取现限额。",
+                     summary_en="Authorities believe an AI agent swarm was behind the attack.")
+        with self.assertRaisesRegex(enrich.EnrichError, "summary_zh must say who reports"):
+            enrich.validate(bad, self.GHANA)
+        with self.assertRaisesRegex(enrich.EnrichError, "summary_en must say who reports"):
+            enrich.validate(answer(summary_zh="加纳央行下调取现限额；当局认为攻击来自AI智能体集群。",
+                                   summary_en="Ghana's central bank cut limits after an AI agent-swarm attack."), self.GHANA)
+        enrich.validate(answer(summary_zh="加纳央行下调取现限额；当局认为攻击来自AI智能体集群。",
+                               summary_en="Ghana's central bank cut limits; authorities believe an AI agent swarm attacked."), self.GHANA)
+
+    def test_plain_sources_need_no_attribution(self):
+        enrich.validate(answer(), ITEM)                     # nothing hedged in the source
+        enrich.validate(answer(relevance=1, summary_zh="", summary_en=""), self.GHANA)   # not relevant: no summary
+
+
+class DedupTest(unittest.TestCase):
+    def setUp(self):
+        self.items = [
+            scored(1, "nvidia-10q-delay", "2026-12-04", kind="capital", importance=3, summary_en="Nvidia delayed its quarterly filing, citing material weaknesses in internal controls."),
+            scored(2, "nvidia-delays-quarterly-filing", "2026-12-05", kind="capital", summary_en="Nvidia delayed its quarterly filing, citing material weaknesses in its internal controls."),
+            scored(3, "nvidia-taiwan-review", "2026-12-05", kind="capital", summary_en="Nvidia is reevaluating some Taiwan shipments for US compliance."),
+            scored(4, "old-nvidia", "2026-11-30", kind="capital", summary_en="Nvidia delayed its quarterly filing, citing material weaknesses in internal controls."),
+        ]
+        self.evts = weekly.events(self.items)
+
+    def test_check_groups_keeps_only_valid_groups(self):
+        raw = {"groups": [["nvidia-10q-delay", "nvidia-delays-quarterly-filing", "made-up"],   # unknown id dropped
+                          ["nvidia-10q-delay", "nvidia-taiwan-review"],                          # id already used
+                          ["nvidia-taiwan-review", "old-nvidia"],                                # 5 days apart
+                          ["nvidia-taiwan-review"]]}                                             # one id
+        self.assertEqual(dedup.check_groups(raw, self.evts), [["nvidia-10q-delay", "nvidia-delays-quarterly-filing"]])
+        self.assertEqual(dedup.check_groups("not json", self.evts), [])
+
+    def test_rule_merges_near_identical_summaries_only(self):
+        self.assertEqual(dedup.rule_groups(self.evts), [["nvidia-10q-delay", "nvidia-delays-quarterly-filing"]])
+
+    def test_merge_into_the_best_scored_event(self):
+        merged = dedup.mapping([["nvidia-delays-quarterly-filing", "nvidia-10q-delay"]], self.evts)
+        self.assertEqual(merged, {"nvidia-delays-quarterly-filing": "nvidia-10q-delay"})       # importance 3 leads
+        evts = weekly.events(dedup.apply(self.items, merged))
+        lead = next(e for e in evts if e["key"] == "nvidia-10q-delay")
+        self.assertEqual(len(lead["reports"]), 2)
+        self.assertEqual(self.items[1]["event_key"], "nvidia-delays-quarterly-filing")         # stored items untouched
+
+    def test_site_data_merges_and_freezes_a_finished_week(self):
+        with mock.patch.object(site_data, "source_info", return_value={}):
+            merges, picks = {}, {"2026-w49": {"ids": ["nvidia-delays-quarterly-filing"], "how": "x", "final": False}}
+            data = site_data.build(self.items, picks, date(2026, 12, 5), use_llm=False, merges=merges)
+            self.assertEqual(data["weeks"][0]["events"], 3)
+            self.assertEqual(merges["2026-w49"]["map"], {"nvidia-delays-quarterly-filing": "nvidia-10q-delay"})
+            self.assertFalse(merges["2026-w49"]["final"])
+            # After the week: the stored merges are applied as they are, and picks follow merged keys.
+            frozen = {"2026-w49": {"map": {"nvidia-taiwan-review": "nvidia-10q-delay"}, "final": True}}
+            stale_picks = {"2026-w49": {"ids": ["nvidia-taiwan-review"], "final": True}}
+            data = site_data.build(self.items, stale_picks, date(2026, 12, 8), use_llm=False, merges=frozen)
+            w49 = next(w for w in data["weeks"] if w["id"] == "2026-w49")
+            self.assertEqual(w49["picks"], ["nvidia-10q-delay"])
+            self.assertEqual(frozen["2026-w49"]["map"], {"nvidia-taiwan-review": "nvidia-10q-delay"})
 
 
 if __name__ == "__main__":

@@ -28,10 +28,12 @@ from . import store
 
 logger = logging.getLogger(__name__)
 
-ENRICH_VERSION = "news-v2.1"
+ENRICH_VERSION = "news-v2.2"
 # news-v1.1 (2026-11-22): record IPOs, sell-offs and disclosure probes of AI firms are 2, not 1.
 # news-v2 (2026-12-05): "kind" (five kinds of news, for the news page) and "summary_en".
 # news-v2.1 (2026-12-05): quant firms and hedge funds adopting AI or new technology are 2, kind "institution".
+# news-v2.2 (2026-12-05): a source that only reports or believes something must stay attributed in
+#   both summaries (check_attribution); the first live run stated the Ghana "agent swarm" as fact.
 MAX_ATTEMPTS = 3
 SECTIONS = ("industry", "regulation")
 # The kinds of news on the news page. "section" (产业 / 监管) follows from the kind.
@@ -97,7 +99,8 @@ finance_domains (from the radar's taxonomy; [] if none fits):
 summary_zh: ONE Chinese sentence, at most 60 characters: who did what, and for whom it matters.
   Use only facts in the title and summary above. Copy any number exactly as written there;
   do not convert units or add numbers. No hype words. When the source only reports what someone else
-  said or found (a newspaper citing another paper, investigators "believe"), say so: "据……报道".
+  said or found (a newspaper citing another paper, investigators "believe", "reportedly"), say so:
+  "据……报道" / "……认为", even if the headline states it as fact.
 summary_en: the same sentence in plain English, at most 200 characters. Same rule for numbers: copy them
   as written in the source; from Chinese 亿 / 万 you may write billion / million (95.2亿 = 9.52 billion).
 importance: 3 = a big move that many readers should know this week; 1 = minor.
@@ -145,6 +148,33 @@ def source_number_set(text: str) -> set:
     return found
 
 
+# The source hedges: what it says is reported, believed or rumoured, not confirmed.
+_HEDGE = re.compile(
+    r"据报道|据悉|据[^，。,]{0,12}(?:报道|消息|透露|援引)|据称|知情人士|消息人士|传闻|传出|当局认为|调查人员认为|疑似|疑为|或系|"
+    r"\breportedly\b|\ballegedly\b|\b(?:is|are|was|were) said to\b|\bbelieved? to\b|"
+    r"\baccording to (?:people|sources|a person|reports?|media)|\bpeople familiar\b|\bsources? (?:said|say|told)\b|"
+    r"\brumou?rs?\b|\bunconfirmed\b|\bsuspected\b|"
+    r"\b(?:WSJ|Bloomberg|Reuters|Nikkei|Semafor|the Information|Financial Times|FT) (?:reports?|reported)\b", re.I)
+# The summary keeps some attribution or hedge.
+_ATTR_ZH = re.compile(r"据|称|报道|认为|表示|透露|传闻|疑|或|可能|指出|消息|援引")
+_ATTR_EN = re.compile(r"\breport|\bsaid\b|\bsays?\b|\baccording\b|\balleged|\bbeliev|\bsuspect|\brumou?r|\bclaim|"
+                      r"\btold\b|\bper\b|\bmay\b|\bmight\b|\bcould\b|\bsees\b", re.I)
+
+
+def check_attribution(item: Dict[str, Any], summary_zh: str, summary_en: str) -> None:
+    """When the source only reports, believes or rumours something, the summaries may not state it
+    as fact: each must keep an attribution (据……报道, 称, reportedly, says ...) or a hedge."""
+    hedge = _HEDGE.search(f"{item.get('title', '')} {item.get('summary', '')}")
+    if not hedge:
+        return
+    if summary_zh and not _ATTR_ZH.search(summary_zh):
+        raise EnrichError(f"the source attributes what it says (\"{hedge.group(0)}\"): summary_zh must say who reports "
+                          "or believes it (据……报道 / ……认为), not state it as fact")
+    if summary_en and not _ATTR_EN.search(summary_en):
+        raise EnrichError(f"the source attributes what it says (\"{hedge.group(0)}\"): summary_en must say who reports "
+                          "or believes it (reportedly / X says), not state it as fact")
+
+
 def validate(raw: Any, item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
     if not isinstance(raw, dict):
         raise EnrichError("answer is not a JSON object")
@@ -180,6 +210,8 @@ def validate(raw: Any, item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]
     invented = [n for n in numbers(summary_en) if n not in source_numbers]
     if invented:
         raise EnrichError(f"summary_en has numbers not in the title or summary: {', '.join(invented)}")
+    if relevance >= 2:
+        check_attribution(item, summary, summary_en)
     try:
         importance = min(3, max(1, int(raw.get("importance") or 1)))
     except (TypeError, ValueError):
