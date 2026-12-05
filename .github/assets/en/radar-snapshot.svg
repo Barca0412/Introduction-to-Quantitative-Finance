@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="384" viewBox="0 0 1200 384" role="img" aria-labelledby="t d">
 <title id="t">FinPaperRadar snapshot</title>
-<desc id="d">FinPaperRadar snapshot: 608 AI × finance papers on the site, 431 of them core; newest paper 2026-12-03. By finance domain: Credit, banking &amp; payments 110, Portfolio &amp; risk 100, Asset pricing &amp; factors 99, Trading &amp; execution 93, Corporate finance &amp; accounting 85, Financial text &amp; sentiment 83.</desc>
-<rect width="1200" height="330" rx="16" fill="#0d2a1c"/>
+<desc id="d">FinPaperRadar snapshot: 608 AI × finance papers on the site, 431 of them core; newest paper 2026-12-03. By finance domain: Credit, banking &amp; payments 110, Portfolio &amp; risk 100, Asset pricing &amp; factors 99, Trading &amp; execution 93, Corporate finance &amp; accounting 85, Financial text &amp; sentiment 83. arXiv does not announce on Fridays or Saturdays. Next announcement: Sun 6 Dec, 20:00 US Eastern.</desc>
+<rect width="1200" height="384" rx="16" fill="#0d2a1c"/>
 <circle cx="60" cy="60" r="8" fill="#f6e016"/>
 <text x="78" y="66" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="600" text-anchor="start">FinPaperRadar · AI × Finance Paper Radar</text>
 <text x="1148" y="66" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400" text-anchor="end">Data through 2026-12-03</text>
@@ -34,4 +34,6 @@
 <rect x="760" y="286" width="312" height="14" rx="3" fill="#1c3d2e"/>
 <rect x="760" y="286" width="235" height="14" rx="3" fill="#f6e016"/>
 <text x="1148" y="300" fill="#f7f7f7" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" text-anchor="end">83</text>
+<line x1="52" y1="320" x2="1148" y2="320" stroke="#2a4a3c" stroke-width="1"/>
+<text x="52" y="357" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="19" font-weight="400" text-anchor="start">arXiv does not announce on Fridays or Saturdays. Next announcement: Sun 6 Dec, 20:00 US Eastern.</text>
 </svg>
