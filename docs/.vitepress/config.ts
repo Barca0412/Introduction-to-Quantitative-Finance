@@ -355,10 +355,10 @@ export default defineConfig({
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, feed)
     }
-    // RSS of the newest news stories, one per language (written even on trial: the pages link to it).
+    // RSS of the newest news stories, one per language. Always written, with no items when there
+    // is no news data yet: the news pages link to it (and check_links.py fails on a missing file).
     for (const l of LOCALES) {
       const feed = newsFeedXml(l.code, ORIGIN)
-      if (!feed) continue
       const file = join(outDir, newsFeedPath(l.code))
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, feed)

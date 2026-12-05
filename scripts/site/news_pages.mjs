@@ -142,12 +142,16 @@ export function newsPageContents(codes, file = NEWS_FILE, hiddenFile = HIDDEN_FI
 const xml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const rfc822 = (iso) => new Date(`${iso}T00:00:00Z`).toUTCString()
 
-/** RSS 2.0 of the newest `count` events in language `code`; each item links to the first source. */
+/**
+ * RSS 2.0 of the newest `count` events in language `code`; each item links to the first source.
+ * Without news data (before the first collection run, or if the data could not be fetched)
+ * it is a valid feed with no items: the news pages always link to it, and the link check of
+ * the site build fails on a missing file.
+ */
 export function newsFeedXml(code, origin, { file = NEWS_FILE, hiddenFile = HIDDEN_FILE, count = 60 } = {}) {
   const news = loadNews(file, hiddenFile)
-  if (!news) return ''
   const zh = code === 'zh'
-  const events = news.events.map((e) => eventView(e, code)).filter(Boolean).slice(0, count)
+  const events = (news?.events || []).map((e) => eventView(e, code)).filter(Boolean).slice(0, count)
   const items = events.map((e) => {
     const link = e.links[0].url
     const via = e.links.map((l) => l.name).join(zh ? '、' : ', ')

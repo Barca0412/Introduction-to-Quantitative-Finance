@@ -88,7 +88,12 @@ test('RSS: one item per story, newest first, linking to the original report', ()
   assert.equal((feed.match(/<item>/g) || []).length, 3)
   assert.match(feed, /<link>https:\/\/cna.example\/bank<\/link>/)
   assert.ok(feed.indexOf('bank in English') < feed.indexOf('pboc in English'))
-  assert.equal(newsFeedXml('zh', 'https://x', { file: join(tmpdir(), 'missing.json'), hiddenFile }), '')
+  // No news data yet: still a valid feed (the pages link to it), just without items.
+  const empty = newsFeedXml('zh', 'https://x', { file: join(tmpdir(), 'missing.json'), hiddenFile })
+  assert.match(empty, /^<\?xml version="1.0"/)
+  assert.match(empty, /<atom:link href="https:\/\/x\/news\/feed.xml"/)
+  assert.doesNotMatch(empty, /<item>|<lastBuildDate>/)
+  assert.match(empty, /<\/channel>\n<\/rss>/)
 })
 
 test('page dates cover every news page in both languages', () => {
