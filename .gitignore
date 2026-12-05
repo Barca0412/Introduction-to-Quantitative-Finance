@@ -57,3 +57,7 @@ venv/
 
 # Logs
 *.log
+# News page data (scripts/news): kept in the GitHub Release `news-data`, never committed.
+# Only the takedown list data/news/hidden.yaml is in git.
+data/news/*
+!data/news/hidden.yaml

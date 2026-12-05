@@ -1,0 +1,26 @@
+<script setup>
+// One news story: as a row of the list (kind | summary | sources) or as a card (本周要闻).
+import { computed } from 'vue'
+import { useI18n } from '../../i18n/index.js'
+import { newsShortDay } from './newsText.mjs'
+
+// noKind: inside a section that already names the kind (an issue page), show only the date.
+const props = defineProps({ e: { type: Object, required: true }, card: Boolean, showDate: Boolean, noKind: Boolean })
+const { t, code } = useI18n()
+const SHOWN = 3
+const links = computed(() => props.e.links.slice(0, SHOWN))
+const sep = computed(() => (code.value === 'zh' ? '、' : ', '))
+</script>
+
+<template>
+  <article class="nw-story" :class="[card ? 'is-card' : 'is-row', { 'no-kind': noKind }]" :data-kind="e.kind">
+    <p class="nw-story-kind"><template v-if="!noKind"><i aria-hidden="true"></i><span>{{ e.kindName }}</span></template><template v-if="showDate || card"><span class="nw-story-date">{{ newsShortDay(code, e.day) }}</span></template></p>
+    <p class="nw-story-text">{{ e.text }}</p>
+    <p class="nw-story-src">
+      <span class="nw-story-src-label">{{ t('news.sources') }}</span>
+      <template v-for="(l, i) in links" :key="l.url"><template v-if="i">{{ sep }}</template><a :href="l.url" :title="l.title" target="_blank" rel="noopener nofollow">{{ l.name }}</a><small v-if="l.official" class="nw-tag is-official">{{ t('news.official') }}</small><small v-if="l.paywall" class="nw-tag">{{ t('news.paywall') }}</small></template>
+      <span v-if="e.sources > SHOWN" class="nw-story-more">{{ t('news.moreSources', { n: e.sources }) }}</span>
+      <span v-else-if="card && e.sources > 1" class="nw-story-more">· {{ t('news.reports', { n: e.sources }) }}</span>
+    </p>
+  </article>
+</template>

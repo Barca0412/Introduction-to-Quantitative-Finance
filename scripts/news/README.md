@@ -1,0 +1,36 @@
+# AI × 金融资讯（资讯页 /news/ 的数据）
+
+每天抓一次信源，大模型判断每条新闻和 AI × 金融的相关度，写中英文各一句概括，然后生成资讯页的数据。网站构建时读这份数据，生成 `/news/`（最近 7 天）、每周一期 `/news/<年>-w<周>/` 和 RSS，英文在 `/en/news/`。
+
+| 步骤 | 命令 | 产出 |
+|---|---|---|
+| 取回已有数据 | `python -m scripts.news.release restore` | 从 GitHub Release `news-data` 下载到 `data/news/` |
+| 每天采集 | `python -m scripts.news.collect [--days 8]` | `data/news/items.json`，运行记录 `data/news/collect_log.jsonl` |
+| 每天打分 | `python -m scripts.news.enrich`（要 `LLM_API_KEY`） | 每条加上相关度、类型、金融领域、中英文一句话概括、事件键 |
+| 页面数据 | `python -m scripts.news.site_data [--no-llm]` | `data/news/site.json`（网站读它），`data/news/picks.json`（每期的本周要闻） |
+| 对照 LLMQuant | `python -m scripts.news.benchmark [--days 14] [--no-llm]` | 一张表：LLMQuant 最近的文章我们有没有覆盖、它用了哪些我们没有的信源（只做内部检查，不上网站） |
+| 测试 | `python3 -m unittest scripts.news.tests.test_news -v`；`npm run test:site` | |
+
+每天的 GitHub Actions 是 `.github/workflows/news-daily.yml`：采集、打分、生成页面数据，存回 Release `news-data`，再调用 `deploy-site.yml` 部署。服务器每天北京时间 10:40 触发它（`scripts/site/trigger/README.md`），GitHub 自带定时作备用，同一天只跑一次。数据不提交进仓库。
+
+## 规则
+
+- 信源在 `sources.yaml`（53 个，分六组：监管与央行、金融机构、量化机构与量化媒体、AI 公司、国内媒体、海外媒体），加减信源只改这个文件。付费墙的信源标 `paywall: true`，页面上显示"付费"。抓法有 RSS、站点地图、网站自己的列表接口、网页列表和无头浏览器（只有财联社用）。每个信源每天只请求一次；只取标题、日期、摘要和链接，不转载正文。
+- 每条先过关键词预筛（`gate`），通过的才交给大模型。关键词很粗，只用来省调用，收不收由大模型判断（相关度 2 以上才收）。
+- 类型有五种：监管与央行、金融机构落地、AI 公司与金融产品、融资与资本市场、研究与报告（`enrich.py` 的 `KINDS`）。
+- 中英文概括里的每个数字都必须出现在原文的标题或摘要里（英文 billion/million 和中文亿/万之间按倍数核对；英文月份可以写成数字），否则退回重写。只是转述别人说法的，要写"据……报道"。
+- 同一件事多家报道时合成一条（按事件键），官方来源（监管、金融机构、AI 公司）排在媒体前面。
+- 本周要闻（每期 1–5 件）由大模型从得分最高的 15 件里挑，只返回编号，不写字（`picks.py`）；一期结束后挑选结果固定下来。没有大模型时按固定规则挑（重要度 3 的）。
+
+## 对照 LLMQuant
+
+目标是我们的信源覆盖 LLMQuant（llmquant.substack.com）取材的所有信源，不是转载他们的内容。`benchmark.py` 每天读他们最近 14 天的文章（只用 RSS 里的标题和公开开头），判断每篇讲的是论文、新闻、机构还是自家产品，用了哪些媒体或网站，再核对：论文在不在论文雷达里，新闻我们前后 3 天有没有收集到，它用的媒体在不在 `sources.yaml` 里。结果写进每天任务的运行摘要；缺的信源要人工判断能不能加。
+
+## 下架和试运行
+
+- 要下架某条：把事件键或原文链接写进 `data/news/hidden.yaml`，合并到 main 后自动重新部署。
+- 上线开关在 `docs/.vitepress/theme/components/news/newsText.mjs`（2026-12-05 起 `NEWS_LIVE = true`）。改成 `false` 时页面照常构建、可以直接打开审阅，但不进顶部导航、sitemap 和 llms.txt，全部 noindex。英文页另有 `NEWS_EN_INDEXED`，英文概括核对一段时间后再打开。
+
+## 其他
+
+`weekly.py`、`research.py`、`check.py` 是之前给邮件周报起草用的（资讯 + 本周论文），现在没有接进任何工作流，留着给以后发邮件周报用。

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { LEGACY_ROUTES } from './routes.mjs'
 import { LOCALES, localizePath } from '../../docs/.vitepress/locales.mjs'
 import { fivePoints, feedPath } from '../../docs/.vitepress/theme/components/radar/radarFacts.mjs'
+import { newsFeedPath, newsIndexed } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
 
 // llms.txt (https://llmstxt.org): what the site is, its pages with one line each, the
 // radar's data files, and how to cite. Each non-root language has its own section; a
@@ -15,6 +16,8 @@ const ROOT_PAGES = [
   ['AI × 金融论文雷达 FinPaperRadar', '/arxiv/', '每天从 arXiv 挑出 AI × 金融论文，写中文总结，按领域、任务和方法分类'],
   ['FinPaperRadar 论文列表', '/arxiv/papers', '按领域、任务、方法和关键词筛选论文'],
   ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
+  // The news page is listed once its trial run is over (newsText.mjs).
+  ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每件一句话概括附原文链接，每周一期']] : []),
   ['投稿与联系', '/contact', '推荐资源、投稿和合作的方式'],
   ['关于与引用', '/about', '谁在维护、内容授权、如何引用本项目和数据集'],
 ]
@@ -34,6 +37,7 @@ export const LLMS_SECTIONS = {
       ['About FinPaperRadar and its dataset', '/arxiv/about', 'Selection criteria, data sources, download and citation'],
       ['FinPaperRadar FAQ', '/arxiv/faq', 'Is there a daily digest of AI-in-finance papers, how papers are selected, update frequency, RSS and data, citation'],
       ['FinPaperRadar weekly digests', '/arxiv/weekly/', "One page per week with that week's core papers and their English summaries"],
+      ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week']] : []),
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
       ['About and citation', '/about', 'Who maintains the site, licences, and how to cite the project and the dataset'],
     ],
@@ -76,6 +80,7 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
   const data = [
     `- [FinPaperRadar RSS (English)](${origin}${feedPath('en')}): 最新论文 / the newest papers, with English summaries`,
     `- [FinPaperRadar RSS (中文)](${origin}${feedPath('zh')}): 最新论文，附中文总结 / the newest papers, with Chinese summaries`,
+    ...LOCALES.filter((l) => newsIndexed(l.code)).map((l) => `- [AI × 金融资讯 RSS (${l.code === 'zh' ? '中文' : 'English'})](${origin}${newsFeedPath(l.code)}): 最新的 AI × 金融新闻 / the newest AI-in-finance news`),
     `- [FinPaperRadar manifest (JSON)](${origin}/arxiv-data/manifest.json): 论文数、更新时间和各数据文件的位置 / paper count, update time and where each data file is`,
     ...(hfDataset ? [`- [FinPaperRadar on Hugging Face](https://huggingface.co/datasets/${hfDataset}): 完整数据集 / the full dataset`] : []),
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,

@@ -1,0 +1,317 @@
+"""One LLM call per news item: relevance to AI x finance, the kind of news (监管与央行,
+金融机构落地, AI 公司与金融产品, 融资与资本市场, 研究与报告), finance domains, a
+one-sentence summary in Chinese and in English, and an event key. Mirrors scripts/arxiv_radar/enrich.py:
+a pure prompt + validation module, a version that triggers re-enrichment, and a capped
+number of failed attempts.
+
+    python -m scripts.news.enrich [--days 8] [--limit 300]
+    python -m scripts.news.enrich --answers answers.jsonl --by NAME   # apply answers written
+                                                                       # elsewhere, same checks
+
+The summaries may only use facts from the item's own title and summary: every number in
+them must appear there, otherwise the answer is rejected and asked again.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional, Tuple
+
+from scripts.arxiv_radar.enrich import taxonomy
+
+from . import store
+
+logger = logging.getLogger(__name__)
+
+ENRICH_VERSION = "news-v2.1"
+# news-v1.1 (2026-11-22): record IPOs, sell-offs and disclosure probes of AI firms are 2, not 1.
+# news-v2 (2026-12-05): "kind" (five kinds of news, for the news page) and "summary_en".
+# news-v2.1 (2026-12-05): quant firms and hedge funds adopting AI or new technology are 2, kind "institution".
+MAX_ATTEMPTS = 3
+SECTIONS = ("industry", "regulation")
+# The kinds of news on the news page. "section" (产业 / 监管) follows from the kind.
+KINDS = ("regulation", "institution", "product", "capital", "research")
+SUMMARY_EN_MAX = 240
+CONCURRENCY = 4
+
+
+class EnrichError(ValueError):
+    pass
+
+
+def domain_ids() -> List[str]:
+    return [d["id"] for d in taxonomy()["finance_domains"]]
+
+
+SYSTEM = ("You screen news for an AI x finance news page (Chinese and English), read by finance "
+          "practitioners and students. Be strict: an item that is only about AI, or only about "
+          "finance, is not relevant. Answer with one JSON object only.")
+
+
+def prompt(item: Dict[str, Any]) -> str:
+    domains = "\n".join(f'  - "{d["id"]}" ({d["zh"]})' for d in taxonomy()["finance_domains"])
+    return f"""News item (source: {item['source_name']}, {item['published'][:10]}):
+Title: {item['title']}
+Summary: {item.get('summary') or '(none)'}
+
+Return:
+{{
+  "relevance": 0-3,
+  "reason_zh": "一句中文理由",
+  "kind": "regulation" | "institution" | "product" | "capital" | "research",
+  "finance_domains": 0-2 ids,
+  "summary_zh": "一句中文概括",
+  "summary_en": "One English sentence",
+  "importance": 1-3,
+  "event_key": "short-english-key"
+}}
+
+relevance:
+  3 = AI is used, built, bought, invested in, ruled on or warned about BY or FOR banks, insurers,
+      asset managers, exchanges, brokers, payment or fintech firms, or financial regulators
+      (e.g. a bank deploys AI agents; a regulator issues AI guidance; an AI lab launches a finance product).
+  2 = clearly about both, but less direct: capital-market events of AI firms (record IPOs, financings
+      by banks or funds), AI-driven market sell-offs or rallies, regulators probing an AI firm's
+      disclosures, surveys or features on AI use in finance; quant trading firms and hedge funds
+      (Jane Street, Citadel, G-Research, Bridgewater, Man Group ...) adopting AI, machine learning
+      or new research technology.
+  1 = touches one side only in passing: an AI company's share price on an ordinary day, AI policy
+      with no finance angle, general AI news on a finance site.
+  0 = not about AI x finance.
+kind (pick the one that fits best):
+  "regulation"  the actor is a regulator, central bank, government, standard setter or court, or the news
+                is about rules, enforcement, policy or legal liability (监管与央行)
+  "institution" a bank, insurer, asset manager, hedge fund, quant trading firm, exchange, broker or payment firm
+                uses or adopts AI (金融机构落地)
+  "product"     an AI company or cloud provider launches or expands a finance product or partnership (AI 公司与金融产品)
+  "capital"     financing, IPOs, deals, earnings or market moves of AI or AI-finance firms (融资与资本市场)
+  "research"    a report, survey, bulletin or working paper by a central bank, BIS, IMF, OECD, consultancy or
+                research body (研究与报告; academic papers belong to the paper radar, not here)
+finance_domains (from the radar's taxonomy; [] if none fits):
+{domains}
+summary_zh: ONE Chinese sentence, at most 60 characters: who did what, and for whom it matters.
+  Use only facts in the title and summary above. Copy any number exactly as written there;
+  do not convert units or add numbers. No hype words. When the source only reports what someone else
+  said or found (a newspaper citing another paper, investigators "believe"), say so: "据……报道".
+summary_en: the same sentence in plain English, at most 200 characters. Same rule for numbers: copy them
+  as written in the source; from Chinese 亿 / 万 you may write billion / million (95.2亿 = 9.52 billion).
+importance: 3 = a big move that many readers should know this week; 1 = minor.
+event_key: lowercase words joined by '-', the same for reports of the same event by different sources
+  (e.g. "anthropic-ipo", "wells-fargo-ai-agent-terms")."""
+
+
+# --------------------------------------------------------------------------
+# Validation
+# --------------------------------------------------------------------------
+
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def numbers(text: str) -> List[str]:
+    return [n.replace(",", "") for n in _NUMBER.findall(text or "")]
+
+
+# A month name next to a day ("Nov 24", "24 November"), so the verb "may" does not count.
+_MONTHS = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?=\s+\d)|(?<=\d\s)(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.I)
+_MONTH_NO = {m: str(n) for n, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun",
+                                              "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+
+
+_CN_SCALED = re.compile(r"(\d+(?:[.,]\d+)*)\s*(亿|万)")
+_SCALED = re.compile(r"(\d+(?:[.,]\d+)*)\s*(bn|billion|million|mn)\b", re.I)
+
+
+def _plain(x: float) -> str:
+    return f"{x:.4f}".rstrip("0").rstrip(".")
+
+
+def source_number_set(text: str) -> set:
+    """Numbers in the source, plus month numbers for English month names
+    ("Nov 24" may be written "11 月 24 日"; nothing else may be converted)."""
+    found = set(numbers(text))
+    # "$81bn" / "81 billion" may be written 810 亿; "5 million" 500 万. Nothing else.
+    for value, unit in _SCALED.findall(text or ""):
+        factor = 10 if unit.lower().startswith("b") else 100
+        found.add(_plain(float(value.replace(",", "")) * factor))
+    # Chinese 亿 / 万 may be written in English as billion / million: 95.2亿 -> 9.52 (billion).
+    for value, unit in _CN_SCALED.findall(text or ""):
+        found.add(_plain(float(value.replace(",", "")) / (10 if unit == "亿" else 100)))
+    found |= {_MONTH_NO[(m.group(1) or m.group(2)).lower()[:3]] for m in _MONTHS.finditer(text or "")}
+    return found
+
+
+def validate(raw: Any, item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
+    if not isinstance(raw, dict):
+        raise EnrichError("answer is not a JSON object")
+    warnings: List[str] = []
+    try:
+        relevance = int(raw.get("relevance"))
+    except (TypeError, ValueError):
+        raise EnrichError("relevance must be 0-3")
+    if not 0 <= relevance <= 3:
+        raise EnrichError("relevance must be 0-3")
+    kind = raw.get("kind")
+    if kind not in KINDS:
+        raise EnrichError(f"kind must be one of {', '.join(KINDS)}")
+    section = "regulation" if kind == "regulation" else "industry"
+    valid = domain_ids()
+    domains = [d for d in (raw.get("finance_domains") or []) if d in valid][:2]
+    if len(domains) < len(raw.get("finance_domains") or []):
+        warnings.append("unknown or extra finance_domains dropped")
+    summary = str(raw.get("summary_zh") or "").strip()
+    if relevance >= 2 and not summary:
+        raise EnrichError("summary_zh is required when relevance >= 2")
+    if len(summary) > 90:
+        raise EnrichError("summary_zh is longer than one sentence (90 characters)")
+    source_numbers = source_number_set(f"{item.get('title', '')} {item.get('summary', '')}")
+    invented = [n for n in numbers(summary) if n not in source_numbers]
+    if invented:
+        raise EnrichError(f"summary_zh has numbers not in the title or summary: {', '.join(invented)}")
+    summary_en = re.sub(r"\s+", " ", str(raw.get("summary_en") or "")).strip()
+    if relevance >= 2 and not summary_en:
+        raise EnrichError("summary_en is required when relevance >= 2")
+    if len(summary_en) > SUMMARY_EN_MAX:
+        raise EnrichError(f"summary_en is longer than one sentence ({SUMMARY_EN_MAX} characters)")
+    invented = [n for n in numbers(summary_en) if n not in source_numbers]
+    if invented:
+        raise EnrichError(f"summary_en has numbers not in the title or summary: {', '.join(invented)}")
+    try:
+        importance = min(3, max(1, int(raw.get("importance") or 1)))
+    except (TypeError, ValueError):
+        importance = 1
+    key = re.sub(r"[^a-z0-9]+", "-", str(raw.get("event_key") or "").lower()).strip("-")[:60]
+    return {
+        "relevance": relevance,
+        "reason_zh": str(raw.get("reason_zh") or "").strip(),
+        "section": section,
+        "kind": kind,
+        "finance_domains": domains,
+        "summary_zh": summary,
+        "summary_en": summary_en,
+        "importance": importance,
+        "event_key": key or item["id"],
+    }, warnings
+
+
+def apply_result(item: Dict[str, Any], result: Dict[str, Any], warnings: List[str], by: str) -> Dict[str, Any]:
+    item.update(result)
+    item["enrich"] = {"version": ENRICH_VERSION, "by": by, "warnings": warnings, "attempts": 0, "error": ""}
+    return item
+
+
+def record_failure(item: Dict[str, Any], error: str) -> Dict[str, Any]:
+    state = dict(item.get("enrich") or {})
+    if state.get("version") != ENRICH_VERSION:
+        state = {"version": ENRICH_VERSION, "attempts": 0}
+    state["attempts"] = int(state.get("attempts", 0)) + 1
+    state["error"] = error[:300]
+    state.pop("by", None)
+    item["enrich"] = state
+    return item
+
+
+def needs_enrich(item: Dict[str, Any]) -> bool:
+    if not item.get("gate"):
+        return False
+    state = item.get("enrich") or {}
+    if state.get("version") != ENRICH_VERSION:
+        return True
+    return not state.get("by") and int(state.get("attempts", 0)) < MAX_ATTEMPTS
+
+
+def parse_answer(reply: str) -> Any:
+    try:
+        return json.loads(reply)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", reply, re.S)
+        if not match:
+            raise EnrichError("no JSON object in the answer")
+        return json.loads(match.group(0))
+
+
+# --------------------------------------------------------------------------
+# Runners
+# --------------------------------------------------------------------------
+
+async def enrich_one(client, item: Dict[str, Any], model: str) -> None:
+    hint = ""
+    for _ in range(2):
+        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(item) + hint}]
+        try:
+            result, warnings = validate(parse_answer(await client.call_llm(messages)), item)
+            apply_result(item, result, warnings, by=model)
+            return
+        except EnrichError as exc:
+            hint = f"\n\nYour previous answer was rejected: {exc}. Fix it."
+            error = str(exc)
+        except Exception as exc:  # network etc.: count it, try again next run
+            error = f"{type(exc).__name__}: {exc}"
+            break
+    record_failure(item, error)
+
+
+async def enrich_with_llm(items: List[Dict[str, Any]]) -> int:
+    from scripts.arxiv_radar.config import LLM_API_KEY, MODEL_NAME
+    from scripts.arxiv_radar.llm_processor import LLMClient
+
+    if not LLM_API_KEY:
+        raise SystemExit("LLM_API_KEY is not set (put it in .env or the environment).")
+    async with LLMClient(LLM_API_KEY, CONCURRENCY) as client:
+        await asyncio.gather(*(enrich_one(client, item, MODEL_NAME) for item in items))
+    return sum(1 for i in items if (i.get("enrich") or {}).get("by"))
+
+
+def apply_answers(items: List[Dict[str, Any]], answers: Dict[str, Any], by: str) -> Tuple[int, List[str]]:
+    """Answers produced outside this program (by id), through the same validation."""
+    by_id = {i["id"]: i for i in items}
+    done, errors = 0, []
+    for item_id, raw in answers.items():
+        item = by_id.get(item_id)
+        if item is None:
+            errors.append(f"{item_id}: unknown id")
+            continue
+        try:
+            result, warnings = validate(raw, item)
+        except EnrichError as exc:
+            errors.append(f"{item_id}: {exc}")
+            continue
+        apply_result(item, result, warnings, by=by)
+        done += 1
+    return done, errors
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--days", type=int, default=8)
+    parser.add_argument("--limit", type=int, default=300, help="at most this many LLM calls per run")
+    parser.add_argument("--answers", help="JSONL of {id, ...answer fields} to apply instead of calling the LLM")
+    parser.add_argument("--by", default="manual", help="who wrote the --answers (recorded on each item)")
+    args = parser.parse_args(argv)
+
+    items = store.load_items()
+    if args.answers:
+        with open(args.answers, encoding="utf-8") as fh:
+            answers = {row.pop("id"): row for row in map(json.loads, filter(str.strip, fh))}
+        done, errors = apply_answers(items, answers, args.by)
+        for error in errors:
+            logger.warning("rejected %s", error)
+        store.save_items(items)
+        print(f"{done} answers applied, {len(errors)} rejected")
+        return 1 if errors else 0
+
+    since = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    todo = [i for i in items if i["published"] >= since and needs_enrich(i)][: args.limit]
+    done = asyncio.run(enrich_with_llm(todo)) if todo else 0
+    store.save_items(items)
+    print(f"{done}/{len(todo)} items enriched")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

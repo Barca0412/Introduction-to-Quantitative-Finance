@@ -1,0 +1,145 @@
+name: AI x finance news update
+
+# The news pages (/news/, /en/news/): collect -> score with the LLM -> page data ->
+# keep it in the GitHub Release `news-data` -> rebuild the site (deploy-site.yml).
+#
+# Every day, weekends too: news does not stop when arXiv does, so this is separate from
+# daily-arxiv.yml. GitHub's own schedule has started workflows 8-23 hours late, so the
+# server also triggers this one at 02:40 UTC (10:40 Beijing) with auto=true
+# (scripts/site/trigger/README.md). With auto, and on the schedule, a day that already
+# has a good run is skipped (`guard`). Manual runs always go ahead.
+#
+# Each source is asked once a day; only titles, dates, short summaries and links are kept.
+# Generated data is never committed. The takedown list data/news/hidden.yaml is.
+
+on:
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+    inputs:
+      auto:
+        description: 'Set by the server''s daily trigger: skip if today''s news run is already done. Leave off for manual runs.'
+        type: boolean
+        default: false
+      days:
+        description: 'Collect and score items from the last N days'
+        type: string
+        default: '8'
+      deploy:
+        description: 'Rebuild and deploy the site afterwards'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: news-data
+  cancel-in-progress: false
+
+env:
+  NEWS_RELEASE_TAG: news-data
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Skip if today's news is already collected
+        id: check
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.auto }}" = "true" ]; then
+            pip install -q pyyaml
+            python -m scripts.news.release guard >> "$GITHUB_OUTPUT"
+          else
+            echo "Manual run: always go ahead."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  collect:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write   # gh release create / upload (news-data only)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            scripts/arxiv_radar/requirements.txt
+            scripts/news/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt
+          # Only the 财联社 source needs a browser; if this fails, that one source fails.
+          python -m playwright install --with-deps chromium || echo "::warning title=Playwright::browser install failed; the cls source will be skipped"
+
+      - name: Restore collected news
+        run: python -m scripts.news.release restore
+
+      - name: Collect
+        run: python -m scripts.news.collect --days "${{ inputs.days || '8' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Score new items
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python -m scripts.news.enrich --days "${{ inputs.days || '8' }}" --limit 300 | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the news page data
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python -m scripts.news.site_data | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Sources that failed today
+        run: python -m scripts.news.release report >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare with LLMQuant (internal check, never shown on the site)
+        # Which of LLMQuant's recent posts we have covered and which outlets they use that we
+        # do not collect (scripts/news/benchmark.py). A failure here does not stop the run.
+        continue-on-error: true
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python -m scripts.news.benchmark --days 14 >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the data in the news-data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m scripts.news.release mark-run
+          gh release view "$NEWS_RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$NEWS_RELEASE_TAG" --title "AI x finance news data" --latest=false \
+              --notes "Data behind the news pages (/news/), updated every day by news-daily.yml. Titles, dates, short summaries and links only."
+          python -m scripts.news.release stage .news-upload
+          gh release upload "$NEWS_RELEASE_TAG" .news-upload/* --clobber
+
+  deploy-site:
+    needs: collect
+    if: ${{ needs.collect.result == 'success' && inputs.deploy != false }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-site.yml
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+    with:
+      ref: main

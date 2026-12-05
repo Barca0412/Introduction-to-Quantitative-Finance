@@ -1,0 +1,6 @@
+# Weekly news collector (scripts/news). The enrichment and the paper part also use
+# scripts/arxiv_radar/requirements.txt (aiohttp, python-dotenv, pyyaml ...).
+requests
+feedparser
+pyyaml
+playwright   # only for the 财联社 source; run `python -m playwright install --with-deps chromium`

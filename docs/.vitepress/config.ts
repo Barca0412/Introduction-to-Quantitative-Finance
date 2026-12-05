@@ -15,6 +15,9 @@ import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 // What the radar is, with this build's numbers, for meta descriptions and structured data.
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
 import { weekTitle, weekDescription } from './theme/components/radar/weekText.mjs'
+// The news pages (docs/<lang>/news/), from data/news/site.json; on trial until NEWS_LIVE.
+import { newsFeedXml, newsPageContents } from '../../scripts/site/news_pages.mjs'
+import { newsFeedPath, newsIndexed, newsWeekDescription } from './theme/components/news/newsText.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -84,10 +87,12 @@ const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(ins
 // The previous deployment's /page-dates.json comes in as PAGE_DATES_PREVIOUS (deploy-site.yml);
 // SITE_BUILT_AT is one time for both site builds (build_dual.mjs).
 const BUILT_AT = process.env.SITE_BUILT_AT || new Date().toISOString()
-const PAGE_DATES = pageDates(pageContents(LOCALES.map((l) => l.code)), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
+const PAGE_DATES = pageDates(new Map([...pageContents(LOCALES.map((l) => l.code)), ...newsPageContents(LOCALES.map((l) => l.code))]), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
 // Weekly digests (English only, docs/en/arxiv/weekly/[week]/): id -> summary. A week whose
 // core papers have no English summary yet is built but noindex and left out of the sitemap.
 const WEEKS = new Map(weekSummaries().map((w) => [w.id, w]))
+// News pages (/news/, /news/<week>/) inside a language: indexed only after the trial run.
+const isNewsPage = (inside: string) => /^\/?news(\/|$)/.test(String(inside))
 const weekOf = (inside: string) => WEEKS.get(String(inside).match(/^\/?arxiv\/weekly\/([^/]+)\/?(?:index(?:\.md)?)?$/)?.[1] || '') || null
 
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
@@ -350,6 +355,14 @@ export default defineConfig({
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, feed)
     }
+    // RSS of the newest news stories, one per language (written even on trial: the pages link to it).
+    for (const l of LOCALES) {
+      const feed = newsFeedXml(l.code, ORIGIN)
+      if (!feed) continue
+      const file = join(outDir, newsFeedPath(l.code))
+      mkdirSync(dirname(file), { recursive: true })
+      writeFileSync(file, feed)
+    }
   },
   sitemap: {
     hostname: ORIGIN,
@@ -360,11 +373,12 @@ export default defineConfig({
       const { locale, rest } = splitLocale(`/${item.url.replace(/^\//, '')}`)
       if (paperPageOf(rest) && !paperIndexedIn(locale.code, rest)) return false
       if (weekOf(rest) && !weekOf(rest)!.indexable) return false
+      if (isNewsPage(rest) && !newsIndexed(locale.code)) return false
       return !SITEMAP_SKIP.some((re) => re.test(rest))
     }).map((item) => {
       const url = item.url.replace(/^\//, '')
       const { rest } = splitLocale(`/${url}`)
-      const versions = LOCALES.filter((l) => hasPage(l.code, rest))
+      const versions = isNewsPage(rest) ? LOCALES.filter((l) => newsIndexed(l.code)) : LOCALES.filter((l) => hasPage(l.code, rest))
       const inLang = (code: string) => { const l = localeByCode(code); return `${l.prefix ? `${l.prefix}/` : ''}${rest.replace(/^\//, '')}` }
       // Generated pages (paper pages, weekly digests) have no git history: their date is
       // when their content last changed (PAGE_DATES); Markdown pages keep their git date.
@@ -396,6 +410,14 @@ export default defineConfig({
     // The English home and radar-about pages: the five points, with this build's numbers.
     if (FACTS && pageData.relativePath === 'en/index.md') pageData.description = homeMeta(FACTS)
     if (FACTS && pageData.relativePath === 'en/arxiv/about.md') pageData.description = aboutMeta(FACTS)
+    const issue = pageData.params?.news
+    if (issue) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = issue.title
+      pageData.description = newsWeekDescription(code, issue)
+      pageData.titleTemplate = false
+      return
+    }
     const digest = pageData.params?.digest
     if (digest) {
       pageData.title = weekTitle(digest)
@@ -440,7 +462,10 @@ export default defineConfig({
     // hreflang: this page in every language that has it. x-default is the language a
     // visitor from an unlisted country gets (FALLBACK_CODE, English), as the site does.
     const paperPage = paperPageOf(inside)
-    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    const newsPage = isNewsPage(inside)
+    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    if (newsPage && !newsIndexed(locale.code)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    if (newsPage) head.push(['link', { rel: 'alternate', type: 'application/rss+xml', title: locale.code === 'zh' ? 'AI × 金融资讯' : 'AI in finance news', href: `${ORIGIN}${newsFeedPath(locale.code)}` }])
     if (paperPage && !paperIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     const digest = pageData.params?.digest
     if (digest && !digest.indexable) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])

@@ -1,0 +1,531 @@
+# 「AI × 金融资讯」的信源清单。2026-11-22 定了前 23 个；2026-12-05 加了监管、央行、
+# 研究机构和金融科技媒体 15 个（当天实测能抓）。取舍理由：仓库外 HFT/reports/news-page/方案.md。
+#
+# 2026-12-05 又对照 LLMQuant（llmquant.substack.com）6 月以来 86 篇的取材，补了它用到而我们没有的
+# 15 个：Bloomberg、FT、Business Insider、Fortune、The Information、Odd Lots 播客、Google DeepMind、
+# Google AI、Jane Street、G-Research、Alpha Architect、Quantpedia、Hedgeweek。每天的对照检查见 benchmark.py。
+#
+# 想要但没收的：SEC（要求自动程序在 User-Agent 里写联系方式，等定了公开邮箱再加）；
+# 英国 FCA、IMF、IOSCO、CFPB、Finextra（RSS 返回 403）；人民银行、证监会、金融监管总局、
+# 沪深交易所（没有 RSS，要单独写网页解析，在 Actions 上实测后再加）；WSJ（RSS 停在 2025 年 1 月）、
+# Meta AI、挪威主权基金 NBIM、Citadel、AQR、Two Sigma（没有能用的订阅地址）；Man Group、Bridgewater
+# （只有网页列表，没有发布日期，会把旧文章当新的）。
+#
+# 每个来源：
+#   id        唯一，也用在数据文件里
+#   name      中文页面上显示的来源名
+#   name_en   英文页面上显示的来源名（没写就用 name）
+#   group     regulator（监管、央行和国际组织）/ institution（金融机构）/ quant（量化机构与量化媒体）/
+#             ai（AI 公司和云厂商）/ news_cn（国内新闻）/ news_global（海外媒体）。同一件事有多家报道时，官方的排在前面
+#   official  可选。true = 机构自己的发布（quant 组里的量化公司要写；regulator、institution、ai 组默认就是）
+#   paywall   可选。true = 原文要付费才能看全，页面上在来源后面标"付费"
+#   lang      zh / en
+#   type      rss / sitemap / json / html / browser（抓法，见 fetchers.py）
+#   gate      预筛（省大模型调用）：ai = 标题或摘要要提到 AI；finance = 要提到金融；both；none
+#   config    抓法需要的参数
+#   delay     两次请求的间隔秒数（robots.txt 有 Crawl-delay 的照办）
+#
+# 规矩：每天每个来源只请求一次；robots.txt 不允许的、被拦截的、要登录或付费的不抓；
+# 只取标题、日期、摘要和链接，不转载正文。
+
+sources:
+  # ---------------- 0. 监管、央行和国际组织 ----------------
+  - id: fed-press
+    name: 美联储
+    name_en: Federal Reserve
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.federalreserve.gov/feeds/press_all.xml}
+
+  - id: fed-speeches
+    name: 美联储（讲话）
+    name_en: Federal Reserve (speeches)
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.federalreserve.gov/feeds/speeches.xml}
+
+  - id: ecb
+    name: 欧洲央行
+    name_en: European Central Bank
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.ecb.europa.eu/rss/press.html}
+
+  - id: boe
+    name: 英格兰银行
+    name_en: Bank of England
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.bankofengland.co.uk/rss/news}
+
+  - id: bis-press
+    name: 国际清算银行（BIS）
+    name_en: BIS
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.bis.org/doclist/all_pressrels.rss}
+
+  - id: bis-speeches
+    name: BIS 各国央行讲话
+    name_en: BIS central bankers' speeches
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.bis.org/doclist/cbspeeches.rss}
+
+  - id: bis-publications
+    name: BIS 出版物
+    name_en: BIS publications
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.bis.org/doclist/bis_fsi_publs.rss}
+
+  - id: fsb
+    name: 金融稳定理事会（FSB）
+    name_en: Financial Stability Board
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.fsb.org/feed/}
+
+  - id: cftc
+    name: 美国商品期货交易委员会（CFTC）
+    name_en: CFTC
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.cftc.gov/RSS/RSSGP/rssgp.xml}
+
+  - id: occ
+    name: 美国货币监理署（OCC）
+    name_en: OCC
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.occ.gov/rss/occ_news.xml}
+
+  - id: hkma
+    name: 香港金管局
+    name_en: Hong Kong Monetary Authority
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.hkma.gov.hk/eng/other-information/rss/rss_press-release.xml}
+
+  - id: esma
+    name: 欧洲证券和市场管理局（ESMA）
+    name_en: ESMA
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.esma.europa.eu/rss.xml}
+
+  # ---------------- 1. 金融机构 ----------------
+  - id: jpmorgan
+    name: 摩根大通
+    name_en: JPMorgan Chase
+    group: institution
+    lang: en
+    type: sitemap
+    gate: ai
+    config: {url: https://www.jpmorganchase.com/sitemap.xml, path: /newsroom/, page_meta: true,
+             exclude: [/newsroom/press-releases$, /newsroom/stories$, /newsroom$]}
+
+  - id: goldman
+    name: 高盛
+    name_en: Goldman Sachs
+    group: institution
+    lang: en
+    type: sitemap
+    gate: ai
+    config: {url: https://www.goldmansachs.com/sitemap-1.xml, path: /pressroom/press-releases/, page_meta: true}
+
+  - id: blackrock
+    name: 贝莱德
+    name_en: BlackRock
+    group: institution
+    lang: en
+    type: sitemap
+    gate: ai
+    config: {url: https://www.blackrock.com/corporate/sitemap.xml, path: /corporate/newsroom/, page_meta: true,
+             exclude: ['/newsroom/?$', '/newsroom/media/press-releases/?$', '/newsroom/statement/?$']}
+
+  - id: hsbc
+    name: 汇丰
+    name_en: HSBC
+    group: institution
+    lang: en
+    type: sitemap
+    gate: ai
+    config: {url: https://www.hsbc.com/sitemap.xml, path: /news-and-views/news/hsbc-news-archive/, page_meta: true}
+
+  - id: stripe
+    name: Stripe
+    name_en: Stripe
+    group: institution
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://stripe.com/blog/feed.rss}
+
+  # ---------------- 1.5 量化机构与量化媒体 ----------------
+  - id: jane-street
+    name: Jane Street
+    name_en: Jane Street
+    group: quant
+    official: true
+    lang: en
+    type: rss
+    gate: none          # 量化公司自己的博客，量不大，交给大模型判断
+    config: {url: https://blog.janestreet.com/feed.xml}
+
+  - id: g-research
+    name: G-Research
+    name_en: G-Research
+    group: quant
+    official: true
+    lang: en
+    type: rss
+    gate: none
+    config: {url: https://www.gresearch.com/feed/}
+
+  - id: alpha-architect
+    name: Alpha Architect
+    name_en: Alpha Architect
+    group: quant
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://alphaarchitect.com/feed/}
+
+  - id: quantpedia
+    name: Quantpedia
+    name_en: Quantpedia
+    group: quant
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://quantpedia.com/feed/}
+
+  - id: hedgeweek
+    name: Hedgeweek
+    name_en: Hedgeweek
+    group: quant
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.hedgeweek.com/feed/}
+
+  # ---------------- 2. AI 公司和云厂商 ----------------
+  - id: openai
+    name: OpenAI
+    name_en: OpenAI
+    group: ai
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://openai.com/news/rss.xml}
+
+  - id: anthropic
+    name: Anthropic
+    name_en: Anthropic
+    group: ai
+    lang: en
+    type: sitemap
+    gate: finance
+    config: {url: https://www.anthropic.com/sitemap.xml, path: /news/, page_meta: true}
+
+  - id: google-cloud-fs
+    name: Google Cloud 金融服务博客
+    name_en: Google Cloud
+    group: ai
+    lang: en
+    type: rss
+    gate: none          # 本身就是金融专栏
+    config: {url: https://cloudblog.withgoogle.com/topics/financial-services/rss/}
+
+  - id: aws-fs
+    name: AWS 金融服务博客
+    name_en: AWS
+    group: ai
+    lang: en
+    type: rss
+    gate: none
+    config: {url: https://aws.amazon.com/blogs/industries/category/industries/financial-services/feed/}
+
+  - id: microsoft-industry
+    name: 微软行业博客
+    name_en: Microsoft
+    group: ai
+    lang: en
+    type: rss
+    gate: finance       # 金融子栏目的订阅地址是坏的，用全站再筛
+    config: {url: https://www.microsoft.com/en-us/industry/blog/feed/}
+
+  - id: microsoft-research
+    name: 微软研究院（含 MSRA）
+    name_en: Microsoft Research
+    group: ai
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://www.microsoft.com/en-us/research/feed/}
+
+  - id: nvidia
+    name: 英伟达博客
+    name_en: NVIDIA
+    group: ai
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://blogs.nvidia.com/feed/}
+
+  - id: google-deepmind
+    name: Google DeepMind
+    name_en: Google DeepMind
+    group: ai
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://deepmind.google/blog/rss.xml}
+
+  - id: google-ai
+    name: Google AI 博客
+    name_en: Google AI blog
+    group: ai
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://blog.google/technology/ai/rss/}
+
+  # ---------------- 4. 国内新闻 ----------------
+  - id: wallstreetcn
+    name: 华尔街见闻
+    name_en: Wallstreetcn
+    group: news_cn
+    lang: zh
+    type: json
+    gate: ai
+    config:
+      url: https://api-one-wscn.awtmt.com/apiv1/content/information-flow?channel=global&accept=article&limit=50
+      parser: wallstreetcn
+
+  - id: eastmoney
+    name: 东方财富
+    name_en: East Money
+    group: news_cn
+    lang: zh
+    type: rss
+    gate: ai
+    config: {url: https://rss.eastmoney.com/rss_partener.xml}
+
+  - id: mpaypass
+    name: 移动支付网
+    name_en: mpaypass.com.cn
+    group: news_cn
+    lang: zh
+    type: html
+    gate: ai
+    config:
+      url: https://www.mpaypass.com.cn/news/
+      link_pattern: 'href="(https?://www\.mpaypass\.com\.cn/news/(\d{6})/(\d{2})\d+\.html)"[^>]*>([^<]{6,120})<'
+
+  - id: sina-finance
+    name: 新浪财经
+    name_en: Sina Finance
+    group: news_cn
+    lang: zh
+    type: json
+    gate: ai
+    config:
+      url: https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2516&num=50&page=1
+      parser: sina
+
+  - id: yicai
+    name: 第一财经
+    name_en: Yicai
+    group: news_cn
+    lang: zh
+    type: json
+    gate: ai
+    config:
+      url: https://www.yicai.com/api/ajax/getlatest?page=1&pagesize=50
+      referer: https://www.yicai.com/
+      parser: yicai
+
+  - id: cls
+    name: 财联社
+    name_en: Cailian Press
+    group: news_cn
+    lang: zh
+    type: browser       # 接口要签名，不破解；用无头浏览器像读者一样打开页面
+    gate: ai
+    config: {url: 'https://www.cls.cn/depth?id=1000', base: 'https://www.cls.cn'}
+
+  - id: weiyangx
+    name: 未央网
+    name_en: WeiyangX
+    group: news_cn
+    lang: zh
+    type: rss
+    gate: ai            # 金融科技媒体，本身都和金融有关
+    config: {url: https://www.weiyangx.com/feed}
+
+  # ---------------- 5. 海外媒体 ----------------
+  - id: fintech-times
+    name: Fintech Times
+    name_en: The Fintech Times
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://thefintechtimes.com/feed/}
+
+  - id: techcrunch-fintech
+    name: TechCrunch
+    name_en: TechCrunch
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://techcrunch.com/category/fintech/feed/}
+
+  - id: cnbc-tech
+    name: CNBC
+    name_en: CNBC
+    group: news_global
+    lang: en
+    type: rss
+    gate: both
+    config: {url: https://www.cnbc.com/id/19854910/device/rss/rss.html}
+
+  - id: cbc-business
+    name: CBC
+    name_en: CBC
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://www.cbc.ca/webfeed/rss/rss-business}
+
+  - id: bbc-business
+    name: BBC
+    name_en: BBC
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://feeds.bbci.co.uk/news/business/rss.xml}
+
+  - id: guardian-tech
+    name: 卫报
+    name_en: The Guardian
+    group: news_global
+    lang: en
+    type: rss
+    gate: both
+    config: {url: https://www.theguardian.com/uk/technology/rss}
+
+  - id: cna-business
+    name: 亚洲新闻台（CNA）
+    name_en: CNA
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: 'https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6936'}
+
+  - id: bloomberg-markets
+    name: 彭博
+    name_en: Bloomberg
+    group: news_global
+    paywall: true
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: https://feeds.bloomberg.com/markets/news.rss}
+
+  - id: bloomberg-tech
+    name: 彭博
+    name_en: Bloomberg
+    group: news_global
+    paywall: true
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://feeds.bloomberg.com/technology/news.rss}
+
+  - id: odd-lots
+    name: 彭博 Odd Lots 播客
+    name_en: Bloomberg Odd Lots podcast
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: 'https://www.omnycontent.com/d/playlist/e73c998e-6e60-432f-8610-ae210140c5b1/8a94442e-5a74-4fa2-8b8d-ae27003a8d6b/982f5071-765c-403d-969d-ae27003a8d83/podcast.rss'}
+
+  - id: ft-markets
+    name: 金融时报
+    name_en: Financial Times
+    group: news_global
+    paywall: true
+    lang: en
+    type: rss
+    gate: ai
+    config: {url: 'https://www.ft.com/markets?format=rss'}
+
+  - id: ft-tech
+    name: 金融时报
+    name_en: Financial Times
+    group: news_global
+    paywall: true
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: 'https://www.ft.com/technology?format=rss'}
+
+  - id: business-insider
+    name: Business Insider
+    name_en: Business Insider
+    group: news_global
+    lang: en
+    type: rss
+    gate: both
+    config: {url: https://feeds.businessinsider.com/custom/all}
+
+  - id: fortune
+    name: 财富
+    name_en: Fortune
+    group: news_global
+    lang: en
+    type: rss
+    gate: both
+    config: {url: https://fortune.com/feed/}
+
+  - id: the-information
+    name: The Information
+    name_en: The Information
+    group: news_global
+    paywall: true
+    lang: en
+    type: rss
+    gate: finance
+    config: {url: https://www.theinformation.com/feed}

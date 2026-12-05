@@ -1,9 +1,11 @@
 #!/bin/bash
-# Trigger the daily Radar workflow at a fixed time from our own server.
+# Trigger a daily workflow at a fixed time from our own server.
 #
-# GitHub's own schedule has started that workflow 8–23 hours late, so cron on the
-# server calls it every day at 03:10 UTC (11:10 Beijing) with auto=true. If the
-# late schedule already did today's batch, the workflow's guard job skips the run.
+# GitHub's own schedule has started these workflows 8–23 hours late, so cron on the
+# server calls them every day with auto=true. If the late schedule already did today's
+# run, the workflow's guard job skips it.
+#   - FinPaperRadar: daily-arxiv.yml at 03:10 UTC (11:10 Beijing), the default
+#   - news pages:    WORKFLOW=news-daily.yml at 02:40 UTC (10:40 Beijing)
 #
 # Token: a fine-grained GitHub token limited to this one repository, with only
 # "Actions: Read and write". It is read from TOKEN_FILE and never printed.
@@ -11,9 +13,14 @@
 set -u
 
 REPO="Barca0412/Introduction-to-Quantitative-Finance"
-WORKFLOW="daily-arxiv.yml"
+WORKFLOW="${WORKFLOW:-daily-arxiv.yml}"
 TOKEN_FILE="${TOKEN_FILE:-/etc/iqf/github-dispatch-token}"
 LOG="${LOG:-/var/log/iqf-daily-dispatch.log}"
+
+case "$WORKFLOW" in
+  daily-arxiv.yml|news-daily.yml) ;;
+  *) echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) error: unknown workflow $WORKFLOW" >> "$LOG"; exit 1 ;;
+esac
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
 
