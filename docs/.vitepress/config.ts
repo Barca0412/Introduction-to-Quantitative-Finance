@@ -296,6 +296,8 @@ export default defineConfig({
       // Full-dataset location for the FinPaperRadar pages, read at build time.
       // Empty (the default) hides the Hugging Face link.
       __HF_DATASET_REPO__: JSON.stringify(HF_DATASET_REPO),
+      // ICP / public-security filing numbers in the footer: only the main-site build (build_dual.mjs).
+      __SITE_FILING__: JSON.stringify(process.env.SITE_FILING === 'cn'),
       __RADAR_RELEASE_URL__: JSON.stringify(
         `https://github.com/${process.env.GITHUB_REPOSITORY || 'Barca0412/Introduction-to-Quantitative-Finance'}/releases/tag/${process.env.RADAR_RELEASE_TAG || 'radar-data'}`
       ),
