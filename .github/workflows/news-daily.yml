@@ -10,13 +10,23 @@ name: AI x finance news update
 # has a good run is skipped (`guard`). Manual runs always go ahead.
 #
 # Each source is asked once a day; only titles, dates, short summaries and links are kept.
-# Generated data is never committed. The takedown list data/news/hidden.yaml is.
+# Generated data is never committed. The takedown list data/news/hidden.yaml is: a change to it
+# (merged to main) runs this workflow as a quick rebuild only. Nothing is collected or scored and
+# nothing is asked of the LLM; the page data is rebuilt from the stored data with the new list
+# (takedowns, keep_apart) and the site is deployed.
 
 on:
   schedule:
     - cron: '47 2 * * *'
+  push:
+    branches: [main]
+    paths: ['data/news/hidden.yaml']
   workflow_dispatch:
     inputs:
+      rebuild_only:
+        description: 'Only rebuild the page data from the stored data (after editing data/news/hidden.yaml): no collecting, no scoring'
+        type: boolean
+        default: false
       auto:
         description: 'Set by the server''s daily trigger: skip if today''s news run is already done. Leave off for manual runs.'
         type: boolean
@@ -39,6 +49,7 @@ concurrency:
 
 env:
   NEWS_RELEASE_TAG: news-data
+  REBUILD_ONLY: ${{ github.event_name == 'push' || inputs.rebuild_only == true }}
 
 jobs:
   guard:
@@ -85,15 +96,19 @@ jobs:
         run: |
           pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt
           # Only the 财联社 source needs a browser; if this fails, that one source fails.
-          python -m playwright install --with-deps chromium || echo "::warning title=Playwright::browser install failed; the cls source will be skipped"
+          if [ "$REBUILD_ONLY" != "true" ]; then
+            python -m playwright install --with-deps chromium || echo "::warning title=Playwright::browser install failed; the cls source will be skipped"
+          fi
 
       - name: Restore collected news
         run: python -m scripts.news.release restore
 
       - name: Collect
+        if: env.REBUILD_ONLY != 'true'
         run: python -m scripts.news.collect --days "${{ inputs.days || '8' }}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Score new items
+        if: env.REBUILD_ONLY != 'true'
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
@@ -105,14 +120,16 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-        run: python -m scripts.news.site_data | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -m scripts.news.site_data $([ "$REBUILD_ONLY" = "true" ] && echo --reuse) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Sources that failed today
+        if: env.REBUILD_ONLY != 'true'
         run: python -m scripts.news.release report >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compare with LLMQuant (internal check, never shown on the site)
         # Which of LLMQuant's recent posts we have covered and which outlets they use that we
         # do not collect (scripts/news/benchmark.py). A failure here does not stop the run.
+        if: env.REBUILD_ONLY != 'true'
         continue-on-error: true
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -124,7 +141,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -m scripts.news.release mark-run
+          # A rebuild is not a collection run: it must not mark today as done (the daily guard would skip it).
+          [ "$REBUILD_ONLY" = "true" ] || python -m scripts.news.release mark-run
           gh release view "$NEWS_RELEASE_TAG" >/dev/null 2>&1 || \
             gh release create "$NEWS_RELEASE_TAG" --title "AI x finance news data" --latest=false \
               --notes "Data behind the news pages (/news/), updated every day by news-daily.yml. Titles, dates, short summaries and links only."

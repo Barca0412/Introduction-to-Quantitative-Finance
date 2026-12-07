@@ -29,7 +29,9 @@
 
 ## 下架和试运行
 
-- 要下架某条：把事件键或原文链接写进 `data/news/hidden.yaml`，合并到 main 后自动重新部署。
+- 要下架某条：把事件键或原文链接写进 `data/news/hidden.yaml` 的 `keys` / `urls`。
+- 大模型把两件事合错了：在同一个文件的 `keep_apart` 里写一行，列出不该合在一起的报道（原文链接或事件键），它们会分开显示；删掉这一行，原来的合并就恢复。一期结束后固定下来的合并也照样拆开。
+- 改了这个文件并合并到 main，`news-daily.yml` 会以"只重建"方式运行：不采集、不打分、不调用大模型，用已有数据和新清单重建资讯页并部署，几分钟生效；这次运行不算当天的采集。
 - 上线开关在 `docs/.vitepress/theme/components/news/newsText.mjs`（2026-12-05 起 `NEWS_LIVE = true`）。改成 `false` 时页面照常构建、可以直接打开审阅，但不进顶部导航、sitemap 和 llms.txt，全部 noindex。英文页另有 `NEWS_EN_INDEXED`，英文概括核对一段时间后再打开。
 
 ## 其他
