@@ -151,7 +151,10 @@ jobs:
 
   deploy-site:
     needs: collect
-    if: ${{ needs.collect.result == 'success' && inputs.deploy != false }}
+    # Deploy after every scheduled, server-triggered and rebuild run; a manual run deploys unless
+    # `deploy` is unticked. (Not `inputs.deploy != false`: outside a manual run there are no inputs,
+    # and an empty value compares equal to false, so scheduled and push runs skipped the deploy.)
+    if: ${{ needs.collect.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.deploy) }}
     permissions:
       contents: read
       pages: write
