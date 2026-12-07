@@ -10,7 +10,6 @@ on:
       - '资料/**'
       - '论文/**'
       - 'data/registry/**'
-      - 'data/news/hidden.yaml'   # a takedown goes live with the next build
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-site.yml'

@@ -567,5 +567,45 @@ class MergeReviewTest(unittest.TestCase):
         self.assertEqual(dedup.review(groups, [None, None], evts), [])
 
 
+class KeepApartTest(unittest.TestCase):
+    """data/news/hidden.yaml keep_apart: a person splits a wrong merge."""
+
+    def setUp(self):
+        self.items = [scored(1, "anthropic-ipo", "2026-12-03", kind="capital", importance=2, url="https://www.cnbc.com/anthropic-rises-8"),
+                      scored(2, "anthropic-nasdaq-100", "2026-12-04", kind="capital", url="https://www.ft.com/content/nasdaq"),
+                      scored(3, "anthropic-hedge-funds", "2026-12-04", kind="capital"),
+                      scored(4, "other", "2026-12-04", kind="capital")]
+        self.merged = {"anthropic-nasdaq-100": "anthropic-ipo", "anthropic-hedge-funds": "anthropic-ipo"}
+
+    def test_split_by_link_or_key(self):
+        by_link = dedup.keep_apart(self.merged, [["https://www.cnbc.com/anthropic-rises-8/", "https://www.ft.com/content/nasdaq?utm_source=x"]], self.items)
+        self.assertEqual(by_link, {"anthropic-hedge-funds": "anthropic-ipo"})       # the lead stays, the other leaves
+        by_key = dedup.keep_apart(self.merged, [["anthropic-nasdaq-100", "anthropic-hedge-funds"]], self.items)
+        self.assertEqual(by_key, {"anthropic-nasdaq-100": "anthropic-ipo"})         # first listed stays
+        self.assertEqual(dedup.keep_apart(self.merged, [["other", "anthropic-ipo"]], self.items), self.merged)  # not merged anyway
+        self.assertEqual(self.merged["anthropic-nasdaq-100"], "anthropic-ipo")      # the stored map is not changed
+
+    def test_rebuild_reuses_stored_merges_and_picks(self):
+        with mock.patch.object(site_data, "source_info", return_value={}):
+            merges = {"2026-w49": {"map": dict(self.merged), "groups": [], "how": "大模型合并了 1 组", "final": False}}
+            picks = {"2026-w49": {"ids": ["anthropic-nasdaq-100"], "how": "x", "final": False}}
+            keep = [["anthropic-ipo", "anthropic-nasdaq-100"]]
+            with mock.patch.object(dedup, "find_groups", side_effect=AssertionError("a rebuild asks nothing")):
+                data = site_data.build(self.items, picks, date(2026, 12, 5), use_llm=False, merges=merges, keep=keep, reuse=True)
+            week = data["weeks"][0]
+            self.assertEqual(week["events"], 3)                                          # 4 items, hedge funds still merged
+            self.assertEqual(week["picks"], ["anthropic-nasdaq-100"])                    # the pick is its own event again
+            self.assertEqual(merges["2026-w49"]["map"], self.merged)                     # the record keeps the merge as found
+
+    def test_the_list_in_the_repository_parses(self):
+        entries = site_data.load_keep_apart()
+        self.assertTrue(all(len(e) >= 2 and all(isinstance(v, str) for v in e) for e in entries))
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "hidden.yaml"
+            f.write_text("keys: []\nkeep_apart:\n  - [a, b]\n  - [lonely]\n  - not-a-list\n", encoding="utf-8")
+            self.assertEqual(site_data.load_keep_apart(f), [["a", "b"]])
+            self.assertEqual(site_data.load_keep_apart(Path(tmp) / "missing.yaml"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

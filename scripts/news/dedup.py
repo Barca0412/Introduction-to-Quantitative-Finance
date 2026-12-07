@@ -14,6 +14,7 @@ the same story several times. Once per run and per week, after scoring:
     their words.
 
 Merges of a finished week are kept as they were (data/news/merges.json), like 本周要闻.
+A person can always split a wrong merge: data/news/hidden.yaml, keep_apart (keep_apart below).
 """
 
 from __future__ import annotations
@@ -184,6 +185,37 @@ def mapping(groups: List[List[str]], evts: List[Dict[str, Any]]) -> Dict[str, st
     for group in groups:
         lead = max(group, key=lambda k: (score(by_key[k]), -group.index(k)))
         out.update({k: lead for k in group if k != lead})
+    return out
+
+
+def keep_apart(merged: Dict[str, str], entries: List[List[str]], items: List[Dict[str, Any]]) -> Dict[str, str]:
+    """The merge map with wrong merges split by hand (data/news/hidden.yaml, keep_apart).
+
+    Each entry lists stories that must not be one event, by event key or by an original link
+    (as shown on the page). Stories of an entry that ended up in the same event are separated:
+    the event's lead (or the first listed) stays, the others become events of their own.
+    """
+    from .fetchers import normalize_url
+
+    if not entries:
+        return merged
+    out = dict(merged)
+    by_url = {normalize_url(i["url"]): i.get("event_key") or i["id"] for i in items if i.get("url")}
+    for entry in entries:
+        keys = []
+        for value in entry or []:
+            value = str(value).strip()
+            key = by_url.get(normalize_url(value)) if value.startswith("http") else value
+            if key and key not in keys:
+                keys.append(key)
+        together: Dict[str, List[str]] = {}
+        for key in keys:
+            together.setdefault(out.get(key, key), []).append(key)
+        for lead, members in together.items():
+            stay = lead if lead in members else members[0]
+            for key in members:
+                if key != stay:
+                    out.pop(key, None)
     return out
 
 
