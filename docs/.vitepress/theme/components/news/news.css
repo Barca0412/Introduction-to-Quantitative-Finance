@@ -104,7 +104,7 @@
 .nw-chips button[aria-pressed="true"] i { box-shadow: inset 0 0 0 1px var(--bg); }
 .nw-latest { display: grid; grid-template-columns: 168px minmax(0, 1fr); column-gap: 40px; align-items: start; margin-block-start: 24px; }
 .nw-daytabs { display: grid; row-gap: 4px; position: sticky; inset-block-start: calc(var(--head-h) + 16px); }
-.nw-daytabs button { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 8px; block-size: 48px; padding-inline: 14px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: background-color 120ms ease-out; }
+.nw-daytabs button { display: grid; grid-template-columns: auto 1fr auto; align-content: center; align-items: baseline; column-gap: 8px; block-size: 48px; padding-inline: 14px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: background-color 120ms ease-out; }
 .nw-daytabs button:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
 .nw-daytabs button[aria-pressed="true"] { background: var(--surface); }
 .nw-daytabs b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
