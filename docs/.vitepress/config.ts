@@ -18,6 +18,7 @@ import { weekTitle, weekDescription } from './theme/components/radar/weekText.mj
 // The news pages (docs/<lang>/news/), from data/news/site.json; on trial until NEWS_LIVE.
 import { newsFeedXml, newsPageContents } from '../../scripts/site/news_pages.mjs'
 import { newsFeedPath, newsIndexed, newsWeekDescription } from './theme/components/news/newsText.mjs'
+import { weeklyDescription } from '../../scripts/site/weekly_digest.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -72,7 +73,10 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/]
+const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/]
+// The condensed weekly digest (/weekly/, Chinese only): the full issue at /news/<week>/ is the
+// page for search, so the digest is noindex and left out of the sitemap (SITEMAP_SKIP).
+const isWeeklyPage = (inside: string) => /^\/?weekly(\/|$)/.test(String(inside))
 
 // slug -> { id, date, languages } of every static paper page. Pages are built in every
 // language, but one without its own summary yet (an English page before tldr_en is written)
@@ -420,6 +424,13 @@ export default defineConfig({
       pageData.titleTemplate = false
       return
     }
+    const weekly = pageData.params?.weekly
+    if (weekly) {
+      pageData.title = weekly.title
+      pageData.description = weeklyDescription(weekly)
+      pageData.titleTemplate = false
+      return
+    }
     const digest = pageData.params?.digest
     if (digest) {
       pageData.title = weekTitle(digest)
@@ -467,6 +478,7 @@ export default defineConfig({
     const newsPage = isNewsPage(inside)
     const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (newsPage && !newsIndexed(locale.code)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    if (isWeeklyPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (newsPage) head.push(['link', { rel: 'alternate', type: 'application/rss+xml', title: locale.code === 'zh' ? 'AI × 金融资讯' : 'AI in finance news', href: `${ORIGIN}${newsFeedPath(locale.code)}` }])
     if (paperPage && !paperIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     const digest = pageData.params?.digest
