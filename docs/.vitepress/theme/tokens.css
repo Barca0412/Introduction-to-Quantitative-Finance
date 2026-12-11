@@ -109,6 +109,9 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
 .foot-name { margin-block-start: 72px; font-size: clamp(1.625rem, 0.5rem + 4.6vw, 5rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1; display: flex; align-items: center; gap: 0.25em; }
 .foot-name i { inline-size: 0.42em; block-size: 0.42em; border-radius: 50%; background: var(--accent); flex: none; }
 .foot-legal { margin-block-start: 28px; color: rgba(247, 247, 247, 0.6); font-size: var(--step-small); }
+.foot-weekly { margin-block-start: 14px; }
+.site-foot .foot-weekly a { display: inline-flex; align-items: center; block-size: 28px; padding-inline: 12px; border: 1px solid rgba(247, 247, 247, 0.35); border-radius: var(--radius); color: rgba(247, 247, 247, 0.75); font-size: 13px; text-decoration: none; }
+.site-foot .foot-weekly a:hover { border-color: var(--bg); color: var(--bg); }
 .foot-filing { margin-block-start: 8px; display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--step-small); }
 .site-foot .foot-filing a { color: rgba(247, 247, 247, 0.6); text-decoration: none; }
 .site-foot .foot-filing a:hover { color: var(--bg); text-decoration: underline; }

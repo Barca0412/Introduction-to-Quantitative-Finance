@@ -1,0 +1,108 @@
+/* 精简版周报（/weekly/、/weekly/<周>/），只有中文。版式和邮件模板一致：A 简报清单式、B 报纸头版式。
+   单栏，最宽 680px，居中；规矩照 tokens.css：不用渐变、静止元素不加阴影、颜色只放在按钮和数据上，小圆角 6–8px。 */
+
+.weekly { padding-block: 40px 72px; color: var(--ink); }
+.weekly :where(h1, h2, h3, p, ol, ul) { margin: 0; }
+.weekly :where(ol, ul) { list-style: none; padding: 0; }
+.weekly a:not(.btn) { color: inherit; }
+.weekly > * { max-inline-size: 680px; margin-inline: auto; }
+
+/* 公共 */
+.wk-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-block-start: 4px !important; font-size: 13px; line-height: 21px; color: var(--muted); }
+.wk-links { display: inline-flex; flex-wrap: wrap; gap: 0 10px; }
+.weekly .wk-links a, .weekly .wk-src { color: var(--muted); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.weekly .wk-links a:hover, .weekly .wk-src:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.wk-src { margin-inline-start: 4px; font-size: 13px; }
+.wk-tag { font-size: 12px; line-height: 18px; letter-spacing: 0.1em; color: var(--muted); font-weight: 400; }
+.wk-paper { padding-block: 14px; border-block-start: 1px solid var(--rule); }
+.wk-paper:first-of-type { border-block-start: 0; }
+.wk-paper-title { font-family: var(--font-serif); font-size: 17px; line-height: 25px; font-weight: 600; text-decoration: none; }
+.wk-paper-title:hover { text-decoration: underline; }
+.wk-paper-sum { margin-block-start: 5px !important; font-size: 15px; line-height: 24px; }
+.wk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.wk-actions .btn { font-family: inherit; font-size: 15px; block-size: 44px; padding-inline: 22px; border: 0; cursor: pointer; }
+.wk-btn-quiet { background: var(--surface); color: var(--ink); }
+.wk-btn-quiet:hover { background: var(--control); }
+.wk-sub { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.wk-note { margin-block-start: 18px !important; font-size: 12.5px; line-height: 20px; color: var(--muted); }
+
+/* 顶部：全部周报 + 版式切换 */
+.wk-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-block-end: 16px; font-size: 13.5px; color: var(--muted); }
+.wk-bar > a { color: var(--muted) !important; text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
+.wk-switch { display: inline-flex; align-items: center; gap: 4px; }
+.wk-switch span { margin-inline-end: 4px; }
+.wk-switch button { block-size: 32px; padding-inline: 14px; border: 1px solid var(--control); border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; cursor: pointer; }
+.wk-switch button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+
+/* A 简报清单式 */
+.wk-a { background: #fff; border-radius: 8px; overflow: hidden; }
+.wk-a-mast { background: var(--ink); color: var(--bg); padding: 24px 32px 22px; }
+.wk-a-mast h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; line-height: 34px; font-weight: 700; }
+.wk-a-mast h1 i { flex: none; inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--accent); }
+.wk-a-mast p { margin-block-start: 2px !important; font-size: 14px; color: color-mix(in srgb, var(--bg) 72%, transparent); font-variant-numeric: tabular-nums; }
+.wk-a-lead { padding: 18px 32px; font-size: 15px; line-height: 25px; color: var(--muted); border-block-end: 1px solid var(--rule); }
+.wk-a-sec { padding: 24px 32px 4px; }
+.wk-a-sec h2 { display: flex; align-items: center; gap: 8px; margin-block-end: 10px !important; font-size: 13px; line-height: 20px; font-weight: 600; letter-spacing: 0.06em; color: var(--muted); }
+.wk-a-sec h2 b { padding: 0 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); font-size: 12px; letter-spacing: 0; }
+.wk-a-top { counter-reset: n; }
+.wk-a-top li { counter-increment: n; display: grid; grid-template-columns: 26px minmax(0, 1fr); padding-block: 12px; border-block-start: 1px solid var(--rule); }
+.wk-a-top li:first-child { border-block-start: 0; }
+.wk-a-top li::before { content: counter(n); font-weight: 700; font-size: 16px; line-height: 26px; font-variant-numeric: tabular-nums; }
+.wk-a-top .wk-meta { grid-column: 2; }
+.wk-one { font-size: 16.5px; line-height: 26px; font-weight: 600; }
+.wk-a-more li { position: relative; padding: 7px 0 7px 18px; font-size: 15px; line-height: 24px; }
+.wk-a-more li::before { content: ""; position: absolute; inset-inline-start: 3px; inset-block-start: 17px; inline-size: 5px; block-size: 5px; border-radius: 50%; background: var(--ink); }
+.wk-a-end { padding: 22px 32px 24px; margin-block-start: 12px; border-block-start: 1px solid var(--rule); }
+
+/* B 报纸头版式 */
+.wk-b-mast { text-align: center; }
+.wk-b-mast h1 { font-family: var(--font-serif); font-size: 48px; line-height: 56px; font-weight: 700; letter-spacing: -0.01em; }
+.wk-b-mast h1 i { display: inline-block; inline-size: 14px; block-size: 14px; margin: 0 6px 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
+.wk-b-dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin-block-start: 12px !important; padding-block: 7px; border-block-start: 3px double var(--ink); border-block-end: 1px solid var(--ink); font-size: 12.5px; color: var(--muted); text-align: start; font-variant-numeric: tabular-nums; }
+.wk-b-dateline span { white-space: nowrap; }
+.wk-b-lead { padding-block: 26px 22px; border-block-end: 1px solid var(--ink); }
+.wk-b-lead h2 { margin-block: 8px 10px !important; font-size: 30px; line-height: 40px; font-weight: 800; }
+.wk-b-en { font-family: var(--font-serif); font-style: italic; font-size: 16px; line-height: 25px; color: var(--muted); }
+.wk-b-lead .wk-meta { margin-block-start: 10px !important; }
+.wk-b-stories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; border-block-end: 1px solid var(--ink); }
+.wk-b-stories article { padding-block: 16px; border-block-end: 1px solid var(--rule); }
+.wk-b-stories article:nth-last-child(-n+2):nth-child(odd), .wk-b-stories article:last-child { border-block-end: 0; }
+.wk-b-stories h3 { margin-block: 5px 6px !important; font-size: 17px; line-height: 26px; font-weight: 700; }
+.wk-b-brief { padding-block: 18px 20px; border-block-end: 1px solid var(--ink); }
+.wk-b-brief h2 { margin-block-end: 8px !important; }
+.wk-b-brief p { padding-block: 5px; font-size: 15px; line-height: 24px; }
+.wk-b-brief b { margin-inline-end: 8px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wk-b-read { padding-block: 22px 6px; }
+.wk-b-read h2 { margin-block-end: 6px !important; }
+.wk-b-read .wk-paper-title { font-size: 18px; line-height: 26px; }
+.wk-b-end { padding-block-start: 20px; border-block-start: 3px double var(--ink); text-align: center; }
+.wk-b-end .wk-actions { justify-content: center; }
+
+/* 往期列表 */
+.wk-index-head h1 { display: flex; align-items: center; gap: 14px; font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+.wk-index-head h1 i { flex: none; inline-size: 0.32em; block-size: 0.32em; border-radius: 50%; background: var(--accent); }
+.wk-index-head p { margin-block: 18px 24px !important; font-size: 17px; line-height: 28px; }
+.wk-index-head p a { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.wk-index-head .btn { font-family: inherit; font-size: 15px; border: 0; cursor: pointer; }
+.wk-issues { margin-block-start: 40px !important; border-block-start: 1px solid var(--ink); }
+.wk-issues li { border-block-end: 1px solid var(--rule); }
+.wk-issues a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 16px; padding-block: 16px; text-decoration: none; }
+.wk-issues a:hover .wk-issue-head { text-decoration: underline; }
+.wk-issue-no { font-weight: 700; font-variant-numeric: tabular-nums; }
+.wk-issue-range { color: var(--muted); font-size: 14px; line-height: 24px; }
+.wk-issue-head { grid-column: 2; font-size: 16px; line-height: 26px; }
+
+.wk-pager { display: flex; justify-content: space-between; margin-block-start: 28px; font-size: 14px; }
+.wk-pager a { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
+
+@media (max-width: 640px) {
+  .weekly { padding-block: 24px 56px; }
+  .wk-a-mast, .wk-a-lead, .wk-a-sec, .wk-a-end { padding-inline: 18px; }
+  .wk-a-mast h1 { font-size: 22px; line-height: 30px; }
+  .wk-b-mast h1 { font-size: 34px; line-height: 42px; }
+  .wk-b-lead h2 { font-size: 23px; line-height: 32px; }
+  .wk-b-stories { grid-template-columns: minmax(0, 1fr); }
+  .wk-b-stories article:nth-last-child(-n+2):nth-child(odd) { border-block-end: 1px solid var(--rule); }
+  .wk-issues a { grid-template-columns: minmax(0, 1fr); }
+  .wk-issue-head { grid-column: 1; }
+}
