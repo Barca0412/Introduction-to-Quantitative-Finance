@@ -13,7 +13,7 @@ const isIndex = computed(() => splitLocale(page.value.relativePath).rest === 're
   <header class="resource-intro">
     <nav class="resource-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link(isIndex ? '/' : '/resources/')">{{ isIndex ? t('site.navHome') : t('site.navResources') }}</a></nav>
     <h1>{{ frontmatter.title }}</h1>
-    <p v-if="frontmatter.lead || frontmatter.description" class="read-lead">{{ frontmatter.lead || frontmatter.description }}</p>
+    <p v-if="frontmatter.lead || frontmatter.description" class="read-lead" :class="{ 'm-long': isIndex }">{{ frontmatter.lead || frontmatter.description }}</p>
     <ResourceOutline inline />
   </header>
 </template>
