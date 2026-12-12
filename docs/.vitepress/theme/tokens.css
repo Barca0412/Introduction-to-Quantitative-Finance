@@ -201,6 +201,9 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   #app .lit-grid .mx-cell a { font-size: 12px; }
   /* 点击区 */
   #app .rp-seg button, #app .seg button { block-size: 40px; }
+  /* 论文搜索框里的「关键词 / 按意思找」：留在框里，框加高到 48px，按钮 34px，不再撑出框外（用户 12-12 选的方案 B） */
+  #app .rp-toolbar .rp-search { block-size: 48px; padding-inline-end: 5px; }
+  #app .rp-search .rp-seg button { block-size: 34px; padding-inline: 10px; font-size: 13px; }
   #app .blist a { min-block-size: 40px; }
   #app .find-row .find-q { flex: none; }
   #app .lecture-toc a { padding-block: 10px; }
