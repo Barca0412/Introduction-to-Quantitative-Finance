@@ -47,3 +47,48 @@ class NberTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NberStopsEarlyTest(unittest.TestCase):
+    """A slow or silent NBER site must not hold up the daily update (2026-12-12)."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        self.tmp = tempfile.TemporaryDirectory()
+        listed = [{"number": f"w{36000 + i}", "month": "2026-12"} for i in range(20)]
+        self.patches = [
+            mock.patch.object(nber, "SEEN_FILE", Path(self.tmp.name) / "nber_seen.json"),
+            mock.patch.object(nber, "DELAY", 0),
+            mock.patch.object(nber, "load_papers", lambda: {"papers": []}),
+            mock.patch.object(nber, "list_papers", lambda since: listed),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def test_stops_after_pages_in_a_row_do_not_answer(self):
+        from unittest import mock
+        calls = []
+        with mock.patch.object(nber.L, "_get", lambda url, attempts, timeout: calls.append((attempts, timeout))):
+            records, summary = nber.collect("2026-11-01")
+        self.assertEqual(len(calls), nber.MAX_FAILS_IN_ROW)
+        self.assertEqual(calls[0], (nber.PAGE_ATTEMPTS, nber.PAGE_TIMEOUT))
+        self.assertIn("in a row", summary["stopped"])
+        self.assertEqual(records, [])
+
+    def test_stops_at_the_time_budget_and_keeps_what_was_read(self):
+        import json
+        from unittest import mock
+        clock = iter(range(0, 10_000, 10))  # every look at the clock is 10 s later
+        with mock.patch.object(nber.time, "monotonic", lambda: next(clock)), \
+             mock.patch.object(nber.L, "_get", lambda url, attempts, timeout: PAGE.replace("machine learning", "surveys").encode()):
+            records, summary = nber.collect("2026-11-01", budget_s=35)
+        self.assertEqual(summary["stopped"], "time budget")
+        self.assertEqual(summary["read"], 3)
+        self.assertEqual(len(json.loads(nber.SEEN_FILE.read_text())), 3)  # read pages are remembered

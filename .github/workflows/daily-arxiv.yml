@@ -160,15 +160,33 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL }}
         run: python -m scripts.arxiv_radar.discover --since-year "$(date -u +%Y)"
 
-      # NBER working papers of the last ~5 weeks (the seen-list is not kept between runs,
-      # so a short window keeps the daily reading to ~100 pages, 1 s apart).
+      # NBER working papers of the last ~5 weeks. The list of pages already read
+      # (data/nber_seen.json) is kept between runs in the Actions cache, so a daily run reads only
+      # the new pages. NBER must never hold up the day's update: the script stops reading after
+      # 15 minutes or 5 silent pages in a row, and the step itself is cut at 20 minutes and does
+      # not fail the job (2026-12-12 a slow NBER site ran 1 h 45 min into the job's 2-hour limit).
+      - name: Restore the NBER seen-list
+        uses: actions/cache/restore@v4
+        with:
+          path: data/nber_seen.json
+          key: nber-seen-${{ github.run_id }}
+          restore-keys: nber-seen-
       - name: Add new NBER working papers
+        timeout-minutes: 20
+        continue-on-error: true
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-        run: python -m scripts.arxiv_radar.nber --since "$(date -u -d '35 days ago' +%Y-%m-%d)" || echo "::warning title=NBER::NBER step failed; see the log"
+        run: python -m scripts.arxiv_radar.nber --since "$(date -u -d '35 days ago' +%Y-%m-%d)" --budget-minutes 15 || echo "::warning title=NBER::NBER step failed; see the log"
+      - name: Keep the NBER seen-list for the next run
+        if: always() && hashFiles('data/nber_seen.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: data/nber_seen.json
+          key: nber-seen-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Update embeddings (incremental)
         env:
