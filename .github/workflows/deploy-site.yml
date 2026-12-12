@@ -154,8 +154,10 @@ jobs:
   deploy-server:
     needs: build
     runs-on: ubuntu-latest
-    # The first run sends every library file (about 2.3 GB) to the server; later runs send only changes.
-    timeout-minutes: 45
+    # The first run sends every library file (about 2.3 GB) to the server, at under 1 MB/s across the border;
+    # later runs send only changes and finish in minutes. An interrupted run leaves the files sent so far in
+    # rsync's temporary folder on the server, and the next run continues from them.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v4
         with:
