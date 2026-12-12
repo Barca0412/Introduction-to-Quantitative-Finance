@@ -47,7 +47,7 @@ const summary = computed(() => {
   if (!w) return ''
   const when = w.current ? `本周（截至 ${shortDay(w.today)}）` : '这一周'
   const papers = w.paperTotal ? `；论文雷达收录 ${w.paperTotal} 篇新论文${w.paperCore ? `，其中核心 ${w.paperCore} 篇` : ''}` : ''
-  return `${when}从 ${w.sources} 个信源收集 ${w.collected.toLocaleString('en-US')} 条新闻，筛出 ${w.relevant} 条相关、合并成 ${w.events} 件事${papers}。`
+  return `${when}从 ${w.sources} 个信源收集 ${w.collected.toLocaleString('en-US')} 篇报道，筛出 ${w.relevant} 篇相关，归并为 ${w.events} 个事件${papers}。`
 })
 const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文（本周没有核心论文，按关注度列出）' : '本周论文'))
 </script>
@@ -64,7 +64,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
       <ol class="wk-issues">
         <li v-for="w in issues" :key="w.id">
           <a :href="issueHref(w.id)">
-            <span class="wk-issue-no">第 {{ w.issue }} 期</span>
+            <span class="wk-issue-no">第 {{ w.weekNo }} 周</span>
             <span class="wk-issue-range">{{ w.range }}<template v-if="w.current">（本周进行中）</template></span>
             <span class="wk-issue-head">{{ w.headline }}</span>
           </a>
@@ -85,7 +85,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
       <!-- A 简报清单式 -->
       <article v-if="layout === 'a'" class="wk-a">
         <header class="wk-a-mast">
-          <h1><i aria-hidden="true"></i>AI × 金融周报 · 第 {{ d.issue }} 期</h1>
+          <h1><i aria-hidden="true"></i>AI × 金融周报 · 第 {{ d.weekNo }} 周</h1>
           <p>{{ dates(d) }}<template v-if="d.current"> · 本周进行中</template></p>
         </header>
         <p class="wk-a-lead">{{ summary }}</p>
@@ -121,7 +121,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
 
         <footer class="wk-a-end">
           <div class="wk-actions">
-            <a class="btn btn-accent" :href="link(`/news/${d.id}/`)">看完整一期（{{ d.events }} 件事）</a>
+            <a class="btn btn-accent" :href="link(`/news/${d.id}/`)">看完整一期（{{ d.events }} 个事件）</a>
             <a class="btn wk-btn-quiet" :href="link('/arxiv/')">更多论文</a>
             <button type="button" class="text-link wk-sub" @click="openSubscribe('weekly')">订阅，每周发到邮箱</button>
           </div>
@@ -133,7 +133,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
       <article v-else class="wk-b">
         <header class="wk-b-mast">
           <h1>AI<i aria-hidden="true"></i>金融周报</h1>
-          <p class="wk-b-dateline"><span>第 {{ d.issue }} 期　{{ dates(d) }}</span><span>{{ d.sources }} 个信源 · {{ d.events }} 件事 · {{ d.paperTotal }} 篇论文</span></p>
+          <p class="wk-b-dateline"><span>第 {{ d.weekNo }} 周　{{ dates(d) }}</span><span>{{ d.sources }} 个信源 · {{ d.events }} 个事件 · {{ d.paperTotal }} 篇论文</span></p>
         </header>
 
         <section v-if="d.top[0]" class="wk-b-lead">

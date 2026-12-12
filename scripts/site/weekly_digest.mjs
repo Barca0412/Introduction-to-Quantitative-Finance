@@ -7,7 +7,7 @@
 import { DATA_DIR, loadRadar } from './paper_pages.mjs'
 import { HIDDEN_FILE, NEWS_FILE, eventView, loadNews } from './news_pages.mjs'
 import { SHORT } from '../../docs/.vitepress/theme/components/radar/paperFilters.mjs'
-import { newsRange } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
+import { newsRange, newsWeekNo } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
 
 export const DIGEST = {
   others: 6, // 其他值得一看
@@ -87,14 +87,15 @@ export function digestView(week, news, dir = DATA_DIR) {
     .map(story).filter(Boolean).slice(0, DIGEST.others)
   const radar = weekPapers(week.from, week.to, dir)
   return {
-    id: week.id, issue: week.issue, from: week.from, to: week.to, current: Boolean(week.current), today: news.today || '',
+    id: week.id, issue: week.issue, weekNo: newsWeekNo(week).no, from: week.from, to: week.to, current: Boolean(week.current), today: news.today || '',
     range: newsRange('zh', week), collected: week.collected, sources: week.sources, relevant: week.relevant, events: week.events,
     top, others, papers: radar.papers, paperTotal: radar.total, paperCore: radar.core, onlyCore: radar.onlyCore,
     title: weeklyTitle(week), headline: top[0]?.text || others[0]?.text || '',
   }
 }
 
-export const weeklyTitle = (week) => `AI × 金融周报 第 ${week.issue} 期`
+// Named by week ('第 50 周', see newsWeekNo), like the WeChat edition and the /news/<year>-w<week>/ address.
+export const weeklyTitle = (week) => `AI × 金融周报 第 ${newsWeekNo(week).no} 周`
 export const weeklyPath = (id) => `/weekly/${id}/`
 
 /** The search-result summary of one digest (the page is noindex, but shares and tabs show it). */
@@ -114,7 +115,7 @@ export function weeklyRoutes(file = NEWS_FILE, hiddenFile = HIDDEN_FILE, dir = D
 /** The /weekly/ page: every issue with its headline. */
 export function weeklyIndex(file = NEWS_FILE, hiddenFile = HIDDEN_FILE, dir = DATA_DIR) {
   return weeklyRoutes(file, hiddenFile, dir).map(({ params: { weekly: d } }) => ({
-    id: d.id, issue: d.issue, range: d.range, current: d.current, today: d.today, headline: d.headline,
+    id: d.id, issue: d.issue, weekNo: d.weekNo, range: d.range, current: d.current, today: d.today, headline: d.headline,
     events: d.events, papers: d.paperTotal,
   }))
 }
