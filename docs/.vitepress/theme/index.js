@@ -6,6 +6,7 @@ import './content.css'
 import './style.css'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
+import TabBar from './components/TabBar.vue'
 import TutorialSidebar from './components/TutorialSidebar.vue'
 import RadarNotice from './components/radar/RadarNotice.vue'
 import ResourceIntro from './components/ResourceIntro.vue'
@@ -47,7 +48,7 @@ const Layout = {setup(){const {frontmatter,page}=useData();const {t,link}=useI18
  'doc-before':()=>tutorial.value?null:[resource.value?h(ResourceIntro):null,h(WikiMeta)],
  'aside-outline-before':()=>resource.value?h(ResourceOutline):null,
  'doc-after':()=>h(WikiBacklinks),
- 'layout-bottom':()=>[h(SiteFooter),h(SubscribeCard)]
+ 'layout-bottom':()=>[h(SiteFooter),h(TabBar),h(SubscribeCard)]
 })}}
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).

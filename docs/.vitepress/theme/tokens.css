@@ -159,9 +159,12 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-name .name-full { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .site-name .name-short { display: inline; }
   .site-name i { inline-size: 12px; block-size: 12px; }
-  .site-nav .lang-switch { block-size: 32px; min-inline-size: 0; padding-inline: 8px; border-color: transparent; color: var(--muted); font-size: 0.8125rem; }
-  #site-header .gh-star { flex: 0 0 36px; inline-size: 36px; min-inline-size: 36px; block-size: 36px; margin-inline-start: auto; }
-  #site-header .gh-star > svg { inline-size: 18px; block-size: 18px; }
+  /* EN 和 GitHub 两个圆：手机上缩到 28px（约原来 44px 的 60%，用户 12-12 定）。选择器带 #site-header，
+     才压得过 LangSwitch.vue 的组件样式和 style.css 里 44px 的规则。 */
+  #site-header .site-nav .lang-switch { block-size: 28px; min-block-size: 0; inline-size: auto; min-inline-size: 28px; padding-inline: 7px; border-width: 1.5px; font-size: 0.6875rem; line-height: 1; }
+  /* GitHub：图标 15px 不变，外圈 22px（圈只比图标宽一点），和右边的菜单多隔开一点（用户 12-12 定） */
+  #site-header .site-nav > .gh-star { flex: 0 0 22px; inline-size: 22px; min-inline-size: 22px; block-size: 22px; min-block-size: 0; margin-inline: auto 6px; }
+  #site-header .site-nav > .gh-star > svg { inline-size: 15px; block-size: 15px; }
   .site-menu { block-size: 40px; padding-inline: 8px; margin-inline-end: -8px; }
   .site-menu .menu-icon { display: grid; gap: 4px; }
   .site-menu .menu-icon i { display: block; inline-size: 18px; block-size: 2px; border-radius: 2px; background: currentColor; }
@@ -171,8 +174,44 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   #site-header.on-home { background: var(--ink); color: var(--bg); border-block-end-color: rgba(247, 247, 247, 0.12); }
   #site-header.on-home .site-name, #site-header.on-home .site-menu, #site-header.on-home .site-tools summary { color: var(--bg); }
   #site-header.on-home .site-name i { border-color: var(--accent); }
-  #site-header.on-home .lang-switch { color: rgba(247, 247, 247, 0.7); }
+  /* 深绿顶栏上的「EN / 中文」：浅色字和浅色边框，不用半透明灰（英文首页上「中文」看不清） */
+  #site-header.on-home .site-nav .lang-switch { color: var(--bg); border-color: rgba(247, 247, 247, 0.55); }
   #site-header.on-home .gh-star { background: var(--accent); color: var(--accent-ink); }
   #site-header.on-home .site-nav.open .site-links a, #site-header.on-home .site-nav.open .sub-menu-item { color: var(--bg); border-block-start-color: rgba(247, 247, 247, 0.14); }
   #site-header.on-home .site-nav.open .sub-menu-item i { border-color: var(--accent); }
+}
+/* 文档页顶上那条「菜单 / 回到顶部」只在 959px 以下出现：这时「回到顶部」一律不显示；只剩它时整条不显示，
+   带侧栏的页面留下「菜单」（打开侧栏导航）。用户 12-12 定：手机端整体都不要出现「回到顶部」。 */
+@media (max-width: 959px) {
+  .VPLocalNav .VPLocalNavOutlineDropdown { display: none !important; }
+  .VPLocalNav:not(:has(.menu)) { display: none !important; }
+}
+
+/* 手机端体验审查第一步（2026-12-12，reports/home-mobile/手机端体验审查-2026-12-12.md）：
+   开头说明在手机上换成一句话（.m-long / .m-short 成对出现）；可点的东西至少 40px 高；字不小于 12px。
+   选择器带 #app，才压得过组件里的 scoped 样式。 */
+.m-short { display: none; }
+@media (max-width: 760px) {
+  #app .m-long { display: none; }
+  #app .m-short { display: block; }
+  /* 雷达总览：大标题缩小，第一屏能看到按钮和今天的论文 */
+  #app .hero h1 { font-size: 2.25rem; }
+  #app .hero-name + .hero-lead { margin-block-start: 6px; }
+  #app .hero-lead { font-size: 1.0625rem; }
+  #app .lit-grid .mx-cell a { font-size: 12px; }
+  /* 点击区 */
+  #app .rp-seg button, #app .seg button { block-size: 40px; }
+  #app .blist a { min-block-size: 40px; }
+  #app .find-row .find-q { flex: none; }
+  #app .lecture-toc a { padding-block: 10px; }
+  #app .lecture-toc-fold summary { min-block-size: 40px; display: flex; align-items: center; }
+  #app .VPSidebarItem .item > .link { padding-block: 4px; }
+  #app .foot-grid a { display: flex; align-items: center; min-block-size: 40px; }
+  #app .site-foot .foot-weekly a { block-size: 40px; }
+  #app .site-foot .foot-filing a { display: inline-flex; align-items: center; min-block-size: 40px; }
+  #app .mc-more { display: inline-flex; align-items: center; min-block-size: 40px; }
+  #app .index-page .files a { display: inline-block; padding-block: 9px; }
+  #app .nw-story-src { line-height: 32px; }
+  /* 字号 */
+  #app .nw-tag { font-size: 12px; }
 }
