@@ -167,3 +167,11 @@
   .nw-more { grid-template-columns: minmax(0, 1fr); }
   .nw-stats b { font-size: 1.75rem; }
 }
+/* 手机（≤ 480px）：「本周速览」三个数字的单位不换行（「174 个事件」），数字小一号；
+   「按类型」图例一行一项，「AI 公司与金融产品」这类长名不再折成两行。用户 12-12 提的。 */
+@media (max-width: 480px) {
+  .nw-stats { gap: 10px; }
+  .nw-stats dd { white-space: nowrap; font-size: 13px; }
+  .nw-stats b { font-size: 1.5rem; margin-inline-end: 2px; }
+  .nw-mix-legend { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+}
