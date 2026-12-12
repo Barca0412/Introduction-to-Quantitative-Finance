@@ -47,7 +47,8 @@ export default {
     radarGo: '去论文雷达看这一周',
     crumb: '资讯',
     issueCrumb: '第 {n} 周',
-    issueTitle: 'AI × 金融资讯周报 · 第 {n} 周',
+    // 「第 50 周」不折行：数字两边是不换行空格。
+    issueTitle: 'AI × 金融资讯周报 · 第\u00a0{n}\u00a0周',
     weekLead: '{range}（北京时间）。从 {sources} 个信源收集 {collected} 篇报道，大模型判定与 AI × 金融相关的 {relevant} 篇，合并同一事件后收录 {events} 个事件。',
     weekInProgress: '本周还没结束，这一页每天更新。',
     weekEmpty: '这一周还没有收录到资讯。',
