@@ -41,9 +41,9 @@ const TEXT: Record<string, Record<string, any>> = {
     description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
     ogAlt: 'AI+金融与量化研究资源站：量化研究资源与 AI × 金融论文雷达',
     org: '湖南大学金融科技协会 Quant Group',
-    sections: { tutorials: '教程', wiki: '知识库', library: '研报与论文', arxiv: '论文雷达', resources: '开源资源清单', contact: '投稿与联系', about: '关于', careers: '求职' },
-    all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '研报与论文', radar: 'FinPaperRadar 论文雷达', resources: '资源', aboutCite: '关于与引用',
-    reports: '卖方金工研报', papers: '论文', overseas: '海外机构量化研究', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    sections: { tutorials: '教程', wiki: '知识库', library: '研报库', arxiv: '论文雷达', resources: '开源资源清单', contact: '投稿与联系', about: '关于', careers: '求职' },
+    all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '研报库', radar: 'FinPaperRadar 论文雷达', resources: '资源', aboutCite: '关于与引用',
+    reports: '国内券商研报', papers: '学术论文', overseas: '海外机构研究', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     resourcesGroup: '开源资源', resourcesList: '开源资源清单', credits: '致谢与来源',
     search: { button: '搜索', details: '显示详情', reset: '清除', back: '关闭', none: '没有找到相关结果', select: '选择', navigate: '切换', close: '关闭' },
     labels: { sidebarMenuLabel: '菜单', returnToTopLabel: '回到顶部', darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色模式', darkModeSwitchTitle: '切换到深色模式', langMenuLabel: '语言' },
@@ -55,9 +55,9 @@ const TEXT: Record<string, Record<string, any>> = {
     description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
     ogAlt: 'Introduction to Quantitative Finance: quant research resources and the AI × finance paper radar',
     org: 'Hunan University FinTech Association, Quant Group',
-    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Reports & papers', arxiv: 'Paper Radar', resources: 'Open-source resources', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
-    all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Reports & papers', radar: 'FinPaperRadar', resources: 'Resources', aboutCite: 'About & citation',
-    reports: 'Sell-side quant reports', papers: 'Papers', overseas: 'Overseas quant research', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Open-source resources', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
+    all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', resources: 'Resources', aboutCite: 'About & citation',
+    reports: 'Chinese broker reports', papers: 'Academic papers', overseas: 'Overseas research', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     resourcesGroup: 'Open-source resources', resourcesList: 'Resource list', credits: 'Credits & sources',
     search: { button: 'Search', details: 'Show details', reset: 'Clear', back: 'Close', none: 'No results for', select: 'to select', navigate: 'to navigate', close: 'to close' },
     labels: { sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top', darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light mode', darkModeSwitchTitle: 'Switch to dark mode', langMenuLabel: 'Language' },
@@ -77,10 +77,10 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code)$/]
+const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports)$/]
 // The PDF reader (/library/read?f=…) and the code page (/library/code?d=…) show one item picked
-// by the address: noindex, out of the sitemap.
-const isReaderPage = (inside: string) => /^\/?library\/(read|code)$/.test(String(inside))
+// by the address; /library/reports only sends readers on to /library/: noindex, out of the sitemap.
+const isReaderPage = (inside: string) => /^\/?library\/(read|code|reports)$/.test(String(inside))
 // The condensed weekly digest (/weekly/, Chinese only): the full issue at /news/<week>/ is the
 // page for search, so the digest is noindex and left out of the sitemap (SITEMAP_SKIP).
 const isWeeklyPage = (inside: string) => /^\/?weekly(\/|$)/.test(String(inside))
@@ -189,9 +189,9 @@ function sidebarFor(code: string) {
         link: L('/library/'),
         collapsed: false,
         items: [
-          { text: x.reports, link: L('/library/reports') },
-          { text: x.papers, link: L('/library/papers') },
-          { text: x.overseas, link: L('/library/overseas') }
+          { text: x.reports, link: L('/library/') },
+          { text: x.overseas, link: L('/library/overseas') },
+          { text: x.papers, link: L('/library/papers') }
         ]
       },
       quickNav

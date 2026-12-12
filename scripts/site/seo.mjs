@@ -12,7 +12,7 @@ const ROOT_PAGES = [
   ['首页', '/', '网站做什么、给谁用，以及各栏目入口'],
   ['教程', '/tutorials/', '两篇和 AI 一起做的 A 股量化实战讲义：CAPM Beta，价值效应与规模效应'],
   ['开源资源清单与研究方法', '/resources/', '开源量化库、数据接口、回测框架，以及多因子研究流程的方法笔记'],
-  ['研报与论文', '/library/', '按主题整理的卖方金工研报和学术论文目录'],
+  ['研报库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究入口和学术论文'],
   ['AI × 金融论文雷达 FinPaperRadar', '/arxiv/', '每天从 arXiv 挑出 AI × 金融论文，写中文总结，按领域、任务和方法分类'],
   ['FinPaperRadar 论文列表', '/arxiv/papers', '按领域、任务、方法和关键词筛选论文'],
   ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
@@ -29,7 +29,7 @@ export const LLMS_SECTIONS = {
       ['Home', '/', 'What the site is for and where each section is'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
       ['Open-source resources and research methods', '/resources/', 'Open-source quant libraries, data APIs and backtesting frameworks, plus notes on the multi-factor research workflow'],
-      ['Research reports and papers', '/library/', 'An index of Chinese sell-side quant research reports and academic papers, grouped by topic'],
+      ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research sources and academic papers'],
       ['FinPaperRadar: AI × Finance Paper Radar', '/arxiv/', 'A daily selection of AI × finance papers from arXiv, classified by finance area, task and method'],
       ['FinPaperRadar paper list', '/arxiv/papers', 'Filter the papers by area, task, method and keyword'],
       ['FinPaperRadar trends', '/arxiv/trends', 'How the topics and methods change week by week'],
@@ -92,7 +92,7 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
 
 ${radarLine(facts).map((line) => `> ${line}`).join('\n')}
 
-The site also has open-source quant research resources, an index of research reports and papers, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报与论文目录，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
+The site also has open-source quant research resources, a library of research reports and papers, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报库，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
 ${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
 FinPaperRadar 每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。Each FinPaperRadar paper has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources), listed in sitemap.xml once its English summary is written.
 

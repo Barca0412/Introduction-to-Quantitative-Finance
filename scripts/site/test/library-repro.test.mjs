@@ -4,9 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadRepro, reproByReport } from '../library_repro.mjs'
-import { renderPage, TEXT } from '../gen_library.mjs'
-import { ROOT } from '../lib.mjs'
+import { loadRepro, reproByReport, reproList } from '../library_repro.mjs'
 
 const YAML = `items:
   - strategy: RSRS择时指标
@@ -32,10 +30,16 @@ test('every report of a reproduction links to its code page', () => {
   assert.deepEqual(loadRepro(join(tmpdir(), 'no-such-repro.yaml')).items, [])
 })
 
-test('the reports page shows a "复现代码" link after a reproduced report only', () => {
-  const pdfs = ['a.pdf', 'c.pdf'].map((n) => join(ROOT, '资料', '卖方金工研报', '研报复现', '择时', n))
-  const page = renderPage(TEXT.zh, { title: 't', description: 'd', intro: 'i' }, pdfs, 2, reproByReport(file()))
-  const lines = page.split('\n').filter((l) => l.startsWith('- ['))
-  assert.match(lines.find((l) => l.includes('[a]')), / · \[复现代码\]\(https:\/\/quant\.hfthnu\.com\/library\/code\?d=/)
-  assert.doesNotMatch(lines.find((l) => l.includes('[c]')), /复现代码/)
+test('the library lists reproduction code after the reports and papers it reproduces', async () => {
+  const { reportCatalog, paperCatalog } = await import('../../../docs/.vitepress/theme/library.data.js')
+  const list = reproList()
+  const reports = reportCatalog().items.filter((it) => it.c.length)
+  assert.ok(reports.length > 0)
+  for (const it of reports) {
+    const owners = list.filter((r) => r.reports.includes(it.p)).map((r) => r.code)
+    assert.deepEqual(it.c, owners)
+  }
+  for (const it of paperCatalog(list).items) {
+    assert.deepEqual(it.c, list.filter((r) => r.code && r.papers.includes(it.p)).map((r) => r.code))
+  }
 })

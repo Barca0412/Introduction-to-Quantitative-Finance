@@ -5,7 +5,7 @@
 .content-view .prose ul { list-style:disc; padding-inline-start:1.3em; }
 .content-view .prose ol { list-style:decimal; padding-inline-start:1.5em; }
 
-/* 内容页（首页、教程、知识库、研报与论文、资源、关于）的样式。只用 assets/site.css 的变量。
+/* 内容页（首页、教程、知识库、研报库、资源、关于）的样式。只用 assets/site.css 的变量。
    克制：黄色只做小信号（小球、每屏一个主按钮、"最新"标记、选中文字）；目录页是带细线的账本行；阅读页像文档一样安静。 */
 
 .content-view .skip { position: absolute; inset-inline-start: 8px; inset-block-start: -60px; z-index: 50; padding: 10px 16px; background: var(--ink); color: var(--bg); border-radius: var(--radius); }

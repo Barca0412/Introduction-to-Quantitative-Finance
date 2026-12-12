@@ -166,7 +166,7 @@ onMounted(() => {
   const d = (q.get('d') || '').replace(/\/$/, '')
   if (!lib.hosting) {
     // This build does not serve the files: the main site's code page, or the list.
-    location.replace(d ? `${lib.siteOrigin}/library/code${codeQuery(d)}` : link('/library/reports'))
+    location.replace(d ? `${lib.siteOrigin}/library/code${codeQuery(d)}` : link('/library/'))
     return
   }
   dir.value = d
@@ -182,7 +182,7 @@ onMounted(() => {
   <div class="content-view">
     <main class="page cv-page" id="main">
       <nav class="crumbs" :aria-label="t('site.crumbsLabel')">
-        <a :href="link('/library/')">{{ t('site.navLibrary') }}</a><span aria-hidden="true">/</span><a :href="link('/library/reports')">{{ t('resources.rdBackReports') }}</a>
+        <a :href="link('/library/')">{{ t('site.navLibrary') }}</a>
       </nav>
       <template v-if="entry">
         <header class="cv-head">
@@ -225,7 +225,7 @@ onMounted(() => {
           </section>
         </div>
       </template>
-      <p v-else-if="state === 'error'" class="cv-msg">{{ t('resources.cvMissing') }} <a :href="link('/library/reports')">{{ t('resources.rdBackReports') }}</a></p>
+      <p v-else-if="state === 'error'" class="cv-msg">{{ t('resources.cvMissing') }} <a :href="link('/library/')">{{ t('resources.rdBackReports') }}</a></p>
       <p class="fine">{{ t('resources.cvFine') }}</p>
     </main>
   </div>

@@ -1,12 +1,13 @@
 // Build-time counts and file indexes. Never copies the design preview's snapshots.
-//   reports, papers: folder groups for the /library/ hub (LibraryIndex)
-//   catalog: every sell-side report with date, broker and series, for /library/reports (ReportCatalog)
+//   catalog, paperCatalog, overseas: the three parts of the library page (ReportCatalog):
+//   sell-side reports (/library/), academic papers (/library/papers), overseas sources (/library/overseas)
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, basename, extname } from 'node:path'
 import { ROOT, walk, repoPath, githubUrl, collator, anchor } from '../../../scripts/site/lib.mjs'
 import { cleanFileTitle } from './libraryNames.mjs'
 import { parseReport } from './reportMeta.mjs'
 import { reproByReport, reproList } from '../../../scripts/site/library_repro.mjs'
+import { parse } from 'yaml'
 import { hostingFiles, isHosted, readerQuery } from '../../../scripts/site/library_files.mjs'
 import { isExternal, libraryFiles, libraryPdfs, loadExternal } from '../../../scripts/site/library_index.mjs'
 import { CODE_ROOT } from '../../../scripts/site/library_files.mjs'
@@ -27,37 +28,51 @@ const treeUrl = (parts) => (isExternal(parts.join('/') + '/') ? '' : githubUrl('
 // in the reader page (/library/read?f=…), else its GitHub page (u).
 const hosted = (parts) => hostingFiles() && isHosted(parts)
 const resourceFile = join(ROOT, 'docs/resources/index.md')
-function library(root, depth, repro = new Map()) {
- const files = pdfFiles(root)
- const groups = new Map()
- for (const f of files) { const parts = repoPath(f); const name = groupOf(parts, depth); if (!groups.has(name)) groups.set(name, {name, url: treeUrl(groupDir(parts, depth)), items:[]}); groups.get(name).items.push({title:cleanFileTitle(basename(f,extname(f))),url:fileUrl(parts),p:parts.join('/'),h:hosted(parts),repro:(repro.get(parts.join('/'))||[]).map(r=>r.code)}) }
- return {count: files.length, groups:[...groups.values()].sort((a,b)=>collator.compare(a.name,b.name)).map(g=>({...g,items:g.items.sort((a,b)=>collator.compare(a.title,b.title))}))}
-}
 
 /**
- * Every report under 资料/卖方金工研报 with what its file name says:
- * { groups: [{ name, id, url, count }], items: [{ t, d, b, g, s, u, c }] } where t is the clean
+ * One catalog: every PDF under a library folder with what its file name says:
+ * { groups: [{ name, id, url, count }], items: [{ t, d, b, g, s, u, p, h, c }] } where t is the clean
  * title, d the date ('' if none), b the broker ('' if none), g the group's index, s the issue
- * number in its series (0 if none), u its GitHub page, p its repository path, h whether
- * this build serves it (open it in the reader page) and c the reproduction code links.
+ * number in its series (0 if none), u its GitHub page (or the main site's reader), p its
+ * repository path, h whether this build serves it (open it in the reader page) and c the
+ * reproduction code folders. parse(title, folder) -> { title, date, broker, seq }.
  */
-export function reportCatalog(repro = reproByReport()) {
- const files = pdfFiles(['资料', '卖方金工研报'])
- const groupNames = [...new Set(files.map(f => groupOf(repoPath(f), 2)))].sort((a, b) => collator.compare(a, b))
+function catalogOf(root, depth, codeOf, parse) {
+ const files = pdfFiles(root)
+ const groupNames = [...new Set(files.map(f => groupOf(repoPath(f), depth)))].sort((a, b) => collator.compare(a, b))
  const groups = groupNames.map(name => ({ name, id: anchor(name), url: '', count: 0 }))
  const items = files.map(f => {
   const parts = repoPath(f)
-  const name = groupOf(parts, 2)
+  const name = groupOf(parts, depth)
   const g = groupNames.indexOf(name)
-  if (!groups[g].url) groups[g].url = treeUrl(groupDir(parts, 2))
+  if (!groups[g].url) groups[g].url = treeUrl(groupDir(parts, depth))
   groups[g].count++
-  const meta = parseReport(cleanFileTitle(basename(f, extname(f))), parts.at(-2))
-  const c = (repro.get(parts.join('/')) || []).map(r => r.code)
-  return { t: meta.title, d: meta.date, b: meta.broker, g, s: meta.seq, u: fileUrl(parts), p: parts.join('/'), h: hosted(parts), c }
+  const meta = parse(cleanFileTitle(basename(f, extname(f))), parts.at(-2))
+  return { t: meta.title, d: meta.date, b: meta.broker, g, s: meta.seq, u: fileUrl(parts), p: parts.join('/'), h: hosted(parts), c: codeOf(parts.join('/')) }
  })
  // Series order: issue number, then date, then title. The page re-sorts for its time view.
  items.sort((a, b) => a.g - b.g || (a.s && b.s ? a.s - b.s : 0) || (a.d && b.d ? a.d.localeCompare(b.d) : 0) || collator.compare(a.t, b.t))
  return { groups, items }
+}
+
+/** Sell-side reports (资料/卖方金工研报), with date, broker and series from the file names. */
+export function reportCatalog(repro = reproByReport()) {
+ return catalogOf(['资料', '卖方金工研报'], 2, (p) => (repro.get(p) || []).map(r => r.code), (title, folder) => parseReport(title, folder))
+}
+
+/** Academic papers (论文/<topic>/…): file names carry no date or broker; underscores read as spaces. */
+export function paperCatalog(list = reproList()) {
+ const codes = new Map()
+ for (const it of list) for (const p of it.papers) if (it.code) codes.set(p, [...(codes.get(p) || []), it.code])
+ return catalogOf(['论文'], 1, (p) => codes.get(p) || [], (title) => ({ title: title.replace(/_+/g, ' ').trim(), date: '', broker: '', seq: 0 }))
+}
+
+/** Overseas research sources (data/library/overseas.yaml): links only, no files. */
+export function overseasCatalog(file = join(ROOT, 'data', 'library', 'overseas.yaml')) {
+ const data = parse(readFileSync(file, 'utf8')) || {}
+ const categories = (data.categories || []).map(c => ({ id: String(c.id), zh: String(c.zh), en: String(c.en || c.zh) }))
+ const items = (data.items || []).map(it => ({ n: String(it.name), ne: String(it.name_en || it.name), u: String(it.url), k: String(it.category), x: String(it.note || ''), xe: String(it.note_en || it.note || '') }))
+ return { categories, items }
 }
 
 /**
@@ -77,13 +92,15 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json'],
+ watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml'],
  load() {
   const repro = reproByReport()
   const items = reproList()
   return {
-   reports: library(['资料','卖方金工研报'],2,repro), papers: library(['论文'],1), reproCount: items.length,
+   reproCount: items.length,
    catalog: reportCatalog(repro),
+   paperCatalog: paperCatalog(items),
+   overseas: overseasCatalog(),
    hosting: hostingFiles(),
    ghBlob: githubUrl('blob', ['']),
    siteOrigin: SITE_ORIGIN,

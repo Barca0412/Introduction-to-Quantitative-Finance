@@ -1,11 +1,18 @@
-/* 卖方金工研报目录（ReportCatalog）。只用 tokens.css 的变量。
-   左边一栏筛选（系列、券商），右边是工具条和账本式的列表；黄色只用在"有复现代码"这个信号上。 */
+/* 研报库（ReportCatalog）：国内券商研报、海外机构研究、学术论文三部分共用。只用 tokens.css 的变量。
+   标题下一排分类标签；左边一栏筛选，右边是工具条和账本式的列表；黄色只用在"有复现代码"这个信号上。 */
 .content-view .rc-page { padding-block-start: 32px; }
 .content-view .rc-head { margin-block-start: 20px; }
 .content-view .rc-head h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 .content-view .rc-lead { margin-block-start: 16px; max-inline-size: 40em; font-size: var(--step-body); line-height: 1.7; color: var(--ink); }
 
-/* 四个数字：一行排开，大数字在下 */
+/* 三个分类：像标签页，当前一项下面一条墨绿线；手机上横滑 */
+.content-view .rc-types { display: flex; gap: 28px; margin-block-start: 22px; border-block-end: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+.content-view .rc-types a { display: inline-flex; align-items: baseline; gap: 8px; flex: none; padding-block: 10px; margin-block-end: -1px; border-block-end: 2px solid transparent; color: var(--muted); font-size: 1.0625rem; font-weight: 500; white-space: nowrap; transition: color 100ms ease-out, border-color 100ms ease-out; }
+.content-view .rc-types a:hover { color: var(--ink); }
+.content-view .rc-types a[aria-current="page"] { color: var(--ink); font-weight: 600; border-block-end-color: var(--ink); }
+.content-view .rc-types .num { font-size: 0.8125rem; color: var(--muted); font-weight: 500; }
+
+/* 几个数字：一行排开，大数字在下 */
 .content-view .rc-stats { display: flex; flex-wrap: wrap; gap: 12px 56px; margin-block-start: 32px; padding-block: 20px; border-block: 1px solid var(--rule); }
 .content-view .rc-stats div { display: grid; gap: 2px; }
 .content-view .rc-stats dt { color: var(--muted); font-size: var(--step-small); }
@@ -61,9 +68,11 @@
 /* 一行：日期 | 标题和券商 | 复现代码、PDF */
 .content-view .rc-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 20px; align-items: baseline; padding: 13px 8px; border-block-end: 1px solid var(--rule); transition: background-color 100ms ease-out; }
 .content-view .rc-row:hover { background: var(--surface); }
+.content-view .rc-row-nodate, .content-view .rc-row-link { grid-template-columns: minmax(0, 1fr) auto; }
+.content-view .rc-note { color: var(--muted); font-size: 0.875rem; line-height: 1.55; }
 .content-view .rc-date { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
 .content-view .rc-body { display: grid; gap: 3px; min-inline-size: 0; }
-.content-view .rc-title { font-size: 0.9875rem; line-height: 1.5; color: var(--ink); }
+.content-view .rc-title { font-size: 0.9875rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .content-view .rc-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .content-view .rc-meta { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted); font-size: 0.8125rem; }
 .content-view .rc-meta:empty { display: none; }
@@ -73,6 +82,10 @@
 .content-view .rc-code:hover { background: var(--accent); }
 .content-view .rc-pdf { border: 1px solid var(--control); color: var(--muted); }
 .content-view .rc-pdf:hover { border-color: var(--ink); color: var(--ink); }
+
+/* 页底：讲义复现过的研报 */
+.content-view .rc-extra { margin-block-start: 72px; }
+.content-view .rc-extra-lead { margin-block: 12px 8px; color: var(--muted); font-size: var(--step-small); }
 
 @media (max-width: 960px) {
   .content-view .rc-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -88,7 +101,10 @@
 }
 @media (max-width: 640px) {
   .content-view .rc-stats { gap: 12px 32px; }
-  .content-view .rc-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-inline: 2px; }
+  .content-view .rc-row, .content-view .rc-row-nodate, .content-view .rc-row-link { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-inline: 2px; }
+  .content-view .rc-types { gap: 14px; }
+  .content-view .rc-types a { gap: 5px; font-size: 0.875rem; padding-block: 12px; }
+  .content-view .rc-types .num { font-size: 0.75rem; }
   .content-view .rc-date { order: 0; }
   .content-view .rc-acts { justify-content: flex-start; }
   .content-view .rc-search { max-inline-size: none; flex-basis: 100%; }

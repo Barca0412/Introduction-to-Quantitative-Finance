@@ -1,49 +1,93 @@
 <script setup>
-// /library/reports: every sell-side report, with its date and broker read from the file name
-// (reportMeta.mjs). Left: series and brokers to filter by. Right: search, "by series / by
-// date", "with code only", and the list. The full list is rendered at build time (grouped by
-// series, with the old #anchors), so search engines and readers without scripts see it all.
+// The library (研报库): one page in three parts, switched by the row of tabs under the title.
+//   kind="reports"  (/library/)          sell-side reports, date and broker read from the file
+//                                         name (reportMeta.mjs); filters by series and broker
+//   kind="papers"   (/library/papers)    academic papers, by topic folder
+//   kind="overseas" (/library/overseas)  overseas research sources: links only (overseas.yaml)
+// Left: filters. Right: search, the list. The full list is rendered at build time (grouped,
+// with the old #anchors), so search engines and readers without scripts see it all.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as lib } from '../../library.data.js'
+import { data as tutorials } from '../../tutorials.data.js'
+import TutorialList from '../TutorialList.vue'
 import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import './catalog.css'
 
+const props = defineProps({ kind: { type: String, default: 'reports' } })
 const { t, link, isZh, code } = useI18n()
 const { frontmatter } = useData()
-const { groups, items } = lib.catalog
 
-const QPB = '研报复现'
-// A report opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
+const isReports = props.kind === 'reports'
+const isPapers = props.kind === 'papers'
+const isOverseas = props.kind === 'overseas'
+const cat = isPapers ? lib.paperCatalog : lib.catalog
+const ovs = lib.overseas
+const groups = isOverseas ? ovs.categories.map((c) => ({ name: c.zh, id: c.id, url: '', count: ovs.items.filter((it) => it.k === c.id).length })) : cat.groups
+const items = isOverseas ? ovs.items.map((it) => ({ ...it, g: ovs.categories.findIndex((c) => c.id === it.k) })) : cat.items
+
+const tabs = [
+  { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
+  { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.items.length },
+  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.paperCatalog.items.length },
+]
+
+// A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
 // Reproduction code opens in the site's code page (the main site's, on builds without the files).
 const codeHref = (dir) => (lib.hosting ? link('/library/code') : `${lib.siteOrigin}/library/code`) + codeQuery(dir)
 const open = (it) => (it.h ? { href: link('/library/read') + readerQuery(it.p) } : { href: it.u, target: '_blank', rel: 'noopener' })
-const gname = (name) => groupName(name, code.value).name
 const zhLang = (text) => (!isZh.value && /[㐀-鿿]/.test(text) ? 'zh' : undefined)
-// Rail labels: the 研报复现 folders show as their last part, under one heading.
-const label = (name) => {
-  const g = gname(name)
-  return name.startsWith(QPB + ' / ') ? g.split(' / ').at(-1) : g
-}
+// Group names in this page's language; overseas categories carry their own English name.
+const gname = (g) => (isOverseas ? (isZh.value ? g.name : ovs.categories.find((c) => c.id === g.id).en) : groupName(g.name, code.value).name)
+const oname = (it) => (isZh.value ? it.n : it.ne)
+const onote = (it) => (isZh.value ? it.x : it.xe)
+// Rail: a folder with subfolders ("研报复现 / 择时") shows its last part, under the folder's name.
+const label = (g) => (g.name.includes(' / ') ? gname(g).split(' / ').at(-1) : gname(g))
 const railGroups = computed(() => {
-  const plain = [], qpb = []
-  groups.forEach((g, i) => (g.name.startsWith(QPB) ? qpb : plain).push({ ...g, i }))
-  return { plain, qpb }
+  const plain = []
+  const nested = new Map()
+  groups.forEach((g, i) => {
+    if (!g.name.includes(' / ')) return plain.push({ ...g, i })
+    const top = g.name.split(' / ')[0]
+    if (!nested.has(top)) nested.set(top, [])
+    nested.get(top).push({ ...g, i })
+  })
+  return { plain, nested: [...nested.entries()].map(([top, list]) => ({ head: groupName(top, code.value).name, list })) }
 })
-const qpbHead = computed(() => gname(QPB))
 
 // Brokers by number of reports; reports whose file name names none are counted apart.
 const brokers = (() => {
+  if (!isReports) return []
   const n = new Map()
   for (const it of items) if (it.b) n.set(it.b, (n.get(it.b) || 0) + 1)
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
 })()
 const BROKERS_SHOWN = 8
 const allBrokers = ref(false)
-const years = items.map((it) => it.d.slice(0, 4)).filter(Boolean).sort()
-const withCode = items.filter((it) => it.c.length).length
+const years = isReports ? items.map((it) => it.d.slice(0, 4)).filter(Boolean).sort() : []
+const withCode = isOverseas ? 0 : items.filter((it) => it.c.length).length
+
+// Text that differs by part: lead, numbers, search, counts.
+const T = (key, vars) => t(`resources.${{ reports: 'rc', papers: 'pc', overseas: 'oc' }[props.kind]}${key}`, vars)
+const stats = computed(() => {
+  if (isReports) return [
+    { k: t('resources.rcStatReports'), v: items.length },
+    { k: t('resources.rcStatBrokers'), v: brokers.length },
+    ...(years.length ? [{ k: t('resources.rcStatYears'), v: `${years[0]}–${years.at(-1)}` }] : []),
+    { k: t('resources.rcStatCode'), v: withCode, dot: true },
+  ]
+  if (isPapers) return [
+    { k: t('resources.pcStatPapers'), v: items.length },
+    { k: t('resources.pcStatTopics'), v: groups.length },
+    { k: t('resources.rcStatCode'), v: withCode, dot: true },
+  ]
+  return [
+    { k: t('resources.ocStatSources'), v: items.length },
+    { k: t('resources.ocStatKinds'), v: groups.length },
+  ]
+})
 
 // Filters, kept in the address (?series=&broker=&code=1&view=date&q=) so a view can be shared.
 const series = ref(-1)
@@ -53,21 +97,22 @@ const view = ref('series')
 const query = ref('')
 
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
+const haystack = (it) => (isOverseas ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${groups[it.g].name}`)
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
     (series.value < 0 || it.g === series.value) &&
     (!broker.value || it.b === broker.value) &&
     (!codeOnly.value || it.c.length) &&
-    (!q || norm(`${it.t} ${it.b} ${groups[it.g].name}`).includes(q)))
+    (!q || norm(haystack(it)).includes(q)))
 })
 const filtered = computed(() => series.value >= 0 || broker.value || codeOnly.value || query.value.trim())
 
-// "By series": the folders in order. "By date": newest first, grouped by year; undated last.
+// "By series": the folders in order. "By date" (reports only): newest first, grouped by year.
 const sections = computed(() => {
   if (view.value === 'series') {
     return groups
-      .map((g, i) => ({ key: g.id, id: g.id, name: g.name, url: g.url, total: g.count, rows: shown.value.filter((it) => it.g === i) }))
+      .map((g, i) => ({ key: g.id, id: g.id, g, url: g.url, total: g.count, rows: shown.value.filter((it) => it.g === i) }))
       .filter((s) => s.rows.length)
   }
   const byYear = new Map()
@@ -89,6 +134,8 @@ function pickBroker(b) {
   broker.value = broker.value === b ? '' : b
 }
 
+const reproduced = tutorials.reduce((n, lec) => n + lec.reports.length, 0)
+
 const ready = ref(false)
 onMounted(() => {
   const p = new URLSearchParams(location.search)
@@ -96,7 +143,7 @@ onMounted(() => {
   if (s >= 0) series.value = s
   if (brokers.some(([b]) => b === p.get('broker'))) broker.value = p.get('broker')
   codeOnly.value = p.get('code') === '1'
-  if (p.get('view') === 'date') view.value = 'date'
+  if (isReports && p.get('view') === 'date') view.value = 'date'
   query.value = p.get('q') || ''
   ready.value = true
 })
@@ -116,83 +163,95 @@ watch([series, broker, codeOnly, view, query], () => {
 <template>
   <div class="content-view">
     <main class="page rc-page" id="main">
-      <nav class="crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/library/')">{{ t('site.navLibrary') }}</a></nav>
       <header class="rc-head">
-        <h1>{{ frontmatter.title }}</h1>
-        <p class="rc-lead">{{ t('resources.rcLead') }}</p>
+        <h1>{{ t('site.navLibrary') }}</h1>
+        <nav class="rc-types" :aria-label="t('resources.typesLabel')">
+          <a v-for="tab in tabs" :key="tab.kind" :href="link(tab.href)" :aria-current="tab.kind === kind ? 'page' : undefined">
+            {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
+          </a>
+        </nav>
+        <p class="rc-lead">{{ T('Lead') }}</p>
         <dl class="rc-stats">
-          <div><dt>{{ t('resources.rcStatReports') }}</dt><dd class="num">{{ items.length }}</dd></div>
-          <div><dt>{{ t('resources.rcStatBrokers') }}</dt><dd class="num">{{ brokers.length }}</dd></div>
-          <div v-if="years.length"><dt>{{ t('resources.rcStatYears') }}</dt><dd class="num">{{ years[0] }}–{{ years.at(-1) }}</dd></div>
-          <div><dt>{{ t('resources.rcStatCode') }}</dt><dd class="num"><span class="rc-dot" aria-hidden="true"></span>{{ withCode }}</dd></div>
+          <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
         </dl>
       </header>
 
       <div class="rc-layout">
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
-          <h2 class="rc-rail-h">{{ t('resources.rcSeries') }}</h2>
+          <h2 class="rc-rail-h">{{ T('Groups') }}</h2>
           <ul class="rc-opts">
             <li><button type="button" :aria-pressed="series < 0" @click="series = -1"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ items.length }}</span></button></li>
             <li v-for="g in railGroups.plain" :key="g.id">
-              <button type="button" :aria-pressed="series === g.i" @click="pickSeries(g.i)"><span :lang="zhLang(label(g.name))">{{ label(g.name) }}</span><span class="num">{{ g.count }}</span></button>
+              <button type="button" :aria-pressed="series === g.i" @click="pickSeries(g.i)"><span :lang="zhLang(label(g))">{{ label(g) }}</span><span class="num">{{ g.count }}</span></button>
             </li>
           </ul>
-          <template v-if="railGroups.qpb.length">
-            <p class="rc-rail-sub">{{ qpbHead }}</p>
+          <template v-for="n in railGroups.nested" :key="n.head">
+            <p class="rc-rail-sub" :lang="zhLang(n.head)">{{ n.head }}</p>
             <ul class="rc-opts">
-              <li v-for="g in railGroups.qpb" :key="g.id">
-                <button type="button" :aria-pressed="series === g.i" @click="pickSeries(g.i)"><span :lang="zhLang(label(g.name))">{{ label(g.name) }}</span><span class="num">{{ g.count }}</span></button>
+              <li v-for="g in n.list" :key="g.id">
+                <button type="button" :aria-pressed="series === g.i" @click="pickSeries(g.i)"><span :lang="zhLang(label(g))">{{ label(g) }}</span><span class="num">{{ g.count }}</span></button>
               </li>
             </ul>
           </template>
 
-          <h2 class="rc-rail-h">{{ t('resources.rcBroker') }}</h2>
-          <ul class="rc-opts">
-            <li v-for="([b, n], k) in brokers" v-show="allBrokers || k < BROKERS_SHOWN || broker === b" :key="b">
-              <button type="button" :aria-pressed="broker === b" @click="pickBroker(b)"><span lang="zh">{{ b }}</span><span class="num">{{ n }}</span></button>
-            </li>
-          </ul>
-          <button v-if="brokers.length > BROKERS_SHOWN" type="button" class="rc-more" @click="allBrokers = !allBrokers">
-            {{ allBrokers ? t('resources.rcFewer') : t('resources.rcMore', { n: brokers.length - BROKERS_SHOWN }) }}
-          </button>
+          <template v-if="brokers.length">
+            <h2 class="rc-rail-h">{{ t('resources.rcBroker') }}</h2>
+            <ul class="rc-opts">
+              <li v-for="([b, n], k) in brokers" v-show="allBrokers || k < BROKERS_SHOWN || broker === b" :key="b">
+                <button type="button" :aria-pressed="broker === b" @click="pickBroker(b)"><span lang="zh">{{ b }}</span><span class="num">{{ n }}</span></button>
+              </li>
+            </ul>
+            <button v-if="brokers.length > BROKERS_SHOWN" type="button" class="rc-more" @click="allBrokers = !allBrokers">
+              {{ allBrokers ? t('resources.rcFewer') : t('resources.rcMore', { n: brokers.length - BROKERS_SHOWN }) }}
+            </button>
+          </template>
         </aside>
 
-        <section class="rc-main" :aria-label="t('resources.rcListLabel')">
+        <section class="rc-main" :aria-label="T('ListLabel')">
           <div class="rc-toolbar">
             <label class="rc-search">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-              <input v-model="query" type="search" :placeholder="t('resources.rcSearch')" :aria-label="t('resources.rcSearch')" />
+              <input v-model="query" type="search" :placeholder="T('Search')" :aria-label="T('Search')" />
             </label>
-            <div class="rc-seg" role="group" :aria-label="t('resources.rcView')">
+            <div v-if="isReports" class="rc-seg" role="group" :aria-label="t('resources.rcView')">
               <button type="button" :aria-pressed="view === 'series'" @click="view = 'series'">{{ t('resources.rcBySeries') }}</button>
               <button type="button" :aria-pressed="view === 'date'" @click="view = 'date'">{{ t('resources.rcByDate') }}</button>
             </div>
-            <button type="button" class="rc-toggle" :aria-pressed="codeOnly" @click="codeOnly = !codeOnly">
+            <button v-if="withCode" type="button" class="rc-toggle" :aria-pressed="codeOnly" @click="codeOnly = !codeOnly">
               <span class="rc-dot" aria-hidden="true"></span>{{ t('resources.rcCodeOnly') }}
             </button>
           </div>
           <p class="rc-status" aria-live="polite">
-            {{ t('resources.rcShowing', { n: shown.length, total: items.length }) }}
+            {{ T('Showing', { n: shown.length, total: items.length }) }}
             <button v-if="filtered" type="button" @click="clear">{{ t('resources.rcClear') }}</button>
           </p>
 
-          <p v-if="!shown.length" class="rc-empty">{{ t('resources.rcNone') }}</p>
+          <p v-if="!shown.length" class="rc-empty">{{ T('None') }}</p>
 
           <section v-for="s in sections" :key="s.key" :id="s.id" class="rc-group">
             <header class="rc-group-head">
               <h2 v-if="s.year !== undefined">{{ s.year || t('resources.rcNoDate') }}</h2>
-              <h2 v-else :lang="zhLang(gname(s.name))">{{ gname(s.name) }}</h2>
+              <h2 v-else :lang="zhLang(gname(s.g))">{{ gname(s.g) }}</h2>
               <span class="rc-group-n num">{{ s.rows.length }}<template v-if="s.total && s.total !== s.rows.length"> / {{ s.total }}</template></span>
               <a v-if="s.url" class="rc-folder" :href="s.url" target="_blank" rel="noopener">{{ t('resources.rcFolder') }}</a>
             </header>
-            <ol class="rc-list">
-              <li v-for="it in s.rows" :key="it.u" class="rc-row">
-                <span class="rc-date num">{{ it.d || '—' }}</span>
+            <ol v-if="isOverseas" class="rc-list">
+              <li v-for="it in s.rows" :key="it.u" class="rc-row rc-row-link">
+                <div class="rc-body">
+                  <a class="rc-title" :href="it.u" target="_blank" rel="noopener">{{ oname(it) }}</a>
+                  <span class="rc-note">{{ onote(it) }}</span>
+                </div>
+                <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.ocVisit')}: ${oname(it)}`">{{ t('resources.ocVisit') }} ↗</a></span>
+              </li>
+            </ol>
+            <ol v-else class="rc-list">
+              <li v-for="it in s.rows" :key="it.u" class="rc-row" :class="{ 'rc-row-nodate': !isReports }">
+                <span v-if="isReports" class="rc-date num">{{ it.d || '—' }}</span>
                 <div class="rc-body">
                   <a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a>
                   <span class="rc-meta">
                     <span v-if="it.b" lang="zh">{{ it.b }}</span>
-                    <span v-if="view === 'date'" :lang="zhLang(label(groups[it.g].name))">{{ label(groups[it.g].name) }}</span>
+                    <span v-if="view === 'date'" :lang="zhLang(label(groups[it.g]))">{{ label(groups[it.g]) }}</span>
                   </span>
                 </div>
                 <span class="rc-acts">
@@ -205,7 +264,15 @@ watch([series, broker, codeOnly, view, query], () => {
         </section>
       </div>
 
-      <p class="fine">{{ t('resources.libFineBefore') }}<a :href="link('/contact')">{{ t('site.navContact') }}</a>{{ t('resources.libFineAfter') }}</p>
+      <section v-if="isReports && reproduced" id="reproduced" class="rc-extra">
+        <header class="rc-group-head"><h2>{{ t('resources.libReproduced') }}</h2><span class="rc-group-n num">{{ reproduced }}</span></header>
+        <p class="rc-extra-lead">{{ t('resources.libReproducedLead') }}</p>
+        <div class="prose wide"><TutorialList mode="reports" /></div>
+      </section>
+
+      <p v-if="isPapers" class="fine">{{ t('resources.libNotesBefore') }}<a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%AE%BA%E6%96%87/AI%E9%87%91%E8%9E%8D%E8%AE%BA%E6%96%87%E6%95%B4%E7%90%86" target="_blank" rel="noopener" :lang="zhLang('论文')">论文/AI金融论文整理</a>{{ t('resources.libNotesAfter') }}</p>
+      <p v-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>
+      <p v-else class="fine">{{ t('resources.libFineBefore') }}<a :href="link('/contact')">{{ t('site.navContact') }}</a>{{ t('resources.libFineAfter') }}</p>
     </main>
   </div>
 </template>

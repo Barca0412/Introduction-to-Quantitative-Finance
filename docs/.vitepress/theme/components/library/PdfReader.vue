@@ -35,7 +35,7 @@ const meta = computed(() => {
 })
 const fileUrl = computed(() => (path.value ? withBase(filesHref(path.value, '/')) : ''))
 const fileName = computed(() => path.value.split('/').pop() || 'report.pdf')
-const backUrl = computed(() => link(meta.value.isReport ? '/library/reports' : '/library/papers'))
+const backUrl = computed(() => link(meta.value.isReport ? '/library/' : '/library/papers'))
 const backText = computed(() => (meta.value.isReport ? t('resources.rdBackReports') : t('resources.rdBackPapers')))
 const zhLang = (text) => (!isZh.value && /[㐀-鿿]/.test(text) ? 'zh' : undefined)
 
