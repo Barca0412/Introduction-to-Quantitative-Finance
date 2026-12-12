@@ -10,6 +10,7 @@ import { openSubscribe } from '../../subscribe.js'
 import { data as allNews } from '../../news.data.js'
 import NewsDash from './NewsDash.vue'
 import NewsRow from './NewsRow.vue'
+import RssCard from './RssCard.vue'
 import { NEWS_KINDS, kindName, newsFeedPath, newsRange, newsWeekNo } from './newsText.mjs'
 import './news.css'
 
@@ -52,7 +53,7 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
         </template>
         <div class="nw-actions">
           <button type="button" class="btn btn-accent" @click="openSubscribe('news')">{{ t('news.subscribe') }}</button>
-          <a class="text-link" :href="feed">{{ t('news.rss') }}</a>
+          <RssCard :feed="feed" />
           <a class="text-link" :href="props.list ? '#issues' : link('/news/')">{{ props.list ? t('news.issuesLink') : t('news.allIssues') }}</a>
         </div>
       </div>
