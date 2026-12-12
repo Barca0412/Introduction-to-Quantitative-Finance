@@ -5,6 +5,7 @@ import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaper
   loadGroupVectors, scoreAgainst, vectorFor, hydratePaper, taxonomyFrom } from '../../radarData.js'
 import { data as snapshot } from '../../radarSnapshot.data.js'
 import { paperSitePath } from './paperLinks.mjs'
+import RadarStatus from './RadarStatus.vue'
 import { FACETS, facetTitle, facetLabel, facetVocabulary, publication, entityPath, values, initialState, stateQuery,
   dateSpan, utc, iso, matches, orderPapers, matrixCounts } from './paperFilters.mjs'
 import { useI18n } from '../../i18n/index.js'
@@ -334,6 +335,7 @@ onBeforeUnmount(() => {
         <button type="button" :aria-pressed="state.sort === 'rel'" @click="state.sort = 'rel'">{{ t('papers.sortRelevance') }}</button>
       </div>
     </div>
+    <RadarStatus class="rp-status" />
     <div class="rp-toolbar">
       <form class="rp-search" role="search" @submit.prevent="state.mode === 'sem' && runSemantic()">
         <label class="rp-vh" for="radar-paper-query">{{ t('papers.searchLabel') }}</label>

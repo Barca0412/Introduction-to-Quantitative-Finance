@@ -67,7 +67,9 @@ const HF_DATASET_REPO = (process.env.HF_DATASET_REPO || '').trim()
 const HF_DATASET_URL = HF_DATASET_REPO ? `https://huggingface.co/datasets/${HF_DATASET_REPO}` : ''
 // The radar's current numbers (null without site data).
 const SNAPSHOT = radarSnapshot()
-const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: SNAPSHOT.english, latest: SNAPSHOT.latest, origin: ORIGIN, hf: HF_DATASET_REPO } : null
+// `updated`: when the radar's own daily run finished (source_last_updated, not generated_at;
+// see theme/components/radar/radarStatus.mjs); the radar pages' dateModified.
+const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: SNAPSHOT.english, latest: SNAPSHOT.latest, updated: SNAPSHOT.updated, origin: ORIGIN, hf: HF_DATASET_REPO } : null
 // x-default (hreflang): the language a visitor from a country no language lists gets
 // (FALLBACK_CODE), or the root language when the page has no version in it.
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
@@ -565,7 +567,7 @@ export default defineConfig({
         description: locale.code === 'zh'
           ? '每天从 arXiv、NBER 工作论文和顶会录用名单里挑出的 AI × 金融论文，附大模型写的总结，并按金融领域、任务和方法分类。'
           : FACTS ? fivePoints(FACTS) : 'A daily selection of AI-in-finance papers from arXiv, NBER working papers and conference acceptance lists, with model-written summaries and classification by finance domain, task and method.',
-        ...(FACTS ? { dateModified: FACTS.latest } : {}),
+        ...(FACTS ? { dateModified: FACTS.updated || FACTS.latest } : {}),
         url,
         inLanguage: LOCALES.map((l) => l.lang),
         license: 'https://creativecommons.org/licenses/by/4.0/',
@@ -578,6 +580,19 @@ export default defineConfig({
           { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE}arxiv-data/manifest.json` },
           ...LOCALES.map((l) => ({ '@type': 'DataDownload', encodingFormat: 'application/rss+xml', contentUrl: `${ORIGIN}${feedPath(l.code)}`, inLanguage: l.lang }))
         ]
+      })
+    }
+    // The radar's overview and paper list change with every radar run: say when that was.
+    if (FACTS?.updated && (inside === 'arxiv/' || inside === 'arxiv/papers')) {
+      graph.push({
+        '@type': 'CollectionPage',
+        '@id': url,
+        url,
+        name: title,
+        inLanguage: locale.lang,
+        dateModified: FACTS.updated,
+        about: { '@id': `${SITE}arxiv/about#dataset` },
+        isPartOf: { '@id': `${home}#website` }
       })
     }
     // The FAQ page: its visible questions and answers (radarFacts.mjs faqEn), as FAQPage data.

@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { LEGACY_ROUTES } from './routes.mjs'
 import { LOCALES, localizePath } from '../../docs/.vitepress/locales.mjs'
 import { fivePoints, feedPath } from '../../docs/.vitepress/theme/components/radar/radarFacts.mjs'
+import { beijing, updatedAt } from '../../docs/.vitepress/theme/components/radar/radarStatus.mjs'
 import { newsFeedPath, newsIndexed } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
 
 // llms.txt (https://llmstxt.org): what the site is, its pages with one line each, the
@@ -54,7 +55,9 @@ export function llmsLocaleSections(origin) {
 export function radarFacts(outDir) {
   try {
     const m = JSON.parse(readFileSync(join(outDir, 'arxiv-data', 'manifest.json'), 'utf8'))
-    return { papers: m.total_papers, latest: m.latest_published_date, built: String(m.generated_at || '').slice(0, 10), english: m.english?.papers ?? 0 }
+    // updated: when the radar's own run finished (source_last_updated). generated_at also moves
+    // when another deployment rebuilds the manifest, so it is only the fallback for `built`.
+    return { papers: m.total_papers, latest: m.latest_published_date, built: String(m.generated_at || '').slice(0, 10), updated: updatedAt(m.source_last_updated), english: m.english?.papers ?? 0 }
   } catch { return null }
 }
 /**
@@ -70,9 +73,16 @@ export function radarLine(facts) {
   }
   const english = facts.english >= facts.papers ? 'in English and Chinese' : `in Chinese (English for ${facts.english} so far)`
   const englishZh = facts.english >= facts.papers ? '中英文' : `中文（已有 ${facts.english} 篇附英文）`
+  // The last run of the radar itself, in Beijing time (the same time as the line on the radar pages).
+  const bj = facts.updated ? beijing(facts.updated) : null
+  const asOf = bj?.date || facts.built
+  const newest = facts.latest ? `; newest papers dated ${facts.latest}` : ''
+  const newestZh = facts.latest ? `，最新论文日期 ${facts.latest}` : ''
+  const run = bj ? ` Last updated ${bj.date} ${bj.time} Beijing time (UTC+8)${newest}; arXiv announces no new papers on Fridays or Saturdays (US Eastern), so the newest date can trail the update by a few days.` : ''
+  const runZh = bj ? `上次自动更新：北京时间 ${bj.date} ${bj.time}${newestZh}；arXiv 周五、周六（美东时间）不发布新论文，最新论文日期可能比更新日期早几天。` : ''
   return [
-    `FinPaperRadar is a free, daily-updated index of AI-in-finance research papers from arXiv, NBER working papers and top conferences: ${facts.papers} papers as of ${facts.built}, each with a structured summary ${english}.`,
-    `FinPaperRadar（AI × 金融论文雷达）每天更新，收录 arXiv、NBER 工作论文和顶会里用 AI 方法研究金融问题的论文；截至 ${facts.built} 共 ${facts.papers} 篇，每篇附${englishZh}结构化总结。`,
+    `FinPaperRadar is a free, daily-updated index of AI-in-finance research papers from arXiv, NBER working papers and top conferences: ${facts.papers} papers as of ${asOf}, each with a structured summary ${english}.${run}`,
+    `FinPaperRadar（AI × 金融论文雷达）每天更新，收录 arXiv、NBER 工作论文和顶会里用 AI 方法研究金融问题的论文；截至 ${asOf} 共 ${facts.papers} 篇，每篇附${englishZh}结构化总结。${runZh}`,
   ]
 }
 export function llmsText(origin, { facts = null, hfDataset = '', radar = null } = {}) {

@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
+import { scheduleNote, updatedAt } from '../../docs/.vitepress/theme/components/radar/radarStatus.mjs'
 
 export const DATA_DIR = fileURLToPath(new URL('../../docs/public/arxiv-data/', import.meta.url))
 export const HISTORY_FILE = fileURLToPath(new URL('../../data/papers.json', import.meta.url))
@@ -224,8 +225,11 @@ export function paperIndex(dir = DATA_DIR) {
 /**
  * Numbers and the newest papers at build time, so the pages show them before (and
  * without) JavaScript. Records keep the site-data field names (radarData.js hydratePaper).
+ * `updated` (when the radar's own run finished, source_last_updated, as UTC ISO) and
+ * `schedule` (arXiv's weekend or holiday pause, if it still holds at `now`) feed the update
+ * line (theme/components/radar/radarStatus.mjs).
  */
-export function radarSnapshot(dir = DATA_DIR) {
+export function radarSnapshot(dir = DATA_DIR, now = new Date()) {
   const radar = loadRadar(dir)
   if (!radar) return null
   const { manifest, stats, taxonomy } = radar
@@ -241,6 +245,8 @@ export function radarSnapshot(dir = DATA_DIR) {
     english: manifest.english?.papers ?? 0,
     latest: manifest.latest_published_date || '',
     generated: String(manifest.generated_at || '').slice(0, 10),
+    updated: updatedAt(manifest.source_last_updated),
+    schedule: scheduleNote(manifest.arxiv_schedule, now),
     taxonomy: {
       ...Object.fromEntries(groups.map((group) => [group, (taxonomy[group] || []).map(({ id, zh, en }) => ({ id, zh, en }))])),
       relevance: taxonomy.relevance || {},
