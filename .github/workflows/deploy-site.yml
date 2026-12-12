@@ -154,7 +154,8 @@ jobs:
   deploy-server:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The first run sends every library file (about 2.3 GB) to the server; later runs send only changes.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -182,6 +183,27 @@ jobs:
           else
             rm -f .site-build/previous-sitemap.xml
           fi
+      - name: Restore the library files kept outside Git
+        # data/library/external.json lists them; their copies live in the Hugging Face dataset
+        # HF_LIBRARY_REPO. The cache keeps them between runs, so only new files are downloaded.
+        uses: actions/cache@v4
+        with:
+          path: .library-cache
+          key: library-${{ hashFiles('data/library/external.json') }}
+          restore-keys: library-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download the missing ones from Hugging Face
+        env:
+          HF_LIBRARY_REPO: ${{ vars.HF_LIBRARY_REPO || secrets.HF_LIBRARY_REPO }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python3 -m pip install --quiet 'huggingface_hub>=0.25'
+          python3 scripts/site/library_hf.py fetch .library-cache
+      - name: Stage the library files served under /files/
+        # scripts/site/library_files.mjs says which; synced apart from the site artifact.
+        run: node scripts/site/stage_files.mjs .site-files --external .library-cache
       - name: Publish to the approved webroot and verify
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
@@ -190,7 +212,7 @@ jobs:
           DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: bash scripts/site/deploy_server.sh .site-build/server
+        run: bash scripts/site/deploy_server.sh .site-build/server .site-files
       - name: Notify IndexNow of new and changed pages
         # Main only; only this site's own URLs (scripts/site/indexnow.mjs); a failure here never fails the deployment.
         if: (inputs.ref || github.ref_name) == 'main'

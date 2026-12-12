@@ -132,6 +132,7 @@ export function writeSeoFiles(outDir, base, origin, { facts: radar = null } = {}
     const files = from.endsWith('/') ? [join(outDir, from, 'index.html')] : [join(outDir, `${from}.html`), join(outDir, from, 'index.html')]
     for (const file of files) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, redirectPage(to, base, origin)) }
   }
-  writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`)
+  // /files/: the library PDFs' copies (library_files.mjs). The index pages are what should be found.
+  writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /files/\n\nSitemap: ${origin}/sitemap.xml\n`)
   writeFileSync(join(outDir, 'llms.txt'), llmsText(origin, { facts: radarFacts(outDir), hfDataset: (process.env.HF_DATASET_REPO || '').trim(), radar }))
 }

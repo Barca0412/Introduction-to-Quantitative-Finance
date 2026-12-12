@@ -6,7 +6,7 @@ import { loadRegistry, publishedPages } from '../../scripts/site/registry.mjs'
 import { parse as parseYaml } from 'yaml'
 import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
-import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizeRelativePath, splitLocale } from './locales.mjs'
+import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
 import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents } from '../../scripts/site/paper_pages.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
@@ -19,6 +19,7 @@ import { weekTitle, weekDescription } from './theme/components/radar/weekText.mj
 import { newsFeedXml, newsPageContents } from '../../scripts/site/news_pages.mjs'
 import { newsFeedPath, newsIndexed, newsWeekDescription } from './theme/components/news/newsText.mjs'
 import { weeklyDescription } from '../../scripts/site/weekly_digest.mjs'
+import { hostingFiles, isHosted, readerQuery } from '../../scripts/site/library_files.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
 const ORIGIN = siteOrigin(process.env.SITE_URL)
@@ -42,7 +43,7 @@ const TEXT: Record<string, Record<string, any>> = {
     org: '湖南大学金融科技协会 Quant Group',
     sections: { tutorials: '教程', wiki: '知识库', library: '研报与论文', arxiv: '论文雷达', resources: '开源资源清单', contact: '投稿与联系', about: '关于', careers: '求职' },
     all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '研报与论文', radar: 'FinPaperRadar 论文雷达', resources: '资源', aboutCite: '关于与引用',
-    reports: '卖方金工研报', papers: '论文', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    reports: '卖方金工研报', papers: '论文', overseas: '海外机构量化研究', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     resourcesGroup: '开源资源', resourcesList: '开源资源清单', credits: '致谢与来源',
     search: { button: '搜索', details: '显示详情', reset: '清除', back: '关闭', none: '没有找到相关结果', select: '选择', navigate: '切换', close: '关闭' },
     labels: { sidebarMenuLabel: '菜单', returnToTopLabel: '回到顶部', darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色模式', darkModeSwitchTitle: '切换到深色模式', langMenuLabel: '语言' },
@@ -56,7 +57,7 @@ const TEXT: Record<string, Record<string, any>> = {
     org: 'Hunan University FinTech Association, Quant Group',
     sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Reports & papers', arxiv: 'Paper Radar', resources: 'Open-source resources', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
     all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Reports & papers', radar: 'FinPaperRadar', resources: 'Resources', aboutCite: 'About & citation',
-    reports: 'Sell-side quant reports', papers: 'Papers', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    reports: 'Sell-side quant reports', papers: 'Papers', overseas: 'Overseas quant research', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     resourcesGroup: 'Open-source resources', resourcesList: 'Resource list', credits: 'Credits & sources',
     search: { button: 'Search', details: 'Show details', reset: 'Clear', back: 'Close', none: 'No results for', select: 'to select', navigate: 'to navigate', close: 'to close' },
     labels: { sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top', darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light mode', darkModeSwitchTitle: 'Switch to dark mode', langMenuLabel: 'Language' },
@@ -76,7 +77,10 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/]
+const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code)$/]
+// The PDF reader (/library/read?f=…) and the code page (/library/code?d=…) show one item picked
+// by the address: noindex, out of the sitemap.
+const isReaderPage = (inside: string) => /^\/?library\/(read|code)$/.test(String(inside))
 // The condensed weekly digest (/weekly/, Chinese only): the full issue at /news/<week>/ is the
 // page for search, so the digest is noindex and left out of the sitemap (SITEMAP_SKIP).
 const isWeeklyPage = (inside: string) => /^\/?weekly(\/|$)/.test(String(inside))
@@ -186,7 +190,8 @@ function sidebarFor(code: string) {
         collapsed: false,
         items: [
           { text: x.reports, link: L('/library/reports') },
-          { text: x.papers, link: L('/library/papers') }
+          { text: x.papers, link: L('/library/papers') },
+          { text: x.overseas, link: L('/library/overseas') }
         ]
       },
       quickNav
@@ -329,6 +334,29 @@ export default defineConfig({
     math: true,
     headers: { level: [2, 3] },
     config(md) {
+      // Links to library PDFs on GitHub (the papers index, lectures) open the reader page on the
+      // server build, which serves the PDFs itself; see scripts/site/library_files.mjs.
+      const blobPrefix = `https://github.com/${process.env.GITHUB_REPOSITORY || 'Barca0412/Introduction-to-Quantitative-Finance'}/blob/${process.env.LIBRARY_BRANCH || 'main'}/`
+      const renderLinkOpen = md.renderer.rules.link_open
+      md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+        const href = tokens[idx].attrGet('href') || ''
+        // GitHub pages of committed PDFs, and the main site's reader for PDFs kept outside Git.
+        const readerPrefix = `${ORIGIN}/library/read?f=`
+        const prefix = href.startsWith(blobPrefix) ? blobPrefix : href.startsWith(readerPrefix) ? readerPrefix : ''
+        if (prefix) {
+          let path = ''
+          try { path = decodeURIComponent(href.slice(prefix.length).split('#')[0]) } catch { path = '' }
+          const local = path && hostingFiles() && isHosted(path)
+            ? `${BASE}${localizePath('/library/read', splitLocale(`/${env.relativePath || ''}`).locale.code).slice(1)}${readerQuery(path)}`
+            : href
+          if (local !== href) {
+            tokens[idx].attrSet('href', local)
+            tokens[idx].attrSet('target', '_blank')
+            tokens[idx].attrSet('rel', 'noopener')
+          }
+        }
+        return renderLinkOpen ? renderLinkOpen(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options)
+      }
       const renderText = md.renderer.rules.text
       md.renderer.rules.text = (tokens, idx, options, env, self) => {
         const text = renderText ? renderText(tokens, idx, options, env, self) : md.utils.escapeHtml(tokens[idx].content)
@@ -482,6 +510,7 @@ export default defineConfig({
     const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (newsPage && !newsIndexed(locale.code)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isWeeklyPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    if (isReaderPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (newsPage) head.push(['link', { rel: 'alternate', type: 'application/rss+xml', title: locale.code === 'zh' ? 'AI × 金融资讯' : 'AI in finance news', href: `${ORIGIN}${newsFeedPath(locale.code)}` }])
     if (paperPage && !paperIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     const digest = pageData.params?.digest

@@ -1,0 +1,95 @@
+/* 卖方金工研报目录（ReportCatalog）。只用 tokens.css 的变量。
+   左边一栏筛选（系列、券商），右边是工具条和账本式的列表；黄色只用在"有复现代码"这个信号上。 */
+.content-view .rc-page { padding-block-start: 32px; }
+.content-view .rc-head { margin-block-start: 20px; }
+.content-view .rc-head h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
+.content-view .rc-lead { margin-block-start: 16px; max-inline-size: 40em; font-size: var(--step-body); line-height: 1.7; color: var(--ink); }
+
+/* 四个数字：一行排开，大数字在下 */
+.content-view .rc-stats { display: flex; flex-wrap: wrap; gap: 12px 56px; margin-block-start: 32px; padding-block: 20px; border-block: 1px solid var(--rule); }
+.content-view .rc-stats div { display: grid; gap: 2px; }
+.content-view .rc-stats dt { color: var(--muted); font-size: var(--step-small); }
+.content-view .rc-stats dd { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem); font-weight: 600; letter-spacing: -0.02em; }
+
+.content-view .rc-dot { display: inline-block; flex: none; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }
+.content-view .rc-stats .rc-dot { inline-size: 12px; block-size: 12px; }
+
+/* 两栏：左栏随页面滚动时停在顶栏下面 */
+.content-view .rc-layout { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; margin-block-start: 40px; align-items: start; }
+.content-view .rc-rail { position: sticky; inset-block-start: calc(var(--head-h) + 20px); max-block-size: calc(100vh - var(--head-h) - 40px); overflow-y: auto; padding-block-end: 24px; padding-inline-end: 12px; scrollbar-width: thin; scrollbar-gutter: stable; }
+.content-view .rc-rail-h { font-size: var(--step-small); font-weight: 600; color: var(--muted); margin-block: 0 8px; }
+.content-view .rc-rail-h ~ .rc-rail-h { margin-block-start: 28px; }
+.content-view .rc-rail-sub { margin-block: 14px 4px; padding-inline: 10px; font-size: 0.8125rem; color: var(--muted); }
+.content-view .rc-opts li + li { margin-block-start: 1px; }
+.content-view .rc-opts button { display: flex; inline-size: 100%; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); transition: background-color 100ms ease-out; }
+.content-view .rc-opts button:hover { background: var(--surface); }
+.content-view .rc-opts button .num { color: var(--muted); font-size: 0.8125rem; }
+.content-view .rc-opts button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.content-view .rc-opts button[aria-pressed="true"] .num { color: inherit; opacity: 0.75; }
+.content-view .rc-more { margin-block-start: 6px; padding: 4px 10px; font-size: var(--step-small); color: var(--muted); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.content-view .rc-more:hover { color: var(--ink); }
+
+/* 工具条：搜索、按系列/按时间、只看有复现代码 */
+.content-view .rc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.content-view .rc-search { display: flex; flex: 1 1 280px; max-inline-size: 420px; align-items: center; gap: 8px; block-size: 40px; padding-inline: 14px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--bg); }
+.content-view .rc-search:focus-within { border-color: var(--ink); }
+.content-view .rc-search svg { inline-size: 16px; block-size: 16px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; border-radius: 0; }
+.content-view .rc-search input { flex: 1; min-inline-size: 0; block-size: 100%; border: 0; background: none; outline: 0; font: inherit; font-size: 0.9375rem; color: var(--ink); }
+.content-view .rc-search input::placeholder { color: var(--muted); }
+.content-view .rc-seg { display: inline-flex; padding: 4px; border-radius: var(--radius); background: var(--surface); }
+.content-view .rc-seg button { block-size: 32px; padding-inline: 14px; border-radius: var(--radius); font-size: 0.875rem; white-space: nowrap; }
+.content-view .rc-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.content-view .rc-toggle { display: inline-flex; align-items: center; gap: 8px; block-size: 40px; padding-inline: 14px; border: 1px solid var(--control); border-radius: var(--radius); font-size: 0.875rem; white-space: nowrap; transition: background-color 100ms ease-out, border-color 100ms ease-out; }
+.content-view .rc-toggle:hover { border-color: var(--ink); }
+.content-view .rc-toggle .rc-dot { background: transparent; }
+.content-view .rc-toggle[aria-pressed="true"] { border-color: var(--ink); font-weight: 600; }
+.content-view .rc-toggle[aria-pressed="true"] .rc-dot { background: var(--accent); }
+.content-view .rc-status { margin-block-start: 14px; color: var(--muted); font-size: var(--step-small); }
+.content-view .rc-status button { margin-inline-start: 10px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.content-view .rc-empty { margin-block-start: 48px; color: var(--muted); }
+
+/* 一组：标题、份数、GitHub 目录 */
+.content-view .rc-group { margin-block-start: 44px; }
+.content-view .rc-group-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding-block-end: 10px; border-block-end: 1px solid var(--ink); }
+.content-view .rc-group-head h2 { font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); font-weight: 600; letter-spacing: -0.01em; }
+.content-view .rc-group-n { color: var(--muted); font-size: var(--step-small); }
+.content-view .rc-folder { margin-inline-start: auto; color: var(--muted); font-size: var(--step-small); }
+.content-view .rc-folder:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.content-view .rc-credit { margin-block-start: 10px; color: var(--muted); font-size: var(--step-small); }
+.content-view .rc-credit a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+
+/* 一行：日期 | 标题和券商 | 复现代码、PDF */
+.content-view .rc-row { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 20px; align-items: baseline; padding: 13px 8px; border-block-end: 1px solid var(--rule); transition: background-color 100ms ease-out; }
+.content-view .rc-row:hover { background: var(--surface); }
+.content-view .rc-date { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+.content-view .rc-body { display: grid; gap: 3px; min-inline-size: 0; }
+.content-view .rc-title { font-size: 0.9875rem; line-height: 1.5; color: var(--ink); }
+.content-view .rc-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.content-view .rc-meta { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted); font-size: 0.8125rem; }
+.content-view .rc-meta:empty { display: none; }
+.content-view .rc-acts { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.content-view .rc-code, .content-view .rc-pdf { display: inline-flex; align-items: center; gap: 7px; block-size: 28px; padding-inline: 11px; border-radius: var(--radius); font-size: 0.8125rem; transition: background-color 100ms ease-out, border-color 100ms ease-out; }
+.content-view .rc-code { border: 1px solid var(--ink); font-weight: 600; }
+.content-view .rc-code:hover { background: var(--accent); }
+.content-view .rc-pdf { border: 1px solid var(--control); color: var(--muted); }
+.content-view .rc-pdf:hover { border-color: var(--ink); color: var(--ink); }
+
+@media (max-width: 960px) {
+  .content-view .rc-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  /* 窄屏：左栏变成两行横向滚动的选项 */
+  .content-view .rc-rail { position: static; max-block-size: none; overflow: visible; padding: 0; scrollbar-gutter: auto; }
+  .content-view .rc-opts { display: flex; gap: 6px; overflow-x: auto; padding-block-end: 4px; scrollbar-width: none; }
+  .content-view .rc-opts li + li { margin: 0; }
+  .content-view .rc-opts li[style*="display: none"] { display: list-item !important; }
+  .content-view .rc-opts button { inline-size: auto; white-space: nowrap; border: 1px solid var(--control); border-radius: var(--radius); }
+  .content-view .rc-more { display: none; }
+  .content-view .rc-rail-sub { padding-inline: 0; }
+  .content-view .rc-rail-h ~ .rc-rail-h { margin-block-start: 16px; }
+}
+@media (max-width: 640px) {
+  .content-view .rc-stats { gap: 12px 32px; }
+  .content-view .rc-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-inline: 2px; }
+  .content-view .rc-date { order: 0; }
+  .content-view .rc-acts { justify-content: flex-start; }
+  .content-view .rc-search { max-inline-size: none; flex-basis: 100%; }
+}

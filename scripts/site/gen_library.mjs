@@ -1,7 +1,7 @@
 // Generates the /library/ index pages from the PDFs that live in the repo.
-// The PDFs never move; each entry links to the file on GitHub.
+// Each entry links to the site's own reader (library/read); external files live outside Git.
 //
-//   docs/library/reports.md     <- 资料/卖方金工研报/<series>/<file>.pdf
+//   docs/library/reports.md     <- <ReportCatalog /> (资料/卖方金工研报/<series>/<file>.pdf via library.data.js)
 //   docs/library/papers.md      <- 论文/<topic>/**/<file>.pdf
 //   docs/<prefix>/library/*.md  <- the same pages for every other language in TEXT
 //
@@ -14,6 +14,14 @@ import { pathToFileURL } from 'node:url'
 import { ROOT, collator, walk, repoPath, githubUrl, escapeText, anchor } from './lib.mjs'
 import { LOCALES, localizePath } from '../../docs/.vitepress/locales.mjs'
 import { groupName, cleanFileTitle } from '../../docs/.vitepress/theme/libraryNames.mjs'
+import { reproByReport } from './library_repro.mjs'
+import { isExternal, libraryPdfs } from './library_index.mjs'
+import { readerQuery } from './library_files.mjs'
+
+// A file's link: its GitHub page, or for files kept outside Git (library_index.mjs) the main
+// site's reader. On the server build config.ts turns both into links to its own reader.
+const SITE_ORIGIN = (process.env.SITE_URL || 'https://quant.hfthnu.com').replace(/\/$/, '')
+export const fileLink = (parts) => (isExternal(parts.join('/')) ? `${SITE_ORIGIN}/library/read${readerQuery(parts)}` : githubUrl('blob', parts))
 
 // Page text per language (keyed by locales.mjs `code`). A language without an entry
 // here gets no library pages yet.
@@ -22,6 +30,9 @@ export const TEXT = {
     other: '其他',
     count: (n) => `${n} 份`,
     openFolder: '在 GitHub 打开目录',
+    repro: '复现代码',
+    readerTitle: '阅读',
+    codeTitle: '复现代码',
     tocItem: (name, n) => `- [${name}](#${anchor(name)})（${n}）`,
     code: 'zh',
     total: (n) => `共 ${n} 份，按目录分组：`,
@@ -41,6 +52,9 @@ export const TEXT = {
     other: 'Other',
     count: (n) => `${n} ${n === 1 ? 'file' : 'files'}`,
     openFolder: 'Open the folder on GitHub',
+    repro: 'Reproduction code',
+    readerTitle: 'Reader',
+    codeTitle: 'Reproduction code',
     // Group names: English name (the repository's Chinese folder name); the anchor stays Chinese.
     tocItem: (name, n) => { const g = groupName(name, 'en'); return `- [${g.name}${g.original ? ` (${g.original})` : ''}](#${anchor(name)}) (${n})` },
     code: 'en',
@@ -72,16 +86,21 @@ function group(files, depth, other) {
   return [...groups.entries()].sort(([a], [b]) => collator.compare(a, b))
 }
 
-function renderGroups(groups, x) {
+function renderGroups(groups, x, repro = new Map()) {
   return groups
     .map(([name, items]) => {
       const lines = items
         .sort((a, b) => collator.compare(a.at(-1), b.at(-1)))
-        .map((parts) => `- [${escapeText(cleanFileTitle(basename(parts.at(-1), extname(parts.at(-1)))))}](${githubUrl('blob', parts)})`)
+        .map((parts) => {
+          const code = (repro.get(parts.join('/')) || []).map((r) => ` · [${x.repro}](${r.codeUrl})`).join('')
+          return `- [${escapeText(cleanFileTitle(basename(parts.at(-1), extname(parts.at(-1)))))}](${fileLink(parts)})${code}`
+        })
       // Other languages: "English name (原名)", with the Chinese name's anchor kept.
       const g = groupName(name, x.code || 'zh')
       const heading = g.original ? `${g.name} (${g.original}) {#${anchor(name)}}` : name
-      return `## ${heading}\n\n${x.count(items.length)} · [${x.openFolder}](${githubUrl('tree', items[0].slice(0, -1))})\n\n${lines.join('\n')}\n`
+      const folder = items[0].slice(0, -1)
+      const open = isExternal(folder.join('/') + '/') ? '' : ` · [${x.openFolder}](${githubUrl('tree', folder)})`
+      return `## ${heading}\n\n${x.count(items.length)}${open}\n\n${lines.join('\n')}\n`
     })
     .join('\n')
 }
@@ -89,7 +108,7 @@ function renderGroups(groups, x) {
 // YAML-safe frontmatter value (titles and descriptions may contain a colon).
 const yamlValue = (s) => (/[:#]/.test(s) ? JSON.stringify(s) : s)
 
-export function renderPage(x, { title, seoTitle, description, intro }, pdfs, depth) {
+export function renderPage(x, { title, seoTitle, description, intro }, pdfs, depth, repro = new Map()) {
   const groups = group(pdfs, depth, x.other)
   const toc = groups.map(([name, items]) => x.tocItem(name, items.length)).join('\n')
   return [
@@ -110,8 +129,33 @@ export function renderPage(x, { title, seoTitle, description, intro }, pdfs, dep
     '',
     toc,
     '',
-    renderGroups(groups, x),
+    renderGroups(groups, x, repro),
   ].join('\n')
+}
+
+// The reports page is the ReportCatalog component (filters, dates, brokers), rendered at build
+// time from library.data.js; only its frontmatter is written here.
+export function renderCatalogPage({ title, seoTitle, description }) {
+  return [
+    '---',
+    `title: ${yamlValue(title)}`,
+    ...(seoTitle ? [`seoTitle: ${yamlValue(seoTitle)}`] : []),
+    `description: ${yamlValue(description)}`,
+    'layout: page',
+    'sidebar: false',
+    '---',
+    '',
+    `<!-- Generated by scripts/site/gen_library.mjs. Do not edit by hand. -->`,
+    '',
+    '<ReportCatalog />',
+    '',
+  ].join('\n')
+}
+
+// The PDF reader page (PdfReader component, /library/read?f=…): noindex, see config.ts.
+export function renderReaderPage(title) {
+  return ['---', `title: ${yamlValue(title)}`, 'layout: page', 'sidebar: false', '---', '',
+    '<!-- Generated by scripts/site/gen_library.mjs. Do not edit by hand. -->', '', '<PdfReader />', ''].join('\n')
 }
 
 const SOURCES = {
@@ -122,9 +166,10 @@ const SOURCES = {
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isMain) {
   const pdfs = Object.fromEntries(Object.entries(SOURCES).map(([key, s]) => [
-    key, walk(join(ROOT, ...s.root)).filter((f) => extname(f).toLowerCase() === '.pdf'),
+    key, libraryPdfs(s.root.join('/') + '/').map((p) => join(ROOT, ...p.split('/'))),
   ]))
   const written = []
+  const repro = reproByReport()
   for (const locale of LOCALES) {
     const x = TEXT[locale.code]
     if (!x) { console.warn(`library: no page text for '${locale.code}' in gen_library.mjs, skipped`); continue }
@@ -134,8 +179,10 @@ if (isMain) {
     mkdirSync(outDir, { recursive: true })
     for (const [key, s] of Object.entries(SOURCES)) {
       const page = { ...x[key], intro: x[key].intro(notice, L) }
-      writeFileSync(join(outDir, s.file), renderPage(x, page, pdfs[key], s.depth))
+      writeFileSync(join(outDir, s.file), key === 'reports' ? renderCatalogPage(page) : renderPage(x, page, pdfs[key], s.depth, repro))
     }
+    writeFileSync(join(outDir, 'read.md'), renderReaderPage(x.readerTitle))
+    writeFileSync(join(outDir, 'code.md'), renderReaderPage(x.codeTitle).replace('<PdfReader />', '<CodeViewer />'))
     written.push(`docs/${locale.prefix ? `${locale.prefix}/` : ''}library/`)
   }
   console.log(`library: ${pdfs.reports.length} reports, ${pdfs.papers.length} papers -> ${written.join(', ')}`)
