@@ -1,0 +1,134 @@
+# 海外机构量化研究：研报库「海外机构研究」一栏（ReportCatalog）读这个文件。
+# 只放能免费看的官方入口和付费渠道的介绍页，不转载任何机构的原文。
+categories:
+  - { id: managers, zh: 资管机构研究, en: Research from asset managers }
+  - { id: academic, zh: 学术论文与公开数据, en: Academic papers and public data }
+  - { id: strategy, zh: 策略库与聚合, en: Strategy databases and aggregators }
+  - { id: channels, zh: 银行与券商研究渠道, en: Bank and broker research platforms }
+items:
+  - name: "AQR 研究库"
+    name_en: "AQR research library"
+    url: https://www.aqr.com/Insights/Research
+    category: managers
+    note: "因子投资、趋势跟踪、风险平价的白皮书和期刊文章，写得深入浅出，是入门因子投资最常被推荐的材料之一"
+    note_en: "White papers and journal articles on factor investing, trend following and risk parity; among the most recommended introductions to factor investing"
+  - name: "Robeco 量化研究"
+    name_en: "Robeco quantitative research"
+    url: https://www.robeco.com/en-int/themes/quantitative-research
+    category: managers
+    note: "低波动异象、全球因子溢价（Global Factor Premiums）等研究；部分页面只面向专业投资者，有些地区打不开"
+    note_en: "The low-volatility anomaly, global factor premiums and more; some pages are for professional investors only and are blocked in some regions"
+  - name: "Man Institute"
+    name_en: "Man Institute"
+    url: https://www.man.com/maninstitute
+    category: managers
+    note: "Man Group 的研究文章，覆盖量化选股、CTA 趋势策略、机器学习在投资中的应用"
+    note_en: "Man Group's articles on quant equity, CTA trend following and machine learning in investing"
+  - name: "Research Affiliates"
+    name_en: "Research Affiliates"
+    url: https://www.researchaffiliates.com/publications
+    category: managers
+    note: "Smart Beta、基本面指数、资产配置的长期收益预测"
+    note_en: "Smart beta, fundamental indexation and long-term return forecasts for asset allocation"
+  - name: "Two Sigma Insights"
+    name_en: "Two Sigma Insights"
+    url: https://www.twosigma.com/insights/
+    category: managers
+    note: "因子风险、数据科学、机器学习方面的文章"
+    note_en: "Articles on factor risk, data science and machine learning"
+  - name: "MSCI 研究"
+    name_en: "MSCI research"
+    url: https://www.msci.com/research-and-insights
+    category: managers
+    note: "因子模型（Barra）、指数、ESG 和风险管理研究"
+    note_en: "Factor models (Barra), indexes, ESG and risk management"
+  - name: "Dimensional 研究"
+    name_en: "Dimensional insights"
+    url: https://www.dimensional.com/us-en/insights
+    category: managers
+    note: "规模、价值、盈利能力等因子的长期证据，偏学术派的资产配置观点"
+    note_en: "Long-run evidence on size, value and profitability, from an academic point of view"
+  - name: "Alpha Architect 博客"
+    name_en: "Alpha Architect blog"
+    url: https://alphaarchitect.com/blog/
+    category: managers
+    note: "把最新的学术因子论文写成通俗的总结，适合快速了解一篇论文讲了什么"
+    note_en: "Plain-language summaries of new academic factor papers"
+  - name: "SSRN 金融经济学网络"
+    name_en: "SSRN Financial Economics Network"
+    url: https://www.ssrn.com/index.cfm/en/fen/
+    category: academic
+    note: "海外金融学工作论文的主要发布地，很多因子研究在正式发表前先放在这里"
+    note_en: "The main home of finance working papers; much factor research appears here before it is published"
+  - name: "arXiv 量化金融（q-fin）"
+    name_en: "arXiv quantitative finance (q-fin)"
+    url: https://arxiv.org/archive/q-fin
+    category: academic
+    note: "量化金融预印本；其中 AI × 金融方向的论文，本站的论文雷达每天整理"
+    note_en: "Quant finance preprints; the AI × finance ones are sorted daily by this site's paper radar"
+  - name: "Open Source Asset Pricing"
+    name_en: "Open Source Asset Pricing"
+    url: https://www.openassetpricing.com/
+    category: academic
+    note: "学者 Chen 和 Zimmermann 复现了 200 多个股票收益异象，公开了数据和代码，适合对照学习因子怎么构造"
+    note_en: "Chen and Zimmermann's replications of more than 200 stock-return anomalies, with data and code"
+  - name: "Global Factor Data（JKP 因子）"
+    name_en: "Global Factor Data (JKP factors)"
+    url: https://jkpfactors.com/
+    category: academic
+    note: "Jensen、Kelly、Pedersen 整理的全球多市场因子收益数据，可以直接下载"
+    note_en: "Factor returns across many countries from Jensen, Kelly and Pedersen, free to download"
+  - name: "Kenneth French 数据库"
+    name_en: "Kenneth French data library"
+    url: https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html
+    category: academic
+    note: "Fama-French 三因子、五因子等经典因子的收益序列，学术研究最常用的基准数据"
+    note_en: "Fama-French three- and five-factor returns and more, the standard benchmark data in academic work"
+  - name: "AQR 数据集"
+    name_en: "AQR datasets"
+    url: https://www.aqr.com/Insights/Datasets
+    category: academic
+    note: "AQR 公开的因子收益数据，比如价值、动量、质量、低风险因子"
+    note_en: "AQR's public factor returns: value, momentum, quality, low risk and others"
+  - name: "CFA 研究基金会"
+    name_en: "CFA Institute Research Foundation"
+    url: https://rpc.cfainstitute.org/research/foundation
+    category: academic
+    note: "面向从业者的专题研究报告，可以免费下载"
+    note_en: "Practitioner-oriented research monographs, free to download"
+  - name: "牛津-曼量化金融研究所"
+    name_en: "Oxford-Man Institute of Quantitative Finance"
+    url: https://www.oxford-man.ox.ac.uk/research/
+    category: academic
+    note: "牛津大学和 Man Group 合办的研究所，机器学习、高频数据方面的学术研究"
+    note_en: "Academic research on machine learning and high-frequency data, run by Oxford University with Man Group"
+  - name: "Quantpedia"
+    name_en: "Quantpedia"
+    url: https://quantpedia.com/
+    category: strategy
+    note: "把学术论文整理成一张张策略卡片，写明思路、表现和出处；约 70 个策略免费，其余要付费"
+    note_en: "Academic papers turned into strategy cards with the idea, performance and sources; about 70 strategies are free, the rest are paid"
+  - name: "Quantocracy"
+    name_en: "Quantocracy"
+    url: https://quantocracy.com/
+    category: strategy
+    note: "汇集各个量化博客的新文章，适合每天扫一眼海外量化圈在讨论什么"
+    note_en: "New posts from quant blogs in one place, to see what the quant community is discussing"
+  - name: "AlphaSense"
+    name_en: "AlphaSense"
+    url: https://alpha-sense.com/solutions/broker-research-reports
+    category: channels
+    note: "付费平台，汇集投行和券商的研究报告，面向机构客户"
+    note_en: "Paid platform that gathers research from banks and brokers, for institutional clients"
+  - name: "LSEG 券商研究"
+    name_en: "LSEG broker research"
+    url: https://www.lseg.com/en/data-analytics/financial-data/company-data/broker-market-independent-research/aftermarket-research
+    category: channels
+    note: "付费渠道，提供各家券商的历史研究报告，很多高校图书馆有订阅"
+    note_en: "Paid service with brokers' past research reports; many university libraries subscribe"
+  - name: "S&P Global 投资研究"
+    name_en: "S&P Global investment research"
+    url: https://www.spglobal.com/market-intelligence/en/solutions/investment-research
+    category: channels
+    note: "付费渠道，提供券商和独立研究机构的报告，面向机构客户"
+    note_en: "Paid service with reports from brokers and independent research firms, for institutional clients"

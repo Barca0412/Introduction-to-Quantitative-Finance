@@ -101,7 +101,7 @@ export const STRINGS = {
       head: [
         { text: 'AI+金融与量化研究资源站', y: 156, size: 46, weight: 700, spacing: -1 },
         { text: 'Introduction to Quantitative Finance', y: 196, size: 21, muted: true },
-        { text: '量化课程讲义、研报与论文目录，', y: 248, size: 21 },
+        { text: '量化课程讲义、研报库，', y: 248, size: 21 },
         { text: '和每天更新的 AI × 金融论文雷达', y: 280, size: 21 },
       ],
       cells: [

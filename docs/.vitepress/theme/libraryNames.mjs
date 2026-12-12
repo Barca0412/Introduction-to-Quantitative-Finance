@@ -1,7 +1,7 @@
 // English names for the library's folder groups (资料/卖方金工研报/<series>, 论文/<topic>/...).
 // The folders stay Chinese in the repository; English pages show "English name (原名)" and keep
 // the Chinese name for anchors and GitHub links. Used by scripts/site/gen_library.mjs and
-// theme/components/LibraryIndex.vue; no vitepress or node imports.
+// theme/components/library/ReportCatalog.vue; no vitepress or node imports.
 export const GROUP_SEGMENTS_EN = {
   多因子: 'Multi-factor models',
   海通报告: 'Haitong Securities: stock-selection factor series',

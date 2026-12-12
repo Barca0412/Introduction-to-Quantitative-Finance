@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { siteBase, siteOrigin, redirectPage, writeSeoFiles, llmsText, LLMS_SECTIONS } from '../seo.mjs'
 import { METHOD_ROUTES, LEGACY_ROUTES } from '../routes.mjs'
-import { TEXT as LIBRARY_TEXT, renderPage as renderLibraryPage } from '../gen_library.mjs'
+import { TEXT as LIBRARY_TEXT, renderCatalogPage, renderMovedPage } from '../gen_library.mjs'
 import { LOCALES } from '../../../docs/.vitepress/locales.mjs'
 import { ROOT } from '../lib.mjs'
 
@@ -69,22 +69,19 @@ test('every non-root language has an llms.txt section and library page text', ()
     assert.ok(LIBRARY_TEXT[locale.code], `gen_library.mjs TEXT.${locale.code}`)
   }
 })
-test('English library pages translate the page text but keep Chinese folder names and anchors', () => {
-  const x = LIBRARY_TEXT.en
-  const files = ['a.pdf', 'b.pdf'].map((f) => join(ROOT, '资料', '卖方金工研报', '华泰人工智能', f))
-  const md = renderLibraryPage(x, { title: 'Sell-side quant reports', description: 'A: b', intro: 'Intro.' }, files, 2)
-  assert.match(md, /^title: Sell-side quant reports$/m)
-  assert.match(md, /^description: "A: b"$/m)
-  assert.match(md, /2 files in all, grouped by folder:/)
-  // Group names: English name (Chinese folder name), anchors stay those of the Chinese name.
-  assert.match(md, /- \[Huatai Securities: AI series \(华泰人工智能\)\]\(#华泰人工智能\) \(2\)/)
-  assert.match(md, /## Huatai Securities: AI series \(华泰人工智能\) \{#华泰人工智能\}\n\n2 files · \[Open the folder on GitHub\]/)
-  // The Chinese page keeps the plain folder name.
-  const zh = renderLibraryPage(LIBRARY_TEXT.zh, { title: 'T', description: 'D', intro: 'I' }, files, 2)
-  assert.match(zh, /^## 华泰人工智能$/m)
-  assert.doesNotMatch(zh, /^seoTitle:/m)
-  assert.match(x.notice((p) => `/en${p}`), /\(\/en\/about#collaboration-and-contact\)/)
-  assert.match(LIBRARY_TEXT.zh.notice((p) => p), /\(\/about#合作与联系\)/)
+test('library pages: one ReportCatalog per part, and the old report index sends readers on', () => {
+  const papers = renderCatalogPage(LIBRARY_TEXT.en.papers, 'papers')
+  assert.match(papers, /^title: Academic papers$/m)
+  assert.match(papers, /^seoTitle: /m)
+  assert.match(papers, /<ReportCatalog kind="papers" \/>/)
+  assert.match(renderCatalogPage({ title: 'T', description: 'A: b' }), /^description: "A: b"$/m)
+  assert.match(renderCatalogPage({ title: 'T', description: 'D' }), /^<ReportCatalog \/>$/m)
+  for (const x of Object.values(LIBRARY_TEXT)) {
+    const moved = renderMovedPage(x)
+    assert.match(moved, /http-equiv: refresh/)
+    assert.ok(moved.includes("location.replace('./' + location.search + location.hash)"))
+    assert.ok(moved.includes(`<a href="./">${x.library}</a>`))
+  }
 })
 
 test('library group names: English with the folder name kept, copy markers dropped from file names', async () => {

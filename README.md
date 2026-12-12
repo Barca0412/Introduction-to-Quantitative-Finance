@@ -3,14 +3,14 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融与量化研究资源站 · Introduction to Quantitative Finance：量化课程讲义、研报与论文目录，和每天更新的 AI × 金融论文雷达"></a>
+  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融与量化研究资源站 · Introduction to Quantitative Finance：量化课程讲义、研报库，和每天更新的 AI × 金融论文雷达"></a>
 </p>
 
 <p align="center">
   <a href="https://quant.hfthnu.com/"><strong>网站 quant.hfthnu.com</strong></a> ·
   <a href="https://quant.hfthnu.com/tutorials/"><strong>教程</strong></a> ·
   <a href="https://quant.hfthnu.com/arxiv/"><strong>论文雷达</strong></a> ·
-  <a href="https://quant.hfthnu.com/library/"><strong>研报与论文</strong></a> ·
+  <a href="https://quant.hfthnu.com/library/"><strong>研报库</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>参与讨论</strong></a>
 </p>
 
@@ -30,7 +30,7 @@
 | --- | --- |
 | [教程](https://quant.hfthnu.com/tutorials/) | 每一讲是一个完整小项目，附代码、样例数据和练习 |
 | [知识库](https://quant.hfthnu.com/wiki/) | 多因子框架、数据源、因子、回测、组合优化的概念页 |
-| [研报与论文](https://quant.hfthnu.com/library/) | 194 份卖方金工研报、一百多篇学术论文的目录，以及讲义复现过的研报 |
+| [研报库](https://quant.hfthnu.com/library/) | 国内券商金工研报（可按系列、券商、时间筛选）、海外机构量化研究入口和学术论文，都能在线阅读 |
 | [论文雷达](https://quant.hfthnu.com/arxiv/) | 每天抓取 arXiv 新论文，打标签、写中文摘要，支持语义检索 |
 | [资源](https://quant.hfthnu.com/resources/) | 精选开源项目、数据接口、论坛和课程 |
 
@@ -81,8 +81,8 @@
 
 ## 仓库里的资料
 
-- [卖方金工研报](https://quant.hfthnu.com/library/reports)：华泰人工智能、华泰多因子、海通、另类交易策略、基金研究等系列，原文件在 [`资料/卖方金工研报`](./资料/卖方金工研报)
-- [论文](https://quant.hfthnu.com/library/papers)：投资者情绪、行为金融学等方向，原文件在 [`论文`](./论文)
+- [卖方金工研报](https://quant.hfthnu.com/library/)：华泰人工智能、华泰多因子、海通、另类交易策略、基金研究等系列，原文件在 [`资料/卖方金工研报`](./资料/卖方金工研报)
+- [学术论文](https://quant.hfthnu.com/library/papers)：投资者情绪、行为金融学等方向，原文件在 [`论文`](./论文)
 - [技术指标回测代码](./资料/技术指标回测代码)
 - [量化研究实习中的代码笔记](https://github.com/Barca0412/Note-for-Programming)
 
@@ -154,7 +154,7 @@
 ### 基金研究
 
 - [FundCombination](https://github.com/MrDujing/FundCombination)
-- 基金研究相关的卖方研报见 [研报目录 · 基金研究](https://quant.hfthnu.com/library/reports#基金研究)
+- 基金研究相关的卖方研报见 [研报库 · 基金研究](https://quant.hfthnu.com/library/#基金研究)
 - ...
 
 ### 量化论坛

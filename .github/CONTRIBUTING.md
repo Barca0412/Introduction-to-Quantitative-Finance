@@ -8,7 +8,7 @@
 |:-----|:-----|
 | `docs/tutorials/` | 讲义，每一讲一个文件夹 |
 | `docs/wiki/` | 知识库概念页 |
-| `docs/library/` | 研报与论文目录（`reports.md`、`papers.md` 由脚本生成，不要手改） |
+| `docs/library/` | 研报库（`papers.md`、`overseas.md`、`reports.md` 由脚本生成，不要手改） |
 | `docs/arxiv/` | FinPaperRadar 论文雷达页面 |
 | `docs/resources/` | 资源清单 |
 | `资料/`、`论文/` | 研报、论文和代码原文件 |
@@ -61,7 +61,7 @@ npm run docs:dev
 
 仓库在 AtomGit 上有一份镜像（[Barca12345/Introduction-to-Quantitative-Finance](https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance)），由 GitHub Actions 自动把 GitHub 的 `main` 推过去。请在 GitHub 上提交修改；直接在 AtomGit `main` 上的提交会在下一次同步时被覆盖。
 
-## 研报与论文
+## 研报库
 
 `资料/` 和 `论文/` 下的文件不要改名、不要移动，站点目录和外部链接都依赖这些路径。新增文件放进对应的系列或主题目录即可，目录页会在下次构建时自动更新。
 

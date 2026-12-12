@@ -57,7 +57,7 @@ test('esc and zhDay', () => {
 test('hero shows the four numbers and the tagline', () => {
   const svg = heroSvg({ lectures: 2, reports: 194, sitePapers: 471, datasetPapers: 34461, latest: '2026-11-25' })
   wellFormed(svg)
-  for (const s of ['>2<', '>194<', '>471<', '>34,461<', '量化课程讲义、研报与论文目录，', '和每天更新的 AI × 金融论文雷达', '论文数据截至 2026-11-25']) {
+  for (const s of ['>2<', '>194<', '>471<', '>34,461<', '量化课程讲义、研报库，', '和每天更新的 AI × 金融论文雷达', '论文数据截至 2026-11-25']) {
     assert.ok(svg.includes(s), s)
   }
 })

@@ -32,7 +32,7 @@ There is a lot of quant material online, but most of it is either concepts or li
 | --- | --- |
 | [Tutorials](https://quant.hfthnu.com/en/tutorials/) | Each lecture is a complete small project, with code, sample data and exercises |
 | [Knowledge base](https://quant.hfthnu.com/en/resources/) | Concept pages on the multi-factor framework, data sources, factors, backtesting and portfolio optimisation |
-| [Reports & papers](https://quant.hfthnu.com/en/library/) | An index of 194 Chinese sell-side quant research reports and more than a hundred academic papers, plus the reports our lectures reproduce |
+| [Library](https://quant.hfthnu.com/en/library/) | Quant research reports from Chinese brokers (filter by series, broker and date), overseas quant research sources and academic papers, all readable online |
 | [Paper Radar](https://quant.hfthnu.com/en/arxiv/) | New arXiv papers every day, tagged and summarised, with semantic search |
 | [Resources](https://quant.hfthnu.com/en/resources/) | Hand-picked open-source projects, data APIs, forums and courses |
 
@@ -83,8 +83,8 @@ As of 2026-12-12, the site lists 664 AI × finance papers (465 core, since 2022)
 
 ## Material in this repository
 
-- [Sell-side quant research reports](https://quant.hfthnu.com/en/library/reports) (Chinese): series from Huatai (AI and multi-factor), Haitong, alternative trading strategies, fund research and more; the original files are in [`资料/卖方金工研报`](../../资料/卖方金工研报)
-- [Papers](https://quant.hfthnu.com/en/library/papers): investor sentiment, behavioural finance and related topics; the original files are in [`论文`](../../论文)
+- [Sell-side quant research reports](https://quant.hfthnu.com/en/library/) (Chinese): series from Huatai (AI and multi-factor), Haitong, alternative trading strategies, fund research and more; the original files are in [`资料/卖方金工研报`](../../资料/卖方金工研报)
+- [Academic papers](https://quant.hfthnu.com/en/library/papers): investor sentiment, behavioural finance and related topics; the original files are in [`论文`](../../论文)
 - [Backtest code for technical indicators](../../资料/技术指标回测代码)
 - [Code notes from quant research internships](https://github.com/Barca0412/Note-for-Programming)
 
@@ -158,7 +158,7 @@ The notes below are in Chinese.
 ### Fund research
 
 - [FundCombination](https://github.com/MrDujing/FundCombination)
-- Sell-side reports on fund research are in the [report index · fund research](https://quant.hfthnu.com/en/library/reports#基金研究) (Chinese)
+- Sell-side reports on fund research are in the [library · fund research](https://quant.hfthnu.com/en/library/#基金研究) (Chinese)
 - ...
 
 ### Quant forums
