@@ -32,6 +32,23 @@ docs/library/reports.md
 docs/library/papers.md
 docs/en/library/reports.md
 docs/en/library/papers.md
+docs/library/read.md
+docs/en/library/read.md
+docs/library/code.md
+docs/en/library/code.md
+# Library PDFs kept outside Git (Hugging Face + server); listed in data/library/external.json.
+# Keep in step with EXTERNAL_DIRS in scripts/site/library_index.mjs.
+资料/卖方金工研报/研报复现/
+论文/研报复现相关论文/
+资料/卖方金工研报/券商研报合集/
+论文/因子挖掘与AI量化论文/
+资料/研报复现代码/
+# Staging for scripts/site/library_hf.py push
+.library-upload/
+.library-cache/
+.site-files/
+# PDF.js character maps and fonts, copied from node_modules by scripts/site/prepare_pdfjs.mjs
+docs/public/pdfjs/
 
 # Resource pages, generated from data/registry/ by scripts/site/gen_resources.mjs
 docs/resources/*.md

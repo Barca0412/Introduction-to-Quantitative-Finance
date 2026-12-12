@@ -44,3 +44,18 @@ with urllib.request.urlopen(origin + '/build-info.json?' + urlencode({'verify': 
 if published_info != build_info:
     raise SystemExit('Published build identity differs from this build')
 print(f'Build identity verified: {json.loads(build_info)["commit"]}')
+# Library PDFs (optional third argument: the staged folder from scripts/site/stage_files.mjs):
+# one sample must be served as a PDF of the same size.
+if len(sys.argv) > 3:
+    from urllib.parse import quote
+    staged = Path(sys.argv[3])
+    sample = next((p for p in sorted(staged.rglob('*.pdf'))), None)
+    if sample is None: raise SystemExit('No staged library PDFs to verify')
+    rel = sample.relative_to(staged).as_posix()
+    request = urllib.request.Request(origin + '/files/' + quote(rel), method='HEAD', headers={'Cache-Control': 'no-cache'})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        kind = response.headers.get('Content-Type', '')
+        size = int(response.headers.get('Content-Length') or -1)
+    if 'pdf' not in kind: raise SystemExit(f'/files/{rel}: expected a PDF, got {kind}')
+    if size != sample.stat().st_size: raise SystemExit(f'/files/{rel}: size {size}, expected {sample.stat().st_size}')
+    print(f'Library file verified: /files/{rel}')

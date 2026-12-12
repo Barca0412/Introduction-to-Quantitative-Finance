@@ -21,7 +21,6 @@ sources:
   - { id: quant-wiki, name: LLMQuant/quant-wiki, url: https://github.com/LLMQuant/quant-wiki, license: CC BY-NC-SA 4.0, use: link-only }
   - { id: awesome-quant-interview, name: SoYuCry/awesome-quant-interview, url: https://github.com/SoYuCry/awesome-quant-interview, license: MIT, use: adapt-with-credit }
   - { id: akhub, name: akfamily/akhub, url: https://github.com/akfamily/akhub, license: MIT, use: adapt-with-credit }
-  - { id: quantsplaybook, name: hugo2046/QuantsPlaybook, url: https://github.com/hugo2046/QuantsPlaybook, license: 未声明, use: link-only }
   - { id: whale-quant, name: datawhalechina/whale-quant, url: https://github.com/datawhalechina/whale-quant, license: 未声明, use: link-only }
   - { id: quantml, name: QuantMLResearch/QuantML, url: https://github.com/QuantMLResearch/QuantML, license: 未声明, use: link-only }
   - { id: awesome-trade, name: hstcscolor/awesome-trade, url: https://github.com/hstcscolor/awesome-trade, license: 未声明, use: link-only }

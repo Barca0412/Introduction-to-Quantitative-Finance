@@ -33,6 +33,8 @@ for (const [name, base, umamiId, umamiDomain] of targets) {
     SITE_BUILT_AT: builtAt,
     // Footer filing numbers belong to the hfthnu.com domain, so only the server build shows them.
     SITE_FILING: name === 'server' ? 'cn' : '',
+    // The server build links library PDFs to its own /files/ copy (scripts/site/library_files.mjs).
+    SITE_FILES: name === 'server' ? '1' : '',
   })
   const actual = createHash('sha256').update(readFileSync(join(outDir, 'arxiv-data/manifest.json'))).digest('hex')
   if (actual !== digest) throw new Error('Data changed between the two site builds')

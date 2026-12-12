@@ -1,0 +1,72 @@
+/* 复现代码页（CodeViewer）。左边文件列表，右边打开的文件；notebook 的代码块是浅底，输出紧跟在下面。
+   只用 tokens.css 的变量；不用阴影和渐变。 */
+.content-view .cv-page { padding-block-start: 32px; }
+.content-view .crumbs span { color: var(--control); }
+.content-view .cv-head { margin-block-start: 20px; }
+.content-view .cv-kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--step-small); }
+.content-view .cv-dot { display: inline-block; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }
+.content-view .cv-head h1 { margin-block-start: 6px; font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.75rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.content-view .cv-reports { margin-block-start: 14px; display: grid; gap: 4px; font-size: 0.9375rem; }
+.content-view .cv-reports a { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.content-view .cv-reports a:hover { text-decoration-color: var(--ink); }
+.content-view .cv-credit { margin-block-start: 10px; color: var(--muted); font-size: var(--step-small); }
+.content-view .cv-credit a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+
+.content-view .cv-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; margin-block-start: 32px; align-items: start; }
+.content-view .cv-files { position: sticky; inset-block-start: calc(var(--head-h) + 16px); max-block-size: calc(100vh - var(--head-h) - 32px); overflow-y: auto; padding-inline-end: 10px; scrollbar-width: thin; scrollbar-gutter: stable; }
+.content-view .cv-files-h { color: var(--muted); font-size: var(--step-small); font-weight: 600; margin-block-end: 8px; }
+.content-view .cv-files button { display: flex; inline-size: 100%; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 10px; border-radius: 8px; font-size: 0.875rem; line-height: 1.35; transition: background-color 100ms ease-out; }
+.content-view .cv-files button:hover { background: var(--surface); }
+.content-view .cv-files button[aria-current] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.content-view .cv-fname { min-inline-size: 0; overflow-wrap: anywhere; text-align: start; }
+.content-view .cv-fsize { flex: none; color: var(--muted); font-size: 0.75rem; }
+.content-view .cv-files button[aria-current] .cv-fsize { color: inherit; opacity: 0.7; }
+
+.content-view .cv-view { min-inline-size: 0; }
+.content-view .cv-view-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block-end: 10px; border-block-end: 1px solid var(--ink); }
+.content-view .cv-path { font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
+.content-view .cv-dl { flex: none; display: inline-flex; align-items: center; block-size: 34px; padding-inline: 14px; border-radius: var(--radius); background: var(--ink); color: var(--bg); font-size: 0.875rem; font-weight: 600; }
+.content-view .cv-dl:hover { background: var(--ink-hover); }
+.content-view .cv-msg { margin-block: 32px; color: var(--muted); }
+.content-view .cv-msg a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.content-view .cv-body { margin-block-start: 20px; }
+.content-view .cv-image { display: block; max-inline-size: 100%; margin-block-start: 20px; background: #fff; }
+
+/* 代码：浅底小圆角，横向可滚动 */
+.content-view .cv-body pre.shiki, .content-view .cv-pre { margin: 0; padding: 14px 16px; border-radius: var(--fig-radius); background: #fff !important; border: 1px solid var(--rule); overflow-x: auto; font-size: 0.8125rem; line-height: 1.6; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+.content-view .cv-body pre.shiki code { font-family: inherit; }
+
+/* notebook：一格一节；输出在代码下面，左边一条细线 */
+.content-view .cv-notebook > section + section { margin-block-start: 18px; }
+.content-view .cv-cell { position: relative; }
+.content-view .cv-n { display: block; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; margin-block-end: 4px; }
+.content-view .cv-outs { margin-block-start: 8px; padding-inline-start: 14px; border-inline-start: 2px solid var(--rule); display: grid; gap: 8px; min-inline-size: 0; }
+.content-view .cv-out { margin: 0; font-size: 0.8125rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-block-size: 480px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.content-view .cv-err { color: #8a1f11; }
+.content-view .cv-img { display: block; max-inline-size: 100%; block-size: auto; background: #fff; border-radius: var(--fig-radius); }
+.content-view .cv-html { overflow-x: auto; }
+.content-view .cv-html table, .content-view .cv-csv table { border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.content-view .cv-html th, .content-view .cv-html td, .content-view .cv-csv th, .content-view .cv-csv td { padding: 4px 10px; border-block-end: 1px solid var(--rule); text-align: end; white-space: nowrap; }
+.content-view .cv-html th, .content-view .cv-csv th { font-weight: 600; }
+.content-view .cv-csv { margin-block-start: 20px; overflow-x: auto; }
+
+/* Markdown（notebook 里的说明和 README） */
+.content-view .cv-md { max-inline-size: 46em; line-height: 1.75; font-size: 0.975rem; }
+.content-view .cv-md :is(h1, h2, h3, h4) { margin-block: 1.2em 0.4em; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.content-view .cv-md h1 { font-size: 1.5rem; } .content-view .cv-md h2 { font-size: 1.25rem; } .content-view .cv-md :is(h3, h4) { font-size: 1.05rem; }
+.content-view .cv-md p, .content-view .cv-md ul, .content-view .cv-md ol { margin-block: 0.5em; }
+.content-view .cv-md ul { list-style: disc; padding-inline-start: 1.3em; }
+.content-view .cv-md ol { list-style: decimal; padding-inline-start: 1.5em; }
+.content-view .cv-md a { text-decoration: underline; text-underline-offset: 3px; }
+.content-view .cv-md img { max-inline-size: 100%; background: #fff; }
+.content-view .cv-md code { font-size: 0.875em; padding: 1px 4px; border-radius: 4px; background: var(--surface); }
+.content-view .cv-md pre { padding: 12px 14px; border-radius: var(--fig-radius); background: #fff; border: 1px solid var(--rule); overflow-x: auto; }
+.content-view .cv-md pre code { padding: 0; background: none; }
+.content-view .cv-md table { border-collapse: collapse; font-size: 0.875rem; }
+.content-view .cv-md th, .content-view .cv-md td { padding: 4px 10px; border-block-end: 1px solid var(--rule); }
+.content-view .cv-md .katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 4px; }
+
+@media (max-width: 900px) {
+  .content-view .cv-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .content-view .cv-files { position: static; max-block-size: 220px; border: 1px solid var(--rule); border-radius: 10px; padding: 8px; }
+}
