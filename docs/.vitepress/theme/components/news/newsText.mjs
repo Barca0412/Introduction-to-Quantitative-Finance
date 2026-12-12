@@ -55,15 +55,29 @@ export function newsDay(code, iso) {
   return code === 'zh' ? `${p.m} 月 ${p.d} 日 周${'日一二三四五六'[weekday]}` : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][weekday]}, ${MONTHS[p.m - 1]} ${p.d}`
 }
 
+/**
+ * ISO year and week number of a news week, from its Monday (`from`): { year: 2026, no: 50 }.
+ * Issues are named by week ('第 50 周'), the same number as the page address /news/2026-w50/,
+ * so the WeChat edition and the site name an issue the same way and no count has to be kept.
+ */
+export function newsWeekNo(w) {
+  const thursday = new Date(`${w.from}T00:00:00Z`)
+  thursday.setUTCDate(thursday.getUTCDate() + 3)
+  const year = thursday.getUTCFullYear()
+  return { year, no: 1 + Math.floor((thursday - Date.UTC(year, 0, 1)) / 604800000) }
+}
+/** '第 50 周' / 'Week 50' */
+export const newsWeekName = (code, w) => (code === 'zh' ? `第 ${newsWeekNo(w).no} 周` : `Week ${newsWeekNo(w).no}`)
+
 /** Title of one weekly issue, worded the way people search for it. */
 export const newsWeekTitle = (code, w) => (code === 'zh'
-  ? `AI × 金融资讯周报 第 ${w.issue} 期（${newsRange(code, w)}）`
-  : `AI in Finance News Weekly No. ${w.issue} (${newsRange(code, w)})`)
+  ? `AI × 金融资讯周报 ${newsWeekName(code, w)}（${newsRange(code, w)}）`
+  : `AI in Finance News Weekly, ${newsWeekName(code, w)} (${newsRange(code, w)})`)
 
 /** Search description of one weekly issue: how many events, from how many items and sources. */
 export function newsWeekDescription(code, w) {
   if (code === 'zh') {
-    return `第 ${w.issue} 期：${w.current ? '本周到目前为止' : '这一周'}从 ${w.sources} 个信源收集 ${w.collected} 条新闻，收录和 AI × 金融相关的 ${w.events} 件，分监管与央行、金融机构落地、AI 公司与金融产品、融资与资本市场、研究与报告，每件附原文链接。`
+    return `${newsWeekName(code, w)}：${w.current ? '本周到目前为止' : '这一周'}从 ${w.sources} 个信源收集 ${w.collected} 篇报道，收录与 AI × 金融相关的 ${w.events} 个事件，分监管与央行、金融机构落地、AI 公司与金融产品、融资与资本市场、研究与报告，每个事件附原文链接。`
   }
-  return `Issue ${w.issue}: ${w.events} AI-in-finance ${w.events === 1 ? 'story' : 'stories'}${w.current ? ' so far' : ''} from ${w.collected} news items in ${w.sources} sources: regulators, financial firms, AI companies, funding and research, each with a one-line summary and links to the original reports.`
+  return `${newsWeekName(code, w)}: ${w.events} AI-in-finance ${w.events === 1 ? 'story' : 'stories'}${w.current ? ' so far' : ''} from ${w.collected} news items in ${w.sources} sources: regulators, financial firms, AI companies, funding and research, each with a one-line summary and links to the original reports.`
 }

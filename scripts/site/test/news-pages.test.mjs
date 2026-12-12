@@ -62,12 +62,12 @@ test('weekly issues: top stories first, then by kind; a story without English is
   const zh = newsWeekRoutes('zh', file, hiddenFile)
   assert.deepEqual(zh.map((r) => r.params.week), ['2026-w50', '2026-w49'])
   const w49 = zh[1].params.news
-  assert.equal(w49.title, 'AI × 金融资讯周报 第 1 期（2026 年 11 月 30 日至 12 月 6 日）')
+  assert.equal(w49.title, 'AI × 金融资讯周报 第 49 周（2026 年 11 月 30 日至 12 月 6 日）')
   assert.deepEqual(w49.top.map((e) => e.key), ['pboc', 'gone'])                       // in the order picked
   assert.deepEqual(w49.sections.map((s) => [s.kind, s.events.map((e) => e.key)]), [['research', ['zh-only']]])
   assert.deepEqual([w49.newer, w49.older], ['2026-w50', ''])
   const en = newsWeekRoutes('en', file, hiddenFile)[1].params.news
-  assert.equal(en.title, 'AI in Finance News Weekly No. 1 (Nov 30 – Dec 6, 2026)')
+  assert.equal(en.title, 'AI in Finance News Weekly, Week 49 (Nov 30 – Dec 6, 2026)')
   assert.equal(en.shown, 2)
   assert.equal(newsWeekRoutes('en', file, hiddenFile)[0].params.news.top[0].links[0].name, 'CNA')   // English source names
 })
@@ -106,8 +106,8 @@ test('issue titles and descriptions', () => {
   const w = { issue: 5, from: '2026-12-28', to: '2027-01-03', collected: 500, sources: 30, events: 1, current: true }
   assert.equal(newsRange('zh', w), '2026 年 12 月 28 日至 2027 年 1 月 3 日')
   assert.equal(newsRange('en', w), 'Dec 28, 2026 – Jan 3, 2027')
-  assert.equal(newsWeekTitle('en', w), 'AI in Finance News Weekly No. 5 (Dec 28, 2026 – Jan 3, 2027)')
-  assert.match(newsWeekDescription('en', w), /^Issue 5: 1 AI-in-finance story so far from 500 news items in 30 sources/)
-  assert.match(newsWeekDescription('zh', w), /本周到目前为止从 30 个信源收集 500 条新闻/)
+  assert.equal(newsWeekTitle('en', w), 'AI in Finance News Weekly, Week 53 (Dec 28, 2026 – Jan 3, 2027)')
+  assert.match(newsWeekDescription('en', w), /^Week 53: 1 AI-in-finance story so far from 500 news items in 30 sources/)
+  assert.match(newsWeekDescription('zh', w), /^第 53 周：本周到目前为止从 30 个信源收集 500 篇报道，收录与 AI × 金融相关的 1 个事件/)
   assert.equal(newsDay('en', '2026-12-08'), 'Tue, Dec 8')
 })

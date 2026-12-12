@@ -10,7 +10,7 @@ import { openSubscribe } from '../../subscribe.js'
 import { data as allNews } from '../../news.data.js'
 import NewsDash from './NewsDash.vue'
 import NewsRow from './NewsRow.vue'
-import { NEWS_KINDS, kindName, newsFeedPath, newsRange } from './newsText.mjs'
+import { NEWS_KINDS, kindName, newsFeedPath, newsRange, newsWeekNo } from './newsText.mjs'
 import './news.css'
 
 const props = defineProps({ list: Boolean })
@@ -36,7 +36,7 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
 
 <template>
   <div class="page news">
-    <nav v-if="!props.list && week" class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><span>{{ t('news.issueCrumb', { n: week.issue }) }}</span></nav>
+    <nav v-if="!props.list && week" class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><span>{{ t('news.issueCrumb', { n: newsWeekNo(week).no }) }}</span></nav>
 
     <!-- head: title, lead and actions on the left; this week at a glance on the right -->
     <section class="nw-hero">
@@ -47,7 +47,7 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
           <p class="nw-lead m-short">{{ t('news.leadShort') }}</p>
         </template>
         <template v-else-if="week">
-          <h1 class="is-issue">{{ t('news.issueTitle', { n: week.issue }) }}</h1>
+          <h1 class="is-issue">{{ t('news.issueTitle', { n: newsWeekNo(week).no }) }}</h1>
           <p class="nw-lead">{{ t('news.weekLead', { range: newsRange(code, week), sources: week.sources, collected: week.collected, relevant: week.relevant, events: week.events }) }}<template v-if="week.current"> {{ t('news.weekInProgress') }}</template></p>
         </template>
         <div class="nw-actions">
@@ -110,7 +110,7 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
           <a v-if="week.newer" :href="weekHref(week.newer)"><small>{{ t('news.newer') }}</small></a>
         </nav>
         <ul class="nw-issues">
-          <li v-for="w in index.weeks.slice(0, 8)" :key="w.id"><a :href="weekHref(w.id)" :aria-current="!props.list && week && w.id === week.id ? 'page' : undefined"><b>{{ t('news.issueCrumb', { n: w.issue }) }}</b><span>{{ w.range }}</span><small>{{ t('news.issueCount', { n: w.events }) }}<template v-if="w.current"> · {{ t('news.inProgress') }}</template></small></a></li>
+          <li v-for="w in index.weeks.slice(0, 8)" :key="w.id"><a :href="weekHref(w.id)" :aria-current="!props.list && week && w.id === week.id ? 'page' : undefined"><b>{{ t('news.issueCrumb', { n: newsWeekNo(w).no }) }}</b><span>{{ w.range }}</span><small>{{ t('news.issueCount', { n: w.events }) }}<template v-if="w.current"> · {{ t('news.inProgress') }}</template></small></a></li>
         </ul>
       </div>
       <div class="nw-panel">

@@ -63,7 +63,8 @@ test('top stories keep the issue order; a story taken down leaves the digest too
   const news = newsFixture('keys:\n  - gone\n')
   const w50 = digests(news)['2026-w50']
   assert.deepEqual(w50.top.map((s) => s.key), ['nscale', 'jpm'])
-  assert.equal(w50.title, 'AI × 金融周报 第 2 期')
+  assert.equal(w50.title, 'AI × 金融周报 第 50 周')
+  assert.equal(w50.weekNo, 50)
   assert.ok(!w50.others.some((s) => s.key === 'gone'))
 })
 
