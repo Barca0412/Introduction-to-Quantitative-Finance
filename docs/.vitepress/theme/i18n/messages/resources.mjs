@@ -15,6 +15,8 @@ export default {
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/deed.zh-hans',
     // LibraryIndex
     libIntro: '仓库里收藏了一批卖方金融工程研报和学术论文。按系列和主题建了目录，点开就在本站阅读和下载。',
+    // Phone width: one line in place of libIntro and the notes paragraph.
+    libIntroShort: '卖方金融工程研报和学术论文，按系列和主题整理。',
     libNotesBefore: '另外，仓库的 ',
     libNotesAfter: ' 目录保存了论文雷达早期按日和按主题整理的笔记。',
     libReports: '卖方金工研报',
@@ -94,6 +96,7 @@ export default {
     licenseAfter: ', code under MIT.',
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
     libIntro: 'The repository holds a collection of sell-side financial engineering reports and academic papers. They are indexed by series and topic, and each link opens the file in this site’s reader, where you can also download it. Series, topic and file names are kept as they are in the repository, mostly in Chinese.',
+    libIntroShort: 'Sell-side quant reports and academic papers, indexed by series and topic.',
     libNotesBefore: 'The repository’s ',
     libNotesAfter: ' folder (AI finance paper notes) also keeps the paper radar’s early notes, organized by day and by topic.',
     libReports: 'Sell-side quant reports',

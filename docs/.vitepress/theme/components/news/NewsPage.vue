@@ -43,7 +43,8 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
       <div class="nw-hero-text">
         <template v-if="props.list">
           <h1>{{ t('news.title') }}</h1>
-          <p class="nw-lead">{{ t('news.lead') }}</p>
+          <p class="nw-lead m-long">{{ t('news.lead') }}</p>
+          <p class="nw-lead m-short">{{ t('news.leadShort') }}</p>
         </template>
         <template v-else-if="week">
           <h1 class="is-issue">{{ t('news.issueTitle', { n: week.issue }) }}</h1>

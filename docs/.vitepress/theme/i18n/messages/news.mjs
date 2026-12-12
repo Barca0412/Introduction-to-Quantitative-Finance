@@ -4,6 +4,8 @@ export default {
   zh: {
     title: 'AI × 金融资讯',
     lead: '每天从监管机构和央行、金融机构、量化机构、AI 公司和国内外媒体收集新闻，只收和 AI × 金融都相关的事。每件事一句话概括，附原文链接；多家报道同一件事时合成一条，官方来源排在前面。',
+    // Phone width: one line in place of lead.
+    leadShort: '只收和 AI × 金融都相关的新闻，每件一句话，附原文链接。',
     subscribe: '订阅每周精选',
     rss: 'RSS 订阅',
     issuesLink: '往期',
@@ -59,6 +61,7 @@ export default {
   en: {
     title: 'AI in Finance News',
     lead: 'Every day we collect news from regulators and central banks, financial firms, quant firms, AI companies and the press, and keep only what is about both AI and finance. Each story gets a one-line summary and links to the original reports; when several outlets report the same story, it appears once, with the official source first.',
+    leadShort: 'News about both AI and finance, one line per story, with links to the originals.',
     subscribe: 'Get the weekly picks',
     rss: 'RSS feed',
     issuesLink: 'Past issues',
