@@ -11,6 +11,7 @@ import { useData } from 'vitepress'
 import { data as lib } from '../../library.data.js'
 import { data as tutorials } from '../../tutorials.data.js'
 import TutorialList from '../TutorialList.vue'
+import OverseasLatest from './OverseasLatest.vue'
 import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
@@ -25,12 +26,18 @@ const isPapers = props.kind === 'papers'
 const isOverseas = props.kind === 'overseas'
 const cat = isPapers ? lib.paperCatalog : lib.catalog
 const ovs = lib.overseas
+// Overseas: "最新研究" (the weekly collection, scripts/overseas/) when there is data, else only the
+// institution links. ?view=links opens the links.
+const research = ovs.research
+const hasLatest = isOverseas && research.items.length > 0
+const mode = ref(hasLatest ? 'latest' : 'links')
+const showLatest = computed(() => hasLatest && mode.value === 'latest')
 const groups = isOverseas ? ovs.categories.map((c) => ({ name: c.zh, id: c.id, url: '', count: ovs.items.filter((it) => it.k === c.id).length })) : cat.groups
 const items = isOverseas ? ovs.items.map((it) => ({ ...it, g: ovs.categories.findIndex((c) => c.id === it.k) })) : cat.items
 
 const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
-  { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.items.length },
+  { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
   { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.paperCatalog.items.length },
 ]
 
@@ -84,8 +91,9 @@ const stats = computed(() => {
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
   ]
   return [
+    ...(hasLatest ? [{ k: t('resources.ocStatLatest'), v: research.items.length }, { k: t('resources.ocStatInst'), v: research.sources.length }] : []),
     { k: t('resources.ocStatSources'), v: items.length },
-    { k: t('resources.ocStatKinds'), v: groups.length },
+    ...(hasLatest ? [] : [{ k: t('resources.ocStatKinds'), v: groups.length }]),
   ]
 })
 
@@ -144,16 +152,18 @@ onMounted(() => {
   if (brokers.some(([b]) => b === p.get('broker'))) broker.value = p.get('broker')
   codeOnly.value = p.get('code') === '1'
   if (isReports && p.get('view') === 'date') view.value = 'date'
+  if (hasLatest && p.get('view') === 'links') mode.value = 'links'
   query.value = p.get('q') || ''
   ready.value = true
 })
-watch([series, broker, codeOnly, view, query], () => {
+watch([series, broker, codeOnly, view, query, mode], () => {
   if (!ready.value) return
   const p = new URLSearchParams()
   if (series.value >= 0) p.set('series', groups[series.value].id)
   if (broker.value) p.set('broker', broker.value)
   if (codeOnly.value) p.set('code', '1')
   if (view.value === 'date') p.set('view', 'date')
+  if (hasLatest && mode.value === 'links') p.set('view', 'links')
   if (query.value.trim()) p.set('q', query.value.trim())
   const qs = p.toString()
   history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`)
@@ -170,13 +180,18 @@ watch([series, broker, codeOnly, view, query], () => {
             {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
           </a>
         </nav>
-        <p class="rc-lead">{{ T('Lead') }}</p>
+        <p class="rc-lead">{{ hasLatest ? t('resources.ocLeadLatest') : T('Lead') }}</p>
         <dl class="rc-stats">
           <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
         </dl>
+        <div v-if="hasLatest" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
+          <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ t('resources.ocModeLatest') }}</button>
+          <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ t('resources.ocModeLinks') }}</button>
+        </div>
       </header>
 
-      <div class="rc-layout">
+      <OverseasLatest v-if="showLatest" :research="research" />
+      <div v-else class="rc-layout">
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
           <h2 class="rc-rail-h">{{ T('Groups') }}</h2>
           <ul class="rc-opts">

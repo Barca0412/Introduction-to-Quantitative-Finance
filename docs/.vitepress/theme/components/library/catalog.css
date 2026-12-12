@@ -83,6 +83,16 @@
 .content-view .rc-pdf { border: 1px solid var(--control); color: var(--muted); }
 .content-view .rc-pdf:hover { border-color: var(--ink); color: var(--ink); }
 
+/* 海外机构研究：「最新研究 / 机构入口」切换；最新研究每行上面一排小标签（机构、类型） */
+.content-view .rc-mode { margin-block-start: 28px; }
+.content-view .ol-row { grid-template-columns: 4.5em minmax(0, 1fr) auto; }
+.content-view .ol-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.75rem; }
+/* 小标签：固定高度、行高 1、上下居中（中文字体的行高会让字偏上） */
+.content-view .ol-tags b, .content-view .ol-tags span { display: inline-flex; align-items: center; block-size: 22px; padding-inline: 8px; line-height: 1; border-radius: 999px; }
+.content-view .ol-tags b { background: var(--ink); color: var(--bg); font-weight: 600; }
+.content-view .ol-orig { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
+.content-view .ol-tags span { border: 1px solid var(--control); color: var(--muted); }
+
 /* 页底：讲义复现过的研报 */
 .content-view .rc-extra { margin-block-start: 72px; }
 .content-view .rc-extra-lead { margin-block: 12px 8px; color: var(--muted); font-size: var(--step-small); }
@@ -101,7 +111,7 @@
 }
 @media (max-width: 640px) {
   .content-view .rc-stats { gap: 12px 32px; }
-  .content-view .rc-row, .content-view .rc-row-nodate, .content-view .rc-row-link { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-inline: 2px; }
+  .content-view .rc-row, .content-view .rc-row-nodate, .content-view .rc-row-link, .content-view .ol-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-inline: 2px; }
   .content-view .rc-types { gap: 14px; }
   .content-view .rc-types a { gap: 5px; font-size: 0.875rem; padding-block: 12px; }
   .content-view .rc-types .num { font-size: 0.75rem; }
