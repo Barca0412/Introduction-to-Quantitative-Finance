@@ -1,0 +1,122 @@
+# 研报库「海外机构研究 · 最新研究」的机构清单。只收机构在官网免费公开的研究文章；
+# 只取标题、日期、官网给的简介和链接，不转载正文。2026-12-12 逐家实测过抓法。
+#
+# 每个机构：
+#   id        唯一，也用在数据文件里
+#   name      中文名（页面上显示）
+#   name_en   英文名
+#   home      研究栏目首页（「机构入口」和没有数据时用）
+#   kind      sitemap：站点地图里按路径筛出文章，逐篇读文章页的发布日期
+#             list：研究栏目列表页上的文章链接，逐篇读文章页的发布日期
+#             list_dated：列表页上直接写着标题、日期和简介（pattern 的分组：链接、标题、日期、简介）
+#             rss：订阅源
+#   config    sitemap：url（站点地图或索引）、child（索引里只看这些子图）、pattern（文章路径）
+#             list：url、pattern（文章路径）、date（可选，文章页上日期的写法，默认读 meta）
+#   limit     每次最多读多少篇文章页（第一次补 12 个月时也受它限制）
+#
+# 试过但没收：摩根士丹利 Ideas、贝莱德投资研究院、北方信托、GMO（文章页没有可靠的发布日期；GMO 页面上
+# 只有「相关文章」的日期）；
+# Two Sigma（订阅源是空的）；Research Affiliates、MSCI（站点地图里找不到文章）；
+# Bridgewater（拒绝自动访问）；Citadel、标普道琼斯指数（返回 403）。
+
+sources:
+  - id: aqr
+    name: AQR
+    name_en: AQR
+    home: https://www.aqr.com/Insights/Research
+    kind: list_dated
+    config:
+      url: https://www.aqr.com/Insights/Research
+      pattern: '<a[^>]+href="(/Insights/Research/[^/"]+/[^/"]+)"[^>]*>([^<]+)</a>\s*</h\d>\s*<p class="article[_-]+date[^"]*">\s*([A-Z][a-z]+ \d{1,2}, 20\d\d)\s*</p>\s*(?:<p class="[^"]*summary[^"]*">([^<]*)</p>)?'
+
+  - id: oaktree
+    name: 橡树资本
+    name_en: Oaktree Capital
+    home: https://www.oaktreecapital.com/insights/memos
+    kind: list
+    config:
+      url: https://www.oaktreecapital.com/insights/memos
+      pattern: '^/insights/memo/[^/]+$'
+    limit: 30
+
+  - id: acadian
+    name: Acadian
+    name_en: Acadian Asset Management
+    home: https://www.acadian-asset.com/investment-insights
+    kind: list
+    config:
+      url: https://www.acadian-asset.com/investment-insights
+      pattern: '^/investment-insights/[^/]+/[a-z0-9-]{12,}$'
+
+  - id: man
+    name: Man Group
+    name_en: Man Group
+    home: https://www.man.com/insights
+    kind: list
+    config:
+      url: https://www.man.com/insights
+      pattern: '^/insights/[A-Za-z0-9-]{8,}$'
+      exclude: ['/insights/subscription']
+    limit: 30
+
+  - id: dimensional
+    name: Dimensional
+    name_en: Dimensional Fund Advisors
+    home: https://www.dimensional.com/us-en/insights
+    kind: sitemap
+    config:
+      url: https://www.dimensional.com/sitemap-index.xml
+      child: 'us-en|insight'
+      pattern: '^/us-en/insights/[^/]+$'
+    limit: 60
+
+  - id: verdad
+    name: Verdad
+    name_en: Verdad
+    home: https://verdadcap.com/archive
+    kind: rss
+    config:
+      url: https://verdadcap.com/archive?format=rss
+
+  - id: goldman
+    name: 高盛
+    name_en: Goldman Sachs
+    home: https://www.goldmansachs.com/insights
+    kind: sitemap
+    config:
+      url: https://www.goldmansachs.com/sitemap.xml
+      pattern: '^/insights/(articles|goldman-sachs-research|top-of-mind)/[^/]+$'
+    limit: 60
+
+  - id: jpmam
+    name: 摩根大通资管
+    name_en: J.P. Morgan Asset Management
+    home: https://am.jpmorgan.com/us/en/asset-management/adv/insights/
+    kind: sitemap
+    config:
+      url: https://am.jpmorgan.com/content/dam/jpm-am-aem/sitemaps/sitemap-index.xml
+      child: 'us'
+      # The same article sits under /adv/ and /institutional/: keep the /institutional/ copy.
+      pattern: '^/us/en/asset-management/institutional/insights/.+/[^/]+/?$'
+    limit: 60
+
+  - id: pimco
+    name: PIMCO
+    name_en: PIMCO
+    home: https://www.pimco.com/us/en/insights
+    kind: sitemap
+    config:
+      url: https://www.pimco.com/sitemap_index.xml
+      child: 'us'
+      pattern: '^/us/en/insights/[^/]+$'
+    limit: 60
+
+  - id: invesco
+    name: 景顺
+    name_en: Invesco
+    home: https://www.invesco.com/us/en/insights.html
+    kind: sitemap
+    config:
+      url: https://www.invesco.com/us/en/sitemap.xml
+      pattern: '^/us/en/insights/[^/]+\.html$'
+    limit: 60

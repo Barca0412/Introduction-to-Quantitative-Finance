@@ -10,6 +10,8 @@ on:
       - '资料/**'
       - '论文/**'
       - 'data/registry/**'
+      - 'data/library/**'
+      - 'scripts/overseas/sources.yaml'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-site.yml'
@@ -24,6 +26,10 @@ on:
       DEPLOY_SSH_KEY:
         # Optional at workflow entry: a missing key fails only deploy-server,
         # while the independent GitHub Pages deployment remains available.
+        required: false
+      HF_TOKEN:
+        # Reads the private Hugging Face dataset with the library files kept outside Git, when
+        # the deploy job's cache does not already hold them (library_hf.py fetch).
         required: false
 
 permissions:
@@ -82,6 +88,10 @@ jobs:
         # data/news/site.json from the news-data release (news-daily.yml). Without it the
         # news pages say there is nothing yet; the rest of the site is unaffected.
         run: python3 -m scripts.news.release restore --site-only || echo "::warning title=News::news data not restored; news pages will be empty"
+      - name: Restore overseas research data
+        # data/overseas/site.json from the overseas-data release (overseas-research.yml). Without it
+        # 研报库 → 海外机构研究 shows only the institution links.
+        run: python3 -m scripts.overseas.release restore --site-only || echo "::warning title=Overseas::overseas research data not restored; only the institution links will show"
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:
@@ -154,10 +164,16 @@ jobs:
   deploy-server:
     needs: build
     runs-on: ubuntu-latest
-    # The first run sends every library file (about 2.3 GB) to the server, at under 1 MB/s across the border;
-    # later runs send only changes and finish in minutes. An interrupted run leaves the files sent so far in
-    # rsync's temporary folder on the server, and the next run continues from them.
+    # The library files under /files/ (PDFs and reproduction code, about 2.3 GB) come one of two ways,
+    # chosen by the repository variable LIBRARY_FILES_FROM:
+    #   server (default)  the server downloads them itself, inside China, from the Hugging Face
+    #                     mirror and the AtomGit mirror (scripts/site/server_library_sync.py);
+    #                     this job sends only the site and never touches /files/.
+    #   github            this job sends them from GitHub (the first time took hours at under
+    #                     1 MB/s across the border; later runs send only changes).
     timeout-minutes: 240
+    env:
+      LIBRARY_FILES_FROM: ${{ vars.LIBRARY_FILES_FROM || 'server' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -188,15 +204,18 @@ jobs:
       - name: Restore the library files kept outside Git
         # data/library/external.json lists them; their copies live in the Hugging Face dataset
         # HF_LIBRARY_REPO. The cache keeps them between runs, so only new files are downloaded.
+        if: env.LIBRARY_FILES_FROM == 'github'
         uses: actions/cache@v4
         with:
           path: .library-cache
           key: library-${{ hashFiles('data/library/external.json') }}
           restore-keys: library-
       - uses: actions/setup-python@v5
+        if: env.LIBRARY_FILES_FROM == 'github'
         with:
           python-version: '3.11'
       - name: Download the missing ones from Hugging Face
+        if: env.LIBRARY_FILES_FROM == 'github'
         env:
           HF_LIBRARY_REPO: ${{ vars.HF_LIBRARY_REPO || secrets.HF_LIBRARY_REPO }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
@@ -205,6 +224,7 @@ jobs:
           python3 scripts/site/library_hf.py fetch .library-cache
       - name: Stage the library files served under /files/
         # scripts/site/library_files.mjs says which; synced apart from the site artifact.
+        if: env.LIBRARY_FILES_FROM == 'github'
         run: node scripts/site/stage_files.mjs .site-files --external .library-cache
       - name: Publish to the approved webroot and verify
         env:
@@ -214,7 +234,7 @@ jobs:
           DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: bash scripts/site/deploy_server.sh .site-build/server .site-files
+        run: bash scripts/site/deploy_server.sh .site-build/server $([ "$LIBRARY_FILES_FROM" = github ] && echo .site-files)
       - name: Notify IndexNow of new and changed pages
         # Main only; only this site's own URLs (scripts/site/indexnow.mjs); a failure here never fails the deployment.
         if: (inputs.ref || github.ref_name) == 'main'

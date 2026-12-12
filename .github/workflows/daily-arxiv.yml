@@ -269,6 +269,7 @@ jobs:
     uses: ./.github/workflows/deploy-site.yml
     secrets:
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
     with:
       ref: main
 

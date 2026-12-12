@@ -1,7 +1,7 @@
 // Build-time counts and file indexes. Never copies the design preview's snapshots.
 //   catalog, paperCatalog, overseas: the three parts of the library page (ReportCatalog):
 //   sell-side reports (/library/), academic papers (/library/papers), overseas sources (/library/overseas)
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, basename, extname } from 'node:path'
 import { ROOT, walk, repoPath, githubUrl, collator, anchor } from '../../../scripts/site/lib.mjs'
 import { cleanFileTitle } from './libraryNames.mjs'
@@ -67,12 +67,25 @@ export function paperCatalog(list = reproList()) {
  return catalogOf(['论文'], 1, (p) => codes.get(p) || [], (title) => ({ title: title.replace(/_+/g, ' ').trim(), date: '', broker: '', seq: 0 }))
 }
 
+/**
+ * Overseas research: the institution links (data/library/overseas.yaml) and, when the weekly
+ * collection has run, the latest articles (data/overseas/site.json from the overseas-data release,
+ * scripts/overseas/): research = { sources: [{ id, name, name_en, home, count }], items: [{ d, s, t,
+ * tz, u, k, z, e }] } with d the date, s the institution, t the title and tz its Chinese translation,
+ * u the link, k the type, z the description in Chinese and e one line in English.
+ */
+export function overseasResearch(file = join(ROOT, 'data', 'overseas', 'site.json')) {
+ if (!existsSync(file)) return { sources: [], items: [] }
+ const data = JSON.parse(readFileSync(file, 'utf8'))
+ return { sources: (data.sources || []).filter(s => s.count), items: data.items || [] }
+}
+
 /** Overseas research sources (data/library/overseas.yaml): links only, no files. */
 export function overseasCatalog(file = join(ROOT, 'data', 'library', 'overseas.yaml')) {
  const data = parse(readFileSync(file, 'utf8')) || {}
  const categories = (data.categories || []).map(c => ({ id: String(c.id), zh: String(c.zh), en: String(c.en || c.zh) }))
  const items = (data.items || []).map(it => ({ n: String(it.name), ne: String(it.name_en || it.name), u: String(it.url), k: String(it.category), x: String(it.note || ''), xe: String(it.note_en || it.note || '') }))
- return { categories, items }
+ return { categories, items, research: overseasResearch() }
 }
 
 /**
@@ -92,7 +105,7 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml'],
+ watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json'],
  load() {
   const repro = reproByReport()
   const items = reproList()
