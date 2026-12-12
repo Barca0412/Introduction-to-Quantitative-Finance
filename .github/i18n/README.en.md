@@ -3,7 +3,7 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="Introduction to Quantitative Finance (量化研究入门): quant course lectures, a report and paper index, and a daily AI × finance paper radar"></a>
+  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="Introduction to Quantitative Finance (AI+金融与量化研究资源站): quant course lectures, a report and paper index, and a daily AI × finance paper radar"></a>
 </p>
 
 <p align="center">

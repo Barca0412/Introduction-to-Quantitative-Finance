@@ -31,7 +31,7 @@ It is the full history behind the [FinPaperRadar pages](https://quant.hfthnu.com
 of [Introduction-to-Quantitative-Finance](https://github.com/Barca0412/Introduction-to-Quantitative-Finance).
 
 FinPaperRadar（AI × 金融论文雷达）每天从上述 15 个 arXiv 分类（以及 cs.LG、stat.ML 中与金融相关的论文）收录新论文，并附上机器生成的研究标签、
-关注度评分和语义向量，是"量化研究入门"站点论文雷达页面背后的完整数据。
+关注度评分和语义向量，是"AI+金融与量化研究资源站"站点论文雷达页面背后的完整数据。
 
 Thank you to arXiv for use of its open access interoperability.
 

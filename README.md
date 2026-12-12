@@ -3,7 +3,7 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="量化研究入门 · Introduction to Quantitative Finance：量化课程讲义、研报与论文目录，和每天更新的 AI × 金融论文雷达"></a>
+  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融与量化研究资源站 · Introduction to Quantitative Finance：量化课程讲义、研报与论文目录，和每天更新的 AI × 金融论文雷达"></a>
 </p>
 
 <p align="center">

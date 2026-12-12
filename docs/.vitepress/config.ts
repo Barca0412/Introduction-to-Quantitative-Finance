@@ -33,9 +33,12 @@ const DOCS_DIR = join(dirname(new URL(import.meta.url).pathname), '..')
 // A language added to locales.mjs needs an entry here too.
 const TEXT: Record<string, Record<string, any>> = {
   zh: {
-    siteName: '量化研究入门与AI+金融',
+    siteName: 'AI+金融与量化研究资源站',
+    // Names the site went by before (renamed 2026-12-12): alternateName in the structured data,
+    // so search engines and AI assistants that know the old name find the same site.
+    formerNames: ['量化研究入门与AI+金融资源站', '量化研究入门与AI+金融', '量化研究入门'],
     description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
-    ogAlt: '量化研究入门与AI+金融：量化研究资源与 AI × 金融论文雷达',
+    ogAlt: 'AI+金融与量化研究资源站：量化研究资源与 AI × 金融论文雷达',
     org: '湖南大学金融科技协会 Quant Group',
     sections: { tutorials: '教程', wiki: '知识库', library: '研报与论文', arxiv: '论文雷达', resources: '开源资源清单', contact: '投稿与联系', about: '关于', careers: '求职' },
     all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '研报与论文', radar: 'FinPaperRadar 论文雷达', resources: '资源', aboutCite: '关于与引用',
@@ -507,6 +510,7 @@ export default defineConfig({
         '@type': 'WebSite',
         '@id': `${home}#website`,
         name: x.siteName,
+        alternateName: [...(x.formerNames || []), ...LOCALES.filter((l) => l.code !== locale.code).map((l) => text(l.code).siteName)],
         url: home,
         inLanguage: locale.lang,
         description: x.description,

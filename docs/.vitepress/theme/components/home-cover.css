@@ -1,0 +1,28 @@
+/* 首页手机封面（宽度 ≤ 760px 时代替首屏；桌面不显示）。用户 12-12 从三个方向里选定"封面版"：
+   深绿底、标题里"AI+金融"用黄色，今日头条卡片，黄色主按钮，下接黄色数字带。
+   只用 tokens.css 的变量；不用渐变、不加阴影。 */
+.content-view .m-cover { display: none; }
+@media (max-width: 760px) {
+  .content-view.home main { padding-block-start: 0; }
+  .content-view .m-cover { display: block; background: var(--ink); color: var(--bg); }
+  .content-view.home .hero { display: none; }
+  .content-view.home .m-cover + .hero + section { margin-block-start: 48px; }
+  .content-view .mc-in { padding: 22px var(--margin) 26px; }
+  .content-view .mc-kicker { display: flex; justify-content: space-between; gap: 12px; padding-block-end: 10px; border-block-end: 1px solid rgba(247, 247, 247, 0.16); color: rgba(247, 247, 247, 0.68); font-size: 0.8125rem; }
+  .content-view .mc-title { margin-block-start: 20px; font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; }
+  .content-view .mc-title em { font-style: normal; color: var(--accent); }
+  .content-view .mc-lead { margin-block-start: 12px; font-size: 0.9375rem; line-height: 1.65; color: rgba(247, 247, 247, 0.85); }
+  .content-view .mc-top { display: grid; gap: 8px; margin-block-start: 22px; padding: 16px; border-radius: var(--box); background: rgba(247, 247, 247, 0.07); transition: background-color 120ms ease-out; }
+  .content-view .mc-top:active { background: rgba(247, 247, 247, 0.12); }
+  .content-view .mc-top-l { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-size: 0.75rem; font-weight: 600; }
+  .content-view .mc-top-l i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--accent); flex: none; }
+  .content-view .mc-top-t { font-size: 1.0625rem; line-height: 1.55; font-weight: 600; }
+  .content-view .mc-btn { display: flex; align-items: center; justify-content: center; block-size: 52px; margin-block-start: 16px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 1rem; transition: background-color 120ms ease-out, transform 120ms ease-out; }
+  .content-view .mc-btn:active { transform: scale(0.98); }
+  .content-view .mc-more { display: block; margin-block-start: 14px; text-align: center; font-size: 0.875rem; color: rgba(247, 247, 247, 0.85); }
+  .content-view .mc-ribbon { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--accent); color: var(--accent-ink); padding: 14px var(--margin); }
+  .content-view .mc-ribbon a { display: grid; gap: 2px; min-inline-size: 0; }
+  .content-view .mc-ribbon a + a { padding-inline-start: 12px; border-inline-start: 1px solid rgba(13, 42, 28, 0.22); }
+  .content-view .mc-ribbon b { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  .content-view .mc-ribbon span { font-size: 0.75rem; }
+}

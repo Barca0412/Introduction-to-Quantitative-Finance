@@ -1,4 +1,4 @@
-/* 量化研究入门与AI+金融 · 全站预览（第二轮）的共用样式：配色、字体、顶栏、雷达标签页、按钮、页脚。
+/* AI+金融与量化研究资源站 · 全站预览（第二轮）的共用样式：配色、字体、顶栏、雷达标签页、按钮、页脚。
    用户定稿：C 的配色和黄色小球；界面和数字用 A 的 Jost；英文论文标题用 C 的 Source Serif 4；选中文字变黄。
    taste 规则：不用渐变、不给静止的元素加阴影、不用小标签压标题、颜色只在动作和数据上。
    所有页面只引用这里的变量，不写死颜色。 */
@@ -148,4 +148,31 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-menu { padding-inline: 8px; margin-inline-end: -8px; }
   .site-nav > .gh-star { padding-inline: 4px; }
   .site-nav > .gh-star > svg { display: none; }
+}
+
+/* 手机宽度（≤ 760px）：顶栏只占一行 52px。站名用短名，EN 不加框，GitHub 只留图标，菜单用三条线。
+   首页上顶栏是深绿色，和手机封面（components/home-cover.css）连成一块。 */
+.site-name .name-short, .site-menu .menu-icon { display: none; }
+@media (max-width: 760px) {
+  .site-nav { min-block-size: 52px; flex-wrap: wrap; column-gap: 6px; }
+  .site-name { font-size: 0.9375rem; gap: 8px; }
+  .site-name .name-full { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-name .name-short { display: inline; }
+  .site-name i { inline-size: 12px; block-size: 12px; }
+  .site-nav .lang-switch { block-size: 32px; min-inline-size: 0; padding-inline: 8px; border-color: transparent; color: var(--muted); font-size: 0.8125rem; }
+  #site-header .gh-star { flex: 0 0 36px; inline-size: 36px; min-inline-size: 36px; block-size: 36px; margin-inline-start: auto; }
+  #site-header .gh-star > svg { inline-size: 18px; block-size: 18px; }
+  .site-menu { block-size: 40px; padding-inline: 8px; margin-inline-end: -8px; }
+  .site-menu .menu-icon { display: grid; gap: 4px; }
+  .site-menu .menu-icon i { display: block; inline-size: 18px; block-size: 2px; border-radius: 2px; background: currentColor; }
+  .site-menu .menu-text { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-nav.open .site-menu .menu-icon i:nth-child(2) { opacity: 0; }
+  .site-nav .site-tools summary { padding-inline: 4px; }
+  #site-header.on-home { background: var(--ink); color: var(--bg); border-block-end-color: rgba(247, 247, 247, 0.12); }
+  #site-header.on-home .site-name, #site-header.on-home .site-menu, #site-header.on-home .site-tools summary { color: var(--bg); }
+  #site-header.on-home .site-name i { border-color: var(--accent); }
+  #site-header.on-home .lang-switch { color: rgba(247, 247, 247, 0.7); }
+  #site-header.on-home .gh-star { background: var(--accent); color: var(--accent-ink); }
+  #site-header.on-home .site-nav.open .site-links a, #site-header.on-home .site-nav.open .sub-menu-item { color: var(--bg); border-block-start-color: rgba(247, 247, 247, 0.14); }
+  #site-header.on-home .site-nav.open .sub-menu-item i { border-color: var(--accent); }
 }
