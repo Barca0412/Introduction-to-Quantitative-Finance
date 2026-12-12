@@ -19,14 +19,14 @@ watch(() => route.path, () => { open.value = false })
 function search() { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); open.value = false }
 </script>
 <template>
-<header id="site-header" :class="{ 'has-radar-nav': radar }">
+<header id="site-header" :class="{ 'has-radar-nav': radar, 'on-home': path === '/' }">
   <div class="site-nav" :class="{open}">
-    <a class="site-name" :href="link('/')"><i aria-hidden="true"></i>{{ t('site.siteName') }}</a>
+    <a class="site-name" :href="link('/')"><i aria-hidden="true"></i><span class="name-full">{{ t('site.siteName') }}</span><span class="name-short" aria-hidden="true">{{ t('site.siteShort') }}</span></a>
     <nav class="site-links" id="site-links" :aria-label="t('site.navLabel')"><button type="button" class="sub-menu-item" @click="open = false; openSubscribe('menu')"><i aria-hidden="true"></i>{{ t('site.subscribeMenu') }}</button><a v-for="[key,url] in nav" :key="url" :href="link(url)" :aria-current="current(url)?'page':undefined">{{ t(`site.${key}`) }}<span v-if="url === '/arxiv/'" class="sub">FinPaperRadar</span></a></nav>
     <button type="button" class="sub-btn" @click="openSubscribe('header')"><i aria-hidden="true"></i>{{ t('site.subscribeButton') }}</button>
     <LangSwitch />
     <GitHubStar />
-    <button type="button" class="site-menu" :aria-expanded="open" aria-controls="site-links" @click="open = !open">{{ open ? t('site.menuClose') : t('site.menuOpen') }}</button>
+    <button type="button" class="site-menu" :aria-expanded="open" aria-controls="site-links" @click="open = !open"><span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-text">{{ open ? t('site.menuClose') : t('site.menuOpen') }}</span></button>
     <details class="site-tools"><summary :aria-label="t('site.toolsLabel')">···</summary><div><button type="button" @click="search">{{ t('site.search') }} <kbd>⌘ K</kbd></button><button type="button" @click="isDark = !isDark">{{ t('site.toggleDark') }}</button></div></details>
   </div>
   <RadarNav v-if="radar" />

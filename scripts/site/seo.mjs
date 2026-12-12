@@ -86,7 +86,9 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,
     `- [Source code](${repo}): 网站和流水线的源码 / site and pipeline source`,
   ]
-  return `# 量化研究入门与AI+金融 · Introduction to Quantitative Finance
+  return `# AI+金融与量化研究资源站 · Introduction to Quantitative Finance
+
+原名「量化研究入门与AI+金融」，2026 年 12 月更名。Formerly named 量化研究入门 (Introduction to Quantitative Finance).
 
 ${radarLine(facts).map((line) => `> ${line}`).join('\n')}
 

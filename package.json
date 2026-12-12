@@ -2,7 +2,7 @@
   "name": "quant-finance-docs",
   "version": "1.0.0",
   "type": "module",
-  "description": "量化研究入门资料 - VitePress 文档站",
+  "description": "AI+金融与量化研究资源站 - VitePress 文档站",
   "scripts": {
     "docs:dev": "npm run docs:gen && vitepress dev docs",
     "docs:build": "npm run docs:gen && vitepress build docs",

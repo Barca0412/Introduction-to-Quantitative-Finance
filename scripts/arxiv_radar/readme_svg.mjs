@@ -97,9 +97,9 @@ function easternTime(isoDateTime) {
 export const STRINGS = {
   zh: {
     hero: {
-      title: '量化研究入门 · Introduction to Quantitative Finance',
+      title: 'AI+金融与量化研究资源站 · Introduction to Quantitative Finance',
       head: [
-        { text: '量化研究入门', y: 156, size: 60, weight: 700, spacing: -1 },
+        { text: 'AI+金融与量化研究资源站', y: 156, size: 46, weight: 700, spacing: -1 },
         { text: 'Introduction to Quantitative Finance', y: 196, size: 21, muted: true },
         { text: '量化课程讲义、研报与论文目录，', y: 248, size: 21 },
         { text: '和每天更新的 AI × 金融论文雷达', y: 280, size: 21 },
@@ -153,7 +153,7 @@ export const STRINGS = {
   },
   en: {
     hero: {
-      title: 'Introduction to Quantitative Finance · 量化研究入门',
+      title: 'Introduction to Quantitative Finance · AI+金融与量化研究资源站',
       head: [
         { text: 'Introduction to', y: 128, size: 50, weight: 700, spacing: -1 },
         { text: 'Quantitative Finance', y: 182, size: 50, weight: 700, spacing: -1 },

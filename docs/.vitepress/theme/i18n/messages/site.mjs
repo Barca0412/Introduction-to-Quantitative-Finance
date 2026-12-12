@@ -1,7 +1,9 @@
 // Header, footer, page frame and other text shared by every page. Keys: 'site.<key>'.
 export default {
   zh: {
-    siteName: '量化研究入门与AI+金融资源站',
+    siteName: 'AI+金融与量化研究资源站',
+    // Phone-width header: the name on one line with the buttons.
+    siteShort: 'AI+金融与量化研究',
     navHome: '首页',
     navTutorials: '教程',
     navResources: '开源资源清单',
@@ -43,6 +45,7 @@ export default {
   },
   en: {
     siteName: 'Introduction to Quantitative Finance',
+    siteShort: 'Intro to Quant Finance',
     navHome: 'Home',
     navTutorials: 'Tutorials',
     navResources: 'Resources',

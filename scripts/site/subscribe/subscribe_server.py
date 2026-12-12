@@ -276,7 +276,7 @@ def confirm_mail(cfg: Dict[str, str], token: str) -> Dict[str, str]:
     link = f"{cfg['SITE_URL']}/api/subscribe/confirm?{urlencode({'t': token})}"
     text = (
         "你好！\n\n"
-        "有人（希望是你）在「量化研究入门与AI+金融」网站上用这个邮箱订阅了每周的全球 AI × 金融资讯。\n"
+        "有人（希望是你）在「AI+金融与量化研究资源站」网站上用这个邮箱订阅了每周的全球 AI × 金融资讯。\n"
         f"点下面的链接确认订阅（{CONFIRM_TTL_DAYS} 天内有效）：\n\n{link}\n\n"
         "如果不是你本人操作，忽略这封邮件即可，我们不会再给你发信。\n\n"
         "—— 湖南大学金融科技协会 Quant Group\n"

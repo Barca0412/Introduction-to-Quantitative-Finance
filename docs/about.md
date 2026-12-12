@@ -2,12 +2,12 @@
 layout: page
 sidebar: false
 title: 关于与引用
-description: 量化研究入门由湖南大学金融科技协会 Quant Group 维护。这里说明内容署名、授权、如何引用本项目和 FinPaperRadar 数据集，以及合作与联系方式。
+description: AI+金融与量化研究资源站由湖南大学金融科技协会 Quant Group 维护。这里说明内容署名、授权、如何引用本项目和 FinPaperRadar 数据集，以及合作与联系方式。
 ---
 
 <SiteArticle>
 
-**量化研究入门**是一个中文开源量化资源站，由湖南大学金融科技协会 Quant Group 维护。它包括量化研究教程、开源资源清单和研究方法笔记、研报与论文目录，以及每天更新的 FinPaperRadar（AI × 金融论文雷达）。
+**AI+金融与量化研究资源站**（原名「量化研究入门与AI+金融」，2026 年 12 月更名）是一个开源的量化研究资源站，由湖南大学金融科技协会 Quant Group 维护。它包括量化研究教程、开源资源清单和研究方法笔记、研报与论文目录，以及每天更新的 FinPaperRadar（AI × 金融论文雷达）。
 
 ## 内容署名
 
@@ -16,7 +16,7 @@ description: 量化研究入门由湖南大学金融科技协会 Quant Group 维
 ## 授权
 
 - 代码：[MIT](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/LICENSE)。
-- 知识库页面和资源点评（本项目自己撰写的文字）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。转载、改编、用于课程或商业用途都可以，注明来自"量化研究入门"并附上原页面链接即可。
+- 知识库页面和资源点评（本项目自己撰写的文字）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。转载、改编、用于课程或商业用途都可以，注明来自"AI+金融与量化研究资源站"并附上原页面链接即可。
 - 讲义：每一讲在开头注明授权方式。
 - FinPaperRadar 数据集：我们生成的标签、中文摘要、评分和向量按 CC BY 4.0 授权；arXiv 元数据本身是 CC0。
 - 研报和论文：版权归原作者和原机构所有，本项目只做学习研究用的索引。
@@ -27,7 +27,7 @@ description: 量化研究入门由湖南大学金融科技协会 Quant Group 维
 
 ```bibtex
 @misc{introduction_to_quantitative_finance,
-  title        = {量化研究入门 (Introduction to Quantitative Finance)},
+  title        = {AI+金融与量化研究资源站 (Introduction to Quantitative Finance)},
   author       = {{湖南大学金融科技协会 Quant Group}},
   howpublished = {\url{https://github.com/Barca0412/Introduction-to-Quantitative-Finance}},
   note         = {GitHub repository}
