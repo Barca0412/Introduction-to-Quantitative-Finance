@@ -45,26 +45,6 @@ class Magtech(unittest.TestCase):
         self.assertIsNone(collect.magtech_article("<html></html>", "u", "jryj"))
 
 
-class Conferences(unittest.TestCase):
-    def test_aea_session(self):
-        page = ("<article class='paper' id='1'><h3 class='paper-title'>The Real Cost of Benchmarking </h3>"
-                "<section class='authors'><div class='author'><div class=\"name\">Christian Kontz</div></div></section>"
-                "<a class=\"view-abstract\" href=\"#\">View Abstract</a> <a href=\"/conference/2027/preliminary/paper/tQYrYZKB\">Download Preview (PDF, 2.71 MB)</a>"
-                "<div class='abstract'>Abstract Benchmark-linked flows raise betas.</div></article>")
-        [r] = collect.aea_session(page, "https://www.aeaweb.org/conference/2027/preliminary/1", "afa", "2027-01-03")
-        self.assertEqual((r["title"], r["authors"], r["date"], r["conf"]), ("The Real Cost of Benchmarking", ["Christian Kontz"], "2027-01-03", 1))
-        self.assertEqual(r["url"], "https://www.aeaweb.org/conference/2027/preliminary/paper/tQYrYZKB")
-        self.assertEqual(r["abstract"], "Benchmark-linked flows raise betas.")
-
-    def test_conftool_session(self):
-        page = ("<div id='paperID490'> <div class=\"paper\"><p class=\"paper_title\">Machine Learning Mutual Fund Flows</p>"
-                "<p class=\"paper_author\"> <u>J&uuml;rg Fausch</u><sup>1</sup>, Moreno Frigg<sup>1,3</sup></p>"
-                "<p class=\"paper_abstract\">We predict fund flows.</p></div></div>")
-        [r] = collect.conftool_session(page, "https://x/index.php?form_session=559", "efa", "2026-08-19")
-        self.assertEqual((r["id"], r["title"], r["authors"], r["abstract"]), ("conf:efa:490", "Machine Learning Mutual Fund Flows",
-                                                                            ["Jürg Fausch", "Moreno Frigg"], "We predict fund flows."))
-
-
 class Describe(unittest.TestCase):
     ITEM = {"title": "Phantom Riches", "abstract": "Fraud victims cut stock holdings by 12%."}
 
@@ -109,9 +89,9 @@ class SiteData(unittest.TestCase):
 class Sources(unittest.TestCase):
     def test_list(self):
         journals = collect.load_sources()
-        self.assertGreaterEqual(len(journals), 17)
+        self.assertGreaterEqual(len(journals), 15)
         self.assertFalse({"jfec", "qf", "mf"} & {j["id"] for j in journals})
-        self.assertEqual({j["id"] for j in journals if j["group"] == "conference"}, {"afa", "efa"})
+        self.assertFalse({"afa", "efa"} & {j["id"] for j in journals})  # in scripts/conferences/
         self.assertTrue(any(j["group"] == "domestic" for j in journals))
 
 

@@ -79,6 +79,16 @@ export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')
  return overseasResearch(file)
 }
 
+/** 金融学会议 (scripts/conferences/): the paper list (same shape, plus y = year, se = session). */
+export function conferencePapers(file = join(ROOT, 'data', 'conferences', 'site.json')) {
+ return overseasResearch(file)
+}
+
+/** The AFA dashboard (data/conferences/dashboard.json), counted at collection time; null without data. */
+export function conferenceDashboard(file = join(ROOT, 'data', 'conferences', 'dashboard.json')) {
+ return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+}
+
 export function overseasResearch(file = join(ROOT, 'data', 'overseas', 'site.json')) {
  if (!existsSync(file)) return { sources: [], items: [] }
  const data = JSON.parse(readFileSync(file, 'utf8'))
@@ -110,7 +120,7 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json'],
+ watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
  load() {
   const repro = reproByReport()
   const items = reproList()
@@ -120,6 +130,8 @@ export default {
    paperCatalog: paperCatalog(items),
    overseas: overseasCatalog(),
    journals: journalPapers(),
+   conferences: conferencePapers(),
+   confDashboard: conferenceDashboard(),
    hosting: hostingFiles(),
    ghBlob: githubUrl('blob', ['']),
    siteOrigin: SITE_ORIGIN,

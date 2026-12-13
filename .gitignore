@@ -34,6 +34,8 @@ docs/en/library/reports.md
 docs/en/library/papers.md
 docs/library/overseas.md
 docs/en/library/overseas.md
+docs/library/conferences.md
+docs/en/library/conferences.md
 docs/library/read.md
 docs/en/library/read.md
 docs/library/code.md
@@ -84,3 +86,5 @@ data/news/*
 data/overseas/
 # 顶刊新论文的抓取数据：存在 GitHub Release journals-data，不进仓库（scripts/journals/）
 data/journals/
+# 金融学会议的抓取数据：存在 GitHub Release conferences-data，不进仓库（scripts/conferences/）
+data/conferences/

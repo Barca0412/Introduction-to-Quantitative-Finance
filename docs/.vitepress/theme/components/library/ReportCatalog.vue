@@ -12,6 +12,7 @@ import { data as lib } from '../../library.data.js'
 import { data as tutorials } from '../../tutorials.data.js'
 import TutorialList from '../TutorialList.vue'
 import OverseasLatest from './OverseasLatest.vue'
+import ConferenceDashboard from './ConferenceDashboard.vue'
 import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
@@ -24,6 +25,11 @@ const { frontmatter } = useData()
 const isReports = props.kind === 'reports'
 const isPapers = props.kind === 'papers'
 const isOverseas = props.kind === 'overseas'
+// 金融学会议: a dashboard (AFA, scripts/conferences/) and the list of conference papers.
+const isConf = props.kind === 'conferences'
+const conf = lib.conferences
+const board = lib.confDashboard
+const confMode = ref(board ? 'board' : 'list')
 const cat = isPapers ? lib.paperCatalog : lib.catalog
 const ovs = lib.overseas
 // Overseas: "最新研究" (the weekly collection, scripts/overseas/) when there is data, else only the
@@ -42,6 +48,7 @@ const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
   { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
   { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.journals.items.length || lib.paperCatalog.items.length },
+  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.items.length },
 ]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
@@ -88,6 +95,17 @@ const stats = computed(() => {
     ...(years.length ? [{ k: t('resources.rcStatYears'), v: `${years[0]}–${years.at(-1)}` }] : []),
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
   ]
+  if (isConf) {
+    const years = board ? board.years.map(String) : []
+    const totals = years.map((y) => board.byYear[y])
+    return [
+      { k: t('resources.cfStatPapers'), v: conf.items.length },
+      ...(board ? [
+        { k: t('resources.cfStatYears', { name: isZh.value ? board.name : board.name_en }), v: `${years[0]}–${years.at(-1)}` },
+        { k: t('resources.cfStatAfa'), v: totals.reduce((n, b) => n + b.papers, 0) },
+      ] : []),
+    ]
+  }
   if (isPapers && hasLatest) return [
     { k: t('resources.jcStatLatest'), v: research.items.length },
     { k: t('resources.jcStatJournals'), v: research.sources.length },
@@ -161,10 +179,11 @@ onMounted(() => {
   codeOnly.value = p.get('code') === '1'
   if (isReports && p.get('view') === 'date') view.value = 'date'
   if (hasLatest && p.get('view') === 'links') mode.value = 'links'
+  if (isConf && board && p.get('view') === 'list') confMode.value = 'list'
   query.value = p.get('q') || ''
   ready.value = true
 })
-watch([series, broker, codeOnly, view, query, mode], () => {
+watch([series, broker, codeOnly, view, query, mode, confMode], () => {
   if (!ready.value) return
   const p = new URLSearchParams()
   if (series.value >= 0) p.set('series', groups[series.value].id)
@@ -172,6 +191,7 @@ watch([series, broker, codeOnly, view, query, mode], () => {
   if (codeOnly.value) p.set('code', '1')
   if (view.value === 'date') p.set('view', 'date')
   if (hasLatest && mode.value === 'links') p.set('view', 'links')
+  if (isConf && confMode.value === 'list') p.set('view', 'list')
   if (query.value.trim()) p.set('q', query.value.trim())
   const qs = p.toString()
   history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`)
@@ -188,17 +208,25 @@ watch([series, broker, codeOnly, view, query, mode], () => {
             {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
           </a>
         </nav>
-        <p class="rc-lead">{{ hasLatest ? M('LeadLatest') : T('Lead') }}</p>
+        <p class="rc-lead">{{ isConf ? t('resources.cfLead') : hasLatest ? M('LeadLatest') : T('Lead') }}</p>
         <dl class="rc-stats">
           <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
         </dl>
+        <div v-if="isConf && board" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
+          <button type="button" :aria-pressed="confMode === 'board'" @click="confMode = 'board'">{{ t('resources.cfModeBoard') }}</button>
+          <button type="button" :aria-pressed="confMode === 'list'" @click="confMode = 'list'">{{ t('resources.cfModeList') }}</button>
+        </div>
         <div v-if="hasLatest" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
           <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ M('ModeLatest') }}</button>
           <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ M('ModeLinks') }}</button>
         </div>
       </header>
 
-      <OverseasLatest v-if="showLatest" :research="research" :kind="isPapers ? 'journals' : 'overseas'" />
+      <template v-if="isConf">
+        <ConferenceDashboard v-if="board && confMode === 'board'" :dash="board" />
+        <OverseasLatest v-else-if="conf.items.length" :research="conf" kind="conferences" />
+      </template>
+      <OverseasLatest v-else-if="showLatest" :research="research" :kind="isPapers ? 'journals' : 'overseas'" />
       <div v-else class="rc-layout">
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
           <h2 class="rc-rail-h">{{ T('Groups') }}</h2>
@@ -294,7 +322,8 @@ watch([series, broker, codeOnly, view, query, mode], () => {
       </section>
 
       <p v-if="isPapers" class="fine">{{ t('resources.libNotesBefore') }}<a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%AE%BA%E6%96%87/AI%E9%87%91%E8%9E%8D%E8%AE%BA%E6%96%87%E6%95%B4%E7%90%86" target="_blank" rel="noopener" :lang="zhLang('论文')">论文/AI金融论文整理</a>{{ t('resources.libNotesAfter') }}</p>
-      <p v-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>
+      <p v-if="isConf" class="fine">{{ t('resources.cfFine') }}</p>
+      <p v-else-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>
       <p v-else class="fine">{{ t('resources.libFineBefore') }}<a :href="link('/contact')">{{ t('site.navContact') }}</a>{{ t('resources.libFineAfter') }}</p>
     </main>
   </div>

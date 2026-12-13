@@ -1,0 +1,27 @@
+# 研报库「金融学会议」：会议议程里的论文（标题、作者和机构、场次、摘要、全文或议程链接）。
+# 摘要只给大模型写中文和打标签用，写完就删，网站上不放。2026-12-13 实测过。
+#
+#   kind aea       美国经济学会年会（ASSA）的议程里，由 host 主办的场次。2017–2020 年全部场次在一页，
+#                  2021 年以后分页；每个场次页有论文标题、作者、机构和摘要。
+#   kind conftool  ConfTool 会议系统的议程：每天的场次列表 → 每个场次的论文。
+#   years          要抓的届次；往届抓完存档，以后只补没抓过的届次。
+#   dashboard      true：进看板（用户 12-13 定：先只做 AFA，EFA 先不挖掘）
+#
+# WFA 的议程只对会员开放，不收。
+
+conferences:
+  - id: afa
+    name: AFA 年会
+    name_en: AFA Annual Meeting
+    home: https://afajof.org/annual-meeting/
+    kind: aea
+    host: American Finance Association
+    years: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]
+    dashboard: true
+  - id: efa
+    name: EFA 年会
+    name_en: EFA Annual Meeting
+    home: https://efa2026.efa-finance.org/
+    kind: conftool
+    editions:
+      - {year: 2026, base: 'https://www.conftool.com/efa2026/', days: ['2026-08-19', '2026-08-20', '2026-08-21', '2026-08-22']}

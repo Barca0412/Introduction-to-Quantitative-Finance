@@ -4,6 +4,7 @@
 //   docs/library/index.md       <- written by hand: <ReportCatalog /> (sell-side reports)
 //   docs/library/papers.md      <- <ReportCatalog kind="papers" />   (论文/<topic>/**/<file>.pdf)
 //   docs/library/overseas.md    <- <ReportCatalog kind="overseas" /> (data/library/overseas.yaml)
+//   docs/library/conferences.md <- <ReportCatalog kind="conferences" /> (scripts/conferences/)
 //   docs/library/reports.md     <- the old report index's address: sends readers to /library/
 //   docs/library/read.md, code.md  the PDF reader and the code page
 //   docs/<prefix>/library/*.md  <- the same pages for every other language in TEXT
@@ -34,6 +35,10 @@ export const TEXT = {
       title: '学术论文',
       description: '研报库里的学术论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向，按主题整理，每篇都能在本站在线阅读。',
     },
+    conferences: {
+      title: '金融学会议',
+      description: '金融学年会（AFA、EFA）的论文：中文标题、作者、场次和中文概括；AFA 近十届看板：研究方向、方法、AI 论文占比、发文最多的机构和中国高校的论文。',
+    },
     overseas: {
       title: '海外机构研究',
       description: '海外资管机构、学术数据库和策略库公开的量化研究入口：AQR、Robeco、Man Institute、Research Affiliates、MSCI、Open Source Asset Pricing、Kenneth French 数据库、SSRN、Quantpedia 等，附一句话说明，全部链接到原网站。',
@@ -48,6 +53,11 @@ export const TEXT = {
       title: 'Academic papers',
       seoTitle: 'Investor Sentiment & Behavioral Finance Papers List',
       description: 'Academic papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, grouped by topic, each readable online on this site.',
+    },
+    conferences: {
+      title: 'Finance conferences',
+      seoTitle: 'AFA and EFA Annual Meeting Papers, with a Ten-Year AFA Dashboard',
+      description: 'Papers from the AFA and EFA annual meetings with summaries, and a dashboard of ten years of AFA programs: research areas, methods, the share of AI papers and the most active institutions.',
     },
     overseas: {
       title: 'Overseas quant research',
@@ -107,6 +117,7 @@ if (isMain) {
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, 'papers.md'), renderCatalogPage(x.papers, 'papers'))
     writeFileSync(join(outDir, 'overseas.md'), renderCatalogPage(x.overseas, 'overseas'))
+    writeFileSync(join(outDir, 'conferences.md'), renderCatalogPage(x.conferences, 'conferences'))
     writeFileSync(join(outDir, 'reports.md'), renderMovedPage(x))
     writeFileSync(join(outDir, 'read.md'), renderReaderPage(x.readerTitle))
     writeFileSync(join(outDir, 'code.md'), renderReaderPage(x.codeTitle).replace('<PdfReader />', '<CodeViewer />'))
