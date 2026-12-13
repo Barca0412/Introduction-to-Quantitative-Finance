@@ -7,7 +7,9 @@ The model reads the journal, the title and the abstract, and returns:
     paper finds (not the whole abstract), plus one English sentence for the English pages;
   - Chinese papers: one or two Chinese sentences on what the paper finds, plus an English title and
     one English sentence;
-  - for journals marked finance: true (Management Science): keep only finance and economics papers;
+  - journals marked finance: true (Management Science) keep only finance and economics papers;
+    finance: strict (economics journals, Journal of Econometrics) keep only papers with a finance question;
+  - conference papers (AFA, EFA) are treated like overseas journal papers;
   - ai: whether the paper uses or studies AI (machine learning, LLMs, text analysis …), shown as a tag.
 Terms follow the glossary of scripts/overseas/describe.py. Every number must appear in the title or
 abstract, else the answer goes back once. After a good answer the abstract is deleted from the data:
@@ -38,9 +40,15 @@ object and nothing else."""
 
 def prompt(item: Dict[str, Any], journal: Dict[str, Any]) -> str:
     domestic = journal["group"] == "domestic"
-    keep_rule = ("keep: true only for papers on finance, financial economics, accounting or economics; false for "
-                 "operations, marketing, information systems or organization papers without a finance question."
-                 if journal.get("finance") else "keep: always true.")
+    if journal.get("finance") == "strict":
+        keep_rule = ("keep: true only when the paper asks a finance question: asset prices and returns, banks and credit, "
+                     "corporate finance, household finance, financial markets and intermediaries, monetary policy and "
+                     "financial stability, or econometric methods for financial data; false for other economics.")
+    elif journal.get("finance"):
+        keep_rule = ("keep: true only for papers on finance, financial economics, accounting or economics; false for "
+                     "operations, marketing, information systems or organization papers without a finance question.")
+    else:
+        keep_rule = "keep: always true."
     if domestic:
         fields = f"""  "keep": true,
   "ai": true or false,

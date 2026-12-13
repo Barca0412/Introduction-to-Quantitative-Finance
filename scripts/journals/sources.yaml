@@ -8,7 +8,11 @@
 #   group     overseas（海外）/ domestic（国内）
 #   kind      crossref：Crossref 按 ISSN 取（海外期刊都可以）；magtech：国内期刊常用的
 #             玛格泰克期刊网站（当期目录 → 每期目录 → 文章页）
-#   finance   true：这本期刊不只发金融论文，模型只收金融和经济相关的（Management Science）
+#   finance   true：这本期刊不只发金融论文，模型只收金融、经济和会计方面的（Management Science）；
+#             strict：经济学期刊，模型只收有金融问题的论文（资产价格、银行、公司金融、家庭金融、
+#             金融市场、货币与金融稳定等）
+#   kind 还有：aea（美国经济学会年会议程里由某个学会主办的场次，AFA 用）、conftool（ConfTool
+#             会议系统的议程，EFA 用）。会议论文的日期写会议开幕那天。
 #
 # 第二批国内期刊（官网从海外打不开，等服务器同步脚本跑通后放到国内服务器上抓）：
 # 经济研究、管理世界（超时）；数量经济技术经济研究、统计研究（403）。
@@ -21,11 +25,29 @@ journals:
   - {id: jfqa, name: JFQA, name_en: Journal of Financial and Quantitative Analysis, group: overseas, kind: crossref, issn: 0022-1090}
   - {id: rof, name: Review of Finance, name_en: Review of Finance, group: overseas, kind: crossref, issn: 1572-3097}
   - {id: raps, name: Review of Asset Pricing Studies, name_en: Review of Asset Pricing Studies, group: overseas, kind: crossref, issn: 2045-9920}
-  - {id: jfec, name: Journal of Financial Econometrics, name_en: Journal of Financial Econometrics, group: overseas, kind: crossref, issn: 1479-8409}
-  - {id: qf, name: Quantitative Finance, name_en: Quantitative Finance, group: overseas, kind: crossref, issn: 1469-7688}
-  - {id: mf, name: Mathematical Finance, name_en: Mathematical Finance, group: overseas, kind: crossref, issn: 0960-1627}
   - {id: jbf, name: Journal of Banking & Finance, name_en: Journal of Banking & Finance, group: overseas, kind: crossref, issn: 0378-4266}
+  - {id: aer, name: American Economic Review, name_en: American Economic Review, group: overseas, kind: crossref, issn: 0002-8282, finance: strict}
+  - {id: qje, name: Quarterly Journal of Economics, name_en: Quarterly Journal of Economics, group: overseas, kind: crossref, issn: 0033-5533, finance: strict}
+  - {id: jpe, name: Journal of Political Economy, name_en: Journal of Political Economy, group: overseas, kind: crossref, issn: 0022-3808, finance: strict}
+  - {id: ecta, name: Econometrica, name_en: Econometrica, group: overseas, kind: crossref, issn: 0012-9682, finance: strict}
+  - {id: restud, name: Review of Economic Studies, name_en: Review of Economic Studies, group: overseas, kind: crossref, issn: 0034-6527, finance: strict}
+  - {id: joe, name: Journal of Econometrics, name_en: Journal of Econometrics, group: overseas, kind: crossref, issn: 0304-4076, finance: strict}
   - {id: ms, name: Management Science, name_en: Management Science, group: overseas, kind: crossref, issn: 0025-1909, finance: true}
+  # 金融学三大会：AFA、WFA、EFA。WFA 2026 的议程只对登录的会员开放，暂不收。
+  - id: afa
+    name: AFA 年会
+    name_en: AFA Annual Meeting
+    group: conference
+    kind: aea
+    home: https://afajof.org/annual-meeting/
+    config: {year: 2027, opens: '2027-01-03', host: American Finance Association}
+  - id: efa
+    name: EFA 年会
+    name_en: EFA Annual Meeting
+    group: conference
+    kind: conftool
+    home: https://efa2026.efa-finance.org/
+    config: {base: 'https://www.conftool.com/efa2026/', days: ['2026-08-19', '2026-08-20', '2026-08-21', '2026-08-22'], opens: '2026-08-19'}
   - id: jryj
     name: 金融研究
     name_en: Journal of Financial Research (China)

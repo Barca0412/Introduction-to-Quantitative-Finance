@@ -21,9 +21,11 @@ SITE_FILE = collect.DATA_DIR / "site.json"
 
 def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, days: int = 365, everything: bool = False) -> Dict[str, Any]:
     since = (today - timedelta(days=days)).isoformat()
+    # A conference program is out before the meeting: its papers carry the opening day, up to 60 days ahead.
+    ahead = (today + timedelta(days=60)).isoformat()
     ids = {j["id"] for j in journals}
     shown = [it for it in store["items"]
-             if it["src"] in ids and since <= it["date"] <= today.isoformat()
+             if it["src"] in ids and since <= it["date"] <= (ahead if it.get("conf") else today.isoformat())
              and (it.get("keep") is True or (everything and "keep" not in it))]
     shown.sort(key=lambda it: (it["date"], it["id"]), reverse=True)
     items = [{"d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en", ""),
