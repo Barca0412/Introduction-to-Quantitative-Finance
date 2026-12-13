@@ -19,7 +19,7 @@ const KINDS = ['paper', 'whitepaper', 'memo', 'outlook']
 const kinds = KINDS.map((k) => ({ k, n: items.filter((it) => it.k === k).length })).filter((x) => x.n)
 // Journals: overseas and Chinese ones under their own heading.
 const groups = journals
-  ? ['overseas', 'domestic'].map((g) => ({ g, list: sources.filter((s) => (s.group || 'overseas') === g) })).filter((x) => x.list.length)
+  ? ['overseas', 'conference', 'domestic'].map((g) => ({ g, list: sources.filter((s) => (s.group || 'overseas') === g) })).filter((x) => x.list.length)
   : [{ g: '', list: sources }]
 const sname = (id) => { const s = sources.find((x) => x.id === id); return s ? (isZh.value ? s.name : s.name_en) : id }
 
