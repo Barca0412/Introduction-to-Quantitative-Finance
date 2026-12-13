@@ -91,14 +91,20 @@ export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')
  return overseasResearch(file)
 }
 
-/** 金融学会议 (scripts/conferences/): the paper list (same shape, plus y = year, se = session). */
-export function conferencePapers(file = join(ROOT, 'data', 'conferences', 'site.json')) {
- return overseasResearch(file)
-}
-
-/** The AFA dashboard (data/conferences/dashboard.json), counted at collection time; null without data. */
-export function conferenceDashboard(file = join(ROOT, 'data', 'conferences', 'dashboard.json')) {
- return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+/**
+ * 金融学会议 (scripts/conferences/): only the numbers here. The paper list (thousands of papers) is
+ * served as a file of its own (gen_library.mjs copies it to /library-data/conferences.json) and the
+ * dashboards come from conferences.data.js, so other library pages do not carry them.
+ */
+export function conferenceSummary(file = join(ROOT, 'data', 'conferences', 'site.json'), boardFile = join(ROOT, 'data', 'conferences', 'dashboard.json')) {
+ const list = overseasResearch(file)
+ const boards = existsSync(boardFile) ? (JSON.parse(readFileSync(boardFile, 'utf8')).confs || []) : []
+ return {
+  count: list.items.length,
+  sources: list.sources,
+  boards: boards.map(b => ({ id: b.conf, name: b.name, name_en: b.name_en, from: b.years[0], to: b.years.at(-1),
+   papers: Object.values(b.byYear).reduce((n, y) => n + y.papers, 0) })),
+ }
 }
 
 export function overseasResearch(file = join(ROOT, 'data', 'overseas', 'site.json')) {
@@ -142,8 +148,7 @@ export default {
    paperCatalog: paperCatalog(items),
    overseas: overseasCatalog(),
    journals: journalPapers(),
-   conferences: conferencePapers(),
-   confDashboard: conferenceDashboard(),
+   conferences: conferenceSummary(),
    hosting: hostingFiles(),
    ghBlob: githubUrl('blob', ['']),
    siteOrigin: SITE_ORIGIN,

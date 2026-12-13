@@ -6,13 +6,14 @@
 //   kind="overseas" (/library/overseas)  overseas research sources: links only (overseas.yaml)
 // Left: filters. Right: search, the list. The full list is rendered at build time (grouped,
 // with the old #anchors), so search engines and readers without scripts see it all.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as lib } from '../../library.data.js'
 import { data as tutorials } from '../../tutorials.data.js'
 import TutorialList from '../TutorialList.vue'
 import OverseasLatest from './OverseasLatest.vue'
-import ConferenceDashboard from './ConferenceDashboard.vue'
+// The conferences view carries its own data: loaded only on the conferences page.
+const ConferenceView = defineAsyncComponent(() => import('./ConferenceView.vue'))
 import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
@@ -28,7 +29,7 @@ const isOverseas = props.kind === 'overseas'
 // 金融学会议: a dashboard (AFA, scripts/conferences/) and the list of conference papers.
 const isConf = props.kind === 'conferences'
 const conf = lib.conferences
-const board = lib.confDashboard
+const board = conf.boards.length > 0
 const confMode = ref(board ? 'board' : 'list')
 const cat = isPapers ? lib.paperCatalog : lib.catalog
 const ovs = lib.overseas
@@ -48,7 +49,7 @@ const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
   { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
   { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.journals.items.length || lib.paperCatalog.items.length },
-  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.items.length },
+  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count },
 ]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
@@ -96,13 +97,12 @@ const stats = computed(() => {
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
   ]
   if (isConf) {
-    const years = board ? board.years.map(String) : []
-    const totals = years.map((y) => board.byYear[y])
+    const from = Math.min(...conf.boards.map((b) => b.from)), to = Math.max(...conf.boards.map((b) => b.to))
     return [
-      { k: t('resources.cfStatPapers'), v: conf.items.length },
+      { k: t('resources.cfStatPapers'), v: conf.count },
       ...(board ? [
-        { k: t('resources.cfStatYears', { name: isZh.value ? board.name : board.name_en }), v: `${years[0]}–${years.at(-1)}` },
-        { k: t('resources.cfStatAfa'), v: totals.reduce((n, b) => n + b.papers, 0) },
+        { k: t('resources.cfStatConfs'), v: conf.boards.length },
+        { k: t('resources.cfStatYears'), v: `${from}–${to}` },
       ] : []),
     ]
   }
@@ -237,8 +237,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
       </header>
 
       <template v-if="isConf">
-        <ConferenceDashboard v-if="board && confMode === 'board'" :dash="board" />
-        <OverseasLatest v-else-if="conf.items.length" :research="conf" kind="conferences" />
+        <ConferenceView v-if="conf.count || board" :mode="board ? confMode : 'list'" />
       </template>
       <OverseasLatest v-else-if="showLatest" :research="research" :kind="isPapers ? 'journals' : 'overseas'" />
       <div v-else class="rc-layout">

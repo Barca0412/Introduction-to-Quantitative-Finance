@@ -77,10 +77,11 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports)$/]
-// The PDF reader (/library/read?f=…) and the code page (/library/code?d=…) show one item picked
+const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
+// The PDF reader (/library/read?f=…), the code page (/library/code?d=…) and a conference session
+// (/library/session?m=…&s=…) show one item picked
 // by the address; /library/reports only sends readers on to /library/: noindex, out of the sitemap.
-const isReaderPage = (inside: string) => /^\/?library\/(read|code|reports)$/.test(String(inside))
+const isReaderPage = (inside: string) => /^\/?library\/(read|code|reports|session)$/.test(String(inside))
 // The condensed weekly digest (/weekly/, Chinese only): the full issue at /news/<week>/ is the
 // page for search, so the digest is noindex and left out of the sitemap (SITEMAP_SKIP).
 const isWeeklyPage = (inside: string) => /^\/?weekly(\/|$)/.test(String(inside))

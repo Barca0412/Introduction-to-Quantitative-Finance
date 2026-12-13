@@ -90,6 +90,8 @@ jobs:
           gh release upload "$JOURNALS_RELEASE_TAG" .journals-upload/* --clobber
       - name: Browser for the AEA program (AFA sessions from 2021 on)
         run: python -m playwright install --with-deps chromium || echo "::warning title=Playwright::browser install failed; AFA years from 2021 on will not be read"
+      - name: pdftotext for the 中国金融学年会 program books
+        run: sudo apt-get install -y poppler-utils || echo "::warning title=poppler::pdftotext install failed; 中国金融学年会 will not be read"
       - name: Restore collected conference papers
         run: python -m scripts.conferences.release restore
       - name: Collect conference papers
@@ -100,7 +102,9 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-        run: python -m scripts.conferences.describe --limit 1500 | tee -a "$GITHUB_STEP_SUMMARY"
+        # About 1500 papers in half an hour. 3000 per run gets the first round of CICF, CFRC and
+        # 中国金融学年会 (12-13: about 3500 papers) done in two runs.
+        run: python -m scripts.conferences.describe --limit 3000 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the conference list and dashboard
         run: python -m scripts.conferences.site_data | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the conference data in the conferences-data release

@@ -35,7 +35,9 @@ docs/en/library/papers.md
 docs/library/overseas.md
 docs/en/library/overseas.md
 docs/library/conferences.md
+docs/library/session.md
 docs/en/library/conferences.md
+docs/en/library/session.md
 docs/library/read.md
 docs/en/library/read.md
 docs/library/code.md
@@ -53,6 +55,7 @@ docs/en/library/code.md
 .site-files/
 # PDF.js character maps and fonts, copied from node_modules by scripts/site/prepare_pdfjs.mjs
 docs/public/pdfjs/
+docs/public/library-data/
 
 # Resource pages, generated from data/registry/ by scripts/site/gen_resources.mjs
 docs/resources/*.md
