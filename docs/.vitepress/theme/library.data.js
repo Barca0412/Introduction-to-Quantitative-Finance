@@ -74,6 +74,11 @@ export function paperCatalog(list = reproList()) {
  * tz, u, k, z, e }] } with d the date, s the institution, t the title and tz its Chinese translation,
  * u the link, k the type, z the description in Chinese and e one line in English.
  */
+/** 顶刊新论文 (scripts/journals/, data/journals/site.json): same shape, sources carry their group. */
+export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')) {
+ return overseasResearch(file)
+}
+
 export function overseasResearch(file = join(ROOT, 'data', 'overseas', 'site.json')) {
  if (!existsSync(file)) return { sources: [], items: [] }
  const data = JSON.parse(readFileSync(file, 'utf8'))
@@ -105,7 +110,7 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json'],
+ watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json'],
  load() {
   const repro = reproByReport()
   const items = reproList()
@@ -114,6 +119,7 @@ export default {
    catalog: reportCatalog(repro),
    paperCatalog: paperCatalog(items),
    overseas: overseasCatalog(),
+   journals: journalPapers(),
    hosting: hostingFiles(),
    ghBlob: githubUrl('blob', ['']),
    siteOrigin: SITE_ORIGIN,

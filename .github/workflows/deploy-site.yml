@@ -12,6 +12,7 @@ on:
       - 'data/registry/**'
       - 'data/library/**'
       - 'scripts/overseas/sources.yaml'
+      - 'scripts/journals/sources.yaml'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/deploy-site.yml'
@@ -92,6 +93,9 @@ jobs:
         # data/overseas/site.json from the overseas-data release (overseas-research.yml). Without it
         # 研报库 → 海外机构研究 shows only the institution links.
         run: python3 -m scripts.overseas.release restore --site-only || echo "::warning title=Overseas::overseas research data not restored; only the institution links will show"
+      - name: Restore journal papers data
+        # data/journals/site.json from the journals-data release. Without it 研报库 → 学术论文 shows only the PDF library.
+        run: python3 -m scripts.journals.release restore --site-only || echo "::warning title=Journals::journal papers data not restored; only the paper library will show"
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:

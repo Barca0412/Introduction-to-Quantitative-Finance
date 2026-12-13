@@ -82,3 +82,5 @@ data/news/*
 !data/news/hidden.yaml
 # 海外机构研究的抓取数据：存在 GitHub Release overseas-data，不进仓库（scripts/overseas/）
 data/overseas/
+# 顶刊新论文的抓取数据：存在 GitHub Release journals-data，不进仓库（scripts/journals/）
+data/journals/
