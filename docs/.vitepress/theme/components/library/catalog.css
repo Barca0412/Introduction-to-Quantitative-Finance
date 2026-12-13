@@ -95,6 +95,10 @@
 /* 顶刊新论文里模型标出的 AI 相关论文：黄色小标签（和「有复现代码」同一个信号色） */
 .content-view .ol-tags .ol-ai { border-color: var(--ink); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 
+/* 券商研报合集：按「券商 · 系列」分小节 */
+.content-view .rc-sub { margin-block-start: 18px; }
+.content-view .rc-sub-head { display: flex; align-items: baseline; gap: 10px; padding-block: 8px 6px; border-block-end: 1px solid var(--rule); font-size: 1rem; font-weight: 600; }
+
 /* 页底：讲义复现过的研报 */
 .content-view .rc-extra { margin-block-start: 72px; }
 .content-view .rc-extra-lead { margin-block: 12px 8px; color: var(--muted); font-size: var(--step-small); }
