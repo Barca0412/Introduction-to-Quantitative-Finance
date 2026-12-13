@@ -131,7 +131,7 @@ const view = ref('series')
 const query = ref('')
 
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
-const haystack = (it) => (isOverseas ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${groups[it.g].name}`)
+const haystack = (it) => (isOverseas ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${it.sr || ''} ${groups[it.g].name}`)
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
@@ -143,11 +143,25 @@ const shown = computed(() => {
 const filtered = computed(() => series.value >= 0 || broker.value || codeOnly.value || query.value.trim())
 
 // "By series": the folders in order. "By date" (reports only): newest first, grouped by year.
+// The broker collection, read from each PDF (report_series.json): one block per broker and series,
+// the biggest series first; reports without a known series last, under their broker.
+function bySeries(rows) {
+  const blocks = new Map()
+  for (const it of rows) {
+    const key = `${it.b || '—'}\u0000${it.sr || ''}`
+    if (!blocks.has(key)) blocks.set(key, { b: it.b, sr: it.sr || '', rows: [] })
+    blocks.get(key).rows.push(it)
+  }
+  return [...blocks.values()].sort((a, b) => (!a.sr - !b.sr) || b.rows.length - a.rows.length || (a.b || '').localeCompare(b.b || '', 'zh-CN'))
+    .map((x) => ({ ...x, key: `${x.b}-${x.sr}`, rows: [...x.rows].sort((a, b) => (b.d || '').localeCompare(a.d || '')) }))
+}
+
 const sections = computed(() => {
   if (view.value === 'series') {
     return groups
       .map((g, i) => ({ key: g.id, id: g.id, g, url: g.url, total: g.count, rows: shown.value.filter((it) => it.g === i) }))
       .filter((s) => s.rows.length)
+      .map((s) => ({ ...s, subs: s.rows.some((it) => it.sr) ? bySeries(s.rows) : null }))
   }
   const byYear = new Map()
   for (const it of [...shown.value].sort((a, b) => (b.d || '0').localeCompare(a.d || '0'))) {
@@ -295,6 +309,21 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
                 <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.ocVisit')}: ${oname(it)}`">{{ t('resources.ocVisit') }} ↗</a></span>
               </li>
             </ol>
+            <template v-else-if="s.subs">
+              <section v-for="x in s.subs" :key="x.key" class="rc-sub">
+                <h3 class="rc-sub-head"><span lang="zh">{{ x.b }}</span><template v-if="x.sr"> · <span lang="zh">{{ x.sr }}</span></template><template v-else> · {{ t('resources.rcOtherSeries') }}</template><span class="rc-group-n num">{{ x.rows.length }}</span></h3>
+                <ol class="rc-list">
+                  <li v-for="it in x.rows" :key="it.u" class="rc-row">
+                    <span class="rc-date num">{{ it.d || '—' }}</span>
+                    <div class="rc-body"><a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a></div>
+                    <span class="rc-acts">
+                      <a v-for="c in it.c" :key="c" class="rc-code" :href="codeHref(c)"><span class="rc-dot" aria-hidden="true"></span>{{ t('resources.libReproCode') }}</a>
+                      <a class="rc-pdf" v-bind="open(it)" :aria-label="`PDF: ${it.t}`">PDF</a>
+                    </span>
+                  </li>
+                </ol>
+              </section>
+            </template>
             <ol v-else class="rc-list">
               <li v-for="it in s.rows" :key="it.u" class="rc-row" :class="{ 'rc-row-nodate': !isReports }">
                 <span v-if="isReports" class="rc-date num">{{ it.d || '—' }}</span>
@@ -302,6 +331,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
                   <a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a>
                   <span class="rc-meta">
                     <span v-if="it.b" lang="zh">{{ it.b }}</span>
+                    <span v-if="it.sr" lang="zh">{{ it.sr }}</span>
                     <span v-if="view === 'date'" :lang="zhLang(label(groups[it.g]))">{{ label(groups[it.g]) }}</span>
                   </span>
                 </div>

@@ -55,9 +55,21 @@ function catalogOf(root, depth, codeOf, parse) {
  return { groups, items }
 }
 
-/** Sell-side reports (资料/卖方金工研报), with date, broker and series from the file names. */
-export function reportCatalog(repro = reproByReport()) {
- return catalogOf(['资料', '卖方金工研报'], 2, (p) => (repro.get(p) || []).map(r => r.code), (title, folder) => parseReport(title, folder))
+/**
+ * Sell-side reports (资料/卖方金工研报), with date, broker and series from the file names. For the
+ * broker collection, data/library/report_series.json (scripts/site/report_series.py, read from each
+ * PDF's first pages) adds the report's own series (sr) and a date when the file name has none.
+ */
+export function reportCatalog(repro = reproByReport(), seriesFile = join(ROOT, 'data', 'library', 'report_series.json')) {
+ const known = existsSync(seriesFile) ? JSON.parse(readFileSync(seriesFile, 'utf8')) : {}
+ const out = catalogOf(['资料', '卖方金工研报'], 2, (p) => (repro.get(p) || []).map(r => r.code), (title, folder) => parseReport(title, folder))
+ for (const it of out.items) {
+  const k = known[it.p]
+  if (!k) continue
+  if (k.series) it.sr = k.series
+  if (!it.d && k.date) it.d = k.date
+ }
+ return out
 }
 
 /** Academic papers (论文/<topic>/…): file names carry no date or broker; underscores read as spaces. */
@@ -120,7 +132,7 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
+ watch: ['../../../data/library/report_series.json', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
  load() {
   const repro = reproByReport()
   const items = reproList()
