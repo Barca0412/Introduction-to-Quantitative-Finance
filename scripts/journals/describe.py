@@ -135,9 +135,9 @@ async def describe_one(client, item: Dict[str, Any], journal: Dict[str, Any], mo
             return
         except DescribeError as exc:
             hint, error = f"\n\nYour previous answer was rejected: {exc}. Fix it.", str(exc)
-        except Exception as exc:  # network etc.: try again next run
-            error = f"{type(exc).__name__}: {exc}"
-            break
+        except Exception as exc:  # network, or the API refusing everyone (an unpaid account): not this paper's fault
+            item["error"] = f"{type(exc).__name__}: {exc}"[:300]
+            return
     item["tries"] = (item.get("tries") or 0) + 1
     item["error"] = error[:300]
 

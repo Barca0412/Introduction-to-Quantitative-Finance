@@ -36,9 +36,9 @@ DATA_DIR = ROOT / "data" / "conferences"
 TAG = os.environ.get("CONFERENCES_RELEASE_TAG", "conferences-data")
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quantitative-Finance")
 # local file -> release asset name
-ASSETS = {"items.json": "conferences-items.json", "site.json": "conferences-site.json", "dashboard.json": "conferences-dashboard.json",
+ASSETS = {"items.json": "conferences-items.json", "site.json": "conferences-site.json", "dashboard.json": "conferences-dashboard.json", "sessions.json": "conferences-sessions.json",
           "collect_log.jsonl": "conferences-collect-log.jsonl"}
-SITE_ASSETS = ("site.json", "dashboard.json")
+SITE_ASSETS = ("site.json", "dashboard.json", "sessions.json")
 LOG_KEEP = 3000
 
 

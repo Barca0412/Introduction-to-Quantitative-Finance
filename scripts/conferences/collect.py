@@ -7,6 +7,12 @@ conference and year to data/conferences/collect_log.jsonl).
   - AFA: the AFA's sessions in the AEA/ASSA program (one page up to 2020, paged after), then each
     session page: paper titles, authors with their institutions, abstract, paper link.
   - EFA: the ConfTool program, day by day, then each session.
+  - CICF, and CFRC from 2023: the EditorialExpress program, one page per meeting: sessions, chair,
+    each paper's authors with institutions, presenter and discussant (no abstracts).
+  - CFRC 2016-2022: the Tsinghua conference site's program page (sessions, authors with institutions,
+    discussants, paper links).
+  - 中国金融学年会 (CFAM): the host university's program book (PDF, read with pdftotext): sessions,
+    titles, author names, presenter and discussant with their institutions.
 A finished meeting is read once: a year whose papers are stored is skipped unless --refresh is given.
 The current and coming meetings are read again each run (programs change until the meeting).
 """
@@ -43,7 +49,8 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
         for key in ("id", "name", "name_en", "kind", "home"):
             if not c.get(key):
                 raise SystemExit(f"sources.yaml {c.get('id')}: missing {key}")
-        if c["kind"] not in FETCHERS:
+        kinds = {c["kind"]} | {e.get("kind") for e in c.get("editions") or [] if e.get("kind")}
+        if not kinds <= set(FETCHERS):
             raise SystemExit(f"sources.yaml {c['id']}: unknown kind")
     return out
 
@@ -103,6 +110,11 @@ def aea_session(text: str, url: str, src: str, year: int) -> List[Dict[str, Any]
     session = next((h for h in reversed(heads) if h and "American Economic Association" not in h), "")
     day = aea_day(text) or f"{year}-01-03"
     sid = (re.search(r"/(\d+)(?:\?|$)", url) or [None, ""])[1]
+    disc = re.search(rf"<section class={Q}discussants{Q}.*?</section>", text, re.S)
+    # The AEA program lists a session's discussants together, not paper by paper.
+    discussants = aea_people(disc.group(0), "discussant") if disc else []
+    chair = aea_people(text, "presiding")
+    time = _span(_text((re.search(rf"<span class={Q}time{Q}>(?:\s*<span[^>]*>\s*</span>)?(.*?)</span>", text, re.S) or [None, ""])[1]))
     out = []
     for block in re.split(rf"<article class={Q}paper{Q}", text)[1:]:
         title = _text((re.search(rf"class={Q}paper-title{Q}>(.*?)</h3>", block, re.S) or [None, ""])[1])
@@ -117,7 +129,8 @@ def aea_session(text: str, url: str, src: str, year: int) -> List[Dict[str, Any]
         out.append({"id": f"{src}:{year}:{pid or title[:60]}", "src": src, "year": year, "date": day,
                     "session": session, "session_id": sid, "title": title,
                     "authors": [a for a in authors if a["name"]][:30],
-                    "url": urljoin(AEA, paper.group(1)) if paper else url, "abstract": plain(abstract)})
+                    "url": urljoin(AEA, paper.group(1)) if paper else url, "abstract": plain(abstract),
+                    "discussants": discussants, "discussant_level": "session", "chair": chair, "time": time})
     return out
 
 
@@ -174,6 +187,32 @@ def fetch_aea(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Di
     return out
 
 
+def _span(text: str) -> str:
+    """'1:00 PM - 3:00 PM (EST)' / '8:00 to 9:45' / '8:30-10:00' -> '1:00 PM–3:00 PM' / '8:00–9:45'."""
+    text = re.sub(r"\s*\((?:[A-Z]{2,5}|[^)]*time[^)]*)\)\s*$", "", re.sub(r"\s+", " ", text or "").strip())
+    return re.sub(r"\s*(?:-|–|—|~|to|至)\s*", "–", text, count=1).strip(" –")
+
+
+def session_info(items: List[Dict[str, Any]], info: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Give each paper its session's chair and time ({session_id: {"chair": [...], "time": "..."}})."""
+    for it in items:
+        got = info.get(it["session_id"], {})
+        it["chair"] = [c for c in got.get("chair") or [] if c and c.get("name")]
+        it["time"] = got.get("time", "")
+    return items
+
+
+def aea_people(block: str, item_class: str) -> List[Dict[str, str]]:
+    """Discussants (class "discussant") or chairs on an AEA session page: name and institution."""
+    out = []
+    for part in re.findall(rf"<(?:div|li) class={Q}{item_class}{Q}>(.*?)</(?:div|li)>\s*(?=<(?:div|li) class={Q}{item_class}|</section|</ul)", block, re.S):
+        name = _text((re.search(rf"class={Q}name{Q}>(.*?)</", part, re.S) or [None, ""])[1])
+        org = _text((re.search(rf"class={Q}organization{Q}>(.*?)</", part, re.S) or [None, ""])[1])
+        if name:
+            out.append({"name": name.rstrip(" ,"), "org": org})
+    return out
+
+
 # --------------------------------------------------------------------------
 # ConfTool (EFA)
 # --------------------------------------------------------------------------
@@ -198,7 +237,8 @@ def conftool_session(text: str, url: str, src: str, year: int, day: str) -> List
         pid = (re.match(r"(\d+)", block) or [None, ""])[1]
         out.append({"id": f"{src}:{year}:{pid or title[:60]}", "src": src, "year": year, "date": day,
                     "session": session, "session_id": (re.search(r"form_session=(\d+)", url) or [None, ""])[1],
-                    "title": title, "authors": authors[:30], "url": url, "abstract": abstract})
+                    "title": title, "authors": authors[:30], "url": url, "abstract": abstract, "discussants": [],
+                    "chair": [], "time": ""})
     return out
 
 
@@ -218,11 +258,386 @@ def fetch_conftool(conf: Dict[str, Any], year: int, http: Callable = _get) -> Li
     return out
 
 
-FETCHERS: Dict[str, Callable] = {"aea": fetch_aea, "conftool": fetch_conftool}
+# --------------------------------------------------------------------------
+# EditorialExpress (CICF; CFRC from 2023)
+# --------------------------------------------------------------------------
+
+EE_MONTHS = {m: i + 1 for i, m in enumerate("january february march april may june july august september october november december".split())}
+
+
+def _ee_person(fragment: str) -> Dict[str, str]:
+    """'<a href=mailto:…>Name</a>, Institution' -> name and institution."""
+    text = _text(fragment)
+    name, _, org = text.partition(",")
+    return {"name": name.strip(), "org": org.strip()}
+
+
+def ee_program(text: str, src: str, year: int, url: str) -> List[Dict[str, Any]]:
+    """Papers of an EditorialExpress program page ("Detailed List of Sessions")."""
+    detail = text[text.find("Detailed List of Sessions"):]
+    out = []
+    for part in re.split(r'<tr bgcolor="lightgrey">', detail)[1:]:
+        head = re.search(r'Session[^:<]*:\s*<a href="#ss_(\d+)">(.*?)</a>\s*<br>\s*([A-Za-z]+) (\d{1,2}), (\d{4})\s*([0-9:]+\s*to\s*[0-9:]+)?', part, re.S)
+        if not head:
+            continue
+        sid, session = head.group(1), _text(head.group(2))
+        month = EE_MONTHS.get(head.group(3).lower())
+        day = f"{int(head.group(5)):04d}-{month:02d}-{int(head.group(4)):02d}" if month else f"{year}-07-01"
+        chair = re.search(r"Session Chairs?:(.*?)</td>", part, re.S)
+        chair = [_ee_person(c) for c in re.split(r"<br\s*/?>", chair.group(1)) if _text(c)] if chair else []
+        time = _span(head.group(6) or "")
+        for block in re.split(r"<tr><td align=left>&nbsp;<p></td>", part)[1:]:
+            cells = re.findall(r"<td align=left>(.*?)(?=</td>|<tr>|$)", block, re.S)
+            if not cells:
+                continue
+            title = _text(cells[0])
+            by = next((c for c in cells if re.search(r"^\s*(?:&nbsp;)*\s*By\s", c)), "")
+            if not title or not by:
+                continue
+            authors = []
+            for line in re.split(r"<br\s*/?>", re.sub(r"^\s*(?:&nbsp;)*\s*By\s", "", by)):
+                name, _, org = _text(line).partition(";")
+                if name.strip():
+                    authors.append({"name": name.strip(), "org": org.strip()})
+            presenter = next((_ee_person(re.sub(r".*?Presented by:", "", c, flags=re.S | re.I)) for c in cells if re.search(r"Presented by:", c, re.I)), None)
+            discussants = [_ee_person(d) for c in cells if "Discussant:" in c
+                           for d in re.split(r"<br\s*/?>", re.sub(r".*?Discussant:", "", c, flags=re.S)) if _text(d)]
+            link = re.search(r'href="(https?://editorialexpress\.com/cgi-bin/conference/download\.cgi\?[^"]+)"', cells[0])
+            pid = (re.search(r"paper_id=(\d+)", link.group(1)) or [None, ""])[1] if link else ""
+            out.append({"id": f"{src}:{year}:{pid or title[:60]}", "src": src, "year": year, "date": day,
+                        "session": session, "session_id": sid, "title": title, "authors": authors[:30],
+                        "url": html.unescape(link.group(1)) if link else url, "abstract": "",
+                        "presenter": presenter, "discussants": discussants, "discussant_level": "paper",
+                        "chair": chair, "time": time})
+    return out
+
+
+def fetch_editorialexpress(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Dict[str, Any]]:
+    url = edition_of(conf, year)["url"]
+    found = ee_program(_page(http, url), conf["id"], year, url)
+    if not found:
+        raise RuntimeError("no papers in the program page")
+    return found
+
+
+# --------------------------------------------------------------------------
+# CFRC 2016-2022: the program page of the Tsinghua conference site
+# --------------------------------------------------------------------------
+
+_CFRC_DATE = re.compile(r"^(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,\s+([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})")
+_NOT_A_SESSION = re.compile(r"Lunch|Dinner|Reception|Break|Keynote|Plenary|Opening|Ceremony|Award|Registration|Panel|Forum|论坛|开幕|午餐|晚宴", re.I)
+
+
+def _cfrc_lines(text: str) -> List[str]:
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", "", text, flags=re.S)
+    text = re.sub(r'<a [^>]*href="([^"]+\.pdf[^"]*)"[^>]*>', r" [[\1]] ", text)
+    text = re.sub(r"</p>|<br\s*/?>|</tr>|</h\d>|</div>", "\n", text)
+    text = html.unescape(re.sub(r"<[^>]+>", "", text)).replace("\xa0", " ").replace("\u200b", "")
+    return [re.sub(r"\s+", " ", line).strip() for line in text.split("\n") if line.strip()]
+
+
+def _cfrc_person(line: str) -> Optional[Dict[str, str]]:
+    """'Jane Liu, Peking University' / '李 焰，中国人民大学' -> a person; a title -> None."""
+    m = re.match(r"^([^,，]{2,40}?)\s*[,，]\s*(.+)$", line)
+    if not m:
+        return None
+    name, org = m.group(1).strip(), m.group(2).strip()
+    chinese = re.fullmatch(r"[\u4e00-\u9fa5·][\u4e00-\u9fa5· ]{0,6}", name)
+    latin = re.fullmatch(r"(?:[A-Z][A-Za-z'’\-.]*\.?|\([A-Za-z.]+\)|[a-z]{1,3})(?: (?:[A-Z][A-Za-z'’\-.]*\.?|\([A-Za-z. ]+\)|van|von|de|der|da|di|le|la)){0,4}", name)
+    if not (chinese or latin):
+        return None
+    # An institution, not a sentence: few words and no question.
+    if len(org.split()) > 14 or "?" in org or "？" in org:
+        return None
+    return {"name": re.sub(r"\s+", "" if chinese else " ", name), "org": org}
+
+
+def cfrc_program(text: str, src: str, year: int, url: str) -> List[Dict[str, Any]]:
+    """Papers of a CFRC program page: date lines, then a session line, its chair, papers (title, then
+    "Name, Institution" lines) and "Discussants:"."""
+    out: List[Dict[str, Any]] = []
+    day, session, sid, paper, mode = f"{year}-07-01", "", 0, None, ""
+    info: Dict[str, Dict[str, Any]] = {}
+    lines = _cfrc_lines(text)
+    # Pages with an overview table first: the papers start at "PROGRAM DETAIL(S)".
+    detail = any(re.match(r"PROGRAM DETAIL", line, re.I) for line in lines)
+    started = False
+    for line in lines:
+        if re.match(r"PROGRAM DETAIL", line, re.I):
+            started = True
+            continue
+        m = _CFRC_DATE.match(line)
+        if m:
+            month = EE_MONTHS.get(m.group(1).lower())
+            day = f"{int(m.group(3)):04d}-{month:02d}-{int(m.group(2)):02d}" if month else day
+            session, paper, mode = "", None, "session"
+            started = started or not detail
+            continue
+        if not started:
+            continue
+        if mode == "session":
+            session = re.sub(r"\s*-\s*Room\s*\S.*$|\s*-?\s*\b\d-\d{3}\b.*$", "", line).strip(" -")
+            sid += 1
+            mode = "skip" if _NOT_A_SESSION.search(session) else "chair"
+            continue
+        if mode == "skip":
+            continue
+        chair_line = re.match(r"^(?:Session Chairs?|Chairs?|分会议主席|主持人)\s*[:：]\s*(.*)$", line)
+        if chair_line:
+            mode = "chair"
+            person = _cfrc_person(chair_line.group(1)) if chair_line.group(1) else None
+            if person:
+                info.setdefault(str(sid), {}).setdefault("chair", []).append(person)
+            continue
+        if re.match(r"^(?:Discussants?|点评人|评论人)\s*[:：]?\s*$", line):
+            mode, paper = "discussants", None
+            continue
+        link = re.match(r"^\[\[([^\]]+)\]\]\s*(.*)$", line)
+        title = (link.group(2) if link else line).strip()
+        person = None if link else _cfrc_person(line)
+        if mode == "discussants" and not person:
+            # Several sessions share one time slot: a line after the discussants starts the next one.
+            session = re.sub(r"\s*-\s*Room\s*\S.*$|\s*-?\s*\b\d-\d{3}\b.*$", "", line).strip(" -")
+            sid += 1
+            mode = "skip" if _NOT_A_SESSION.search(session) else "chair"
+            continue
+        if mode == "discussants":
+            if person:
+                n = sum(1 for it in out if it["session_id"] == str(sid) and it["year"] == year)
+                for it in [it for it in out if it["session_id"] == str(sid) and it["year"] == year]:
+                    it.setdefault("discussants", [])
+                if n:
+                    group = [it for it in out if it["session_id"] == str(sid) and it["year"] == year]
+                    k = sum(len(it["discussants"]) for it in group)
+                    if k < len(group):
+                        group[k]["discussants"].append(person)
+            continue
+        if person and paper is not None:
+            paper["authors"].append(person)
+            continue
+        if person and paper is None:  # the chair line above the first paper
+            if mode == "chair":
+                info.setdefault(str(sid), {}).setdefault("chair", []).append(person)
+            continue
+        if not title or len(title) < 8:
+            continue
+        paper = {"id": f"{src}:{year}:{sid}-{len(out) + 1}", "src": src, "year": year, "date": day,
+                 "session": session, "session_id": str(sid), "title": title, "authors": [],
+                 "url": urljoin(url, link.group(1)) if link else url, "abstract": "",
+                 "discussants": [], "discussant_level": "paper"}
+        out.append(paper)
+        mode = "papers"
+    return session_info([it for it in out if it["authors"]], info)
+
+
+def fetch_cfrc_html(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Dict[str, Any]]:
+    url = edition_of(conf, year)["url"]
+    found = cfrc_program(_page(http, url), conf["id"], year, url)
+    if not found:
+        raise RuntimeError("no papers in the program page")
+    return found
+
+
+# --------------------------------------------------------------------------
+# 中国金融学年会 (CFAM): the program book of each year's host (PDF)
+# --------------------------------------------------------------------------
+
+_CN_DATE = re.compile(r"(\d{1,2})\s*月\s*(\d{1,2})\s*日")
+
+
+def _cn_person(text: str) -> Optional[Dict[str, str]]:
+    """'吴冲锋 上海交通大学' / '王 垒 中国海洋大学' -> name and institution."""
+    text = re.sub(r"\s+", " ", text).strip()
+    m = re.match(r"^([\u4e00-\u9fa5·]{1,2}(?: ?[\u4e00-\u9fa5·]){0,3}|[A-Za-z][A-Za-z .\-']+?)\s+(\S.*)$", text)
+    if not m:
+        return {"name": text, "org": ""} if text else None
+    return {"name": m.group(1).replace(" ", "") if re.match(r"[\u4e00-\u9fa5]", m.group(1)) else m.group(1).strip(),
+            "org": m.group(2).strip()}
+
+
+def _split_names(text: str) -> List[Dict[str, str]]:
+    names = [n.strip(" 。.") for n in re.split(r"[;；,，、]", text) if n.strip(" 。.")]
+    return [{"name": n.replace(" ", "") if re.fullmatch(r"[\u4e00-\u9fa5 ]+", n) else n, "org": ""} for n in names][:30]
+
+
+def cfam_program(text: str, src: str, year: int, url: str, default_day: str) -> List[Dict[str, Any]]:
+    """Papers of a CFAM program book, as pdftotext -layout text of one column. Three layouts:
+      - "分会场 N：主题" header, numbered titles "1、 …", an author line, "报告人：名 单位"   (2025)
+      - "主题" then "分会场N", "主持人：", "题 目：", "作 者：", "报告人：", "点评人："      (2024)
+      - "分会场 N： 主题", "时间：… 主持人：", a title line, "作者：", "报告人：", "点评人："   (2026)
+    """
+    out: List[Dict[str, Any]] = []
+    session, sid, day, paper, field = "", "", default_day, None, ""
+    info: Dict[str, Dict[str, Any]] = {}
+    prev = ""
+    # 2026's two columns can break a person over lines: a name in two halves around the institution,
+    # with the "点评人：" label after them. The pieces wait here for the label.
+    pend_name, pend_org = "", ""
+    labelled = False
+    lines = text.splitlines()
+
+    def next_line(n: int) -> str:
+        return next((x for x in (_cfam_clean(y) for y in lines[n + 1:]) if x), "")
+
+    for n, raw in enumerate(lines):
+        line = _cfam_clean(raw)
+        if sid and re.match(r"^(?:招聘会|附\s*录|参会须知|会务信息|交通指南)", line):  # the sessions are over
+            break
+        if not line or re.fullmatch(r"[-—–\s]*|\d{1,2}:\d{2}\s*[-—–]?\s*(\d{1,2}:\d{2})?|.*/ ?\d+ ?/|\d+", line):
+            continue
+        # 2024: the time and room column on the left comes through as lines of its own.
+        if re.fullmatch(r"\d{1,2}月\d{1,2}日[上下]午|[A-Z]?\d{3,5}\s*教室|\d{1,2}:\d{2}\s*[-—–]\s*\d{1,2}:\d{2}", line):
+            continue
+        d = _CN_DATE.search(line)
+        if d and re.match(r"^(?:时间|\d)", line):
+            day = f"{year:04d}-{int(d.group(1)):02d}-{int(d.group(2)):02d}"
+        head = re.match(r"^分会场\s*(\d+)\s*(?:[：:]\s*(.+))?$", line)
+        if head:
+            sid = head.group(1)
+            session = (head.group(2) or prev).strip(" *")
+            paper, field = None, ""
+            continue
+        if not sid:
+            prev = line
+            continue
+        # The session's time and chair: "时间：10月25日 8:30-10:00  主持人：张三 南京大学" or lines of their own.
+        if paper is None or field in ("主持人", "时间"):
+            got = info.setdefault(sid, {})
+            t = re.search(r"时\s*间\s*[：:]\s*(.*?)(?=主持人|地点|$)", line)
+            if t and not got.get("time"):
+                span = re.search(r"\d{1,2}[:：]\d{2}\s*[-—–~至]\s*\d{1,2}[:：]\d{2}", t.group(1))
+                got["time"] = _span(span.group(0).replace("：", ":")) if span else ""
+            c = re.search(r"主\s*持\s*人\s*[：:]\s*(.*?)(?=时间|地点|$)", line)
+            if c and c.group(1).strip():
+                got.setdefault("chair", []).extend(p for p in (_cn_person(x) for x in re.split(r"[;；、]", c.group(1)) if x.strip()) if p)
+        m = re.match(r"^(题\s*目|作\s*者|报告人|点评人|主持人|时间|地点)\s*[：:]\s*(.*)$", line)
+        key = re.sub(r"\s", "", m.group(1)) if m else ""
+        value = m.group(2).strip() if m else ""
+        numbered = re.match(r"^(\d{1,2})\s*[、.]\s*(.+)$", line)
+        if paper is not None and not m and field in ("报告人", "点评人"):
+            if _ORG_ONLY.fullmatch(line):
+                pend_org = line
+                continue
+            if re.fullmatch(r"[\u4e00-\u9fa5·]{2,6}", line):
+                pend_name += line
+                continue
+        if key == "题目" or numbered or (not m and field in ("", "报告人", "点评人", "主持人", "时间") and paper is None and _looks_like_title(line)) \
+                or (not m and field in ("报告人", "点评人") and _looks_like_title(line)):
+            title = value if key == "题目" else (numbered.group(2) if numbered else line)
+            labelled = key == "题目"
+            paper = {"id": f"{src}:{year}:{sid}-{sum(1 for it in out if it['session_id'] == sid) + 1}", "src": src,
+                     "year": year, "date": day, "session": session, "session_id": sid, "title": title.strip(),
+                     "authors": [], "url": url, "abstract": "", "discussants": [], "discussant_level": "paper"}
+            out.append(paper)
+            field = "题目"
+            continue
+        if paper is None:
+            prev = line
+            continue
+        if key == "作者":
+            paper["authors"] = _split_names(value)
+            field = "作者"
+        elif key == "报告人":
+            paper["presenter"] = _cn_person(value)
+            field = "报告人"
+        elif key == "点评人":
+            person = _cn_person(value) if value else ({"name": pend_name, "org": pend_org} if pend_name else None)
+            pend_name, pend_org = "", ""
+            if person:
+                paper["discussants"].append(person)
+            field = "点评人"
+        elif key in ("主持人", "时间", "地点"):
+            field = key
+        elif field == "题目" and not paper["authors"] and labelled:
+            paper["title"] = (paper["title"] + (" " if re.match(r"[A-Za-z]", line) else "") + line).strip()
+        elif field == "题目" and not paper["authors"]:
+            # 2025: the author line has no label; a long English title can wrap, and its second line
+            # ("Learning Models") looks like names: the authors are the line just before "报告人".
+            if _names_line(line) and not (_names_line(next_line(n)) and not re.match(r"^(?:报告人|点评人|作\s*者)", next_line(n))):
+                paper["authors"] = _split_names(line)
+                field = "作者"
+            else:
+                paper["title"] = (paper["title"] + (" " if re.match(r"[A-Za-z]", line) else "") + line).strip()
+        prev = line
+    return session_info([it for it in out if it["title"] and (it["authors"] or it.get("presenter"))], info)
+
+
+_CFAM_HEADER = re.compile(r"中国金融学年会|Finance Annual Meeting|场地图|周年|^中国·\S+\s*\d*$|/ ?\d+ ?/")
+
+
+def _cfam_clean(raw: str) -> str:
+    """One line of a program book: control characters out, the 2024 left column (day, time, room)
+    taken off where it ran into the line; page headers and footers become empty."""
+    line = re.sub(r"\s+", " ", re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", raw)).strip()
+    line = re.sub(r"^(?:\d{1,2}月\d{1,2}日[上下]午|\d{1,2}:\d{2}\s*[-—–]\s*\d{1,2}:\d{2}|[A-Z]?\d{3,5}\s*教室|[A-Z]\d{3,5})\s+(?=\S)", "", line)
+    line = re.sub(r"\s+[A-Z]?\d{3,5}\s*教室(?=\s|$)", "", line).strip()
+    return "" if _CFAM_HEADER.search(line) else line
+
+
+_ORG_ONLY = re.compile(r"[\u4e00-\u9fa5（）()·]{2,30}(?:大学|学院|研究院|研究所|研究中心|银行|公司|交易所|分校)")
+_TOKEN = r"(?:[A-Z][A-Za-z'’\-]*\.?|(?:[A-Z]\.){2,}|\([A-Za-z .]+\)|van|von|de|der|da|di)"
+_NAME = re.compile(rf"[\u4e00-\u9fa5·]{{2,5}}|{_TOKEN}(?: {_TOKEN}){{0,4}}")
+
+
+def _names_line(line: str) -> bool:
+    """'Qiang Chen; Xinyi Song' / '刘春蕊; 史婉宁' / 'Xiaoxiao He': a line of author names only."""
+    parts = [p.strip(" 。.等") for p in re.split(r"[;；,，、]", line) if p.strip(" 。.等")]
+    return bool(parts) and all(_NAME.fullmatch(p) for p in parts) and (len(parts) > 1 or len(line) <= 30)
+
+
+def _looks_like_title(line: str) -> bool:
+    return len(line) >= 8 and not re.match(r"^(?:分会场|时间|地点|主持人|\d{1,2}\s*月)", line) and "教室" not in line
+
+
+def pdf_text(data: bytes, columns: int = 1) -> str:
+    """pdftotext -layout of a PDF; with two columns, each page's left half, then its right half."""
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "program.pdf"
+        path.write_bytes(data)
+        if columns == 1:
+            return subprocess.run(["pdftotext", "-layout", str(path), "-"], capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+        info = subprocess.run(["pdfinfo", str(path)], capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+        pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
+        w, h = (float(x) for x in re.search(r"Page size:\s+([\d.]+) x ([\d.]+)", info).groups())
+        parts = []
+        for page in range(1, pages + 1):
+            for x in (0, int(w / 2)):
+                parts.append(subprocess.run(["pdftotext", "-layout", "-f", str(page), "-l", str(page), "-x", str(x), "-y", "0",
+                                             "-W", str(int(w / 2) + 1), "-H", str(int(h) + 1), str(path), "-"],
+                                            capture_output=True, check=True).stdout.decode("utf-8", "ignore"))
+        return "\n".join(parts)
+
+
+def fetch_cfam_pdf(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Dict[str, Any]]:
+    import time
+    edition = edition_of(conf, year)
+    time.sleep(DELAY)
+    data = http(edition["url"], BROWSER_UA).content
+    text = pdf_text(data, int(edition.get("columns", 1)))
+    start = text.find(edition["from"]) if edition.get("from") else 0
+    found = cfam_program(text[max(start, 0):], conf["id"], year, edition["url"], edition.get("day", f"{year}-11-01"))
+    if not found:
+        raise RuntimeError("no papers in the program book")
+    return found
+
+
+FETCHERS: Dict[str, Callable] = {"aea": fetch_aea, "conftool": fetch_conftool, "editorialexpress": fetch_editorialexpress,
+                                 "cfrc_html": fetch_cfrc_html, "cfam_pdf": fetch_cfam_pdf}
+
+
+def edition_of(conf: Dict[str, Any], year: int) -> Dict[str, Any]:
+    """One meeting's settings: its line under editions, or the conference's own (url with {year})."""
+    for e in conf.get("editions") or []:
+        if e["year"] == year:
+            return {"kind": conf.get("kind"), **e}
+    return {"kind": conf.get("kind"), "url": str(conf.get("url", "")).replace("{year}", str(year))}
 
 
 def years_of(conf: Dict[str, Any]) -> List[int]:
-    return list(conf.get("years") or [e["year"] for e in conf.get("editions") or []])
+    return sorted(set(conf.get("years") or []) | {e["year"] for e in conf.get("editions") or []})
 
 
 def collect(conf: Dict[str, Any], store: Dict[str, Any], years: List[int], refresh: bool = False,
@@ -233,12 +648,14 @@ def collect(conf: Dict[str, Any], store: Dict[str, Any], years: List[int], refre
     for year in years:
         stored = [it for it in store["items"] if it["src"] == conf["id"] and it["year"] == year]
         log = {"conference": conf["id"], "year": year, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "new": 0}
-        if stored and year < this_year and not refresh:
+        # Read once more when the stored papers predate a field added later (discussants, chair: 12-13).
+        complete = all("discussants" in it and "chair" in it for it in stored)
+        if stored and year < this_year and not refresh and complete:
             log["skipped"] = len(stored)
             logs.append(log)
             continue
         try:
-            found = FETCHERS[conf["kind"]](conf, year, http)
+            found = FETCHERS[edition_of(conf, year)["kind"]](conf, year, http)
         except Exception as exc:  # one meeting failing must not stop the others
             log["error"] = f"{type(exc).__name__}: {exc}"[:300]
             logs.append(log)
@@ -248,8 +665,9 @@ def collect(conf: Dict[str, Any], store: Dict[str, Any], years: List[int], refre
         for record in found:
             old = by_id.get(record["id"])
             if old:  # programs change before the meeting: keep our lines, update what the program says
-                for key in ("title", "authors", "session", "session_id", "date", "url"):
-                    old[key] = record[key]
+                for key in ("title", "authors", "session", "session_id", "date", "url", "presenter", "discussants", "discussant_level", "chair", "time"):
+                    if key in record:
+                        old[key] = record[key]
                 continue
             store["items"].append(record)
             log["new"] += 1

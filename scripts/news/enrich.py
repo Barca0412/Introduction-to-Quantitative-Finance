@@ -161,7 +161,11 @@ def source_number_set(text: str) -> set:
         for factor in _CN_FACTORS[unit]:
             found.add(_plain(float(value.replace(",", "")) * factor))
     for n in list(found):
-        if float(n) >= 10000:                                          # 48000 -> 4.8 (万), 120000000 -> 1.2 (亿)
+        try:
+            big = float(n) >= 10000
+        except ValueError:                                             # "0.721.72": numbers run together
+            continue
+        if big:                                          # 48000 -> 4.8 (万), 120000000 -> 1.2 (亿)
             found |= {_plain(float(n) / 1e4), _plain(float(n) / 1e8)}
     found |= {_MONTH_NO[(m.group(1) or m.group(2)).lower()[:3]] for m in _MONTHS.finditer(text)}
     found |= {_MONTH_FULL[m.group(0)] for m in _MONTH_NAMES.finditer(text)}

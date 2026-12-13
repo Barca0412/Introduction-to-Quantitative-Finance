@@ -13,7 +13,7 @@ const journals = props.kind === 'journals'
 const conferences = props.kind === 'conferences'
 // Text keys: ol* for overseas research, jl* for journal papers, cl* for conference papers.
 const L = (key, vars) => t(`resources.${conferences ? 'cl' : journals ? 'jl' : 'ol'}${key}`, vars)
-const { t, isZh } = useI18n()
+const { t, isZh, link } = useI18n()
 const sources = props.research.sources
 const items = props.research.items
 const KINDS = ['paper', 'whitepaper', 'memo', 'outlook']
@@ -138,7 +138,7 @@ watch([inst, kind, query, aiOnly, year], () => {
               <a class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
               <span v-if="it.a" class="ol-orig ol-authors">{{ it.a }}</span>
-              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}{{ it.se }}</span>
+              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ it.se }}</a><template v-else>{{ it.se }}</template></span>
               <span v-if="line(it)" class="rc-note" :lang="isZh && it.z ? undefined : 'en'">{{ line(it) }}</span>
             </div>
             <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }} ↗</a></span>
