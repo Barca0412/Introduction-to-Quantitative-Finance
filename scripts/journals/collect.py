@@ -58,7 +58,7 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
         for key in ("id", "name", "name_en", "group", "kind"):
             if not j.get(key):
                 raise SystemExit(f"sources.yaml {j.get('id')}: missing {key}")
-        if j["kind"] not in FETCHERS or j["group"] not in ("overseas", "domestic", "conference"):
+        if j["kind"] not in FETCHERS or j["group"] not in ("overseas", "domestic"):
             raise SystemExit(f"sources.yaml {j['id']}: bad kind or group")
         if j["kind"] == "crossref" and not j.get("issn"):
             raise SystemExit(f"sources.yaml {j['id']}: crossref needs issn")
@@ -261,99 +261,7 @@ def _page(http: Callable, url: str) -> str:
     return r.text
 
 
-# --------------------------------------------------------------------------
-# Conferences. A paper's date is the day the meeting opens; its link is the program entry.
-# --------------------------------------------------------------------------
-
-def _text(fragment: str) -> str:
-    return plain(re.sub(r"<[^>]+>", " ", fragment or ""), 4000)
-
-
-def aea_session(text: str, url: str, src: str, opens: str) -> List[Dict[str, Any]]:
-    """Papers of one session page of the AEA/ASSA program (title, authors, abstract, paper page)."""
-    out = []
-    for block in re.split(r"<article class='paper'", text)[1:]:
-        title = _text((re.search(r"<h3 class='paper-title'>(.*?)</h3>", block, re.S) or [None, ""])[1])
-        if not title:
-            continue
-        authors = [_text(a) for a in re.findall(r'<div class="name">(.*?)</div>', block, re.S)]
-        abstract = re.search(r"class=['\"][^'\"]*abstract[^'\"]*['\"][^>]*>(.*?)</(?:div|section)>", block, re.S)
-        paper = re.search(r'href="(/conference/\d+/preliminary/paper/[^"]+)"', block)
-        link = urljoin("https://www.aeaweb.org", paper.group(1)) if paper else url
-        out.append({"id": f"conf:{src}:{link if paper else url + '#' + title[:60]}", "src": src, "title": title,
-                    "authors": [a for a in authors if a][:30], "date": opens, "url": link, "doi": "",
-                    "abstract": _aea_abstract(abstract.group(1)) if abstract else "", "conf": 1})
-    return out
-
-
-def _aea_abstract(fragment: str) -> str:
-    """The abstract block also holds the buttons: drop "View Abstract", "Download Preview (PDF, 2 MB)"."""
-    text = re.sub(r"Download Preview \([^)]*\)|View Abstract", " ", _text(fragment))
-    text = re.sub(r"^\s*Abstract\s+", "", text.strip())
-    return plain(text)
-
-
-def fetch_aea(journal: Dict[str, Any], since: date, http: Callable = _get) -> List[Dict[str, Any]]:
-    """The AFA's sessions in the AEA/ASSA preliminary program: every list page, keep the sessions
-    hosted by the association, then read each session page."""
-    config = journal["config"]
-    base = f"https://www.aeaweb.org/conference/{config['year']}/preliminary"
-    get = lambda u: _page(http, u)
-    sessions, page = [], 1
-    while page <= 40:
-        text = get(f"{base}?page={page}&per-page=50")
-        for chunk in re.split(r"(?=<article class=['\"]session)", text)[1:]:
-            host = re.search(r"<span class='association-name'>([^<]+)</span>", chunk)
-            sid = re.search(r"preliminary/(\d+)\?", chunk)
-            if host and sid and host.group(1).strip() == config["host"]:
-                sessions.append(sid.group(1))
-        if f"page={page + 1}&" not in text.replace("&amp;", "&"):
-            break
-        page += 1
-    out = []
-    for sid in dict.fromkeys(sessions):
-        url = f"{base}/{sid}"
-        out += aea_session(get(url), url, journal["id"], config["opens"])
-    if not sessions:
-        raise RuntimeError("no sessions of the association in the program")
-    return out
-
-
-def conftool_session(text: str, url: str, src: str, opens: str) -> List[Dict[str, Any]]:
-    out = []
-    for block in re.split(r"<div id='paperID", text)[1:]:
-        title = _text((re.search(r'<p class="paper_title">(.*?)</p>', block, re.S) or [None, ""])[1])
-        if not title:
-            continue
-        authors = _text((re.search(r'<p class="paper_author">(.*?)</p>', block, re.S) or [None, ""])[1])
-        authors = [re.sub(r"[\d,]+$", "", a).strip() for a in re.split(r",\s*(?=[^\d])", re.sub(r"\s*\d+(?:,\d+)*\s*(?=,|$)", "", authors))]
-        abstract = _text((re.search(r'<p class="paper_abstract">(.*?)</p>', block, re.S) or [None, ""])[1])
-        pid = re.match(r"(\d+)", block)
-        out.append({"id": f"conf:{src}:{pid.group(1) if pid else title[:60]}", "src": src, "title": title,
-                    "authors": [a for a in authors if a][:30], "date": opens, "url": url, "doi": "",
-                    "abstract": abstract, "conf": 1})
-    return out
-
-
-def fetch_conftool(journal: Dict[str, Any], since: date, http: Callable = _get) -> List[Dict[str, Any]]:
-    """EFA: each day's program lists its sessions; each session page has the papers."""
-    config = journal["config"]
-    get = lambda u: _page(http, u)
-    sessions: List[str] = []
-    for day in config["days"]:
-        text = get(f"{config['base']}index.php?page=browseSessions&form_date={day}&presentations=show").replace("&amp;", "&")
-        sessions += re.findall(r"form_date=" + re.escape(day) + r"&form_session=(\d+)", text)
-    sessions = list(dict.fromkeys(sessions))
-    if not sessions:
-        raise RuntimeError("no sessions in the program")
-    out = []
-    for sid in sessions:
-        url = f"{config['base']}index.php?page=browseSessions&form_session={sid}"
-        out += conftool_session(get(url), url, journal["id"], config["opens"])
-    return out
-
-
-FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech, "aea": fetch_aea, "conftool": fetch_conftool}
+FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech}
 
 
 def collect_journal(journal: Dict[str, Any], store: Dict[str, Any], since: date, http: Callable = _get) -> Dict[str, Any]:

@@ -10,15 +10,16 @@ import { useI18n } from '../../i18n/index.js'
 
 const props = defineProps({ research: { type: Object, required: true }, kind: { type: String, default: 'overseas' } })
 const journals = props.kind === 'journals'
-// Text keys: ol* for overseas research, jl* for journal papers.
-const L = (key, vars) => t(`resources.${journals ? 'jl' : 'ol'}${key}`, vars)
+const conferences = props.kind === 'conferences'
+// Text keys: ol* for overseas research, jl* for journal papers, cl* for conference papers.
+const L = (key, vars) => t(`resources.${conferences ? 'cl' : journals ? 'jl' : 'ol'}${key}`, vars)
 const { t, isZh } = useI18n()
 const sources = props.research.sources
 const items = props.research.items
 const KINDS = ['paper', 'whitepaper', 'memo', 'outlook']
 const kinds = KINDS.map((k) => ({ k, n: items.filter((it) => it.k === k).length })).filter((x) => x.n)
 // Journals: overseas and Chinese ones under their own heading.
-const groups = journals
+const groups = journals && !conferences
   ? ['overseas', 'conference', 'domestic'].map((g) => ({ g, list: sources.filter((s) => (s.group || 'overseas') === g) })).filter((x) => x.list.length)
   : [{ g: '', list: sources }]
 const sname = (id) => { const s = sources.find((x) => x.id === id); return s ? (isZh.value ? s.name : s.name_en) : id }
@@ -29,11 +30,14 @@ const query = ref('')
 // Journal papers the model marked as using or studying AI (it.ai): a yellow tag, and a toggle.
 const aiCount = items.filter((it) => it.ai).length
 const aiOnly = ref(false)
+// Conference papers: filter by meeting year too.
+const yearList = conferences ? [...new Set(items.map((it) => it.y))].sort((a, b) => b - a) : []
+const year = ref(0)
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
-    (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) &&
+    (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) && (!year.value || it.y === year.value) &&
     (!q || norm(`${it.t} ${it.tz || ''} ${it.te || ''} ${it.a || ''} ${it.z} ${it.e} ${sname(it.s)}`).includes(q)))
 })
 const months = computed(() => {
@@ -54,8 +58,8 @@ const line = (it) => (isZh.value ? it.z || it.e : it.e || it.z)
 const title = (it) => (isZh.value ? it.tz || it.t : it.te || it.t)
 const original = (it) => (title(it) !== it.t ? it.t : '')
 const zhText = (text) => /[㐀-鿿]/.test(text)
-const filtered = computed(() => inst.value || kind.value || aiOnly.value || query.value.trim())
-function clear() { inst.value = ''; kind.value = ''; aiOnly.value = false; query.value = '' }
+const filtered = computed(() => inst.value || kind.value || aiOnly.value || year.value || query.value.trim())
+function clear() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; query.value = '' }
 
 // Filters in the address (?inst=&type=&q=), like the report list.
 const ready = ref(false)
@@ -64,13 +68,14 @@ onMounted(() => {
   if (sources.some((s) => s.id === p.get('inst'))) inst.value = p.get('inst')
   if (KINDS.includes(p.get('type'))) kind.value = p.get('type')
   aiOnly.value = aiCount > 0 && p.get('ai') === '1'
+  if (yearList.includes(Number(p.get('year')))) year.value = Number(p.get('year'))
   query.value = p.get('q') || ''
   ready.value = true
 })
-watch([inst, kind, query, aiOnly], () => {
+watch([inst, kind, query, aiOnly, year], () => {
   if (!ready.value) return
   const p = new URLSearchParams(location.search)
-  for (const [k, v] of [['inst', inst.value], ['type', kind.value], ['ai', aiOnly.value ? '1' : ''], ['q', query.value.trim()]]) v ? p.set(k, v) : p.delete(k)
+  for (const [k, v] of [['inst', inst.value], ['type', kind.value], ['ai', aiOnly.value ? '1' : ''], ['year', year.value ? String(year.value) : ''], ['q', query.value.trim()]]) v ? p.set(k, v) : p.delete(k)
   const qs = p.toString()
   history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`)
 })
@@ -88,6 +93,14 @@ watch([inst, kind, query, aiOnly], () => {
         <ul class="rc-opts">
           <li v-for="s in x.list" :key="s.id">
             <button type="button" :aria-pressed="inst === s.id" @click="inst = inst === s.id ? '' : s.id"><span>{{ isZh ? s.name : s.name_en }}</span><span class="num">{{ s.count }}</span></button>
+          </li>
+        </ul>
+      </template>
+      <template v-if="yearList.length">
+        <h2 class="rc-rail-h">{{ t('resources.clYears') }}</h2>
+        <ul class="rc-opts">
+          <li v-for="y in yearList" :key="y">
+            <button type="button" :aria-pressed="year === y" @click="year = year === y ? 0 : y"><span class="num">{{ y }}</span><span class="num">{{ items.filter((it) => it.y === y).length }}</span></button>
           </li>
         </ul>
       </template>
@@ -125,6 +138,7 @@ watch([inst, kind, query, aiOnly], () => {
               <a class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
               <span v-if="it.a" class="ol-orig ol-authors">{{ it.a }}</span>
+              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}{{ it.se }}</span>
               <span v-if="line(it)" class="rc-note" :lang="isZh && it.z ? undefined : 'en'">{{ line(it) }}</span>
             </div>
             <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }} ↗</a></span>

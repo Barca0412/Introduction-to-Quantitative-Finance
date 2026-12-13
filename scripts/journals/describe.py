@@ -9,7 +9,6 @@ The model reads the journal, the title and the abstract, and returns:
     one English sentence;
   - journals marked finance: true (Management Science) keep only finance and economics papers;
     finance: strict (economics journals, Journal of Econometrics) keep only papers with a finance question;
-  - conference papers (AFA, EFA) are treated like overseas journal papers;
   - ai: whether the paper uses or studies AI (machine learning, LLMs, text analysis …), shown as a tag.
 Terms follow the glossary of scripts/overseas/describe.py. Every number must appear in the title or
 abstract, else the answer goes back once. After a good answer the abstract is deleted from the data:
