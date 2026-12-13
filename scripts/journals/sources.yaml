@@ -1,0 +1,35 @@
+# 研报库 →「学术论文」→「顶刊新论文」的期刊清单：每家期刊近一年发表的全部论文。
+# 只取标题、作者、日期和链接；摘要只给大模型写中文概括用，写完就删，网站上不放原摘要。
+# 2026-12-13 逐家实测过。
+#
+# 每个期刊：
+#   id        唯一，也用在数据文件里
+#   name      中文名（页面上显示）；name_en 英文名
+#   group     overseas（海外）/ domestic（国内）
+#   kind      crossref：Crossref 按 ISSN 取（海外期刊都可以）；magtech：国内期刊常用的
+#             玛格泰克期刊网站（当期目录 → 每期目录 → 文章页）
+#   finance   true：这本期刊不只发金融论文，模型只收金融和经济相关的（Management Science）
+#
+# 第二批国内期刊（官网从海外打不开，等服务器同步脚本跑通后放到国内服务器上抓）：
+# 经济研究、管理世界（超时）；数量经济技术经济研究、统计研究（403）。
+# 中国工业经济：官网目录靠页面脚本加载，暂不收；管理科学学报：当期页面是空壳，暂不收。
+
+journals:
+  - {id: jf, name: Journal of Finance, name_en: Journal of Finance, group: overseas, kind: crossref, issn: 0022-1082}
+  - {id: jfe, name: Journal of Financial Economics, name_en: Journal of Financial Economics, group: overseas, kind: crossref, issn: 0304-405X}
+  - {id: rfs, name: Review of Financial Studies, name_en: Review of Financial Studies, group: overseas, kind: crossref, issn: 0893-9454}
+  - {id: jfqa, name: JFQA, name_en: Journal of Financial and Quantitative Analysis, group: overseas, kind: crossref, issn: 0022-1090}
+  - {id: rof, name: Review of Finance, name_en: Review of Finance, group: overseas, kind: crossref, issn: 1572-3097}
+  - {id: raps, name: Review of Asset Pricing Studies, name_en: Review of Asset Pricing Studies, group: overseas, kind: crossref, issn: 2045-9920}
+  - {id: jfec, name: Journal of Financial Econometrics, name_en: Journal of Financial Econometrics, group: overseas, kind: crossref, issn: 1479-8409}
+  - {id: qf, name: Quantitative Finance, name_en: Quantitative Finance, group: overseas, kind: crossref, issn: 1469-7688}
+  - {id: mf, name: Mathematical Finance, name_en: Mathematical Finance, group: overseas, kind: crossref, issn: 0960-1627}
+  - {id: jbf, name: Journal of Banking & Finance, name_en: Journal of Banking & Finance, group: overseas, kind: crossref, issn: 0378-4266}
+  - {id: ms, name: Management Science, name_en: Management Science, group: overseas, kind: crossref, issn: 0025-1909, finance: true}
+  - id: jryj
+    name: 金融研究
+    name_en: Journal of Financial Research (China)
+    group: domestic
+    kind: magtech
+    home: http://www.jryj.org.cn/CN/1002-7246/current.shtml
+    config: {base: 'http://www.jryj.org.cn', current: 'http://www.jryj.org.cn/CN/1002-7246/current.shtml'}

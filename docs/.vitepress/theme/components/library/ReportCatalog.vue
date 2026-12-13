@@ -28,8 +28,11 @@ const cat = isPapers ? lib.paperCatalog : lib.catalog
 const ovs = lib.overseas
 // Overseas: "最新研究" (the weekly collection, scripts/overseas/) when there is data, else only the
 // institution links. ?view=links opens the links.
-const research = ovs.research
-const hasLatest = isOverseas && research.items.length > 0
+// Academic papers: "顶刊新论文" (scripts/journals/) when there is data, else only the PDF library.
+const research = isPapers ? lib.journals : ovs.research
+const hasLatest = (isOverseas || isPapers) && research.items.length > 0
+// Text keys of the switch, the lead and the numbers: oc* for overseas research, jc* for journal papers.
+const M = (key, vars) => t(`resources.${isPapers ? 'jc' : 'oc'}${key}`, vars)
 const mode = ref(hasLatest ? 'latest' : 'links')
 const showLatest = computed(() => hasLatest && mode.value === 'latest')
 const groups = isOverseas ? ovs.categories.map((c) => ({ name: c.zh, id: c.id, url: '', count: ovs.items.filter((it) => it.k === c.id).length })) : cat.groups
@@ -38,7 +41,7 @@ const items = isOverseas ? ovs.items.map((it) => ({ ...it, g: ovs.categories.fin
 const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
   { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
-  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.paperCatalog.items.length },
+  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.journals.items.length || lib.paperCatalog.items.length },
 ]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
@@ -84,6 +87,11 @@ const stats = computed(() => {
     { k: t('resources.rcStatBrokers'), v: brokers.length },
     ...(years.length ? [{ k: t('resources.rcStatYears'), v: `${years[0]}–${years.at(-1)}` }] : []),
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
+  ]
+  if (isPapers && hasLatest) return [
+    { k: t('resources.jcStatLatest'), v: research.items.length },
+    { k: t('resources.jcStatJournals'), v: research.sources.length },
+    { k: t('resources.jcStatLibrary'), v: items.length },
   ]
   if (isPapers) return [
     { k: t('resources.pcStatPapers'), v: items.length },
@@ -180,17 +188,17 @@ watch([series, broker, codeOnly, view, query, mode], () => {
             {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
           </a>
         </nav>
-        <p class="rc-lead">{{ hasLatest ? t('resources.ocLeadLatest') : T('Lead') }}</p>
+        <p class="rc-lead">{{ hasLatest ? M('LeadLatest') : T('Lead') }}</p>
         <dl class="rc-stats">
           <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
         </dl>
         <div v-if="hasLatest" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
-          <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ t('resources.ocModeLatest') }}</button>
-          <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ t('resources.ocModeLinks') }}</button>
+          <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ M('ModeLatest') }}</button>
+          <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ M('ModeLinks') }}</button>
         </div>
       </header>
 
-      <OverseasLatest v-if="showLatest" :research="research" />
+      <OverseasLatest v-if="showLatest" :research="research" :kind="isPapers ? 'journals' : 'overseas'" />
       <div v-else class="rc-layout">
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
           <h2 class="rc-rail-h">{{ T('Groups') }}</h2>
