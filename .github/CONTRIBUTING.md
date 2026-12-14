@@ -23,6 +23,44 @@ npm install
 npm run docs:dev
 ```
 
+## 开发者共创
+
+没有原仓库的写权限也可以提 PR。改错字可以直接在 GitHub 上编辑文件，按提示创建 Fork 和分支。改网站、数据源或脚本时，建议先搜一下现有的 [Issues](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/issues) 和 [PR](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/pulls)，避免重复开发。
+
+### 从自己的 Fork 提交
+
+1. [Fork 原仓库](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/fork) 到个人账号。已有 Fork 可以先点 **Sync fork** 更新 `main`。
+2. 把下面的 `YOUR_NAME` 换成自己的 GitHub 用户名，分支名按改动取。站点部署使用 Node.js 20。
+
+```bash
+git clone https://github.com/YOUR_NAME/Introduction-to-Quantitative-Finance.git
+cd Introduction-to-Quantitative-Finance
+git switch -c fix/paper-link
+npm ci
+npm run docs:dev
+```
+
+3. 修改后按下表验证。用 `git status` 检查文件，`git add` 只暂存相关改动，再运行 `git diff --cached --check`、`git commit` 和 `git push -u origin HEAD`。
+4. 在 GitHub 点 **Compare & pull request**。目标选 `Barca0412/Introduction-to-Quantitative-Finance` 的 `main`，来源选个人 Fork 的开发分支。找不到入口时可以[跨 Fork 比较](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork)。
+5. 写明读者遇到的问题、改动和复现步骤，列出实际跑过的检查和未验证的部分。收到意见后继续推送到同一分支，PR 会自动更新。由维护者审核、合并后再部署。
+
+### 怎样验证改动
+
+| 改动 | 提交前检查 |
+|:-----|:-----|
+| 站点页面、组件或生成脚本 | `npm run test:site` 和 `npm run docs:build`。涉及界面时检查中英文页面和手机宽度，附访问路径或截图。 |
+| 资源清单 | `npm run registry:check`，具体字段见下文。 |
+| 论文雷达采集 | 说明来源、筛选规则、去重依据和请求失败后的处理。用固定样本测试，列出一条可核对的原文链接。 |
+
+例如，修改 NBER 解析时，可以在 Python 3.11 虚拟环境里运行以下命令，无需模型密钥。
+
+```bash
+python -m pip install -r scripts/arxiv_radar/requirements.txt
+python -m unittest scripts.arxiv_radar.tests.test_nber
+```
+
+雷达数据在部署时生成，新克隆的仓库可能看不到论文。请勿提交 `.env`、密钥、本地缓存或 `docs/public/arxiv-data/` 下的生成文件。
+
 ## 写一讲新讲义
 
 1. 把 `.github/templates/tutorial/` 整个复制到 `docs/tutorials/<两位编号>-<英文短名>/`，例如 `docs/tutorials/01-factor-ic-test/`。

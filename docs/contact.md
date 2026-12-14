@@ -18,6 +18,10 @@ description: 这个站点由湖南大学金融科技协会 Quant Group 开源维
 
 维护者会在 7 天内首次回复每个 issue 和 PR。
 
+## 开发者共创
+
+想改进网页、修复脚本或补充论文来源？无需成为协作者。先 [Fork 仓库](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/fork)，在自己的分支上修改，再向原仓库的 `main` 提交 PR。[开发者共创指南](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#开发者共创)列出了本地预览、测试和提交流程。
+
 ## 推荐一个开源资源
 
 - 用 issue 里的"推荐一个资源"模板填写，维护者整理后加入开源资源清单。
