@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/index.js'
 const { t, link, path, fmt, code } = useI18n()
 const latest = ref('')
 const schedule = ref(null)
-const tabs = [['radarOverview', '/arxiv/'], ['radarPapers', '/arxiv/papers'], ['radarTrends', '/arxiv/trends'], ['radarPeople', '/arxiv/people'], ['radarAbout', '/arxiv/about']]
+const tabs = [['radarOverview', '/arxiv/'], ['radarPapers', '/arxiv/papers'], ['radarNber', '/arxiv/nber'], ['radarTrends', '/arxiv/trends'], ['radarPeople', '/arxiv/people'], ['radarAbout', '/arxiv/about']]
 const current = p => p === '/arxiv/people' ? /\/arxiv\/(people|institution|author)/.test(path.value) : path.value === p
 // 周末或 arXiv 停发时，在日期后面补一句原因（文案来自 manifest.arxiv_schedule 的 short_zh / short_en）
 const pause = () => schedule.value?.[`short_${code.value}`] || schedule.value?.short_en || ''

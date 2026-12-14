@@ -2,11 +2,11 @@
 // their addresses (theme/components/radar/paperLinks.mjs). Run with `npm run test:site`.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
-import { paperRoutes, paperIndex, radarSnapshot, clip, pageContents } from '../paper_pages.mjs'
+import { nberPapers, paperRoutes, paperIndex, radarSnapshot, clip, pageContents } from '../paper_pages.mjs'
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
 
 const TAXONOMY = {
@@ -147,4 +147,23 @@ test('what each generated page shows, for its last-changed date', () => {
   assert.ok(!('similar' in one.paper))
   // The weekly digest carries its issue number (the week of 2026-11-30 is No. 5).
   assert.equal(contents.get('/en/arxiv/weekly/2026-w49/').issue, 5)
+})
+
+test('NBER list uses public recent and archived records, with no abstract fallback', () => {
+  const dir = fixture()
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json')))
+  manifest.archive.push({ papers: [{ file: 'old.json' }] })
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest))
+  writeFileSync(join(dir, 'old.json'), JSON.stringify({ papers: [
+    { id: 'nber:w30000', d: '2023-01-01', t: 'Older paper', te: 'English summary' },
+    { id: 'doi:10.0000/other', t: 'Other', v: { k: 'working-paper' } },
+    { id: 'nber:invalid', t: 'Bad number' },
+  ] }))
+  const list = nberPapers(dir)
+  assert.deepEqual(list.map(p => p.number), ['w34861', 'w30000'])
+  assert.deepEqual(list[0].authors, ['Cy Ng'])
+  assert.equal(list[0].zh, '第二篇的中文总结。')
+  assert.equal(list[0].en, '')
+  assert.equal(list[1].en, 'English summary')
+  assert.deepEqual(nberPapers(join(dir, 'missing')), [])
 })

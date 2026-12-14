@@ -134,6 +134,21 @@ export function clip(text, max) {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:，；：、]+$/, '')}…`
 }
 
+/** Only NBER records that have a public paper page. loadRadar includes archived months,
+ *  removes duplicate routes and sorts newest first. Keep abstracts out of this index. */
+export function nberPapers(dir = DATA_DIR) {
+  const papers = loadRadar(dir)?.papers || []
+  return papers.filter(({ record }) => /^nber:w\d+$/.test(record.id)).map(({ record, detail }) => ({
+    id: record.id,
+    number: record.id.slice(5),
+    title: record.t || record.id,
+    date: record.d,
+    authors: detail?.au?.length ? detail.au.map((a) => a.n).filter(Boolean) : record.a || [],
+    zh: summaryIn(record, 'zh'),
+    en: summaryIn(record, 'en'),
+  }))
+}
+
 /** The page data of one paper in language `code` (what [id]/index.md shows). `abstract`:
  *  the arXiv abstract, given only for an English page that has no English summary. */
 export function paperView(radar, entry, code, abstract = '') {
