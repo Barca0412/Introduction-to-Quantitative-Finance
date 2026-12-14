@@ -30,7 +30,7 @@ const entries = computed(() => (page.value.headers || []).flatMap(h => [h, ...(i
 .resource-outline a:hover,.resource-outline a:focus-visible { color:var(--ink); border-color:var(--ink); }
 .resource-outline .num { flex:none; }
 .resource-outline-inline { display:none; }
-@media(max-width:1240px){ .resource-outline-inline { display:block; margin-top:24px; }.resource-outline-inline summary { cursor:pointer; } }
+@media(max-width:1279px){ .resource-outline-inline { display:block; margin-top:24px; }.resource-outline-inline summary { cursor:pointer; } }
 @media(max-width:860px){
  .resource-outline-inline summary { display:flex; justify-content:space-between; padding:12px 0; margin:0; border-block:1px solid var(--rule); list-style:none; }
  .resource-outline-inline summary::-webkit-details-marker { display:none; }

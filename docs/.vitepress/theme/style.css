@@ -103,12 +103,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
 .resource-page .vp-doc > div > h1:first-child { display:none; }
 .resource-page .VPDocAsideOutline { display:none; }
-.resource-page .VPDoc .aside { width:232px; max-width:232px; }
+/* The aside keeps its width (the outline inside it is 200px wide); the text column gives way instead. */
+.resource-page .VPDoc .aside { width:232px; max-width:232px; flex:0 0 232px; }
 .resource-page .VPDoc .aside-container { width:200px; }
 .resource-page .vp-doc th,.resource-page .vp-doc td { padding:9px 14px; }
 .resource-page .wiki-meta { border:0; padding:0 0 20px; background:transparent; }
-@media(min-width:1241px){ .resource-page .VPDoc .aside { display:block; } }
-@media(max-width:1240px){ .resource-page .VPDoc .aside { display:none; } }
+/* Same breakpoint as VitePress's own aside (1280px): below it VitePress lays the page out without
+   the aside, and an aside shown there sits on top of the text. */
+@media(min-width:1280px){ .resource-page .VPDoc .aside { display:block; } }
+@media(max-width:1279px){ .resource-page .VPDoc .aside { display:none; } }
 /* Lecture information and contents sit on the left, as in the approved report layout. */
 .lecture-page .VPSidebar .nav > .group { display:none; }
 .lecture-sidebar .tutorial-meta { padding:0 0 24px; border:0; border-radius:0; background:none; font-size:14px; }
