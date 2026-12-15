@@ -106,7 +106,7 @@ watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { 
 <section v-if="news?.week" class="d-panel" aria-labelledby="h-week">
 <header class="d-head"><div><h2 id="h-week">{{ t('home.weekTitle') }} · {{ t('home.weekIssue', { n: news.week.issue }) }}</h2><p v-if="news.week.range" class="d-sub">{{ news.week.range }}</p></div></header>
 <ol class="d-week-list"><li v-for="(x,i) in news.week.tops" :key="i"><span class="num" aria-hidden="true">{{ i + 1 }}</span><span>{{ x }}</span></li></ol>
-<p class="d-week-n num">{{ t('home.weekEvents', { n: news.week.events }) }}<template v-if="news.week.papers != null"> · {{ t('home.weekPapers', { n: news.week.papers }) }}</template></p>
+<p class="d-week-n num">{{ t('home.weekEvents', { n: news.week.events }) }}<template v-if="news.week.papers > 0"> · {{ t('home.weekPapers', { n: news.week.papers }) }}</template></p>
 <a class="d-more" :href="link(news.week.href)">{{ t('home.weekMore') }} →</a>
 </section>
 </div>
