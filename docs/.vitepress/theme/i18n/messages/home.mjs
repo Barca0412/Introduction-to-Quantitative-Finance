@@ -32,7 +32,7 @@ export default {
 
     overviewTitle: '这里有什么',
     resName: '量化研究资源',
-    resDesc: '开源项目、回测框架、数据接口、因子挖掘和机器学习工具，按 {categories} 个类别整理，每项附一句推荐理由；另有研究框架、数据、因子、回测、组合等研究方法笔记。仓库还收藏了卖方金工研报和学术论文，按系列和主题建目录，每份都链到 GitHub 上的原文件。',
+    resDesc: '开源项目、回测框架、数据接口、因子挖掘和机器学习工具，按 {categories} 个类别整理，每项附一句推荐理由；另有研究框架、数据、因子、回测、组合等研究方法笔记。仓库还收藏了卖方金工研报和学术论文，按系列和主题建目录，都能在网站上在线阅读，部分研报附复现代码。',
     resCount: '{n} 个开源项目',
     methodCount: '{n} 篇方法笔记',
     reportCount: '{n} 份研报',
@@ -106,7 +106,7 @@ export default {
 
     overviewTitle: "What's here",
     resName: 'Quant research resources',
-    resDesc: 'Open-source projects, backtesting frameworks, data APIs, and tools for factor mining and machine learning, sorted into {categories} categories, each with a one-line note on why it is worth a look. There are also notes on research methods: the research framework, data, factors, backtesting and portfolios. The repository also keeps sell-side quant research reports from Chinese brokers and academic papers, filed by series and topic, each linked to its original file on GitHub.',
+    resDesc: 'Open-source projects, backtesting frameworks, data APIs, and tools for factor mining and machine learning, sorted into {categories} categories, each with a one-line note on why it is worth a look. There are also notes on research methods: the research framework, data, factors, backtesting and portfolios. The repository also keeps sell-side quant research reports from Chinese brokers and academic papers, filed by series and topic, all readable on the site, some reports with reproduction code.',
     resCount: ({ n }) => plural(n, 'open-source project', 'open-source projects'),
     methodCount: ({ n }) => plural(n, 'method note', 'method notes'),
     reportCount: ({ n }) => plural(n, 'research report', 'research reports'),
