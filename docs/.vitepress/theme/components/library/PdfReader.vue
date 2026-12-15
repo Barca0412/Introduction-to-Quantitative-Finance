@@ -8,7 +8,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
 import 'pdfjs-dist/web/pdf_viewer.css'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { data as lib } from '../../library.data.js'
 import { useI18n } from '../../i18n/index.js'
 import { codeQuery, filesHref, isHosted, readerQuery } from '../../../../../scripts/site/library_files.mjs'
@@ -77,7 +76,9 @@ onMounted(async () => {
   addEventListener('keydown', onKey)
   try {
     const pdfjsLib = await import('pdfjs-dist')
-    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl
+    // The worker is copied by scripts/site/prepare_pdfjs.mjs as a .js file (the server sends .mjs
+    // as a download, which browsers refuse to run); its name carries the version, which must match.
+    pdfjsLib.GlobalWorkerOptions.workerSrc = withBase(`/pdfjs/pdf.worker.min.${pdfjsLib.version}.js`)
     globalThis.pdfjsLib = pdfjsLib // pdf_viewer.mjs reads it from here
     const { EventBus, PDFLinkService, PDFViewer } = await import('pdfjs-dist/web/pdf_viewer.mjs')
     const eventBus = new EventBus()
