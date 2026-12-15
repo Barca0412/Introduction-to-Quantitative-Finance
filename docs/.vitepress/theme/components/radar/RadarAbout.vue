@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/index.js'
 import { REPOSITORY, COLLECTION_START, zhDate } from './sectionData.js'
 import { feedPath } from './radarFacts.mjs'
 import { withBase } from 'vitepress'
-const { t, code } = useI18n()
+const { t, code, link } = useI18n()
 const manifest=ref(null),stats=ref(null),error=ref('')
 const collectionStart=computed(()=>manifest.value?.collection_since || COLLECTION_START)
 const hfRepo=__HF_DATASET_REPO__
@@ -26,7 +26,7 @@ onMounted(load)
       <section aria-labelledby="pick-h"><h2 id="pick-h">{{ t('radarAbout.tocPick') }}</h2><p>{{ t('radarAbout.pickIntro') }}</p><dl class="rel"><div><dt><span class="core-mark">{{ t('radarAbout.rel3') }}</span></dt><dd>{{ t('radarAbout.rel3Text') }}</dd></div><div><dt>{{ t('radarAbout.rel2') }}</dt><dd>{{ t('radarAbout.rel2Text') }}</dd></div><div><dt>{{ t('radarAbout.rel1') }}</dt><dd>{{ t('radarAbout.rel1Text') }}</dd></div><div><dt>{{ t('radarAbout.rel0') }}</dt><dd>{{ t('radarAbout.rel0Text') }}</dd></div></dl><p>{{ t('radarAbout.pickRule') }}</p></section>
       <section aria-labelledby="src-h"><h2 id="src-h">{{ t('radarAbout.tocSrc') }}</h2><ul class="src"><li><b>{{ t('radarAbout.srcArxiv') }}</b>{{ t('radarAbout.srcArxivText',{year:collectionStart.slice(0,4),date:zhDate(collectionStart),fullDate:zhDate(collectionStart,true,code)}) }}</li><li><b>{{ t('radarAbout.srcVenues') }}</b>{{ t('radarAbout.srcVenuesText') }}</li><li><b>{{ t('radarAbout.srcNber') }}</b>{{ t('radarAbout.srcNberText') }}</li></ul><p>{{ t('radarAbout.srcStatus') }}</p></section>
       <section aria-labelledby="dl-h"><h2 id="dl-h">{{ t('radarAbout.tocDownload') }}</h2><p>{{ t('radarAbout.download') }}</p><ul class="links"><li v-if="hfRepo"><a class="text-link" :href="`https://huggingface.co/datasets/${hfRepo}`" target="_blank" rel="noopener">{{ t('radarAbout.linkHf',{repo:hfRepo}) }}</a></li><li><a class="text-link" :href="releaseUrl" target="_blank" rel="noopener">{{ t('radarAbout.linkRelease') }}</a></li><li><a class="text-link" :href="REPOSITORY" target="_blank" rel="noopener">{{ t('radarAbout.linkRepo') }}</a></li><li><a class="text-link" :href="withBase(feedPath(code))">{{ t('radarAbout.linkRss') }}</a></li>
-        <li><a class="text-link" :href="REPOSITORY + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('radarAbout.linkMcp') }}</a></li>
+        <li><a class="text-link" :href="link('/agent/')">{{ t('radarAbout.linkMcp') }}</a></li>
         <li><a class="text-link" :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('radarAbout.linkCatalog') }}</a></li>
       </ul><p v-if="hfRepo">{{ t('radarAbout.mirror') }}</p></section>
       <section aria-labelledby="cite-h"><h2 id="cite-h">{{ t('radarAbout.tocCite') }}</h2><p>{{ t('radarAbout.citeIntro') }}</p><pre class="cite">{{ citation }}</pre><p>{{ t('radarAbout.citePaper') }}</p></section>

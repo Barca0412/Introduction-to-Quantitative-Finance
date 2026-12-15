@@ -9,7 +9,7 @@ const { t, link, code } = useI18n()
 const groups = [
  {title:'footResources',links:[['navResources','/resources/'],['navLibrary','/library/'],['navTutorials','/tutorials/'],...(NEWS_LIVE?[['footNews','/news/']]:[])]},
  {title:'footRadar',links:[['radarOverview','/arxiv/'],['radarPapers','/arxiv/papers'],['radarTrends','/arxiv/trends'],['radarPeople','/arxiv/people'],['radarAbout','/arxiv/about']]},
- {title:'footAbout',links:[['navContact','/contact'],['footAboutCite','/about']]}
+ {title:'footAbout',links:[['navAgent','/agent/'],['navContact','/contact'],['footAboutCite','/about']]}
 ]
 </script>
 <template><footer id="site-footer" class="site-foot"><div class="foot-inner">

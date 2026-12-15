@@ -4,6 +4,9 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paperSitePath } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { codeQuery, isHosted, readerQuery } from './library_files.mjs'
+import { newsWeekPath } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
+import { recordDate } from '../../docs/.vitepress/theme/components/agent/research.mjs'
 
 export const SITE = 'https://quant.hfthnu.com'
 export const VERSION = 1
@@ -13,9 +16,8 @@ export const statuses = ['published', 'accepted', 'working-paper', 'preprint', '
 
 // Stabilize ordering and part boundaries across deployments and offline copies.
 export function sortRecords(name, records) {
-  const date = name === 'papers' ? 'date' : 'meeting_date'
-  return records.sort((a, b) => a[date] !== b[date] ? (a[date] > b[date] ? -1 : 1)
-    : a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  return records.sort((a, b) => recordDate(name, b).localeCompare(recordDate(name, a))
+    || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
 // Multiple sources may describe one paper. Only explicit venue metadata can
@@ -60,6 +62,37 @@ export function meetingDataset(data, origin = SITE) {
       conference: p.s, name: names.get(p.s), meeting_date: p.d, session: p.se,
       title: p.t, title_zh: p.tz, authors_display: p.a, url: p.u,
       summary: { zh: p.z, en: p.e },
+    })),
+  }
+}
+
+// Same public metadata as /library/. Do not infer missing dates from file times
+// or read the PDFs. Use the main site's reader on both deployments.
+export function reportDataset(catalog, builtAt, origin = SITE) {
+  return {
+    generated_at: builtAt, source: origin + '/library/',
+    records: catalog.items.map(r => ({
+      id: 'report:' + sha256(r.p).slice(0, 24),
+      title: r.t, date: r.d || null, broker: r.b || null,
+      collection: catalog.groups[r.g].name, series: r.sr || null, issue: r.s || null,
+      url: isHosted(r.p) ? origin + '/library/read' + readerQuery(r.p) : r.u,
+      code_urls: r.c.map(dir => origin + '/library/code' + codeQuery(dir)),
+    })),
+  }
+}
+
+// Only consume loadNews() output: it has applied the site's removal list.
+// An event key can recur in another week. Keep the remaining citations together.
+export function newsDataset(news, origin = SITE) {
+  return {
+    generated_at: news.generated_at, source: origin + '/news/',
+    records: news.events.filter(e => e.zh || e.en).map(e => ({
+      id: 'news:' + e.week + ':' + e.key, date: e.day, kind: e.kind,
+      title: e.links[0].title || e.zh || e.en, summary: { zh: e.zh, en: e.en },
+      url: e.links[0].url, week_url: origin + newsWeekPath('zh', e.week),
+      links: e.links.map(({ name, name_en, url, title, official, paywall }) => ({
+        name, name_en, url, title, official: Boolean(official), paywall: Boolean(paywall),
+      })),
     })),
   }
 }

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SITE, VERSION, sha256, sortRecords, paperDataset, meetingDataset } from '../scripts/site/public_data.mjs'
+import { datasets, recordDate } from '../docs/.vitepress/theme/components/agent/research.mjs'
 
 const MAX_FILE = 10 * 1024 * 1024
 const MAX_TOTAL = 96 * 1024 * 1024
@@ -71,9 +72,7 @@ async function legacy(name, read) {
 }
 
 async function fromCatalog(name, catalog, read) {
-  check(catalog.version === VERSION, 'Unsupported catalog version')
   const entry = catalog.datasets[name]
-  check(entry, 'Dataset unavailable in this snapshot: ' + name)
   verifySize(entry.parts)
   const records = (await mapParts(entry.parts, async part => {
     check(/^[a-f0-9]{64}$/.test(part.sha256) && part.file === name + '-' + part.sha256 + '.json', 'Invalid snapshot filename')
@@ -89,25 +88,45 @@ async function fromCatalog(name, catalog, read) {
 
 export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000 } = {}) {
   const read = dir ? file => readFile(join(dir, file)) : file => fetchFile('data/v1/' + file)
-  const cache = new Map()
-  async function load(name) {
-    const bytes = await read('catalog.json')
-    const data = bytes === null ? await legacy(name, fetchFile) : await fromCatalog(name, JSON.parse(bytes), read)
-    const date = name === 'papers' ? 'date' : 'meeting_date'
-    check(data.generated_at && data.records.every(r => r.id && r.title && r[date])
+  // Resolve the catalog only once per generation, including concurrent calls.
+  let current
+  function snapshot() {
+    if (!current || (!dir && Date.now() >= current.expires)) {
+      const catalog = read('catalog.json').then(bytes => {
+        if (bytes === null) return null
+        const value = JSON.parse(bytes)
+        check(value.version === VERSION, 'Unsupported catalog version')
+        return value
+      })
+      current = { catalog, cache: new Map(), expires: Date.now() + ttl }
+      catalog.catch(() => { if (current?.catalog === catalog) current = null })
+    }
+    return current
+  }
+  async function load(name, catalog) {
+    const data = catalog ? await fromCatalog(name, catalog, read) : await legacy(name, fetchFile)
+    check(data.generated_at && data.records.every(r => r.id && r.title && (recordDate(name, r) || (name === 'reports' && r.date === null)))
       && new Set(data.records.map(r => r.id)).size === data.records.length, 'Missing or duplicate records')
     sortRecords(name, data.records)
     return data
   }
-  return function dataset(name) {
-    check(['papers', 'meetings'].includes(name), 'Unknown dataset')
-    const entry = cache.get(name)
-    if (entry && (dir || Date.now() < entry.expires)) return entry.promise
-    const promise = load(name).catch(error => {
-      cache.delete(name)
-      throw error
-    })
-    cache.set(name, { promise, expires: Date.now() + ttl })
-    return promise
+  async function dataset(name) {
+    check(datasets.includes(name), 'Unknown dataset')
+    const { catalog: promise, cache } = snapshot()
+    const catalog = await promise
+    if (catalog) check(catalog.datasets[name], 'Dataset unavailable in this snapshot: ' + name)
+    else check(['papers', 'meetings'].includes(name), 'Site has not deployed ' + name + ' yet. Use --data-dir with a four-dataset snapshot.')
+    if (!cache.has(name)) {
+      cache.set(name, load(name, catalog).catch(error => {
+        if (current?.cache === cache) current = null
+        throw error
+      }))
+    }
+    return cache.get(name)
   }
+  dataset.names = async () => {
+    const catalog = await snapshot().catalog
+    return catalog ? datasets.filter(name => Object.hasOwn(catalog.datasets, name)) : ['papers', 'meetings']
+  }
+  return dataset
 }

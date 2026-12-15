@@ -112,7 +112,7 @@ test('real MCP stdio handshake, discovery, read-only calls, resource, errors and
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [server, '--data-dir', dir] }))
   t.after(() => client.close())
   const { tools } = await client.listTools()
-  assert.equal(tools.length, 5)
+  assert.equal(tools.length, 7)
   assert.ok(tools.every(t => t.annotations.readOnlyHint && !t.annotations.destructiveHint))
   const { contents } = await client.readResource({ uri: 'finpaperradar://catalog' })
   assert.equal(JSON.parse(contents[0].text).datasets[1].count, 1)
@@ -122,4 +122,47 @@ test('real MCP stdio handshake, discovery, read-only calls, resource, errors and
   const result = await call('search_papers', { source: 'nber' })
   assert.deepEqual(result.structuredContent, JSON.parse(result.content[0].text))
   assert.equal(result.structuredContent.items[0].id, b.id)
+})
+
+test('unified search keeps per-dataset totals, unknown dates and matched news citations', async () => {
+  const { dir, get } = fixture()
+  const [papers, meetings] = await Promise.all([get('papers'), get('meetings')])
+  const reports = { generated_at: stamp, source: 'https://example.org/reports', records: [
+    { id: 'report:b', title: 'Market pricing', broker: '乙证券', date: null, code_urls: ['https://example.org/code'] },
+    { id: 'report:a', title: 'Market pricing', broker: '甲证券', date: '2026-01-01', code_urls: [] },
+  ] }
+  const links = [{ name: 'Media', url: 'https://example.org/media' }, { name: '央行', name_en: 'Bank', official: true, url: 'https://example.org/bank' }]
+  const news = { generated_at: stamp, source: 'https://example.org/news', records: [
+    { id: 'news:a', title: 'Market pricing', date: '2026-02-02', kind: 'regulation', links },
+  ] }
+  writeSnapshot(dir, { papers, meetings, reports, news })
+  const store = createStore({ dir })
+  const search = args => query(store, 'search_research', args)
+  const hit = await search({ q: 'market', limit: 1 })
+  assert.equal(hit.partial, false)
+  assert.deepEqual(hit.datasets.map(d => d.total), [2, 1, 2, 1])
+  assert.equal(hit.datasets[2].next_offset, 1)
+  assert.equal(hit.datasets[2].items[0].id, 'report:a')
+  assert.equal((await search({ datasets: ['reports'], to: stamp.slice(0, 10) })).datasets[0].total, 1)
+  const report = (await search({ broker: '乙', has_code: true })).datasets[0]
+  assert.equal(report.items[0].date, null)
+  assert.equal((await query(store, 'get_record', { dataset: 'reports', id: 'report:b' })).record.code_urls.length, 1)
+  const event = (await search({ provider: 'bank', official_only: true })).datasets[0].items[0]
+  assert.equal(event.url, links[1].url)
+  assert.equal((await query(store, 'get_record', { dataset: 'news', id: event.id })).record.links.length, 2)
+  await assert.rejects(search({ broker: '乙', kind: 'research' }))
+  await assert.rejects(search({ datasets: ['papers'], has_code: true }))
+  await assert.rejects(search({ datasets: ['secret'] }))
+  await assert.rejects(query(store, 'get_record', { dataset: 'reports', id: event.id }), /not found/)
+})
+
+test('two-dataset snapshots stay usable and report unavailable sources instead of zero matches', async () => {
+  const { get } = fixture()
+  const results = await query(get, 'search_research', { q: 'missing' })
+  assert.equal(results.partial, true)
+  assert.equal(results.datasets[0].total, 0)
+  assert.equal(results.datasets[2].total, undefined)
+  assert.match(results.datasets[2].unavailable, /unavailable/)
+  assert.deepEqual(await get.names(), ['papers', 'meetings'])
+  await assert.rejects(query(get, 'search_research', { datasets: ['news'] }), /unavailable/)
 })

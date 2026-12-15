@@ -39,7 +39,7 @@
 1. 先做[实战一：计算 A 股个股与行业的 CAPM Beta](https://quant.hfthnu.com/tutorials/01-capm-beta/)，从取数据到读懂 Beta，一讲做完（数据来自 CSMAR，需要高校或机构账号）。
 2. 打开[论文雷达](https://quant.hfthnu.com/arxiv/)，看最近 AI × 金融有哪些新论文，每篇都有中文摘要。
 3. 想自己分析这些论文，就到 [Hugging Face 数据集](https://huggingface.co/datasets/Barca21412/FinPaperRadar)下载完整数据。
-4. 想在 Codex、Claude Code 或 WorkBuddy 里查论文、核对原文和统计来源，可以接入[只读 MCP 工具](./agent/README.md)。普通脚本也能读取[公开数据目录](https://quant.hfthnu.com/data/v1/catalog.json)，分别查询论文雷达与金融会议议程。
+4. 想在 Codex、Claude Code 或 WorkBuddy 里查论文、核对原文和统计来源，到 [Agent 接入页](https://quant.hfthnu.com/agent/) 复制提问指令，或者配置[只读 MCP 工具](./agent/README.md)。[公开数据目录](https://quant.hfthnu.com/data/v1/catalog.json) 支持查询券商研报、金融资讯、雷达论文与会议议程。
 
 如果这个项目对你有帮助，欢迎点一个 Star ⭐，让更多量化学习者看到它。
 

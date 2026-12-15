@@ -45,8 +45,10 @@ async function main() {
   }
   if (command === 'call' && target) return query(get, target, JSON.parse(input ?? '{}'))
   if (command === 'snapshot' && target) {
-    const [papers, meetings] = await Promise.all([get('papers'), get('meetings')])
-    return writeSnapshot(resolve(target), { papers, meetings })
+    const names = await get.names()
+    if (!names.length) throw new Error('No datasets in this catalog')
+    const entries = await Promise.all(names.map(async name => [name, await get(name)]))
+    return writeSnapshot(resolve(target), Object.fromEntries(entries))
   }
   throw new Error('Usage: node server.mjs [--data-dir DIR] [config | call TOOL [JSON] | snapshot OUT]')
 }
