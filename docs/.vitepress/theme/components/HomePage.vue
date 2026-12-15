@@ -3,28 +3,40 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as tutorials } from '../tutorials.data.js'
 import { data as siteMeta } from '../siteMeta.data.js'
-import { lectureImages, lectureCardImages } from '../lectureImages.js'
+import { lectureCardImages } from '../lectureImages.js'
 import { loadManifest, loadGroupPapers, loadTaxonomy, hydratePaper, taxonomyFrom } from '../radarData.js'
 import { data as snapshot } from '../radarSnapshot.data.js'
 import { data as homeNews } from '../homeNews.data.js'
 import './home-cover.css'
+import { data as dash } from '../homeDash.data.js'
+import './home-dash.css'
 import { paperSitePath } from './radar/paperLinks.mjs'
 import SiteLiveStats from './SiteLiveStats.vue'
 import RadarNotice from './radar/RadarNotice.vue'
 import { useI18n } from '../i18n/index.js'
-import { lectureView, levelText } from '../paths.js'
+import { lectureView } from '../paths.js'
 const { t, link, fmt, code, isZh } = useI18n()
 // Phone widths: a cover instead of the hero (home-cover.css): today's top story and the numbers.
 const cover = computed(() => homeNews[code.value] || null)
-const selected = ref(tutorials.at(-1)?.slug || '')
-const lecture = computed(() => tutorials.find(t => t.slug === selected.value))
+// Desktop cover and dashboard (home-dash.css): today's news, the numbers and the panels below.
+const news = computed(() => dash.news?.[code.value] || null)
+const lib = dash.library
+const num = n => n == null ? '—' : isZh.value ? n : fmt.number(n)
+const ai = dash.ai
+const aiLast = ai ? { year: ai.years.at(-1), share: ai.share.at(-1) } : null
+const aiMax = ai ? Math.max(...ai.share) : 1
+const aiName = computed(() => ai ? (isZh.value ? ai.name : ai.name_en) : '')
+const topDomains = dash.domains.slice(0, 6)
+const domainMax = topDomains[0]?.n || 1
+const resourceNames = computed(() => Object.keys(siteMeta.resourceCategoriesByLocale?.[code.value] || siteMeta.resourceCategories || {}).filter(k => !k.includes('&amp;')))
 // The build-time snapshot fills the radar block in the HTML; the current data replaces it on load.
-const manifest = ref(null), day = ref(''), error = ref('')
+const manifest = ref(null), error = ref('')
 const papers = ref((snapshot?.papers || []).map((record) => hydratePaper(record, 'recent')))
 const taxonomy = ref(snapshot ? taxonomyFrom(snapshot.taxonomy, code.value) : null)
 const paperHref = p => withBase(paperSitePath(p.id, code.value))
-const days = computed(() => [...new Set(papers.value.filter(p=>p.relevance===3).map(p=>p.published_date))].sort().reverse().slice(0,4))
-const core = computed(() => papers.value.filter(p=>p.relevance===3 && p.published_date===day.value))
+// The newest core papers (relevance 3), newest first.
+const PAPERS_SHOWN = 4
+const latest = computed(() => papers.value.filter(p=>p.relevance===3).sort((a,b)=>b.published_date.localeCompare(a.published_date)).slice(0,PAPERS_SHOWN))
 const count = computed(()=>{ const n = manifest.value?.total_papers ?? snapshot?.total; return n == null ? '—' : isZh.value ? n : fmt.number(n) })
 const shortDate = d => fmt.monthDay(d)
 const weekday = d => fmt.weekday(d)
@@ -34,15 +46,12 @@ const meta = p => [fmt.list(p.finance_domains.map(domain)), p.venue?.name, p.aff
 const tldr = p => isZh.value ? p.tldr_zh : (p[`tldr_${code.value}`] || '')
 // Lectures are Chinese only for now. On other languages: 'Lecture n' instead of '实战一', and
 // lecture pages link to the Chinese page (an English lecture page does not exist yet).
-day.value = days.value[0] || ''
 const pickNumber = (l,i) => isZh.value ? l.title.split(/[：:]/)[0] : t('home.lectureNumber', { n: i+1 })
 const lectureUrl = l => withBase(l.url)
 const zhLang = computed(() => isZh.value ? undefined : 'zh')
 // The lecture in this page's language (English title and summary when the frontmatter has them).
 const view = l => lectureView(l, code.value)
-function moveLecture(e,i) { if(!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key))return;e.preventDefault(); const n=(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+tutorials.length)%tutorials.length;selected.value=tutorials[n].slug;document.getElementById(`pick-${selected.value}`)?.focus() }
-function moveDay(e,i) { if(!['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(e.key))return;e.preventDefault();day.value=days.value[(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+days.value.length)%days.value.length];document.getElementById(`day-${day.value}`)?.focus() }
-onMounted(async()=>{try{const [m,p,t]=await Promise.all([loadManifest(),loadGroupPapers('recent'),loadTaxonomy(code.value)]);manifest.value=m;papers.value=p.sort((a,b)=>b.published_date.localeCompare(a.published_date));taxonomy.value=t;day.value=days.value[0]||''}catch{error.value='loadError'}})
+onMounted(async()=>{try{const [m,p,t]=await Promise.all([loadManifest(),loadGroupPapers('recent'),loadTaxonomy(code.value)]);manifest.value=m;papers.value=p;taxonomy.value=t}catch{error.value='loadError'}})
 watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { /* keep the old names */ } })
 </script>
 <template><div class="content-view home"><main id="main">
@@ -56,14 +65,75 @@ watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { 
 </div>
 <div class="mc-ribbon"><a :href="link('/arxiv/papers')"><b class="num">{{ count }}</b><span>{{ t('home.coverPapers') }}</span></a><a :href="link('/library/')"><b class="num">{{ siteMeta.reports.count }}</b><span>{{ t('home.coverReports') }}</span></a><a :href="link('/resources/')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.coverResources') }}</span></a></div>
 </div>
-<section class="hero page" aria-labelledby="home-title"><div class="hero-talk"><p class="hero-sentence">{{ t('home.heroSentence') }}</p><a class="btn btn-accent hero-action" :href="link('/resources/')">{{ t('home.heroAction') }}</a><p v-if="t('home.heroBy')" class="hero-by">{{ t('home.heroBy') }}</p><SiteLiveStats /></div><div class="hero-main"><h1 id="home-title" class="mask-title"><span class="line"><span>{{ t('home.titleLine1') }}</span></span><span class="line"><span>{{ t('home.titleLine2') }}</span></span></h1><figure class="hero-fig"><span class="fig-box"><img :src="withBase('/site/hero-size-effect.webp')" :alt="t('home.heroAlt')" width="1600" height="780" fetchpriority="high"></span><figcaption>{{ t('home.heroCaptionBefore') }}<a :href="withBase('/tutorials/02-size-value-effects/')" :hreflang="zhLang">{{ t('home.heroCaptionLink') }}</a>{{ t('home.heroCaptionAfter') }}</figcaption></figure></div></section>
-<section class="home-overview page" aria-labelledby="h-overview"><h2 id="h-overview">{{ t('home.overviewTitle') }}</h2><ol class="ledger overview-ledger">
-<li class="ov-row"><h3 class="ov-name">{{ t('home.resName') }}</h3><p class="ov-desc">{{ t('home.resDesc', { categories: siteMeta.categories }) }}</p><div class="ov-side"><p class="ov-nums num">{{ t('home.resCount', { n: siteMeta.resources }) }}<br>{{ t('home.methodCount', { n: siteMeta.methods }) }}<br>{{ t('home.reportCount', { n: siteMeta.reports.count }) }}<br>{{ t('home.paperCount', { n: siteMeta.papers.count }) }}</p><p class="ov-links"><a class="text-link" :href="link('/resources/')">{{ t('site.navResources') }}</a><a class="text-link" :href="link('/library/')">{{ t('site.navLibrary') }}</a></p></div></li>
-<li class="ov-row"><h3 class="ov-name">{{ t('home.radarName') }}</h3><p class="ov-desc">{{ t('home.radarDesc') }}</p><div class="ov-side"><p class="ov-nums num">{{ t('home.radarCount', { n: count }) }}</p><p class="ov-links"><a class="text-link" :href="link('/arxiv/')">{{ t('home.radarLink') }}</a></p></div></li>
-<li class="ov-row"><h3 class="ov-name">{{ t('home.tutName') }}</h3><p class="ov-desc">{{ t('home.tutDesc') }}</p><div class="ov-side"><p class="ov-nums num">{{ t('home.tutCount', { n: tutorials.length }) }}</p><p class="ov-links"><a class="text-link" :href="link('/tutorials/')">{{ t('home.tutLink') }}</a></p></div></li>
-</ol></section>
-<section v-if="lecture" class="home-lectures page" aria-labelledby="h-lectures"><div class="lect-pick"><h2 id="h-lectures">{{ t('home.lecturesTitle') }}</h2><p class="sec-sub">{{ t('home.lecturesSub') }}</p><div class="picks" role="tablist" :aria-label="t('home.lecturesLabel')"><button v-for="(l,i) in tutorials" :key="l.slug" type="button" class="pick" role="tab" :id="`pick-${l.slug}`" :aria-controls="`sheet-${l.slug}`" :aria-selected="selected===l.slug" :tabindex="selected===l.slug?0:-1" @click="selected=l.slug" @keydown="moveLecture($event,i)"><span class="pick-img"><img v-if="lectureImages[l.slug]" :src="lectureImages[l.slug]" alt="" width="1600" height="1024" loading="lazy"></span><span class="pick-n">{{ pickNumber(l,i) }}<template v-if="!isZh">{{ ' ' + t('home.inChinese') }}</template></span><span class="pick-t" :lang="view(l).titleLang">{{ view(l).shortTitle }}</span></button></div><a class="text-link" :href="link('/tutorials/')">{{ t('home.allLectures') }}</a></div><div class="stage"><div class="sheet" :id="`sheet-${lecture.slug}`" role="tabpanel" :aria-labelledby="`pick-${lecture.slug}`"><h3 v-if="isZh">{{ lecture.title }}</h3><h3 v-else><span :lang="view(lecture).titleLang">{{ view(lecture).title }}</span> <span class="in-zh">{{ t('home.lectureInChinese') }}</span></h3><p class="sheet-level"><template v-if="isZh">{{ lecture.level }}</template><template v-else-if="lecture.level">{{ levelText(lecture.level, t) }}</template><span v-if="lecture.slug===tutorials.at(-1)?.slug" class="latest">{{ t('home.latest') }}</span></p><p class="sheet-desc" :lang="view(lecture).descriptionLang">{{ view(lecture).description }}</p><figure v-if="lectureCardImages[lecture.slug]" class="sheet-fig"><img :src="lectureCardImages[lecture.slug]" :alt="t('home.lectureFigAlt', { title: lecture.title })" width="1600" height="1024" loading="lazy"></figure><dl class="sheet-meta"><div><dt>{{ t('home.prerequisites') }}</dt><dd :lang="view(lecture).metaLang">{{ view(lecture).prerequisites }}</dd></div><div><dt>{{ t('home.data') }}</dt><dd :lang="view(lecture).metaLang">{{ view(lecture).data }}</dd></div><div><dt>{{ t('home.author') }}</dt><dd :lang="zhLang">{{ lecture.author }}</dd></div></dl><template v-if="isZh"><p class="sheet-steps-h">{{ t('home.stepsHeading') }}</p><ol class="sheet-steps"><li v-for="s in lecture.steps" :key="s">{{ s }}</li></ol></template><a class="text-link" :href="lectureUrl(lecture)" :hreflang="zhLang">{{ t('home.readLecture') }}</a></div></div></section>
-<section class="home-radar page" aria-labelledby="h-radar"><div class="radar-head"><div><h2 id="h-radar">{{ t('home.radarTitle') }}</h2><p class="sec-sub">{{ t('home.radarSubBefore') }}<span class="num">{{ count }}</span>{{ t('home.radarSubAfter') }}</p></div><a class="btn btn-ink" :href="link('/arxiv/papers')">{{ t('home.openRadar') }}</a></div><p v-if="error" class="index-note" role="status">{{ t(`home.${error}`) }}</p><template v-else-if="days.length"><RadarNotice variant="note" /><div class="radar-board"><div class="days" role="tablist" :aria-label="t('home.daysLabel')"><button v-for="(d,i) in days" :key="d" type="button" class="day" role="tab" :id="`day-${d}`" aria-controls="home-paper-band" :aria-selected="day===d" :tabindex="day===d?0:-1" @click="day=d" @keydown="moveDay($event,i)"><span class="day-d">{{ shortDate(d) }}</span><span class="day-w">{{ weekday(d) }} · <span class="num">{{ papers.filter(p=>p.relevance===3 && p.published_date===d).length }}</span>{{ t('home.coreOnDay', { n: papers.filter(p=>p.relevance===3 && p.published_date===d).length }) }}</span></button></div><ol class="band-list" id="home-paper-band" role="tabpanel" :aria-labelledby="`day-${day}`"><li v-for="p in core.slice(0,4)" :key="p.id" class="band"><a class="band-title serif" :href="paperHref(p)" lang="en">{{ p.title }}</a><p v-if="isZh || tldr(p)" class="band-tldr">{{ tldr(p) }}</p><p class="band-meta">{{ meta(p) }}</p></li></ol></div></template><p v-else class="index-note" role="status">{{ t('home.loading') }}</p></section>
+<div class="d-cover"><div class="d-cover-in page">
+<div class="d-intro">
+<p class="d-kicker"><span>{{ t('home.coverKicker') }}</span><span v-if="cover" class="num">{{ cover.label }}</span></p>
+<h1 id="home-title" class="d-title"><span v-if="t('home.coverLine1')">{{ t('home.coverLine1') }} </span><span><em>{{ t('home.coverAccent') }}</em>{{ t('home.coverLine3') }}</span><span v-if="t('home.coverLine4')">{{ t('home.coverLine4') }}</span></h1>
+<p class="d-lead">{{ t('home.heroSentence') }}</p>
+<p class="d-actions"><a class="btn btn-accent" :href="link('/news/')">{{ news ? t('home.dashNewsAll', { n: news.count }) : t('home.coverReadNone') }}</a><a class="d-link" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a></p>
+<p v-if="t('home.heroBy')" class="d-by">{{ t('home.heroBy') }}</p>
+<SiteLiveStats />
+</div>
+<section v-if="news" class="d-news" aria-labelledby="h-news">
+<h2 id="h-news"><span>{{ t('home.dashNewsTitle') }}</span><span class="d-news-n num">{{ news.label }} · {{ t('home.dashNewsCount', { n: news.count }) }}</span></h2>
+<ol><li v-for="(e,i) in news.list" :key="i"><a :href="link('/news/')"><span class="d-news-k"><i aria-hidden="true"></i>{{ e.kind }}<template v-if="e.sources > 1"> · {{ t('home.dashSources', { n: e.sources }) }}</template></span><span class="d-news-t">{{ e.text }}</span></a></li></ol>
+</section>
+</div>
+<div class="d-ribbon"><div class="d-ribbon-in page">
+<a :href="link('/arxiv/papers')"><b class="num">{{ count }}</b><span>{{ t('home.ribbonPapers') }}</span></a>
+<a v-if="dash.accepted?.count" :href="link('/arxiv/papers') + '?range=all&pub=accepted'"><b class="num">{{ num(dash.accepted.count) }}</b><span>{{ t('home.ribbonAccepted') }}</span></a>
+<a v-if="lib.conferences" :href="link('/library/conferences')"><b class="num">{{ num(lib.conferences) }}</b><span>{{ t('home.ribbonConferences') }}</span></a>
+<a v-if="lib.journals" :href="link('/library/papers')"><b class="num">{{ num(lib.journals) }}</b><span>{{ t('home.ribbonJournals') }}</span></a>
+<a v-if="lib.reports" :href="link('/library/')"><b class="num">{{ num(lib.reports) }}</b><span>{{ t('home.ribbonReports') }}</span></a>
+<a v-if="lib.overseas" :href="link('/library/overseas')"><b class="num">{{ num(lib.overseas) }}</b><span>{{ t('home.ribbonOverseas') }}</span></a>
+<a :href="link('/resources/')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.ribbonResources') }}</span></a>
+</div></div>
+</div>
+<div class="d-grid page">
+<section class="d-panel d-papers" aria-labelledby="h-radar">
+<header class="d-head"><div><h2 id="h-radar">{{ t('home.papersTitle') }}</h2><p class="d-sub">{{ t('home.papersSub', { n: count }) }}</p></div><a class="d-more" :href="link('/arxiv/papers')">{{ t('home.papersMore') }} →</a></header>
+<p v-if="error" class="d-note" role="status">{{ t(`home.${error}`) }}</p>
+<template v-else-if="latest.length"><RadarNotice variant="note" />
+<ol class="d-paper-list"><li v-for="p in latest" :key="p.id"><a class="d-paper-t serif" :href="paperHref(p)" lang="en">{{ p.title }}</a><p v-if="tldr(p)" class="d-paper-s">{{ tldr(p) }}</p><p class="d-paper-m"><span class="num">{{ shortDate(p.published_date) }}</span> · {{ meta(p) }}</p></li></ol></template>
+<p v-else class="d-note" role="status">{{ t('home.loading') }}</p>
+</section>
+<div class="d-side">
+<section v-if="topDomains.length" class="d-panel" aria-labelledby="h-domains">
+<header class="d-head"><div><h2 id="h-domains">{{ t('home.domainsTitle') }}</h2><p class="d-sub">{{ t('home.domainsSub') }}</p></div></header>
+<ol class="d-bars"><li v-for="(d,i) in topDomains" :key="d.id"><span class="d-bar-name">{{ domain(d.id) }}</span><span class="d-bar-track"><i :class="{ top: i === 0 }" :style="{ inlineSize: (100 * d.n / domainMax) + '%' }"></i></span><span class="d-bar-n num">{{ d.n }}</span></li></ol>
+<a class="d-more" :href="link('/arxiv/trends')">{{ t('home.domainsMore') }} →</a>
+</section>
+<section v-if="news?.week" class="d-panel" aria-labelledby="h-week">
+<header class="d-head"><div><h2 id="h-week">{{ t('home.weekTitle') }} · {{ t('home.weekIssue', { n: news.week.issue }) }}</h2><p v-if="news.week.range" class="d-sub">{{ news.week.range }}</p></div></header>
+<ol class="d-week-list"><li v-for="(x,i) in news.week.tops" :key="i"><span class="num" aria-hidden="true">{{ i + 1 }}</span><span>{{ x }}</span></li></ol>
+<p class="d-week-n num">{{ t('home.weekEvents', { n: news.week.events }) }}<template v-if="news.week.papers != null"> · {{ t('home.weekPapers', { n: news.week.papers }) }}</template></p>
+<a class="d-more" :href="link(news.week.href)">{{ t('home.weekMore') }} →</a>
+</section>
+</div>
+<section class="d-panel d-lib" aria-labelledby="h-lib">
+<header class="d-head"><div><h2 id="h-lib">{{ t('home.libTitle') }}</h2><p class="d-sub">{{ t('home.libSub') }}</p></div><a class="d-more" :href="link('/library/')">{{ t('home.libMore') }} →</a></header>
+<ul class="d-rows">
+<li v-if="lib.reports"><a :href="link('/library/')"><span class="d-row-name">{{ t('home.libReports') }}</span><span class="d-row-note">{{ t('home.libReportsNote', { brokers: lib.brokers, code: lib.withCode }) }}</span><b class="num">{{ num(lib.reports) }}</b></a></li>
+<li v-if="lib.overseas"><a :href="link('/library/overseas')"><span class="d-row-name">{{ t('home.libOverseas') }}</span><span class="d-row-note">{{ t('home.libOverseasNote', { n: lib.institutions }) }}</span><b class="num">{{ num(lib.overseas) }}</b></a></li>
+<li v-if="lib.journals"><a :href="link('/library/papers')"><span class="d-row-name">{{ t('home.libJournals') }}</span><span class="d-row-note">{{ t('home.libJournalsNote', { n: lib.journalCount }) }}</span><b class="num">{{ num(lib.journals) }}</b></a></li>
+<li v-if="lib.conferences"><a :href="link('/library/conferences')"><span class="d-row-name">{{ t('home.libConferences') }}</span><span class="d-row-note">{{ t('home.libConferencesNote', { n: lib.boards }) }}</span><b class="num">{{ num(lib.conferences) }}</b></a></li>
+</ul>
+</section>
+<section v-if="ai" class="d-panel d-ai" aria-labelledby="h-ai">
+<header class="d-head"><div><h2 id="h-ai">{{ t('home.aiTitle') }}</h2></div><a class="d-more" :href="link('/library/conferences')">{{ t('home.aiMore') }} →</a></header>
+<p class="d-ai-lead"><b class="num">{{ aiLast.share }}%</b><span>{{ t('home.aiLead', { conf: aiName, year: aiLast.year }) }}<br>{{ t('home.aiSince', { year: ai.years[0], share: ai.share[0] }) }}</span></p>
+<ol class="d-cols" :aria-label="t('home.aiChartLabel', { conf: aiName })"><li v-for="(y,i) in ai.years" :key="y"><span class="d-col-v num">{{ ai.share[i] }}</span><i :class="{ top: i === ai.years.length - 1 }" :style="{ blockSize: Math.round(120 * ai.share[i] / aiMax) + 'px' }"></i><span class="d-col-y num">{{ String(y).slice(2) }}</span></li></ol>
+<p class="d-foot">{{ t('home.aiNote') }}</p>
+</section>
+<section v-if="tutorials.length" class="d-panel d-tut" aria-labelledby="h-lectures">
+<header class="d-head"><div><h2 id="h-lectures">{{ t('home.tutTitle') }}</h2><p class="d-sub">{{ t('home.tutSub') }}</p></div><a class="d-more" :href="link('/tutorials/')">{{ t('home.allLectures') }} →</a></header>
+<ul class="d-lects"><li v-for="(l,i) in tutorials" :key="l.slug"><a :href="lectureUrl(l)" :hreflang="zhLang"><span class="d-lect-img"><img v-if="lectureCardImages[l.slug]" :src="lectureCardImages[l.slug]" alt="" width="1600" height="1024" loading="lazy"></span><span class="d-lect-n">{{ pickNumber(l,i) }}<template v-if="!isZh">{{ ' ' + t('home.inChinese') }}</template><template v-if="l.slug===tutorials.at(-1)?.slug"> · {{ t('home.latest') }}</template></span><span class="d-lect-t" :lang="view(l).titleLang">{{ view(l).shortTitle }}</span></a></li></ul>
+</section>
+<section class="d-panel d-res" aria-labelledby="h-res">
+<header class="d-head"><div><h2 id="h-res">{{ t('home.resTitle') }}</h2><p class="d-sub">{{ t('home.resSub', { n: siteMeta.resources, categories: siteMeta.categories, methods: siteMeta.methods }) }}</p></div><a class="d-more" :href="link('/resources/')">{{ t('home.resMore') }} →</a></header>
+<ul class="d-chips"><li v-for="name in resourceNames.slice(0, 10)" :key="name">{{ name }}</li><li class="d-chip-etc">{{ t('home.resEtc', { n: siteMeta.categories }) }}</li></ul>
+</section>
+</div>
 </main></div></template>
 <style scoped>
 .in-zh { color: var(--muted); font-size: var(--step-small); font-weight: 400; letter-spacing: 0; white-space: nowrap; }

@@ -5,8 +5,6 @@
 @media (max-width: 760px) {
   .content-view.home main { padding-block-start: 0; }
   .content-view .m-cover { display: block; background: var(--ink); color: var(--bg); }
-  .content-view.home .hero { display: none; }
-  .content-view.home .m-cover + .hero + section { margin-block-start: 48px; }
   .content-view .mc-in { padding: 22px var(--margin) 26px; }
   .content-view .mc-kicker { display: flex; justify-content: space-between; gap: 12px; padding-block-end: 10px; border-block-end: 1px solid rgba(247, 247, 247, 0.16); color: rgba(247, 247, 247, 0.68); font-size: 0.8125rem; }
   .content-view .mc-title { margin-block-start: 20px; font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; }
