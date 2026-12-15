@@ -8,7 +8,8 @@ import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
-import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents } from '../../scripts/site/paper_pages.mjs'
+import { loadRadar, paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents } from '../../scripts/site/paper_pages.mjs'
+import { paperDataset, meetingDataset, writeSnapshot } from '../../scripts/site/public_data.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
 import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
@@ -384,6 +385,13 @@ export default defineConfig({
   // Old URL -> new URL. Both 'old.html' and 'old/index.html' are written so the
   // redirect also works once cleanUrls is turned on.
   buildEnd({ outDir }) {
+    // Reuse the exact records that have public pages, including archived months.
+    const radar = loadRadar()
+    const meetings = JSON.parse(readFileSync(join(outDir, 'library-data/conferences.json'), 'utf8'))
+    writeSnapshot(join(outDir, 'data/v1'), {
+      ...(radar && { papers: paperDataset(radar.manifest, radar.papers, ORIGIN) }),
+      ...(meetings.generated && { meetings: meetingDataset(meetings, ORIGIN) }),
+    })
     writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })
     if (PAGE_DATES.size) writeFileSync(join(outDir, PAGE_DATES_FILE), pageDatesJson(PAGE_DATES, BUILT_AT))
     // RSS of the newest papers, one per language (links to the main site's paper pages).

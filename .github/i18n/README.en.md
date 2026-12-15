@@ -41,6 +41,7 @@ There is a lot of quant material online, but most of it is either concepts or li
 1. Work through [Lecture 1: CAPM beta for Chinese A-share stocks and industries](https://quant.hfthnu.com/tutorials/01-capm-beta/), from getting the data to reading the betas, in one sitting (in Chinese; the data comes from CSMAR, which needs a university or institutional account).
 2. Open the [Paper Radar](https://quant.hfthnu.com/en/arxiv/) to see this week's new AI × finance papers, each with a short summary.
 3. To analyse the papers yourself, download the full data from the [Hugging Face dataset](https://huggingface.co/datasets/Barca21412/FinPaperRadar).
+4. To query papers and conference programs from Codex, Claude Code or WorkBuddy, connect the [read-only MCP server](../../agent/README.md). Scripts can read the [public data catalog](https://quant.hfthnu.com/data/v1/catalog.json) directly.
 
 If this project helps you, a Star ⭐ helps other quant learners find it.
 
