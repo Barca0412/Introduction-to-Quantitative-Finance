@@ -59,7 +59,7 @@ SITE_NAME = "AI+金融与量化研究资源站"
 # without the reader allowing remote pictures and nothing is fetched when a mail is opened. A file that is
 # missing is simply left out: mail-assets/wechat-qr.png (the WeChat account) and mail-assets/site-qr.png.
 ASSETS = Path(__file__).resolve().parent / "mail-assets"
-QR = (("wechat-qr", "wechat-qr.png", "公众号", "微信扫码关注，每周同步周报", "公众号二维码"),
+QR = (("wechat-qr", "wechat-qr.png", "公众号", "微信扫码关注", "公众号二维码"),
       ("site-qr", "site-qr.png", "网站", "扫码用手机打开", "网站二维码"))
 QR_SIZE = 92
 
