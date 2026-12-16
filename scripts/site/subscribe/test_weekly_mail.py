@@ -168,7 +168,8 @@ class RenderTest(unittest.TestCase):
             two = wm.render(issue(), [], "https://site.test", assets=folder)
             # pictures travel inside the mail: nothing is fetched when it is opened, so opening cannot be tracked
             self.assertEqual(re.findall(r'<img src="([^"]+)"', two["html"]), ["cid:wechat-qr", "cid:site-qr"])
-            self.assertIn("微信扫码关注，每周同步周报", two["html"])
+            self.assertIn("微信扫码关注", two["html"])
+            self.assertNotIn("每周同步", two["html"])
             self.assertNotIn("cid:", wm.standalone(two))
             self.assertEqual(wm.standalone(two).count("data:image/png;base64,"), 2)
         for mail in (none, two):
@@ -176,7 +177,7 @@ class RenderTest(unittest.TestCase):
             self.assertIn("\nAI+金融与量化研究资源站\nhttps://site.test/\n", mail["text"])
             self.assertNotIn("协会", mail["text"])
             self.assertNotIn("Quant Group", mail["html"] + mail["text"])
-        self.assertEqual(set(wm.load_images()), {"site-qr"} | ({"wechat-qr"} if (wm.ASSETS / "wechat-qr.png").is_file() else set()))
+        self.assertEqual(set(wm.load_images()), {"wechat-qr", "site-qr"})  # the two pictures kept in mail-assets/
 
     def test_no_interests_one_plain_list_without_a_line_about_it(self):
         mail = wm.render(issue(), [], "https://site.test")
@@ -343,9 +344,11 @@ class SendTest(unittest.TestCase):
             self.assertEqual(ss.send_test(ss.Mailer(self.cfg), self.cfg, "t@example.com", week=WEEK, picks=["d:trading"]), 0)
         (mail,) = self.mails()
         # the QR code is a part of the mail itself, shown in place
-        (picture,) = [part for part in mail.walk() if part.get_content_maintype() == "image"]
-        self.assertEqual((picture["Content-ID"], picture.get_content_disposition()), ("<site-qr>", "inline"))
-        self.assertIn('src="cid:site-qr"', mail.get_body(("html",)).get_content())
+        pictures = [part for part in mail.walk() if part.get_content_maintype() == "image"]  # both QR codes travel inside the mail
+        self.assertEqual([(p["Content-ID"], p.get_content_disposition()) for p in pictures],
+                         [("<wechat-qr>", "inline"), ("<site-qr>", "inline")])
+        for cid in ("wechat-qr", "site-qr"):
+            self.assertIn(f'src="cid:{cid}"', mail.get_body(("html",)).get_content())
         self.assertEqual(mail.get_body(("plain",)).get_content().count("AI+金融与量化研究资源站"), 1)
         self.assertEqual(mail["Subject"], "[测试] AI × 金融周报 第 50 周｜第 1 条要闻")
         self.assertIn("unsubscribe?t=sample-", mail["List-Unsubscribe"])
