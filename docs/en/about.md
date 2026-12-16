@@ -75,10 +75,11 @@ The numbers on the home page (how many people and how many agents are reading ri
 
 The "Subscribe" button at the top right signs you up for a weekly roundup of AI × finance news from around the world (in Chinese).
 
-- We collect only the email address you enter and the topics you choose (choosing topics is optional). We do not collect your name, phone number or anything else.
+- When you subscribe, we collect only the email address you enter and the topics you choose (choosing topics is optional). We do not collect your name, phone number or anything else.
 - Your email is used only to send the newsletter and the confirmation email. It is never shared with third parties or used for advertising.
 - The subscription starts only after you click the link in the confirmation email, so nobody can subscribe you with your address.
 - Every newsletter has an unsubscribe link at the bottom. One click unsubscribes you, with no login needed.
+- Links to news stories and papers in the newsletter pass through this site before they reach the original page. That is how we record which links the email address you subscribed with followed, and when. We use this to learn what readers care about and to choose better content. We do not record whether you opened an email or how long you read it. These records are deleted when you unsubscribe.
 - Every newsletter ends with a button for feedback and suggestions. What you write on that page is stored together with the email address you subscribed with and posted to the association's internal Feishu group. We use it to improve the newsletter and to reply to you. This is not public.
 - The data is stored on the association's own server. New subscriptions and unsubscriptions are posted to the association's internal Feishu group, which we use to manage the mailing list. This is not public.
 - If you want your record deleted completely, tell us through the [contribute and contact](/en/contact) page.
