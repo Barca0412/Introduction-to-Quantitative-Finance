@@ -452,7 +452,7 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
     else:
         subject = "请确认订阅：AI × 金融周报"
         lead = ("感谢您订阅「AI × 金融周报」。为确认该邮箱由您本人使用，请点击下方按钮完成确认。"
-                "确认后，您将于每周一收到最新一期周报。")
+                "确认后，您将每周收到最新一期周报。")
     day = beijing_day(queued_since) if queued_since else ""
     late = f"您于 {day}提交订阅时，我们的发信邮箱尚未开通，确认邮件因此延迟至今，敬请谅解。" if day else ""
     if names:
@@ -489,7 +489,7 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
   }}
 </style></head>
 <body style="margin:0;padding:0;background:{MAIL_BG};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{MAIL_BG};">确认后，您将于每周一收到全球 AI × 金融要闻与最新论文。</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{MAIL_BG};">确认后，您将每周收到全球 AI × 金融要闻与最新论文。</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{MAIL_BG};font-family:{MAIL_SANS};">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" class="wrap" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;background:{MAIL_PAPER};border:1px solid {MAIL_RULE};border-radius:16px;">
