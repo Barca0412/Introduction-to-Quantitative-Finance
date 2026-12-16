@@ -3,11 +3,13 @@
 // 每关掉一次，下次要多读的时间翻倍，见 subscribeSchedule.mjs），
 // 在小卡片里点"选关心的方向"会换成正中的大框。
 // 提交到 /api/subscribe/（服务器上的 scripts/site/subscribe/subscribe_server.py）。
+// 提交后显示"还差一步：去邮箱点确认"；读者在别的设备上点了信里的链接，这里几秒内自己变成"订阅好了"（subscribeWatch.mjs）。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import GitHubStar from './GitHubStar.vue'
 import TopicGrid from './TopicGrid.vue'
 import { closeSubscribe, markSubscribed, subscribeEndpoint, subscribeState } from '../subscribe.js'
+import { watchConfirmation } from '../subscribeWatch.mjs'
 import { track } from '../analytics.js'
 import { useI18n } from '../i18n/index.js'
 const { t, link, isZh } = useI18n()
@@ -21,6 +23,8 @@ const picks = ref([]) // 读者在 TopicGrid.vue 里选的方向
 const expanded = ref(false)
 const state = ref('idle') // idle | sending | done | error
 const queued = ref(false) // 发信服务开通前：先登记，周报发出前再补发确认信
+const confirmed = ref(false) // 读者已经点了确认信里的链接（多半在手机上），这里跟着变
+let watcher = null
 const error = ref('')
 const input = ref(null)
 
@@ -38,6 +42,7 @@ async function submit() {
   error.value = ''
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) { error.value = MESSAGES['bad-email']; return }
   state.value = 'sending'
+  stopWatching(); confirmed.value = false
   track('subscribe-submit', { source: subscribeState.source, picks: picks.value.length })
   try {
     const res = await fetch(subscribeEndpoint(), {
@@ -50,11 +55,22 @@ async function submit() {
     queued.value = Boolean(body.queued)
     state.value = 'done'
     markSubscribed()
+    if (!queued.value && typeof body.watch === 'string') startWatching(body.watch)
   } catch (e) {
     state.value = 'error'
     error.value = MESSAGES[e.message] || 'subscribe.network'
   }
 }
+
+// 订阅框关掉了也接着问：读者点完确认再打开订阅框，看到的就是"订阅好了"
+function startWatching(key) {
+  watcher = watchConfirmation({
+    url: `${subscribeEndpoint()}status?w=${encodeURIComponent(key)}`,
+    onConfirmed: () => { confirmed.value = true; track('subscribe-confirmed-live', { source: subscribeState.source }) },
+  })
+}
+function stopWatching() { watcher?.stop(); watcher = null }
+function onVisible() { if (document.visibilityState === 'visible') watcher?.wake() }
 
 function close() {
   track('subscribe-close', { source: subscribeState.source, round: subscribeState.round, done: state.value === 'done' })
@@ -72,8 +88,11 @@ watch(open, async (v) => {
 })
 // 正中弹框打开时，页面本身不跟着滚
 watch(() => open.value && centered.value, (lock) => { document.documentElement.style.overflow = lock ? 'hidden' : '' })
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = '' })
+onMounted(() => { window.addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onVisible) })
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVisible)
+  stopWatching(); document.documentElement.style.overflow = ''
+})
 </script>
 
 <template>
@@ -103,7 +122,13 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.d
         </div>
       </template>
       <template v-else>
-        <template v-if="queued">
+        <template v-if="confirmed">
+          <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.confirmedTitle') }}</h2>
+          <p class="sub-lead" role="status"><strong>{{ email.trim() }}</strong>{{ t('subscribe.confirmedAfter') }}</p>
+          <!-- 周报只有中文版，英文页也链到同一页 -->
+          <a class="sub-more sub-next" :href="withBase('/weekly/')" @click="close">{{ t('subscribe.confirmedNext') }}</a>
+        </template>
+        <template v-else-if="queued">
           <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.queuedTitle') }}</h2>
           <p class="sub-lead">{{ t('subscribe.queuedBefore') }}<strong>{{ email.trim() }}</strong>{{ t('subscribe.queuedAfter') }}</p>
         </template>
@@ -146,6 +171,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.d
 .sub-error { margin-block-start: 8px; color: #9a2b13; font-size: var(--step-small); }
 .sub-more { margin-block-start: 12px; min-block-size: 32px; color: var(--muted); font-size: var(--step-small); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
 .sub-more:hover { color: var(--ink); }
+.sub-next { display: inline-flex; align-items: center; }
 
 /* 金融领域 × 任务 选择表在 TopicGrid.vue；这里只管它在卡片里上方的间隔和分隔线 */
 .sub-pick-in-card { margin-block-start: 20px; padding-block-start: 16px; border-block-start: 1px solid var(--rule); }

@@ -15,7 +15,9 @@ Flow (double opt-in):
   POST /api/subscribe/domains        {"t", "domains"} -> change topics (from the link in each digest)
   GET  /api/subscribe/domains?t=…    -> the reader's current topics, for the page that changes them
   POST /api/subscribe/feedback       {"t", "text"} -> a reader's suggestion (from the button in each digest)
-The POST answer never says whether an address was already known.
+  GET  /api/subscribe/status?w=…     -> {"confirmed": true|false}: lets the page that took the sign-up change by
+                                        itself once the link in the mail was clicked, often on another device
+The POST answer never says whether an address was already known, and neither does the status answer.
 
 Mail modes (MAIL_MODE, or picked automatically):
   smtp   - SMTP is configured: the confirm mail goes out right away.
@@ -61,7 +63,7 @@ from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$")
@@ -75,6 +77,8 @@ CONFIRM_TTL_DAYS = 7
 FEEDBACK_MAX_CHARS = 1000
 FEEDBACK_PER_DAY = 5  # per reader, so that one link cannot flood the team's group
 REMIND_AFTER_DAYS = 3  # one reminder, this long after the confirm mail, then nothing more
+WATCH_TTL = 3600  # seconds for which the page that took a sign-up may ask whether the link was clicked
+WATCH_MAX = 5000  # sign-ups being watched at one time; beyond that the oldest are forgotten
 BEIJING = timezone(timedelta(hours=8))
 # The site's colours (docs/.vitepress/theme/tokens.css), written out: mail clients know no CSS variables.
 MAIL_BG, MAIL_PAPER, MAIL_INK, MAIL_MUTED, MAIL_ACCENT, MAIL_RULE = "#f7f7f7", "#ffffff", "#0d2a1c", "#5f6b64", "#f6e016", "#dfdfdf"
@@ -274,6 +278,12 @@ class Store:
                 (now_iso(), row[0]),
             )
             return True
+
+    def confirmed_since(self, email: str, since: str) -> bool:
+        """Whether `email` clicked its confirm link at or after `since` (a now_iso() time)."""
+        row = self.db.execute("SELECT 1 FROM subscribers WHERE email=? AND status='subscribed' AND confirmed_at >= ?",
+                              (email, since)).fetchone()
+        return row is not None
 
     def unsubscribe(self, token: str) -> Optional[str]:
         """The email that was unsubscribed now, or None (unknown token or already unsubscribed)."""
@@ -623,8 +633,44 @@ def clean_feedback(raw) -> Optional[str]:
     return text if 0 < len(text) <= FEEDBACK_MAX_CHARS else None
 
 
-def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: RateLimiter, feishu: Optional[Feishu] = None):
+class Watchers:
+    """Lets the page that took a sign-up learn that the link in the mail was clicked.
+
+    Each sign-up request gets a random key, kept in memory only, never on disk: key -> (email, when).
+    The page asks with that key. The answer is "confirmed" only for a click after `when`, so a key
+    never tells whether its address was subscribed before, and every request gets one, known address or not.
+    """
+
+    def __init__(self, ttl: int = WATCH_TTL, limit: int = WATCH_MAX):
+        self.ttl, self.limit = ttl, limit
+        self.items: Dict[str, Tuple[str, str, float]] = {}  # insertion order = age
+        self.lock = threading.Lock()
+
+    def add(self, email: str) -> str:
+        key = secrets.token_urlsafe(18)
+        with self.lock:
+            now = time.monotonic()
+            for old in [k for k, v in self.items.items() if now - v[2] > self.ttl]:
+                del self.items[old]
+            while len(self.items) >= self.limit:
+                del self.items[next(iter(self.items))]
+            self.items[key] = (email, now_iso(), now)
+        return key
+
+    def get(self, key: str) -> Optional[Tuple[str, str]]:
+        """(email, since) for a key that is still watched, else None."""
+        with self.lock:
+            item = self.items.get(key)
+            if item and time.monotonic() - item[2] > self.ttl:
+                del self.items[key]
+                item = None
+        return (item[0], item[1]) if item else None
+
+
+def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: RateLimiter, feishu: Optional[Feishu] = None,
+                 watchers: Optional[Watchers] = None):
     feishu = feishu or Feishu({})
+    watchers = watchers or Watchers()
     allowed_origins = {o.strip() for o in cfg["ALLOWED_ORIGINS"].split(",") if o.strip()}
     allowed_domains = [d.strip() for d in cfg["DOMAINS"].split(",") if d.strip()]
     site = cfg["SITE_URL"].rstrip("/")
@@ -634,6 +680,8 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
         sys_version = ""
 
         def log_message(self, fmt, *args):  # no IPs or emails in logs
+            if urlsplit(self.path).path.rstrip("/") == "/api/subscribe/status":
+                return  # asked every few seconds by each waiting page: would only fill the log
             sys.stderr.write(f"{now_iso()} {self.command} {urlsplit(self.path).path} {args[1] if len(args) > 1 else ''}\n")
 
         def _ip(self) -> str:
@@ -697,6 +745,12 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             if path == "/api/subscribe/domains":  # the page that changes topics shows the current ones first
                 domains = store.domains_by_token(token) if token else None
                 return self._json(200 if domains is not None else 404, {"ok": domains is not None, "domains": domains or []})
+            if path == "/api/subscribe/status":  # asked every few seconds by the page that took the sign-up
+                key = (parse_qs(urlsplit(self.path).query).get("w") or [""])[0]
+                watched = watchers.get(key) if key else None
+                if not watched:
+                    return self._json(404, {"ok": False})
+                return self._json(200, {"ok": True, "confirmed": store.confirmed_since(*watched)})
             if path == "/api/subscribe/health":
                 return self._json(200, {"ok": True})
             self._json(404, {"ok": False})
@@ -734,13 +788,14 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             if body is None:
                 return self._json(400, {"ok": False, "error": "bad-request"})
             if body.get("website"):  # honeypot: humans never fill this hidden field
-                return self._json(200, {"ok": True})
+                return self._json(200, {"ok": True, "watch": secrets.token_urlsafe(18)})
             email = str(body.get("email") or "").strip().lower()
             if len(email) > 254 or not EMAIL_RE.match(email):
                 return self._json(400, {"ok": False, "error": "bad-email"})
             domains = clean_domains(body.get("domains"), allowed_domains)
             if domains is None:
                 return self._json(400, {"ok": False, "error": "bad-domains"})
+            watch = watchers.add(email)  # before the mail goes out: a click can come at any time after it
             pending = store.subscribe(email, domains, send=mailer.sends_now)
             if pending:
                 if mailer.sends_now:
@@ -753,7 +808,7 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 feishu.notify(f"新订阅：{email}｜关心：{domain_label(domains)}｜现有 {store.active_count()} 人"
                               + ("" if mailer.sends_now else "（确认信待发）"))
             # queued: the same answer whether or not the address was known before
-            return self._json(200, {"ok": True, **({} if mailer.sends_now else {"queued": True})})
+            return self._json(200, {"ok": True, "watch": watch, **({} if mailer.sends_now else {"queued": True})})
 
     return Handler
 

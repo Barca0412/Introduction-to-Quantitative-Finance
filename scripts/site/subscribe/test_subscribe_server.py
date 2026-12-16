@@ -97,6 +97,14 @@ class FlowTest(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, e.headers.get("Location")
 
+    def get_json(self, path, origin=None):
+        req = urllib.request.Request(self.base + path, headers={"Origin": origin} if origin else {})
+        try:
+            with OPENER.open(req) as r:
+                return r.status, json.loads(r.read()), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}"), dict(e.headers)
+
     def outbox_tokens(self):
         text = Path(self.cfg["OUTBOX"]).read_text(encoding="utf-8") if Path(self.cfg["OUTBOX"]).exists() else ""
         return re.findall(r"/api/subscribe/confirm\?t=([\w\-]+)", text)
@@ -114,6 +122,7 @@ class FlowTest(unittest.TestCase):
     def test_double_opt_in_then_unsubscribe(self):
         code, body, headers = self.post("/api/subscribe/", {"email": " Reader@Example.com ", "domains": ["trading"]},
                                         origin="https://barca0412.github.io")
+        body.pop("watch")
         self.assertEqual((code, body), (200, {"ok": True}))
         self.assertEqual(headers.get("Access-Control-Allow-Origin"), "https://barca0412.github.io")
         self.assertEqual(self.store.subscribed(), [])  # pending until confirmed
@@ -133,11 +142,50 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.store.counts(), {"unsubscribed": 1})
         self.assertEqual(self.feishu.texts(2), ["新订阅：reader@example.com｜关心：交易与执行（整行）｜现有 1 人", "退订：reader@example.com｜现有 0 人"])
 
+    def test_the_sign_up_page_learns_that_the_link_was_clicked(self):
+        """The reader signs up on one device and clicks the link on another: the first page asks and is told."""
+        _, body, _ = self.post("/api/subscribe/", {"email": "two@example.com"})
+        watch = body["watch"]
+        code, body, headers = self.get_json(f"/api/subscribe/status?w={watch}", origin="https://barca0412.github.io")
+        self.assertEqual((code, body), (200, {"ok": True, "confirmed": False}))
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "https://barca0412.github.io")
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+        self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
+        self.assertEqual(self.get_json(f"/api/subscribe/status?w={watch}")[1], {"ok": True, "confirmed": True})
+        # the key cannot confirm, unsubscribe or change anything
+        self.assertEqual(self.get(f"/api/subscribe/confirm?t={watch}")[1], "https://site.test/subscribe/invalid")
+        self.assertEqual(self.get(f"/api/subscribe/unsubscribe?t={watch}")[1], "https://site.test/subscribe/invalid")
+        self.assertEqual(self.post("/api/subscribe/domains", {"t": watch, "domains": []})[1], {"ok": False})
+        # unknown or missing key
+        self.assertEqual(self.get_json("/api/subscribe/status?w=nobody")[:2], (404, {"ok": False}))
+        self.assertEqual(self.get_json("/api/subscribe/status")[0], 404)
+
+    def test_the_status_never_tells_that_an_address_was_already_subscribed(self):
+        self.post("/api/subscribe/", {"email": "old@example.com"})
+        self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
+        self.store.db.execute("UPDATE subscribers SET confirmed_at=? WHERE email=?",
+                              ((datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds"), "old@example.com"))
+        _, known, _ = self.post("/api/subscribe/", {"email": "old@example.com"})  # somebody else types the address
+        _, unknown, _ = self.post("/api/subscribe/", {"email": "new@example.com"})
+        answers = [self.get_json(f"/api/subscribe/status?w={b['watch']}")[:2] for b in (known, unknown)]
+        self.assertEqual(answers, [(200, {"ok": True, "confirmed": False})] * 2)
+
+    def test_a_watch_key_ends_after_an_hour_and_old_ones_make_room(self):
+        watchers = ss.Watchers(ttl=3600, limit=2)
+        first, second = watchers.add("a@example.com"), watchers.add("b@example.com")
+        self.assertEqual(watchers.get(first)[0], "a@example.com")
+        third = watchers.add("c@example.com")  # over the limit: the oldest is forgotten
+        self.assertEqual([watchers.get(k) is not None for k in (first, second, third)], [False, True, True])
+        email, since, made = watchers.items[second]
+        watchers.items[second] = (email, since, made - 3601)
+        self.assertIsNone(watchers.get(second))
+        self.assertGreaterEqual(len(first), 24)
+
     def test_known_address_gets_no_new_mail_and_same_answer(self):
         self.post("/api/subscribe/", {"email": "a@example.com"})
         self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
         code, body, _ = self.post("/api/subscribe/", {"email": "a@example.com", "domains": ["credit-banking"]})
-        self.assertEqual((code, body), (200, {"ok": True}))
+        self.assertEqual((code, set(body)), (200, {"ok", "watch"}))
         self.assertEqual(len(self.outbox_tokens()), 1)
         self.assertEqual(self.store.subscribed()[0]["domains"], ["d:credit-banking"])
         # signing up once more without picks (the small card has no grid) keeps the earlier ones
@@ -219,7 +267,8 @@ class FlowTest(unittest.TestCase):
 
     def test_rejects_bad_input_and_honeypot(self):
         code, body, _ = self.post("/api/subscribe/", {"email": "bot@example.com", "website": "http://spam"})
-        self.assertEqual((code, body), (200, {"ok": True}))  # looks fine to the bot, but nothing stored or sent
+        self.assertEqual((code, set(body)), (200, {"ok", "watch"}))  # looks fine to the bot, but nothing stored or sent
+        self.assertEqual(self.get_json(f"/api/subscribe/status?w={body['watch']}")[0], 404)
         self.assertEqual(self.store.counts(), {})
         self.assertEqual(self.post("/api/subscribe/", {"email": "not-an-email"})[1]["error"], "bad-email")
         self.assertEqual(self.post("/api/subscribe/", {"email": "c@example.com", "domains": ["unknown"]})[1]["error"], "bad-domains")
@@ -250,6 +299,12 @@ class QueueModeTest(FlowTest):
     def test_double_opt_in_then_unsubscribe(self):  # replaced by the queue-mode flow below
         pass
 
+    def test_the_sign_up_page_learns_that_the_link_was_clicked(self):  # no mail yet, so no link to click
+        pass
+
+    def test_the_status_never_tells_that_an_address_was_already_subscribed(self):
+        pass
+
     def test_known_address_gets_no_new_mail_and_same_answer(self):
         pass
 
@@ -273,12 +328,13 @@ class QueueModeTest(FlowTest):
 
     def test_queue_then_send_confirms(self):
         code, body, _ = self.post("/api/subscribe/", {"email": "q@example.com", "domains": ["trading", "credit-banking"]})
+        body.pop("watch")
         self.assertEqual((code, body), (200, {"ok": True, "queued": True}))
         self.assertEqual(self.outbox_tokens(), [])  # nothing mailed
         self.assertEqual(self.store.counts(), {"pending": 1})
         self.assertEqual(self.feishu.texts(1), ["新订阅：q@example.com｜关心：交易与执行（整行）、信用、银行与支付（整行）｜现有 1 人（确认信待发）"])
         # same address again: same answer, no second notification
-        self.assertEqual(self.post("/api/subscribe/", {"email": "q@example.com"})[1], {"ok": True, "queued": True})
+        self.assertEqual(set(self.post("/api/subscribe/", {"email": "q@example.com"})[1]), {"ok", "queued", "watch"})
         time.sleep(0.2)
         self.assertEqual(len(self.feishu.posts), 1)
         # an unsent confirm token cannot be used
