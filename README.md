@@ -63,10 +63,10 @@
 
 <!-- ARXIV_RADAR_STATUS:START -->
 <p align="center">
-  <a href="https://quant.hfthnu.com/arxiv/"><img src="./.github/assets/radar-snapshot.svg" width="100%" alt="论文雷达快照：网站收录 679 篇 AI × 金融论文，核心 477 篇，最新论文 2026-12-13。按金融领域：信用、银行与支付 125，交易与执行 108，组合与风险管理 107，资产定价与因子 106，公司金融与会计 91，金融文本与舆情 91。"></a>
+  <a href="https://quant.hfthnu.com/arxiv/"><img src="./.github/assets/radar-snapshot.svg" width="100%" alt="论文雷达快照：网站收录 703 篇 AI × 金融论文，核心 497 篇，最新论文 2026-12-15。按金融领域：信用、银行与支付 130，资产定价与因子 111，交易与执行 111，组合与风险管理 110，金融文本与舆情 93，公司金融与会计 92。"></a>
 </p>
 
-截至 2026-12-15，网站收录 679 篇 AI × 金融论文（核心 477 篇，2022 年起），最新一篇发表于 2026-12-13。
+截至 2026-12-16，网站收录 703 篇 AI × 金融论文（核心 497 篇，2022 年起），最新一篇发表于 2026-12-15。
 <!-- ARXIV_RADAR_STATUS:END -->
 
 <p align="center">
