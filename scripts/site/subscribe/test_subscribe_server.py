@@ -216,7 +216,8 @@ class FlowTest(unittest.TestCase):
         self.assertIn(">确认订阅</a>", page)
         self.assertNotIn("<img", page)  # no pictures, no open tracking
         self.assertTrue(text.startswith("您好：\n\n感谢您订阅「AI × 金融周报」。为确认该邮箱由您本人使用，请点击下方链接完成确认。"))
-        self.assertIn("请点击下方按钮完成确认。确认后，您将于每周一收到最新一期周报。", page)
+        self.assertIn("请点击下方按钮完成确认。确认后，您将每周收到最新一期周报。", page)
+        self.assertNotRegex(text + page, "周一|星期一")  # weekly, but no promise of a weekday
         self.assertNotRegex(text + page, "你|我们会|点下面")  # formal throughout: 您, not 你
         self.assertRegex(page, r'<table role="presentation" align="center"[^>]*><tr>\s*<td align="center" bgcolor')  # the button, centred
         # the sign-off closes the mail at the bottom right: the site's name, then its address on a line of its own
