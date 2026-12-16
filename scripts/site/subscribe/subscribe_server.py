@@ -5,7 +5,8 @@ A tiny HTTP service (standard library + SQLite) that listens on 127.0.0.1 only; 
 https://quant.hfthnu.com/api/subscribe/ to it. See README.md in this folder.
 
 What it stores, and nothing else: email, chosen finance domains (up to 3), status
-(pending / subscribed / unsubscribed), two random tokens (confirm, unsubscribe) and timestamps.
+(pending / subscribed / unsubscribed), two random tokens (confirm, unsubscribe) and timestamps;
+what a reader wrote as a suggestion; and which links of a weekly mail a reader followed, and when.
 
 Flow (double opt-in):
   POST /api/subscribe/              {"email", "domains": [...], "website": ""}  -> sends a confirm email
@@ -17,6 +18,9 @@ Flow (double opt-in):
   POST /api/subscribe/feedback       {"t", "text"} -> a reader's suggestion (from the button in each digest)
   GET  /api/subscribe/status?w=…     -> {"confirmed": true|false}: lets the page that took the sign-up change by
                                         itself once the link in the mail was clicked, often on another device
+  GET  /api/subscribe/go?w=…&u=…&s=…&r=… -> a link in a weekly mail: notes that reader r followed it,
+                                        then sends the reader on to u. s signs w and u, so the service
+                                        forwards only to addresses a mail really held
 The POST answer never says whether an address was already known, and neither does the status answer.
 
 Mail modes (MAIL_MODE, or picked automatically):
@@ -35,6 +39,9 @@ Commands besides `serve`:
   send-test --to ADDRESS --week 2026-w50 [--picks …]   one sample weekly mail
   preview-weekly --week 2026-w50 --out DIR   write the week's mails as files, one per set of interests; sends nothing
   send-weekly --week 2026-w50 [--dry-run]    the weekly mail to every confirmed reader, once (see weekly_mail.py)
+  clicks --week 2026-w50 [--notify]          which links of that issue readers followed; --notify posts the short
+                                             form to the Feishu group
+  clicks --due --notify                      the same for every issue sent 3+ days ago and not yet posted (for cron)
 
 Feishu: if FEISHU_WEBHOOK (a custom group bot) is set, each new subscription and each
 unsubscription is posted to that internal group. FEISHU_SECRET is needed only when the bot has
@@ -56,6 +63,7 @@ import sqlite3
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from collections import Counter, defaultdict, deque
 from datetime import datetime, timedelta, timezone
@@ -64,7 +72,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$")
 ID_RE = r"[a-z0-9][a-z0-9\-]{0,40}"
@@ -79,6 +87,11 @@ FEEDBACK_PER_DAY = 5  # per reader, so that one link cannot flood the team's gro
 REMIND_AFTER_DAYS = 3  # one reminder, this long after the confirm mail, then nothing more
 WATCH_TTL = 3600  # seconds for which the page that took a sign-up may ask whether the link was clicked
 WATCH_MAX = 5000  # sign-ups being watched at one time; beyond that the oldest are forgotten
+MAX_LINK = 2000  # characters of an address a weekly mail's link may lead to
+REPORT_AFTER_DAYS = 3  # `clicks --due`: an issue's clicks are summed up this long after it went out
+# A mail gateway that checks links opens all of them at once; nobody reads that fast. This many links
+# within this many seconds are not counted (a link the reader follows again later is).
+SCAN_LINKS, SCAN_SECONDS = 4, 3
 BEIJING = timezone(timedelta(hours=8))
 # The site's colours (docs/.vitepress/theme/tokens.css), written out: mail clients know no CSS variables.
 MAIL_BG, MAIL_PAPER, MAIL_INK, MAIL_MUTED, MAIL_ACCENT, MAIL_RULE = "#f7f7f7", "#ffffff", "#0d2a1c", "#5f6b64", "#f6e016", "#dfdfdf"
@@ -130,6 +143,22 @@ CREATE TABLE IF NOT EXISTS feedback (
   email   TEXT NOT NULL,
   text    TEXT NOT NULL,
   at      TEXT NOT NULL
+);
+-- which links of a weekly mail a reader followed: one row per issue, reader and link, however often
+CREATE TABLE IF NOT EXISTS clicks (
+  week     TEXT NOT NULL,
+  email    TEXT NOT NULL,
+  url      TEXT NOT NULL,
+  first_at TEXT NOT NULL,
+  last_at  TEXT NOT NULL,
+  n        INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (week, email, url)
+);
+-- the service's own notes: the key that signs the links of the weekly mails, which issues' clicks were posted
+CREATE TABLE IF NOT EXISTS meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  at    TEXT NOT NULL
 );
 """
 WEEK_RE = re.compile(r"^\d{4}-w\d{2}$")
@@ -295,6 +324,7 @@ class Store:
                 "UPDATE subscribers SET status='unsubscribed', unsubscribed_at=?, confirm_token=NULL WHERE email=?",
                 (now_iso(), row[0]),
             )
+            self.db.execute("DELETE FROM clicks WHERE email=?", (row[0],))  # who leaves takes the reading history along
             return row[0]
 
     def set_domains(self, token: str, domains: List[str]) -> bool:
@@ -346,6 +376,43 @@ class Store:
     def subscribed(self) -> List[Dict]:
         rows = self.db.execute("SELECT email, domains, unsub_token FROM subscribers WHERE status='subscribed' ORDER BY email")
         return [{"email": e, "domains": json.loads(d), "unsub_token": t} for e, d, t in rows]
+
+    def note(self, key: str) -> Optional[Tuple[str, str]]:
+        """(value, when it was written) of one of the service's own notes."""
+        return self.db.execute("SELECT value, at FROM meta WHERE key=?", (key,)).fetchone()
+
+    def set_note(self, key: str, value: str) -> None:
+        with self.lock:
+            self.db.execute("INSERT OR REPLACE INTO meta (key, value, at) VALUES (?, ?, ?)", (key, value, now_iso()))
+
+    def link_key(self) -> bytes:
+        """The key that signs the links of the weekly mails; made the first time it is needed. Whoever
+        opens the database first makes it (the service or a command): both then read the same one."""
+        with self.lock:
+            self.db.execute("INSERT OR IGNORE INTO meta (key, value, at) VALUES ('link-key', ?, ?)", (secrets.token_hex(32), now_iso()))
+        return bytes.fromhex(self.note("link-key")[0])
+
+    def add_click(self, links: "Links", reader: str, week: str, url: str) -> bool:
+        """Note that the confirmed reader whom `reader` stands for followed a link of an issue."""
+        with self.lock:
+            email = next((e for (e,) in self.db.execute("SELECT email FROM subscribers WHERE status='subscribed'")
+                          if hmac.compare_digest(links.reader(e).encode(), reader.encode())), None)
+            if not email:
+                return False
+            now = now_iso()
+            again = self.db.execute("UPDATE clicks SET last_at=?, n=n+1 WHERE week=? AND email=? AND url=?", (now, week, email, url))
+            if not again.rowcount:
+                self.db.execute("INSERT INTO clicks (week, email, url, first_at, last_at, n) VALUES (?, ?, ?, ?, ?, 1)",
+                                (week, email, url, now, now))
+            return True
+
+    def clicks(self, week: str) -> List[Dict]:
+        rows = self.db.execute("SELECT email, url, first_at, last_at, n FROM clicks WHERE week=? ORDER BY email, first_at, url", (week,))
+        return [{"email": e, "url": u, "first_at": a, "last_at": b, "n": n} for e, u, a, b, n in rows]
+
+    def first_sends(self) -> Dict[str, str]:
+        """{issue: when its first mail went out}."""
+        return dict(self.db.execute("SELECT week, MIN(at) FROM sends WHERE status='sent' GROUP BY week").fetchall())
 
     def counts(self) -> Dict[str, int]:
         return dict(self.db.execute("SELECT status, count(*) FROM subscribers GROUP BY status").fetchall())
@@ -633,6 +700,42 @@ def clean_feedback(raw) -> Optional[str]:
     return text if 0 < len(text) <= FEEDBACK_MAX_CHARS else None
 
 
+class Links:
+    """Signs what the links of a weekly mail lead to, and makes the mark that stands for a reader in them.
+
+    A mark only says who followed a link. It is not the reader's token: a reader who passes a link
+    from the mail on gives nobody the means to unsubscribe them or to change their topics."""
+
+    def __init__(self, key: bytes):
+        self.key = key
+
+    def _mac(self, *parts: str) -> str:
+        return base64.urlsafe_b64encode(hmac.new(self.key, "\n".join(parts).encode(), hashlib.sha256).digest())[:16].decode()
+
+    def sign(self, week: str, url: str) -> str:
+        return self._mac("link", week, url)
+
+    def reader(self, email: str) -> str:
+        return self._mac("reader", email)
+
+    def signed(self, week: str, url: str, signature: str) -> bool:
+        return hmac.compare_digest(self.sign(week, url).encode(), signature.encode())
+
+
+def stored_links(db_path: str) -> Optional[Links]:
+    """The signer, read without opening the database for writing; None where no key was made yet."""
+    db = None
+    try:
+        db = sqlite3.connect(f"file:{quote(str(db_path))}?mode=ro", uri=True)
+        row = db.execute("SELECT value FROM meta WHERE key='link-key'").fetchone()
+        return Links(bytes.fromhex(row[0])) if row else None
+    except (sqlite3.Error, ValueError):
+        return None
+    finally:
+        if db is not None:
+            db.close()
+
+
 class Watchers:
     """Lets the page that took a sign-up learn that the link in the mail was clicked.
 
@@ -674,6 +777,7 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
     allowed_origins = {o.strip() for o in cfg["ALLOWED_ORIGINS"].split(",") if o.strip()}
     allowed_domains = [d.strip() for d in cfg["DOMAINS"].split(",") if d.strip()]
     site = cfg["SITE_URL"].rstrip("/")
+    links = Links(store.link_key())
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "subscribe"
@@ -711,6 +815,27 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
 
+        def _go(self, note: bool):
+            """A link in a weekly mail: on to the address it stands for. Only an address this service signed
+            is followed, so the link cannot be bent to lead anywhere else; anything else lands on the site."""
+            q = parse_qs(urlsplit(self.path).query)
+            week, url, signature, reader = ((q.get(k) or [""])[0] for k in ("w", "u", "s", "r"))
+            if not (WEEK_RE.match(week) and url.startswith(("https://", "http://")) and len(url) <= MAX_LINK
+                    and not re.search(r"[\x00-\x20\x7f]", url) and links.signed(week, url, signature)):
+                return self._redirect("/")
+            if note and reader:
+                store.add_click(links, reader, week, url)
+            self.send_response(302)
+            self.send_header("Location", quote(url, safe=":/?#[]@!$&'()*+,;=%~-._"))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+
+        def do_HEAD(self):  # link checkers: where the link leads, and nothing is noted
+            if self._route()[0] == "/api/subscribe/go":
+                return self._go(note=False)
+            self.send_response(405)
+            self.end_headers()
+
         def _route(self):
             parts = urlsplit(self.path)
             path = parts.path.rstrip("/")
@@ -734,6 +859,8 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
 
         def do_GET(self):
             path, token = self._route()
+            if path == "/api/subscribe/go":
+                return self._go(note=True)
             if path == "/api/subscribe/confirm":
                 ok = bool(token) and store.confirm(token)
                 return self._redirect("/subscribe/confirmed" if ok else "/subscribe/invalid")
@@ -876,13 +1003,14 @@ def load_week(cfg: Dict[str, str], week: str, source: Optional[str] = None) -> D
     return data
 
 
-def reader_links(cfg: Dict[str, str], token: str) -> Dict[str, str]:
+def reader_links(cfg: Dict[str, str], token: str, mark: str = "sample") -> Dict[str, str]:
     """A reader's own links: one click to unsubscribe, the page that changes the topics and the page
     for suggestions. A page's token sits after '#': a browser does not send that part when it asks for
-    the page, and the page takes it out of the address at once, so it never reaches the visit statistics."""
+    the page, and the page takes it out of the address at once, so it never reaches the visit statistics.
+    `mark` stands for the reader in the links that note a click (Links.reader); "sample" is nobody."""
     site, t = cfg["SITE_URL"].rstrip("/"), urlencode({"t": token})
     return {"unsub": f"{site}/api/subscribe/unsubscribe?{t}", "topics": f"{site}/subscribe/topics#{t}",
-            "feedback": f"{site}/subscribe/feedback#{t}"}
+            "feedback": f"{site}/subscribe/feedback#{t}", "reader": mark}
 
 
 def weekly_headers(cfg: Dict[str, str], unsub: str) -> Dict[str, str]:
@@ -912,9 +1040,10 @@ def preview_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], week: str,
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
     links = reader_links(cfg, "sample-" + secrets.token_urlsafe(12))
+    sign = Links(store.link_key()).sign
     print(f"{week}: {len(data.get('top') or [])} 条头条, {len(data.get('papers') or [])} 篇论文候选{'（本周还没结束）' if data.get('current') else ''}")
     for n, (key, readers) in enumerate(sorted(groups.items(), key=lambda kv: (bool(kv[0]), -kv[1], kv[0]))):
-        mail = wm.personalize(wm.render(data, order[key], cfg["SITE_URL"]), links)
+        mail = wm.personalize(wm.render(data, order[key], cfg["SITE_URL"], sign=sign), links)
         name = f"{week}-{n:02d}"
         (folder / f"{name}.html").write_text(wm.standalone(mail), encoding="utf-8")
         (folder / f"{name}.eml").write_bytes(bytes(mailer.message("reader@example.invalid", mail["subject"], mail["text"], mail["html"],
@@ -954,6 +1083,7 @@ def send_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
         print("No mail service configured (set SMTP_* in config.env first).", file=sys.stderr)
         return 1
     pause = float(cfg.get("SEND_PAUSE") or 0)
+    signer = Links(store.link_key())
     rendered: Dict = {}
     sent = failed = unknown = in_a_row = 0
     stopped = ""
@@ -962,8 +1092,8 @@ def send_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
             time.sleep(pause)
         key = wm.variant_key(reader["domains"])
         if key not in rendered:
-            rendered[key] = wm.render(data, reader["domains"], cfg["SITE_URL"])
-        links = reader_links(cfg, reader["unsub_token"])
+            rendered[key] = wm.render(data, reader["domains"], cfg["SITE_URL"], sign=signer.sign)
+        links = reader_links(cfg, reader["unsub_token"], signer.reader(reader["email"]))
         mail = wm.personalize(rendered[key], links)
         store.mark_send(week, reader["email"], "sending")
         try:
@@ -995,11 +1125,124 @@ def send_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
     return 0 if not (failed or unknown or stopped) else 2
 
 
+def service_follows_links(cfg: Dict[str, str]) -> bool:
+    """Whether the running service knows the links of the weekly mails. A service started before that
+    code was put in place would answer every link in a mail with "not found"."""
+    class Stay(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    try:
+        urllib.request.build_opener(Stay).open(f"http://{cfg['HOST']}:{cfg['PORT']}/api/subscribe/go", timeout=5)
+    except urllib.error.HTTPError as answer:
+        return answer.code == 303  # an unsigned link is sent to the site's front page
+    except OSError:
+        return False
+    return False
+
+
+def beijing_minute(iso: str) -> str:
+    return datetime.fromisoformat(iso).astimezone(BEIJING).strftime("%m-%d %H:%M")
+
+
+def read_clicks(rows: List[Dict]) -> Tuple[Dict[str, List[Tuple[str, str]]], Dict[str, int]]:
+    """({reader: [(when, address)] in the order followed}, {reader: links left out as a gateway's check}).
+
+    SCAN_LINKS links within SCAN_SECONDS are a machine's doing. Such a link counts only if it was
+    followed again later: that was the reader."""
+    by_reader: Dict[str, List[Dict]] = defaultdict(list)
+    for row in rows:
+        by_reader[row["email"]].append(row)
+    read: Dict[str, List[Tuple[str, str]]] = {}
+    checked: Dict[str, int] = {}
+    for reader, own in by_reader.items():
+        own.sort(key=lambda r: r["first_at"])
+        at = [datetime.fromisoformat(r["first_at"]) for r in own]
+        burst = set()
+        for i in range(len(own)):
+            j = i
+            while j + 1 < len(own) and (at[j + 1] - at[i]).total_seconds() <= SCAN_SECONDS:
+                j += 1
+            if j - i + 1 >= SCAN_LINKS:
+                burst.update(range(i, j + 1))
+        kept = []
+        for i, row in enumerate(own):
+            if i not in burst:
+                kept.append((row["first_at"], row["url"]))
+            elif (datetime.fromisoformat(row["last_at"]) - at[i]).total_seconds() > SCAN_SECONDS:
+                kept.append((row["last_at"], row["url"]))
+        if kept:
+            read[reader] = sorted(kept)
+        if len(kept) < len(own):
+            checked[reader] = len(own) - len(kept)
+    return read, checked
+
+
+def click_report(store: Store, cfg: Dict[str, str], week: str, source: Optional[str] = None) -> Tuple[str, str]:
+    """(the full account for the terminal, the short one for the Feishu group) of which links of an
+    issue's mails were followed."""
+    import weekly_mail as wm
+    try:
+        data = load_week(cfg, week, source)
+        names, title = wm.link_names(data, cfg["SITE_URL"]), data.get("title") or week
+    except (OSError, ValueError):  # the issue's file is gone: the addresses themselves still say something
+        names, title = {}, week
+
+    def name(url: str) -> str:
+        kind, text = names.get(url, ("链接", url))
+        return f"{kind}　{text}"
+
+    got = sum(1 for status in store.sends(week).values() if status == "sent")
+    read, checked = read_clicks(store.clicks(week))
+    readers = Counter(url for own in read.values() for _, url in own)
+    total = sum(readers.values())
+    head = (f"{title}的点击：发到 {got} 人，{len(read)} 人点过信里的链接"
+            + (f"（{round(100 * len(read) / got)}%）" if got and read else "") + (f"，共点开 {total} 条" if total else "") + "。")
+    top = sorted(readers.items(), key=lambda kv: (-kv[1], name(kv[0])))
+    short = [head] + ([f"点得最多的："] + [f"{i}. {name(url)}（{n} 人）" for i, (url, n) in enumerate(top[:5], 1)] if top else [])
+    full = [head]
+    if top:
+        full += ["", "每条链接有几位读者点过："] + [f"  {n} 人　{name(url)}" for url, n in top]
+        full += ["", "每位读者点了什么（按时间）："]
+        for reader in sorted(read, key=lambda r: read[r][0]):
+            full.append(f"  {reader}　{len(read[reader])} 条")
+            full += [f"    {beijing_minute(at)}　{name(url)}" for at, url in read[reader]]
+    if checked:
+        full += ["", f"没算进去的（{SCAN_SECONDS} 秒内连点 {SCAN_LINKS} 条以上，多半是邮箱的安全检查在逐条打开链接）："]
+        full += [f"  {reader}　{n} 条" for reader, n in sorted(checked.items())]
+    return "\n".join(full) + "\n", "\n".join(short)
+
+
+def due_weeks(store: Store) -> List[str]:
+    """Issues whose clicks are to be posted now: first sent REPORT_AFTER_DAYS or more ago, with links
+    that note clicks (sent after the key for them was made), and not posted yet."""
+    key = store.note("link-key")
+    if not key:
+        return []
+    before = (datetime.now(timezone.utc) - timedelta(days=REPORT_AFTER_DAYS)).isoformat(timespec="seconds")
+    return sorted(week for week, at in store.first_sends().items()
+                  if key[1] <= at <= before and not store.note(f"clicks-posted:{week}"))
+
+
+def clicks_command(store: Store, cfg: Dict[str, str], feishu: Feishu, week: Optional[str], due: bool = False,
+                   notify: bool = False, source: Optional[str] = None) -> int:
+    if not due and not WEEK_RE.match(week or ""):
+        print("clicks needs --week 2026-w50, or --due", file=sys.stderr)
+        return 1
+    for one in (due_weeks(store) if due else [week]):
+        full, short = click_report(store, cfg, one, source)
+        print(full)
+        if notify:
+            feishu.notify(short, wait=True)
+            store.set_note(f"clicks-posted:{one}", "1")
+    return 0
+
+
 def send_test(mailer: Mailer, cfg: Dict[str, str], to: str, kind: str = "confirm", picks: Optional[List[str]] = None,
               week: Optional[str] = None, source: Optional[str] = None) -> int:
     """One sample mail to `to`, to look at in a real mailbox: a confirm mail, or with `week` that
     week's mail for the given interests. Its links belong to no subscriber: clicking them confirms,
-    changes or unsubscribes nobody."""
+    changes or unsubscribes nobody, and nothing is noted. The weekly mail's links go through the site
+    as in a real one where the readers' database already has the key for that; it is only read."""
     if not EMAIL_RE.match(to or ""):
         print("send-test needs --to <address>", file=sys.stderr)
         return 1
@@ -1011,7 +1254,9 @@ def send_test(mailer: Mailer, cfg: Dict[str, str], to: str, kind: str = "confirm
         if week:
             import weekly_mail as wm
             links = reader_links(cfg, token)
-            mail = wm.personalize(wm.render(load_week(cfg, week, source), picks or [], cfg["SITE_URL"]), links)
+            signer = stored_links(cfg["DB_PATH"])
+            mail = wm.personalize(wm.render(load_week(cfg, week, source), picks or [], cfg["SITE_URL"],
+                                            sign=signer.sign if signer else None), links)
             mailer.send(to, "[测试] " + mail["subject"], mail["text"], html=mail["html"], headers=weekly_headers(cfg, links["unsub"]),
                         images=mail["images"])
             kind = f"weekly {week}"
@@ -1029,7 +1274,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Weekly digest subscription service")
     p.add_argument("--config", default=str(Path.home() / "subscribe" / "config.env"))
     p.add_argument("command", nargs="?", default="serve",
-                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback"])
+                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks"])
     p.add_argument("--dry-run", action="store_true", help="send-confirms: only say how many mails would go out")
     p.add_argument("--remind", action="store_true", help="send-confirms: one reminder to those who have not clicked after 3 days")
     p.add_argument("--to", help="send-test: the address that gets the sample mail")
@@ -1040,6 +1285,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--out", help="preview-weekly: the folder for the files")
     p.add_argument("--retry-failed", action="store_true", help="send-weekly: also send again to readers the mail server refused")
     p.add_argument("--force", action="store_true", help="send-weekly: send although the week is not over")
+    p.add_argument("--due", action="store_true", help="clicks: every issue sent 3+ days ago whose clicks were not posted yet")
+    p.add_argument("--notify", action="store_true", help="clicks: also post the short form to the Feishu group")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
     # a sample mail needs no reader: it runs before the database is opened, so it cannot change it
@@ -1057,6 +1304,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         for row in store.feedback():
             print(f"{row['at']}  {row['email']}\n{row['text']}\n")
         return 0
+    if args.command == "clicks":
+        return clicks_command(store, cfg, Feishu(cfg), args.week, due=args.due, notify=args.notify, source=args.data)
     if args.command == "send-confirms":
         return send_confirms(store, Mailer(cfg), cfg, Feishu(cfg), dry_run=args.dry_run, remind=args.remind)
     if args.command in ("preview-weekly", "send-weekly"):
@@ -1066,6 +1315,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                     print("preview-weekly needs --out <folder>", file=sys.stderr)
                     return 1
                 return preview_weekly(store, Mailer(cfg), cfg, args.week or "", args.out, args.data)
+            if not args.dry_run and not service_follows_links(cfg):
+                print("The running service does not answer the links of the weekly mails: restart it "
+                      "(sudo systemctl restart iqf-subscribe), then send.", file=sys.stderr)
+                return 1
             return send_weekly(store, Mailer(cfg), cfg, Feishu(cfg), args.week or "",
                                dry_run=args.dry_run, retry_failed=args.retry_failed, force=args.force, source=args.data)
         except (ValueError, OSError) as exc:

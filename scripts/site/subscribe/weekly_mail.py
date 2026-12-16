@@ -16,6 +16,13 @@ Mails are laid out with tables and inline styles so they survive mail clients (t
 the 报纸头版式 one was tried in real mailboxes on 2026-12-16 and not chosen). The per-reader links are the
 placeholders {{UNSUB_URL}} and {{TOPICS_URL}}: one rendering serves all readers with the same interests,
 `personalize` fills them in.
+
+Which links a reader follows is noted, to learn what readers care about: when `render` is given a
+signer, every link to a story, a paper or the two site pages goes through /api/subscribe/go on the site,
+which notes it and sends the reader on (see subscribe_server.py). The address it leads to is signed, so the
+service forwards only to addresses a mail really held. The mail says so in its last lines. Not noted: the
+links of the plain-text part, the reader's own links (topics, suggestions, unsubscribe), and whether a mail
+was opened at all (it fetches nothing).
 """
 from __future__ import annotations
 
@@ -24,8 +31,8 @@ import datetime
 import html
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
-from urllib.parse import urlencode
+from typing import Callable, Dict, List, Optional, Tuple
+from urllib.parse import quote, urlencode
 
 N_PAPERS = 10      # papers per mail (the WeChat edition has 5)
 N_FOCUS = 6        # at most this many of them from the reader's interests
@@ -33,6 +40,7 @@ N_OTHERS = 6       # "其他值得一看"
 N_FOCUS_NEWS = 3   # at most this many of those from the reader's fields
 MAX_LABELS = 2     # field labels per story or paper
 UNSUB, TOPICS, FEEDBACK = "{{UNSUB_URL}}", "{{TOPICS_URL}}", "{{FEEDBACK_URL}}"
+READER = "{{READER}}"  # in the links that note a click: stands for the reader, and can do nothing else
 
 ID_RE = r"[a-z0-9][a-z0-9\-]{0,40}"
 PICK_RE = re.compile(rf"^(?:d:(?P<d>{ID_RE})(?:\|t:(?P<t>{ID_RE}))?|t:(?P<t2>{ID_RE}))$")
@@ -54,6 +62,7 @@ BG, PAPER, SURFACE, INK, MUTED, ACCENT, RULE = "#f7f7f7", "#ffffff", "#ebebeb", 
 SANS = "-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif"
 SERIF = "Georgia,'Times New Roman','Songti SC',SimSun,serif"
 FOOT_TEXT = "资讯和论文总结由大模型整理，引用请以原文为准。"
+NOTED_TEXT = "为改进选题，本站会记录您点击了信中的哪些链接。"
 SITE_NAME = "AI+金融与量化研究资源站"
 # The two QR codes at the end of a mail travel inside it (as inline parts, "cid:" in the page), so they show
 # without the reader allowing remote pictures and nothing is fetched when a mail is opened. A file that is
@@ -158,9 +167,11 @@ def headline(text: str, limit: int = 26) -> str:
 class Mail:
     """One week's mail for one set of interests: the words both designs and the text version share."""
 
-    def __init__(self, data: Dict, view: Dict, site: str, images: Optional[Dict[str, bytes]] = None):
+    def __init__(self, data: Dict, view: Dict, site: str, images: Optional[Dict[str, bytes]] = None,
+                 sign: Optional[Callable[[str, str], str]] = None):
         self.data, self.view, self.site = data, view, site.rstrip("/")
         self.images = images or {}
+        self.sign = sign  # (week, address) -> signature; None: plain links, nothing is noted
         self.week = data["id"]
         self.title = data.get("title") or "AI × 金融周报"
         top = view["top"]
@@ -192,9 +203,34 @@ class Mail:
                        else [("您关注的方向" if view["focus"] else "", self.papers)])
 
     def url(self, path: str) -> str:
-        """A link into the site, marked as coming from this mail (no reader is identified)."""
-        query = urlencode({"utm_source": "weekly-mail", "utm_medium": "email", "utm_campaign": self.week})
-        return f"{self.site}{path}{'&' if '?' in path else '?'}{query}"
+        return site_url(self.site, self.week, path)
+
+    def go(self, url: str) -> str:
+        """The address a link in the page gets. In a signed mail it goes through the site, which notes that
+        this reader followed it and sends the reader on to `url`; otherwise it is `url` itself."""
+        if not self.sign:
+            return url
+        return f"{self.site}/api/subscribe/go?{urlencode({'w': self.week, 's': self.sign(self.week, url), 'u': url})}&r={READER}"
+
+
+def site_url(site: str, week: str, path: str) -> str:
+    """A link into the site, marked for the visit statistics as coming from this week's mail."""
+    query = urlencode({"utm_source": "weekly-mail", "utm_medium": "email", "utm_campaign": week})
+    return f"{site.rstrip('/')}{path}{'&' if '?' in path else '?'}{query}"
+
+
+def link_names(data: Dict, site: str) -> Dict[str, Tuple[str, str]]:
+    """What every link of an issue's mails leads to: {address: (kind, name)}, for the summary of what was followed."""
+    names: Dict[str, Tuple[str, str]] = {}
+    for story in (data.get("top") or []) + (data.get("others") or []):
+        for source in story.get("links") or []:
+            names[source["url"]] = ("要闻", f"{headline(story['text'])}（{source['name']}）")
+    for p in data.get("papers") or []:
+        names[site_url(site, data["id"], p["url"])] = ("论文", p["title"])
+    links = data.get("links") or {}
+    names[site_url(site, data["id"], links.get("issue") or f"/news/{data['id']}/")] = ("按钮", "看完整一期")
+    names[site_url(site, data["id"], links.get("radar") or "/arxiv/")] = ("按钮", "更多论文")
+    return names
 
 
 def labels(ids: List[str]) -> str:
@@ -223,8 +259,8 @@ def link(url: str, text: str, color: str = MUTED, size: float = 13) -> str:
     return f'<a href="{e(url)}" style="color:{color};text-decoration:underline;font-size:{size}px;">{e(text)}</a>'
 
 
-def sources(story: Dict, n: int = 2, size: float = 13) -> str:
-    return "、".join(link(s["url"], s["name"], size=size) for s in (story.get("links") or [])[:n])
+def sources(mail: "Mail", story: Dict, n: int = 2, size: float = 13) -> str:
+    return "、".join(link(mail.go(s["url"]), s["name"], size=size) for s in (story.get("links") or [])[:n])
 
 
 def button(url: str, text: str, bg: str = ACCENT, color: str = INK) -> str:
@@ -255,7 +291,7 @@ def ending(mail: Mail, size: int = 12) -> str:
             f'<div style="font-size:13.5px;line-height:21px;font-weight:700;color:{INK};">{e(SITE_NAME)}</div>'
             f'<div style="font-size:13px;line-height:21px;">{link(mail.site + "/", host, INK, 13)}</div>'
             f'<div style="padding-top:10px;font-size:{size}px;line-height:20px;color:{MUTED};">{FOOT_TEXT}<br>'
-            f'您收到此邮件，是因为订阅了 AI × 金融周报。<span style="white-space:nowrap;">{link(TOPICS, "修改关注方向", MUTED, size)}　·　{link(UNSUB, "退订", MUTED, size)}</span></div></div>')
+            f'您收到此邮件，是因为订阅了 AI × 金融周报。{NOTED_TEXT if mail.sign else ""}<span style="white-space:nowrap;">{link(TOPICS, "修改关注方向", MUTED, size)}　·　{link(UNSUB, "退订", MUTED, size)}</span></div></div>')
 
 
 def shell(body: str, mail: Mail) -> str:
@@ -315,7 +351,7 @@ def build_page(mail: Mail) -> str:
                 f'<tr><td width="26" valign="top" style="padding:12px 0;font-family:{SANS};font-size:16px;line-height:26px;font-weight:700;color:{INK};">{i}</td>'
                 f'<td valign="top" style="padding:12px 0;font-family:{SANS};">'
                 f'<div style="font-size:16px;line-height:26px;font-weight:600;color:{INK};">{e(x["text"])}</div>'
-                f'<div style="font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(labels(x.get("domains"))), sources(x))}</div>'
+                f'<div style="font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(labels(x.get("domains"))), sources(mail, x))}</div>'
                 f'</td></tr></table></td></tr>')
 
     more = ""
@@ -323,7 +359,7 @@ def build_page(mail: Mail) -> str:
         more += (f'<tr><td class="px" style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
                  f'<tr><td width="18" valign="top" style="padding:8px 0;font-family:{SANS};font-size:15px;line-height:24px;color:{INK};">•</td>'
                  f'<td valign="top" style="padding:8px 0;font-family:{SANS};font-size:15px;line-height:24px;color:{INK};">'
-                 f'{e(x["text"])}&nbsp; {sources(x, 1)}</td></tr></table></td></tr>')
+                 f'{e(x["text"])}&nbsp; {sources(mail, x, 1)}</td></tr></table></td></tr>')
 
     note = (f'<tr><td class="px" style="padding:0 32px 4px;font-family:{SANS};font-size:13.5px;line-height:22px;color:{MUTED};">'
             f'{e(mail.note)} <span style="white-space:nowrap;">{link(TOPICS, mail.note_link, INK, 13.5)}</span></td></tr>') if mail.note else ""
@@ -336,7 +372,7 @@ def build_page(mail: Mail) -> str:
             border = "" if i == 0 else f"border-top:1px solid {RULE};"
             pp += (f'<tr><td class="px" style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="{border}">'
                    f'<tr><td style="padding:13px 0;">'
-                   f'<a href="{e(mail.url(p["url"]))}" style="font-family:{SERIF};font-size:16px;line-height:24px;font-weight:700;color:{INK};text-decoration:none;">{e(p["title"])}</a>'
+                   f'<a href="{e(mail.go(mail.url(p["url"])))}" style="font-family:{SERIF};font-size:16px;line-height:24px;font-weight:700;color:{INK};text-decoration:none;">{e(p["title"])}</a>'
                    f'<div style="font-family:{SANS};font-size:14.5px;line-height:23px;color:{INK};padding-top:5px;">{e(p["summary"])}</div>'
                    f'<div style="font-family:{SANS};font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(who(p)), e(labels(p.get("fd"))))}</div>'
                    f'</td></tr></table></td></tr>')
@@ -352,7 +388,7 @@ def build_page(mail: Mail) -> str:
 {section_title('本周要闻', len(view['top']))}{top}
 {section_title('其他值得一看')}{more}
 {section_title('本周论文', len(mail.papers))}{note}{pp}
-<tr><td class="px" style="padding:22px 32px 18px;">{button(mail.full, f"看完整一期（{mail.events} 件事）")}{button(mail.radar, '更多论文', SURFACE)}{button(FEEDBACK, '反馈与建议', SURFACE)}</td></tr>
+<tr><td class="px" style="padding:22px 32px 18px;">{button(mail.go(mail.full), f"看完整一期（{mail.events} 件事）")}{button(mail.go(mail.radar), '更多论文', SURFACE)}{button(FEEDBACK, '反馈与建议', SURFACE)}</td></tr>
 <tr><td class="px" align="center" style="padding:22px 32px 20px;border-top:1px solid {RULE};font-family:{SANS};text-align:center;">
   {ending(mail)}</td></tr>
 </table></td></tr>"""
@@ -382,11 +418,13 @@ def build_text(mail: Mail) -> str:
 
 # ---------------------------------------------------------------- one mail
 
-def render(data: Dict, picks: Optional[List[str]], site: str, assets: Optional[Path] = None) -> Dict:
+def render(data: Dict, picks: Optional[List[str]], site: str, assets: Optional[Path] = None,
+           sign: Optional[Callable[[str, str], str]] = None) -> Dict:
     """{"subject", "text", "html", "images", "focus", "papers"} for one set of interests; links are still
-    placeholders. `images` are the QR codes the page shows ({content id: PNG bytes}), to send along with it."""
+    placeholders. `images` are the QR codes the page shows ({content id: PNG bytes}), to send along with it.
+    With `sign` the page's links note who follows them (see Mail.go)."""
     images = load_images(assets)
-    mail = Mail(data, select(data, picks), site, images)
+    mail = Mail(data, select(data, picks), site, images, sign)
     return {"subject": mail.subject, "text": build_text(mail), "html": build_page(mail), "images": images,
             "focus": len(mail.view["focus"]), "papers": len(mail.papers)}
 
@@ -400,8 +438,10 @@ def standalone(mail: Dict) -> str:
 
 
 def personalize(mail: Dict, links: Dict[str, str]) -> Dict:
-    """The reader's own links in a rendered mail: {"unsub", "topics", "feedback"}."""
+    """The reader's own links in a rendered mail: {"unsub", "topics", "feedback"}, and "reader": what
+    stands for the reader in the links that note a click."""
     text, page = mail["text"], mail["html"]
     for mark, key in ((UNSUB, "unsub"), (TOPICS, "topics"), (FEEDBACK, "feedback")):
         text, page = text.replace(mark, links[key]), page.replace(mark, e(links[key]))
+    page = page.replace(READER, e(quote(links.get("reader") or "", safe="")))
     return {**mail, "text": text, "html": page}
