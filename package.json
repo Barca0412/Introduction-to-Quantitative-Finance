@@ -16,7 +16,7 @@
     "arxiv:export": "python3 -m scripts.arxiv_radar.data_store export",
     "arxiv:push-hf": "python3 -m scripts.arxiv_radar.data_store push-hf",
     "arxiv:site-only": "npm run arxiv:restore && npm run arxiv:embeddings && npm run arxiv:site-data",
-    "docs:gen": "node scripts/site/prepare_site.mjs && node scripts/site/prepare_pdfjs.mjs && node scripts/site/prepare_search_model.mjs && node scripts/site/gen_library.mjs && node scripts/site/gen_resources.mjs",
+    "docs:gen": "node scripts/site/prepare_site.mjs && node scripts/site/prepare_pdfjs.mjs && node scripts/site/prepare_search_model.mjs && node scripts/site/gen_library.mjs && node scripts/site/gen_resources.mjs && node scripts/site/weekly_mail.mjs",
     "docs:library": "node scripts/site/gen_library.mjs",
     "registry:check": "node scripts/site/gen_resources.mjs --check",
     "registry:stats": "node scripts/site/refresh_stats.mjs",
