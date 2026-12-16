@@ -36,7 +36,7 @@ on:
         type: string
         default: ''
       library:
-        description: 'Also refresh this year''s top-venue accepted lists and add missed papers (runs by itself on the 1st of each month)'
+        description: 'Also refresh this year''s top-venue accepted lists and add missed papers (runs by itself on the 1st of each month; journals alone every Monday)'
         type: boolean
         default: false
 
@@ -115,8 +115,10 @@ jobs:
         run: npm run arxiv:restore
 
       # S11: on the 1st of each month (or on request), re-read this year's accepted
-      # lists of the top venues; conferences publish them at different times.
-      - name: Monthly top-venue library refresh
+      # lists of all top venues; conferences publish them at different times.
+      # Journals publish all year, so on Mondays their part alone is re-read too
+      # (user, 2026-12-13). Either way the next steps add the AI x finance papers missed.
+      - name: Top-venue library refresh (all monthly, journals weekly)
         id: library
         env:
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.library }}
@@ -125,6 +127,9 @@ jobs:
           if [ "$(date -u +%d)" = "01" ] || [ "${FORCE}" = "true" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
             python -m scripts.arxiv_radar.venue_library fetch --since "$(date -u +%Y)" || echo "::warning title=Venue library::some venue-years failed; see the log"
+          elif [ "$(date -u +%u)" = "1" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            python -m scripts.arxiv_radar.venue_library fetch --journals --since "$(date -u +%Y)" || echo "::warning title=Venue library::some journals failed; see the log"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
@@ -187,6 +192,34 @@ jobs:
         with:
           path: data/nber_seen.json
           key: nber-seen-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # SSRN working papers of the last 7 days, read from Crossref (DOI prefix 10.2139), never
+      # from the SSRN site. Only papers with AI and finance terms go to the LLM. The list of papers
+      # already judged (data/ssrn_seen.json) is kept between runs in the Actions cache.
+      # Like NBER, SSRN must never hold up the day's update: listing stops after 10 minutes,
+      # the step is cut at 20 minutes and does not fail the job.
+      - name: Restore the SSRN seen-list
+        uses: actions/cache/restore@v4
+        with:
+          path: data/ssrn_seen.json
+          key: ssrn-seen-${{ github.run_id }}
+          restore-keys: ssrn-seen-
+      - name: Add new SSRN papers
+        timeout-minutes: 20
+        continue-on-error: true
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python -m scripts.arxiv_radar.ssrn --since "$(date -u -d '7 days ago' +%Y-%m-%d)" --budget-minutes 10 || echo "::warning title=SSRN::SSRN step failed; see the log"
+      - name: Keep the SSRN seen-list for the next run
+        if: always() && hashFiles('data/ssrn_seen.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: data/ssrn_seen.json
+          key: ssrn-seen-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Update embeddings (incremental)
         env:

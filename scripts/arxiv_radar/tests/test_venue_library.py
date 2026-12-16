@@ -91,6 +91,25 @@ class MatchTest(unittest.TestCase):
         missed = L.missed_finance_papers(radar, LIB, since_year=2025)
         self.assertEqual([r["title"] for r in missed], ["Machine Learning and the Cross-Section of Bond Returns"])
 
+    def test_journals_added_2026_12_13(self):
+        venue_ids = {e["id"] for e in V.venue_table()}
+        for venue in ("jfqa", "rof", "rapstu", "jfec", "quantitative-finance", "mathematical-finance", "jbf", "mansci"):
+            self.assertEqual(L.SOURCES[venue]["adapter"], "crossref_issn")
+            self.assertIn(venue, venue_ids)  # the library hit becomes a venue on the site
+            self.assertIn(venue, L.JOURNALS)
+        self.assertNotIn("mansci", L.FINANCE_VENUES)  # many non-finance papers
+        self.assertNotIn("neurips", L.JOURNALS)
+        # Management Science: finance terms decide, and like every journal it needs AI terms too.
+        lib = [
+            row("mansci", 2026, "Machine Learning and Stock Returns", ["Ann Lee"]),
+            row("mansci", 2026, "Machine Learning for Hospital Staffing", ["Ann Lee"]),
+            row("mansci", 2026, "Dividend Policy and Stock Returns", ["Ann Lee"]),
+            row("rof", 2026, "Deep Learning and Bank Runs", ["Ann Lee"]),
+        ]
+        self.assertFalse(lib[1]["fin_flag"])
+        missed = L.missed_finance_papers([], lib, since_year=2026)
+        self.assertEqual([r["title"] for r in missed], ["Machine Learning and Stock Returns", "Deep Learning and Bank Runs"])
+
 
 if __name__ == "__main__":
     unittest.main()

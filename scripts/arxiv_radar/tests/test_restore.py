@@ -234,6 +234,18 @@ class RestoreTests(unittest.TestCase):
             rows = venue_library.load_all()
         self.assertEqual(sorted((r["venue_id"], r["year"]) for r in rows), [("icaif", 2026), ("kdd", 2025)])
 
+    def test_source_survives_export_and_restore(self):
+        papers = make_papers(3)
+        papers[0].update(id="ssrn:7808219", source="ssrn", journal_ref="SSRN Working Paper 7808219")
+        papers[1].update(id="nber:w35990", source="nber")
+        release = self.box.make_export("release", papers, "2026-11-10T00:00:00")
+        self.restore_with(None, release)
+        with self.box.patched():
+            restored = {p["id"]: p for p in json.loads((self.box.data / "papers.json").read_text())["papers"]}
+        self.assertEqual(restored["ssrn:7808219"]["source"], "ssrn")
+        self.assertEqual(restored["nber:w35990"]["source"], "nber")
+        self.assertEqual(restored[papers[2]["id"]].get("source") or "", "")
+
     def test_site_only_build_publishes_stats(self):
         """push-to-main path: restore -> build_site_data, no arXiv fetch."""
         papers = make_papers(9)

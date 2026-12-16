@@ -5,7 +5,8 @@ import { localizePath } from '../../../locales.mjs'
 
 /**
  * The URL segment for a paper id. arXiv ids stay as they are ('2611.34858');
- * 'nber:w34861' -> 'nber-w34861'; 'doi:10.1145/3773966.3785511' -> 'doi-10.1145-3773966.3785511'.
+ * 'nber:w34861' -> 'nber-w34861'; 'ssrn:7808219' -> 'ssrn-7808219';
+ * 'doi:10.1145/3773966.3785511' -> 'doi-10.1145-3773966.3785511'.
  */
 export function paperSlug(id) {
   return String(id || '').trim()

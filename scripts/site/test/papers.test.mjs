@@ -52,6 +52,7 @@ test('facet selections OR within one group and AND between groups; keyword searc
 
 test('NBER is a working paper; different people with the same name link by identity only', () => {
   assert.equal(publication({ id: 'nber:w35987', venue: { name: 'NBER 工作论文' } }), 'working-paper')
+  assert.equal(publication({ id: 'ssrn:7808219', venue: { name: 'SSRN' } }), 'working-paper')
   assert.equal(publication({ id: 'doi:10.1145/example', venue: { status: 'accepted' } }), 'accepted')
   assert.equal(entityPath('author', { name: 'Wei Zhang', page: 'a123' }), '/arxiv/author?id=a123')
   assert.equal(entityPath('author', { name: 'Wei Zhang', page: 'a456' }), '/arxiv/author?id=a456')

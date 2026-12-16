@@ -111,6 +111,8 @@ def _papers_schema():
             ("comment", pa.string()),
             ("journal_ref", pa.string()),
             ("doi", pa.string()),
+            # Where a non-arXiv paper came from: "nber", "ssrn", "venue_list" (empty for arXiv).
+            ("source", pa.string()),
             # S3 v2 enrichment (enrich.py); null on papers not enriched with v2 yet.
             ("relevance", pa.int8()),
             ("relevance_reason_zh", pa.string()),
@@ -230,6 +232,7 @@ def _clean_paper_for_parquet(paper: Dict[str, Any]) -> Dict[str, Any]:
         "comment": paper.get("comment", ""),
         "journal_ref": paper.get("journal_ref", ""),
         "doi": paper.get("doi", ""),
+        "source": paper.get("source") or "",
         "relevance": paper.get("relevance"),
         "relevance_reason_zh": paper.get("relevance_reason_zh"),
         "paper_type": paper.get("paper_type"),

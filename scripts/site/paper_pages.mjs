@@ -121,7 +121,7 @@ const names = (taxonomy, group, ids, code) => (ids || []).filter((id) => id && i
 const summaryIn = (record, code) => (code === 'zh' ? record.tl || record.z || '' : record[`t${code[0]}`] || '')
 
 function publicationOf(record) {
-  if (record.v?.k === 'working-paper' || String(record.id).startsWith('nber:')) return 'working-paper'
+  if (record.v?.k === 'working-paper' || /^(nber|ssrn):/.test(String(record.id))) return 'working-paper'
   return ['published', 'accepted', 'working-paper'].includes(record.v?.s) ? record.v.s : 'preprint'
 }
 
