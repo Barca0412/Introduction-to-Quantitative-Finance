@@ -7,18 +7,22 @@
 数据库是 `~qgh/subscribe/subscribers.db`，只存这几项：
 
 - 邮箱
-- 关心的金融领域（最多 3 个）
+- 关心的方向（金融领域 × 任务，最多 9 个）
 - 状态：待确认、已订阅、已退订
 - 两个随机令牌：一个用于确认，一个用于退订
 - 时间
+- 每一期周报发给了谁、成没成功（表 `sends`，用来保证同一期不会给同一个人发两次）
+- 读者从周报末尾的"反馈与建议"按钮写来的话：邮箱、内容、时间（表 `feedback`）
 
-日志里不记邮箱，也不记 IP。
+日志里不记邮箱，也不记 IP。邮件里不放追踪打开的小图，也不记谁点了哪条链接；链接上的 `utm_source=weekly-mail` 只让访问统计知道"这次访问来自邮件"。
 
 ## 流程
 
 1. 读者提交邮箱后，服务发一封确认信，读者点信里的确认链接才算订阅（双重确认）。确认链接 7 天内有效，只能用一次。
+   - 确认信同时带网页版和纯文字版：一个「确认订阅」按钮、读者选的方向、每期有什么。不放图片，不做打开追踪。
+   - 3 天没点确认的，可以手动提醒一次（见下面的 `send-confirms --remind`）。每个邮箱最多提醒一次，提醒信里的链接和第一封相同。
 2. 每期周报里都带退订链接，一点就退订。这个链接同时支持邮箱客户端的"一键退订"（RFC 8058）。
-3. 已经订阅的邮箱再提交一次，不会再发信，只更新关心的方向。提交后的回复也一样，不会透露这个邮箱以前订没订过。
+3. 已经订阅的邮箱再提交一次，不会再发信，只更新关心的方向。再次提交时没选方向的，保留以前选的。提交后的回复也一样，不会透露这个邮箱以前订没订过。
 4. 防机器人：同一个 IP 每小时最多提交 5 次；表单里有一个隐藏的陷阱字段，填了它的提交直接丢掉。
 
 ## 没有发信服务时：先登记，后补发确认信
@@ -32,12 +36,85 @@
   python3 ~/subscribe/subscribe_server.py send-confirms             # 真正补发
   ```
   补发后，读者点了确认才算正式订阅。之后新来的订阅恢复正常流程：订阅后马上发确认信。
+- 补发的确认信会多一句话，说明读者是哪天订阅的、为什么现在才收到。每两封之间停 2 秒（`SEND_PAUSE`）。
+
+## 发信邮箱：飞书公共邮箱
+
+- 现在用的是飞书公共邮箱 `AI_Finance@hfthnu.com`，SMTP 地址 `smtp.feishu.cn`，端口 465（SSL）。密码是飞书后台给这个邮箱生成的「IMAP/SMTP 密码」，只写在服务器的 `config.env` 里。
+- 飞书按版本限制每个邮箱每天的发信量。帮助中心写的最低一档是每天 100 封、每天 50 个外部收件人（同一个人一天只算一次）。订阅人数接近 50 之前，先到飞书管理后台核实自己的上限。
+- 域名 `hfthnu.com` 的 SPF 记录已经指向飞书。换发信渠道时要同时改 SPF 和 DKIM，否则容易进垃圾箱。
+
+## 发信前先看样子
+
+```bash
+# 给自己的邮箱发一封样信。信里的链接不对应任何读者，点了只会到「链接已失效」页面
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱                      # 新读者的确认信
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --kind queued       # 补发给老读者的那一种
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --kind remind       # 提醒信
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --picks 'd:trading|t:forecasting,d:derivatives'
+
+# 3 天没点确认的读者，提醒一次
+python3 ~/subscribe/subscribe_server.py send-confirms --remind --dry-run
+python3 ~/subscribe/subscribe_server.py send-confirms --remind
+```
+
+本地不发信也能看：`MAIL_MODE=outbox` 时，每封信会存成 `.eml` 文件，放在 `OUTBOX` 文件旁边的 `outbox.txt.d/` 目录里，用邮件软件或浏览器都能打开。
+
+## 每周的周报邮件
+
+**内容从哪来**：网站每次构建（`npm run docs:gen` 里的 `scripts/site/weekly_mail.mjs`）会为每一周生成 `weekly-mail/<周>.json`，随网站一起部署到 `/var/www/quant/weekly-mail/`。里面是这一周的头条、其他要闻的候选和全部论文候选，都是站上已经公开的内容。发信程序 `weekly_mail.py` 读这个文件，按每位读者选的方向挑内容、套模板。
+
+**每个人收到的一样长**：5 条头条（人人相同）、6 条其他要闻、10 篇论文。
+
+- 没选方向的读者：10 篇论文在各金融领域之间轮流选，不会某一周全是同一个领域。
+- 选了方向的读者：先从命中他所选方向的论文里选，最多 6 篇，放在"您关注的方向"；其余从其他方向里均匀补，放在"其他方向"。命中的不够 6 篇就多补几篇，总数还是 10。一篇都没命中，信里会说明，10 篇全部均匀选。
+- 命中的算法：选了一格（领域 × 任务）要两个都对上；选了整行只看领域；选了整列只看任务。
+- 其他要闻：选了方向的读者，领域对得上的最多 3 条排在前面。要闻没有任务标签，所以只看领域。
+- 读者可以随时改：每封信里有他自己的"修改关注方向"链接（`/subscribe/topics#t=…`）。令牌放在 `#` 后面，浏览器打开页面时不会把它发给服务器，页面一打开就把它从地址栏拿掉，所以它不会进访问统计。页面随后向订阅服务读取和保存方向时会带上令牌，这和退订链接一样。
+
+**读者提建议**：每封周报末尾，"看完整一期""更多论文"后面有第三个按钮"反馈与建议"，打开读者自己的页面（`/subscribe/feedback#t=…`，令牌的处理和上面一样）。读者不用再填邮箱，写完提交即可。
+
+- 只有已经确认订阅的读者能提交；每条最多 1000 字；每人 24 小时内最多 5 条。
+- 提交的内容存进表 `feedback`，同时发到飞书群（"读者建议：邮箱"加正文）。飞书没配或发不出去时，内容仍然在数据库里。
+- 看最近 50 条：`python3 ~/subscribe/subscribe_server.py feedback`。
+
+**版式**是简报清单式。报纸头版式那一版 2026-12-16 在真实邮箱里对比过，没有采用。
+
+**结尾**有两个二维码（公众号、网站）和两行落款（站名、网址）。二维码图片放在 `mail-assets/` 里：`wechat-qr.png`、`site-qr.png`，随邮件一起发出、直接显示，不从网上加载，所以打开邮件不会被记录。哪张图不在，结尾就不放哪个；两张都不在，结尾只有落款。
+
+**发一期的步骤**（上一周的内容要到周一中午的每日更新跑完才齐，所以周一下午发）：
+
+```bash
+# 1. 只生成文件，不发信：按"没选方向"和每一种选法各出一份 .html 和 .eml，文件里没有任何读者的邮箱
+python3 ~/subscribe/subscribe_server.py preview-weekly --week 2026-w50 --out ~/subscribe/preview
+
+# 2. 给自己发一封看效果。标题带 [测试]，信里的退订和修改方向链接是示例，点了不会改动任何读者的数据
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --week 2026-w50
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --week 2026-w50 --picks 'd:trading|t:forecasting,d:derivatives'
+
+# 3. 看要发给多少人
+python3 ~/subscribe/subscribe_server.py send-weekly --week 2026-w50 --dry-run
+
+# 4. 真正发。只发给已确认订阅的读者
+python3 ~/subscribe/subscribe_server.py send-weekly --week 2026-w50
+```
+
+**发到一半出问题怎么办**：每封信发之前先在 `sends` 表里记一笔，所以随时可以重跑同一条命令，已经发过的人不会再收到。
+
+| 情况 | 记成 | 重跑时 |
+|---|---|---|
+| 发信服务收下了 | `sent` | 跳过 |
+| 发信服务明确拒收（地址不存在、超过当天上限等） | `failed` | 跳过；加 `--retry-failed` 才重发 |
+| 断线或超时，不知道发没发出去 | `unknown` | 永远不自动重发。到发信邮箱的"已发送"里查，确认没发出去再手动处理 |
+| 连不上发信服务或密码不对 | 不记 | 整批停下，修好后重跑 |
+
+连续 3 封被拒收也会整批停下，多半是到了当天的发信上限。这一周还没过完时 `send-weekly` 不会发，除非加 `--force`。
 
 ## 飞书通知
 
 - 在协会内部的飞书群里添加一个"自定义机器人"，把它的 Webhook 地址写进 `config.env`：`FEISHU_WEBHOOK=…`。
 - 如果机器人开了"签名校验"，再把签名密钥写进 `FEISHU_SECRET=…`。
-- 写好后重启服务（`sudo systemctl restart iqf-subscribe`）。之后每来一个新订阅、每有一个退订，群里都会收到一条消息。
+- 写好后重启服务（`sudo systemctl restart iqf-subscribe`）。之后每来一个新订阅、每有一个退订、每有一条读者建议，群里都会收到一条消息。
 - 推送失败不影响订阅本身，只在日志里记一笔。
 
 ## 服务器上的文件
@@ -45,6 +122,8 @@
 | 文件 | 说明 |
 |---|---|
 | `~qgh/subscribe/subscribe_server.py` | 服务本身，从仓库这个目录复制过去 |
+| `~qgh/subscribe/weekly_mail.py` | 周报邮件的选稿规则和模板，和上面那个文件放在一起 |
+| `~qgh/subscribe/mail-assets/` | 周报结尾的二维码图片，和上面两个文件放在一起 |
 | `~qgh/subscribe/config.env` | 配置文件，权限设成 600。发信密钥只写在这里，不进仓库 |
 | `~qgh/subscribe/subscribers.db` | 订阅数据 |
 | `/etc/systemd/system/iqf-subscribe.service` | 开机自启，由管理员安装，见 `subscribe.service` |
@@ -53,17 +132,20 @@
 
 ```
 SITE_URL=https://quant.hfthnu.com
-MAIL_FROM=weekly@hfthnu.com
+MAIL_FROM=AI_Finance@hfthnu.com
 MAIL_FROM_NAME=AI × 金融周报
-REPLY_TO=（收读者回信的邮箱）
-SMTP_HOST=（发信服务给的 SMTP 地址）
+REPLY_TO=AI_Finance@hfthnu.com
+SMTP_HOST=smtp.feishu.cn
 SMTP_PORT=465
-SMTP_USER=（发信服务给的用户名）
-SMTP_PASS=（发信服务给的密码，只写在服务器上）
+SMTP_USER=AI_Finance@hfthnu.com
+SMTP_PASS=（飞书给这个邮箱的 IMAP/SMTP 密码，只写在服务器上）
 DOMAINS=asset-pricing,trading,portfolio-risk,derivatives,credit-banking,corporate-finance,fin-nlp,crypto-defi,macro-policy,insurance-household,market-structure
 FEISHU_WEBHOOK=（飞书群自定义机器人的地址）
 FEISHU_SECRET=（开了签名校验才需要）
+WEEKLY_DATA=/var/www/quant/weekly-mail
 ```
+
+改了 `subscribe_server.py` 或 `weekly_mail.py` 之后要重启服务（`sudo systemctl restart iqf-subscribe`），网页上的订阅和修改方向才会用到新代码；`send-test`、`send-weekly` 这些命令每次都读最新的文件，不用重启。
 
 ## nginx（加在 `/etc/nginx/conf.d/quant.hfthnu.com.conf` 的 HTTPS server 里）
 
@@ -81,10 +163,11 @@ location /api/subscribe/ {
 
 ```bash
 python3 ~/subscribe/subscribe_server.py count      # 各状态各有多少人
+python3 ~/subscribe/subscribe_server.py feedback   # 读者写来的建议，最新的在前，最多 50 条
 sudo systemctl status iqf-subscribe                 # 看服务是否在跑
 journalctl -u iqf-subscribe -n 50                    # 最近日志
 ```
 
-- 测试：`python3 -m unittest scripts/site/subscribe/test_subscribe_server.py`（测试会在 127.0.0.1 上开一个端口）。
-- 读者要求删除数据：用 `sqlite3` 删掉对应那一行，并在回信里告知已删除。
+- 测试：`python3 -m unittest scripts/site/subscribe/test_subscribe_server.py scripts/site/subscribe/test_weekly_mail.py`（测试会在 127.0.0.1 上开一个端口）。
+- 读者要求删除数据：用 `sqlite3` 删掉 `subscribers` 里对应那一行，以及 `sends`、`feedback` 里同一个邮箱的记录，并在回信里告知已删除。
 - 每天的备份方式和 Umami 一样：放进 qgh 的 crontab，每天复制一份数据库，保留 14 天。

@@ -56,6 +56,8 @@ docs/en/library/code.md
 # PDF.js character maps and fonts, copied from node_modules by scripts/site/prepare_pdfjs.mjs
 docs/public/pdfjs/
 docs/public/library-data/
+# Data for the weekly e-mail, written by scripts/site/weekly_mail.mjs
+docs/public/weekly-mail/
 
 # Resource pages, generated from data/registry/ by scripts/site/gen_resources.mjs
 docs/resources/*.md
