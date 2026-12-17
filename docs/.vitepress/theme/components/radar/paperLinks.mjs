@@ -14,6 +14,21 @@ export function paperSlug(id) {
     .replace(/^[-.]+|[-.]+$/g, '')
 }
 
+const CODE_HOSTS = /^https:\/\/(github\.com|gitlab\.com|huggingface\.co)\/[^\s"'<>]+$/
+const SOURCE_HOSTS = /^https:\/\/(github|gitlab)\.com\//
+
+/**
+ * Code and model links the authors wrote in the arXiv comment or abstract (site field `cu`,
+ * scripts/arxiv_radar/code_links.py): [{ url, label: 'github.com/owner/repo', source }].
+ * `source` marks GitHub/GitLab repositories, as opposed to Hugging Face models and datasets.
+ * Anything that is not an https link to those hosts is dropped.
+ */
+export function codeLinks(urls) {
+  return (Array.isArray(urls) ? urls : [])
+    .filter((url) => typeof url === 'string' && CODE_HOSTS.test(url))
+    .map((url) => ({ url, label: url.replace(/^https:\/\//, ''), source: SOURCE_HOSTS.test(url) }))
+}
+
 /** The page of one paper inside the site, without the base: '/en/arxiv/paper/2611.34858/'. */
 export const paperSitePath = (id, code = 'zh') => localizePath(`/arxiv/paper/${paperSlug(id)}/`, code)
 

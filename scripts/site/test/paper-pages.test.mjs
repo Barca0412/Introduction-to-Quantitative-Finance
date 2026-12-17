@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { codeLinks, paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
 import { nberPapers, paperRoutes, paperIndex, radarSnapshot, clip, pageContents, archiveMonth, archiveRoutes, archiveSummaries } from '../paper_pages.mjs'
 import { archiveDescription, archiveTitle } from '../../../docs/.vitepress/theme/components/radar/archiveText.mjs'
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
@@ -26,7 +26,8 @@ function fixture() {
   const write = (file, value) => { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), typeof value === 'string' ? value : JSON.stringify(value)) }
   const base = { an: 2, fd: ['asset-pricing'], tt: ['forecasting'], m: ['llm'], pt: 'method', dc: 0 }
   write('recent/papers-0.json', { papers: [
-    { ...base, id: '2611.00001', t: 'Paper One', a: ['Ann Lee', 'Bo Wu'], d: '2026-11-30', r: 3, ar: 1, u: 'https://arxiv.org/abs/2611.00001', p: 'https://arxiv.org/pdf/2611.00001', tl: '第一篇的中文总结。', te: 'An English summary of paper one.' },
+    { ...base, id: '2611.00001', t: 'Paper One', a: ['Ann Lee', 'Bo Wu'], d: '2026-11-30', r: 3, ar: 1, u: 'https://arxiv.org/abs/2611.00001', p: 'https://arxiv.org/pdf/2611.00001', tl: '第一篇的中文总结。', te: 'An English summary of paper one.',
+      cd: 1, cu: ['https://github.com/ann/one', 'https://huggingface.co/datasets/ann/one-data'] },
     { ...base, id: 'nber:w34861', t: 'Paper Two', a: ['Cy Ng'], an: 1, d: '2026-11-29', r: 2, ar: 0, u: 'https://www.nber.org/papers/w34861', tl: '第二篇的中文总结。', v: { n: 'NBER Working Paper', k: 'working-paper' } },
     { ...base, id: 'doi:10.1145/3773966.3785511', t: 'Paper Three', a: ['Di Xu'], an: 1, d: '2026-11-28', r: 2, ar: 0, u: 'https://doi.org/10.1145/3773966.3785511', tl: '第三篇。' },
     { ...base, id: '2611.00004', t: 'Paper Four', a: ['Ed Yu'], an: 1, d: '2026-11-27', r: 2, ar: 1, u: 'https://arxiv.org/abs/2611.00004', tl: '第四篇。' },
@@ -105,6 +106,23 @@ test('one route per paper and language; an arXiv abstract only where the English
   for (const route of zh) assert.equal(route.params.paper.abstract, '')
   // Without the full history there is simply no abstract.
   assert.equal(paperRoutes('en', dir, join(dir, 'missing.json'))[3].params.paper.abstract, '')
+})
+
+test('code links: from the site field cu to the page, in both languages', () => {
+  const dir = fixture()
+  for (const code of ['zh', 'en']) {
+    const [one, two] = paperRoutes(code, dir, join(dir, 'history.json')).map((r) => r.params.paper)
+    assert.deepEqual(one.code, [
+      { url: 'https://github.com/ann/one', label: 'github.com/ann/one', source: true },
+      { url: 'https://huggingface.co/datasets/ann/one-data', label: 'huggingface.co/datasets/ann/one-data', source: false },
+    ])
+    assert.equal(one.hasCode, true)
+    assert.deepEqual(two.code, [])
+  }
+  // Only https links to the code hosts get through; anything else in the data is dropped.
+  assert.deepEqual(codeLinks(['javascript:alert(1)', 'http://github.com/a/b', 'https://example.com/a/b', 'https://gitlab.com/g/s/p', 42]),
+    [{ url: 'https://gitlab.com/g/s/p', label: 'gitlab.com/g/s/p', source: true }])
+  assert.deepEqual(codeLinks(undefined), [])
 })
 
 test('paper index and build-time snapshot', () => {

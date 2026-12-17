@@ -115,6 +115,7 @@
 .rp-kvs { display: grid; gap: 6px; }
 .rp-kvs > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; font-size: 14px; line-height: 22px; }
 .rp-kvs dt { color: var(--muted); }
+.rp-code { overflow-wrap: anywhere; }
 .rp-similar a { display: grid; padding-block: 9px; transition: background-color 100ms ease-out; }
 .rp-similar li + li a { border-block-start: 1px solid var(--rule); }
 .rp-similar a:hover { background: var(--rp-hover); }

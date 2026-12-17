@@ -18,7 +18,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { codeLinks, paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 
 export const DATA_DIR = fileURLToPath(new URL('../../docs/public/arxiv-data/', import.meta.url))
@@ -197,6 +197,8 @@ export function paperView(radar, entry, code, abstract = '') {
     markets: names(tax, 'data_markets', record.dm, code),
     keywords,
     hasCode: record.cd === 1,
+    // [{ url, label, source }]: links the authors wrote (GitHub, GitLab, Hugging Face).
+    code: codeLinks(record.cu),
     similar,
   }
 }

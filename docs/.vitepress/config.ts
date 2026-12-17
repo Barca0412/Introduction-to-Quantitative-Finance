@@ -671,6 +671,18 @@ export default defineConfig({
           ...(paper.venue?.name ? { publisher: { '@type': 'Organization', name: paper.venue.name } } : {}),
         },
       })
+      // The authors' code, as written in their arXiv comment or abstract (GitHub/GitLab only;
+      // Hugging Face models and datasets are not source code): SoftwareSourceCode based on the paper.
+      for (const link of (paper.code || []).filter((c: { source: boolean }) => c.source)) {
+        graph.push({
+          '@type': 'SoftwareSourceCode',
+          '@id': link.url,
+          url: link.url,
+          codeRepository: link.url,
+          name: link.label.split('/').slice(-1)[0],
+          isBasedOn: paper.abs ? { '@id': paper.abs } : { '@type': 'ScholarlyArticle', name: paper.title },
+        })
+      }
     }
     if (graph.length) {
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })])

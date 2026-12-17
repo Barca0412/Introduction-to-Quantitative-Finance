@@ -212,6 +212,7 @@ class PipelineTest(unittest.TestCase):
              mock.patch.object(fetch_papers, "report_fetch", lambda r: None), \
              mock.patch.object(fetch_papers, "load_papers", lambda: {"papers": [dict(p) for p in stored]}), \
              mock.patch.object(fetch_papers, "save_papers", lambda data: saved.append(data)), \
+             mock.patch.object(fetch_papers, "backfill_arxiv_metadata", lambda papers: {"error": None}), \
              mock.patch.object(fetch_papers, "enrich_institutions", no_institutions), \
              mock.patch.object(fetch_papers, "compute_and_save_stats", lambda papers, **_: {"tag_stats": {"_all": {"daily": {}}}}), \
              mock.patch.object(fetch_papers, "generate_all_charts", lambda stats: None), \
