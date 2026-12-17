@@ -236,13 +236,13 @@ class RestoreTests(unittest.TestCase):
 
     def test_source_survives_export_and_restore(self):
         papers = make_papers(3)
-        papers[0].update(id="ssrn:7808219", source="ssrn", journal_ref="SSRN Working Paper 7808219")
+        papers[0].update(id="doi:10.1093/rfs/hhag001", source="venue_list")
         papers[1].update(id="nber:w35990", source="nber")
         release = self.box.make_export("release", papers, "2026-11-10T00:00:00")
         self.restore_with(None, release)
         with self.box.patched():
             restored = {p["id"]: p for p in json.loads((self.box.data / "papers.json").read_text())["papers"]}
-        self.assertEqual(restored["ssrn:7808219"]["source"], "ssrn")
+        self.assertEqual(restored["doi:10.1093/rfs/hhag001"]["source"], "venue_list")
         self.assertEqual(restored["nber:w35990"]["source"], "nber")
         self.assertEqual(restored[papers[2]["id"]].get("source") or "", "")
 

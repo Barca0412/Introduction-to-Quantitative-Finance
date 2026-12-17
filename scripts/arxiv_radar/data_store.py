@@ -111,7 +111,7 @@ def _papers_schema():
             ("comment", pa.string()),
             ("journal_ref", pa.string()),
             ("doi", pa.string()),
-            # Where a non-arXiv paper came from: "nber", "ssrn", "venue_list" (empty for arXiv).
+            # Where a non-arXiv paper came from: "nber", "venue_list" (empty for arXiv).
             ("source", pa.string()),
             # S3 v2 enrichment (enrich.py); null on papers not enriched with v2 yet.
             ("relevance", pa.int8()),

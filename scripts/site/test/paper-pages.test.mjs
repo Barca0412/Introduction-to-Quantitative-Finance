@@ -58,7 +58,6 @@ function fixture() {
 test('paper addresses: arXiv ids stay readable, others lose their colons and slashes', () => {
   assert.equal(paperSlug('2611.34858'), '2611.34858')
   assert.equal(paperSlug('nber:w34861'), 'nber-w34861')
-  assert.equal(paperSlug('ssrn:7808219'), 'ssrn-7808219')
   assert.equal(paperSlug('doi:10.1145/3773966.3785511'), 'doi-10.1145-3773966.3785511')
   assert.equal(paperSitePath('2611.34858', 'zh'), '/arxiv/paper/2611.34858/')
   assert.equal(paperSitePath('nber:w34861', 'en'), '/en/arxiv/paper/nber-w34861/')

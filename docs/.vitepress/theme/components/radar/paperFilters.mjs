@@ -43,7 +43,7 @@ export function facetVocabulary(taxonomy, group, code = 'zh') {
   return ids.filter((id) => id !== 'none').map((id) => ({ id, name: facetLabel(taxonomy, group, id, code), short: facetLabel(taxonomy, group, id, code, true) }))
 }
 export function publication(paper) {
-  if (paper.venue?.kind === 'working-paper' || /^(nber|ssrn):/.test(paper.id)) return 'working-paper'
+  if (paper.venue?.kind === 'working-paper' || paper.id.startsWith('nber:')) return 'working-paper'
   return PUBLICATION[paper.venue?.status] ? paper.venue.status : 'preprint'
 }
 export function entityPath(kind, entity) {
