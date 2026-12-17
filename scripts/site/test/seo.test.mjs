@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { siteBase, siteOrigin, redirectPage, writeSeoFiles, llmsText, LLMS_SECTIONS } from '../seo.mjs'
+import { siteBase, siteOrigin, redirectPage, writeSeoFiles, robotsText, llmsText, LLMS_SECTIONS } from '../seo.mjs'
 import { METHOD_ROUTES, LEGACY_ROUTES } from '../routes.mjs'
 import { TEXT as LIBRARY_TEXT, renderCatalogPage, renderMovedPage } from '../gen_library.mjs'
 import { LOCALES } from '../../../docs/.vitepress/locales.mjs'
@@ -26,6 +26,16 @@ test('every former wiki and older route redirects directly to a resource destina
     assert.match(readFileSync(join(root, 'robots.txt'), 'utf8'), /https:\/\/quant.hfthnu.com\/sitemap.xml/)
     assert.doesNotMatch(readFileSync(join(root, 'llms.txt'), 'utf8'), /项目式|免费数据|barca0412.github.io/)
   } finally { rmSync(root, { recursive: true }) }
+})
+test('robots.txt keeps crawlers off the one-item library pages only, in every language', () => {
+  const lines = robotsText('https://quant.hfthnu.com').split('\n')
+  const blocked = lines.filter((l) => l.startsWith('Disallow: ')).map((l) => l.slice(10))
+  assert.deepEqual(blocked, ['/files/',
+    '/library/read', '/library/code', '/library/session', '/en/library/read', '/en/library/code', '/en/library/session'])
+  const open = ['/', '/library/', '/library/reports', '/library/conferences', '/en/library/overseas', '/arxiv/paper/2611.00001/',
+    '/arxiv/archive/2026-11/', '/en/arxiv/faq', '/weekly/', '/llms.txt', '/arxiv-data/manifest.json', '/library-data/reports.json', '/data/v1/', '/agent/']
+  for (const path of open) assert.ok(!blocked.some((b) => path.startsWith(b)), `${path} stays open`)
+  assert.ok(lines.includes('Sitemap: https://quant.hfthnu.com/sitemap.xml'))
 })
 test('deployment origin and asset base cannot be accidentally conflated', () => {
   assert.equal(siteBase(), '/Introduction-to-Quantitative-Finance/')
