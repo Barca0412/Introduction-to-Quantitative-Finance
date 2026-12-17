@@ -63,6 +63,7 @@ To learn which content is useful to readers, this site records visits with [Umam
 - No cookies and no cross-site tracking.
 - Your IP address is not stored, and no personal information such as your name or email is collected.
 - What you search for in the Paper Radar is not recorded, only that a search happened.
+- What is and is not recorded when an AI tool queries this site through MCP or the URL interface, and how to turn it off, is listed item by item on the [agent access page](/en/agent/). The version installed on your own computer neither records nor uploads your questions.
 - The data stays on the association's own server. It is used only to improve the content and is never shared with third parties.
 
 The numbers on the home page (how many people and how many agents are reading right now, and the running totals) are totals the server works out once a minute:

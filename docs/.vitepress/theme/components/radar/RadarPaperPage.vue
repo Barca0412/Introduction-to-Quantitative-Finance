@@ -26,10 +26,12 @@ const classification = computed(() => {
     [t('papers.facet.method'), p.methods.join(' · ')],
     [t('papers.facet.market'), p.markets.join(' · ')],
     [t('papers.facet.pub'), [p.publication, p.venue?.name, p.venue?.official ? t('papers.officialList') : '', p.venue?.note].filter(Boolean).join(' ')],
-    [t('papers.reproducible'), p.hasCode ? t('papers.hasCode') : ''],
+    [t('papers.reproducible'), p.hasCode && !p.code?.length ? t('papers.hasCode') : ''],
     [t('papers.keywords'), p.keywords.join(' · ')],
   ].filter(([, value]) => value)
 })
+// The first repository (else the first model or dataset) as a button next to the PDF.
+const mainCode = computed(() => paper.value?.code?.find((c) => c.source) || paper.value?.code?.[0] || null)
 const similarHref = (item) => withBase(paperSitePath(item.slug, code.value))
 </script>
 
@@ -61,6 +63,7 @@ const similarHref = (item) => withBase(paperSitePath(item.slug, code.value))
     <p class="pp-actions">
       <a v-if="paper.pdf" class="pp-primary" :href="paper.pdf" target="_blank" rel="noopener">{{ t('papers.openPdf') }}</a>
       <a v-if="paper.abs" :class="{ 'pp-primary': !paper.pdf }" :href="paper.abs" target="_blank" rel="noopener">{{ paper.isArxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a>
+      <a v-if="mainCode" :href="mainCode.url" target="_blank" rel="noopener">{{ t('papers.code') }}</a>
       <a :href="listHref">{{ t('paperPage.openInList') }}</a>
     </p>
 
@@ -69,6 +72,7 @@ const similarHref = (item) => withBase(paperSitePath(item.slug, code.value))
       <dl class="pp-kvs">
         <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ paper.relevanceName }}</b><template v-if="paper.reason">　{{ paper.reason }}</template></dd></div>
         <div v-for="[name, value] in classification" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></div>
+        <div v-if="paper.code?.length"><dt>{{ t('papers.code') }}</dt><dd class="pp-code"><template v-for="(link, index) in paper.code" :key="link.url"><span v-if="index"> · </span><a :href="link.url" target="_blank" rel="noopener" lang="en">{{ link.label }}</a></template></dd></div>
       </dl>
     </section>
 
@@ -109,6 +113,7 @@ const similarHref = (item) => withBase(paperSitePath(item.slug, code.value))
 .pp-kvs { display: grid; gap: 6px; }
 .pp-kvs > div { font-size: 14.5px; line-height: 23px; }
 .pp-kvs dt { color: var(--muted); }
+.pp-code { overflow-wrap: anywhere; }
 .pp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 28px !important; }
 .pp-actions a { display: inline-flex; align-items: center; block-size: 38px; padding-inline: 18px; border-radius: 999px; background: var(--surface); font-size: 14px; text-decoration: none; }
 .pp-actions a:hover { background: color-mix(in srgb, var(--surface) 88%, var(--ink)); }

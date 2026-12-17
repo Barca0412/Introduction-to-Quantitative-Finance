@@ -1,0 +1,44 @@
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { writeSnapshot, EXTRAS } from '../scripts/site/public_data.mjs'
+import { createStore } from './store.mjs'
+import { query } from './queries.mjs'
+import { createServer, message } from './mcp.mjs'
+import { isEntry } from './entry.mjs'
+
+async function main() {
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+    'data-dir': { type: 'string' }, port: { type: 'string' }, host: { type: 'string' }, 'log-dir': { type: 'string' }, 'allowed-host': { type: 'string', multiple: true },
+  } })
+  const [command, target, input] = positionals
+  if (values['data-dir'] === '') throw new Error('--data-dir must be a snapshot directory')
+  const dir = values['data-dir'] && resolve(values['data-dir'])
+  const get = createStore({ dir })
+  if (!command) return createServer(get, { offline: Boolean(dir) }).connect(new StdioServerTransport())
+  if (command === 'serve') return (await import('./http.mjs')).listen(get, values)
+  if (command === 'config') {
+    const args = [fileURLToPath(import.meta.url), ...(dir ? ['--data-dir', dir] : [])]
+    return { mcpServers: { finpaperradar: { command: process.execPath, args } } }
+  }
+  if (command === 'call' && target) return query(get, target, JSON.parse(input ?? '{}'))
+  if (command === 'snapshot' && target) {
+    const names = await get.names()
+    if (!names.length) throw new Error('No datasets in this catalog')
+    const entries = await Promise.all(names.map(async name => [name, await get(name)]))
+    const extras = await Promise.all(EXTRAS.map(async name => [name, await get.extra(name)]))
+    return writeSnapshot(resolve(target), Object.fromEntries(entries), Object.fromEntries(extras))
+  }
+  throw new Error('Usage: node server.mjs [--data-dir DIR] [config | call TOOL [JSON] | snapshot OUT | serve [--port N] [--log-dir DIR]]')
+}
+
+if (isEntry(import.meta.url)) {
+  try {
+    const result = await main()
+    if (result && !result.listening) console.log(JSON.stringify(result, null, 2))
+  } catch (error) {
+    console.error(message(error))
+    process.exitCode = 1
+  }
+}

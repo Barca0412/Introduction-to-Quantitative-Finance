@@ -109,6 +109,7 @@ class PipelineStopTest(unittest.TestCase):
              mock.patch.object(fp, "report_fetch", lambda r: None), \
              mock.patch.object(fp, "load_papers", lambda: existing), \
              mock.patch.object(fp, "save_papers", lambda data: saved.append(data)), \
+             mock.patch.object(fp, "backfill_arxiv_metadata", lambda papers: {"error": None}), \
              mock.patch.object(fp, "enrich_institutions", self.no_institutions), \
              mock.patch.object(fp, "compute_and_save_stats", lambda papers, **_: {"tag_stats": {"_all": {"daily": {}}}}), \
              mock.patch.object(fp, "generate_all_charts", lambda stats: None), \

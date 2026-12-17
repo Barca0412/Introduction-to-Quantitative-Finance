@@ -1,3 +1,4 @@
+import { HOSTED } from '../../docs/.vitepress/theme/components/agent/access.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { LEGACY_ROUTES } from './routes.mjs'
@@ -10,6 +11,7 @@ import { newsFeedPath, newsIndexed } from '../../docs/.vitepress/theme/component
 // language without an entry here is left out of llms.txt until its section is written.
 const ROOT_PAGES = [
   ['首页', '/', '网站做什么、给谁用，以及各栏目入口'],
+  ['Agent 接入', '/agent/', '复制提问指令或配置 MCP，统一搜索研报、资讯、论文和会议议程'],
   ['教程', '/tutorials/', '两篇和 AI 一起做的 A 股量化实战讲义：CAPM Beta，价值效应与规模效应'],
   ['开源资源清单与研究方法', '/resources/', '开源量化库、数据接口、回测框架，以及多因子研究流程的方法笔记'],
   ['研报库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究入口和学术论文'],
@@ -28,6 +30,7 @@ export const LLMS_SECTIONS = {
     intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources); papers with an English summary are listed in sitemap.xml. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
     pages: [
       ['Home', '/', 'What the site is for and where each section is'],
+      ['Agent access', '/agent/', 'Copy a question or connect the MCP server to search reports, news, papers and meeting programs'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
       ['Open-source resources and research methods', '/resources/', 'Open-source quant libraries, data APIs and backtesting frameworks, plus notes on the multi-factor research workflow'],
       ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research sources and academic papers'],
@@ -83,6 +86,12 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
     `- [FinPaperRadar RSS (English)](${origin}${feedPath('en')}): 最新论文 / the newest papers, with English summaries`,
     `- [FinPaperRadar RSS (中文)](${origin}${feedPath('zh')}): 最新论文，附中文总结 / the newest papers, with Chinese summaries`,
     ...LOCALES.filter((l) => newsIndexed(l.code)).map((l) => `- [AI × 金融资讯 RSS (${l.code === 'zh' ? '中文' : 'English'})](${origin}${newsFeedPath(l.code)}): 最新的 AI × 金融新闻 / the newest AI-in-finance news`),
+    `- [Agent data catalog v1 (JSON)](${origin}/data/v1/catalog.json): 论文、会议议程、研报与资讯 / papers, meetings, reports and news with counts, timestamps and SHA-256 hashes`,
+    `- [MCP for Codex, Claude Code and WorkBuddy](${repo}/tree/main/agent): 只读工具与命令行 / read-only tools, CLI and data format`,
+    ...(HOSTED.live ? [
+      `- [Online MCP server](${HOSTED.mcp}): 免登录的在线 MCP，地址直接填进支持远程 MCP 的工具 / remote MCP server (Streamable HTTP), no sign-in`,
+      `- [URL interface](${HOSTED.api}): 用网址直接查询，如 ${HOSTED.example} ；OpenAPI: ${HOSTED.openapi} / query by URL, no key`,
+    ] : []),
     `- [FinPaperRadar manifest (JSON)](${origin}/arxiv-data/manifest.json): 论文数、更新时间和各数据文件的位置 / paper count, update time and where each data file is`,
     ...(hfDataset ? [`- [FinPaperRadar on Hugging Face](https://huggingface.co/datasets/${hfDataset}): 完整数据集 / the full dataset`] : []),
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,
@@ -97,6 +106,8 @@ ${radarLine(facts).map((line) => `> ${line}`).join('\n')}
 The site also has open-source quant research resources, a library of research reports and papers, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报库，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
 ${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
 FinPaperRadar 每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。Each FinPaperRadar paper has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources), listed in sitemap.xml once its English summary is written.
+
+按研究方向和研究问题整理好的页面在 /arxiv/topic/ ：每个方向一页（/arxiv/topic/<id>/，如 llm-agent、asset-pricing、rl），每个研究问题一页（/arxiv/question/<id>/），含每周篇数、代表论文、有代码的论文、相关研报。每页另有 index.md 和 data.json。Each research direction has a page at /en/arxiv/topic/<id>/ and each research question at /en/arxiv/question/<id>/ (list: /en/arxiv/topic/): weekly counts, representative papers, papers with code, related reports; each also as index.md and data.json in the same folder.
 
 ## 网站栏目
 

@@ -1,0 +1,337 @@
+// What the hosted endpoint remembers about a call, and nothing else.
+//
+// One JSON line per call in <dir>/usage-YYYY-MM-DD.jsonl (UTC day):
+//   ts, tool, via (mcp | api), client, args (question, keywords and
+//   filters, with contact details and secrets masked), n (results), zero, ms,
+//   ok, ids (records returned), opened (records asked for by ID), task.
+// Never written: the caller's address, names, accounts, the conversation, the
+// answer the client finally gave. A caller that turned logging off leaves only
+// "this tool was called once" (ts, tool, via, ok, private).
+// Raw lines are kept 180 days, then folded into counts in summary.jsonl.
+//
+// The local program (stdio) never loads this module.
+import { appendFile, mkdir, readdir, readFile, rm, writeFile, chmod } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { isEntry } from './entry.mjs'
+
+export const KEEP_DAYS = 180
+
+// Order matters: the more specific pattern first.
+const MASKS = [
+  ['[link with password]', /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]+:[^\s/@]+@[^\s]+/gi],
+  ['[email]', /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g],
+  ['[key]', /\b(?:sk|pk|rk|ak)[-_][A-Za-z0-9_-]{16,}\b/g],
+  ['[key]', /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|LTAI[0-9A-Za-z]{12,})\b/g],
+  ['[key]', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g],
+  ['[key]', /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g],
+  ['$1[key]', /(?<![A-Za-z0-9])((?:bearer|token|api[-_ ]?key|apikey|secret|password|passwd|pwd|密码|口令|密钥)\s*(?:is|为|是)?\s*[:=：]?\s*)[^\s,;，；。"']{6,}/gi],
+  ['[id number]', /(?<![0-9])[1-9][0-9]{5}(?:18|19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx](?![0-9])/g],
+  ['[card number]', /(?<![0-9.])(?:[0-9][ -]?){15,18}[0-9](?![0-9])/g],
+  ['[phone]', /(?<![0-9.])(?:\+?86[- ]?)?1[3-9][0-9]{9}(?![0-9])/g],
+  ['[phone]', /(?<![0-9A-Za-z.])\+[1-9][0-9]{0,3}[- ]?(?:[0-9][- ]?){6,13}[0-9](?![0-9])/g],
+  ['[key]', /\b(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{40,}\b/g],
+]
+
+/** The same text with e-mail addresses, phone numbers, keys and ID numbers masked. */
+export function redact(text) {
+  let out = String(text)
+  for (const [mask, pattern] of MASKS) out = out.replace(pattern, mask)
+  return out
+}
+
+/** Arguments as they are kept: strings masked, nothing else touched. */
+export function redactArgs(value) {
+  if (typeof value === 'string') return redact(value)
+  if (Array.isArray(value)) return value.map(redactArgs)
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redactArgs(v)]))
+  return value
+}
+
+/** "claude-code/2.1.0 (cli)" -> "claude-code/2.1.0". A name, never the full header. */
+export function clientName(userAgent) {
+  const product = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,40}?(?:\/[A-Za-z0-9._-]{1,20})?(?=$|[\s;(,])/.exec(String(userAgent || '').trim())
+  return product ? product[0].trim() : 'unknown'
+}
+
+/** A client saying hello. It is logged to see which programs connect; it is not a query. */
+export const CONNECT = '(connect)'
+
+const idsOf = value => (Array.isArray(value) ? value.map(item => item?.id).filter(id => typeof id === 'string') : [])
+
+/** What one finished call looked like, ready to be written. */
+export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta }) {
+  if (isPrivate) return { ts: now.toISOString(), tool, via, ok: !error, private: true }
+  const { task_id: task, ...rest } = redactArgs(args)
+  // How much came back, by the shape of the result: a search says `total`, a cross-dataset search
+  // has one total per dataset, a list is as long as it is, and anything else is one record.
+  const sets = Array.isArray(result?.datasets) ? result.datasets.filter(g => !g.unavailable) : null
+  const grouped = sets?.some(g => typeof g.total === 'number')
+  const list = [result?.items, result?.papers, result?.topics].find(Array.isArray)
+  const items = list || (grouped ? sets.flatMap(g => g.items || []) : [])
+  const total = tool === CONNECT ? 0
+    : typeof result?.total === 'number' ? result.total
+    : grouped ? sets.reduce((sum, g) => sum + (g.total || 0), 0)
+    : list ? list.length
+    : sets ? sets.length
+    : 1
+  const opened = [rest.id, ...(Array.isArray(rest.ids) ? rest.ids : [])].filter(id => typeof id === 'string')
+  const missing = (Array.isArray(result?.keywords_without_any_match) ? result.keywords_without_any_match : []).map(k => redact(String(k))).slice(0, 12)
+  return {
+    ts: now.toISOString(), tool, via, client, args: rest,
+    n: error ? 0 : total, zero: !error && total === 0 && tool !== CONNECT, ms: Math.round(ms), ok: !error,
+    ...(error && { error: redact(error.message || String(error)).slice(0, 200) }),
+    // "Found something" is not "found it": when matching had to be loosened, or none of the caller's
+    // keywords occurs in the collection, the call counts as a near miss in the report.
+    ...((result?.relaxed || result?.warning) && { relaxed: true }),
+    ...(missing.length && { missing }),
+    ids: idsOf(items).slice(0, 20), ...(opened.length && { opened }),
+    ...((task || result?.task_id) && { task: task || result.task_id }),
+    ...(meta?.length && { meta }),
+  }
+}
+
+const day = date => date.toISOString().slice(0, 10)
+const fileOf = date => 'usage-' + day(date) + '.jsonl'
+
+/**
+ * Appends entries to the day's file. A failed write never fails the query: the
+ * caller gets its answer and the error is counted.
+ */
+export function createUsageLog({ dir, now = () => new Date(), keepDays = KEEP_DAYS } = {}) {
+  if (!dir) return { record() {}, flush: async () => {}, failures: () => 0, enabled: false }
+  let ready = null
+  let tail = Promise.resolve()
+  let failed = 0
+  let swept = ''
+  const prepare = () => (ready ||= mkdir(dir, { recursive: true, mode: 0o700 }).catch(error => { ready = null; throw error }))
+  return {
+    enabled: true,
+    record(fields) {
+      const at = now()
+      const line = JSON.stringify(entry({ ...fields, now: at })) + '\n'
+      tail = tail.then(async () => {
+        await prepare()
+        await appendFile(join(dir, fileOf(at)), line, { mode: 0o600 })
+        if (swept !== day(at)) { swept = day(at); await compact(dir, { now: at, keepDays }) }
+      }).catch(error => { failed += 1; if (failed === 1) console.error('usage log: ' + error.message) })
+    },
+    flush: () => tail,
+    failures: () => failed,
+  }
+}
+
+async function readDay(dir, file) {
+  const rows = []
+  for (const line of (await readFile(join(dir, file), 'utf8')).split('\n')) {
+    if (!line) continue
+    try { rows.push(JSON.parse(line)) } catch { /* a torn line is skipped */ }
+  }
+  return rows
+}
+
+const bump = (map, key, by = 1) => map.set(key, (map.get(key) || 0) + by)
+const top = (map, limit = 20, min = 1) => [...map].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, limit)
+const FILTERS = ['market', 'task', 'method', 'domain', 'paper_type', 'source', 'status', 'has_code', 'dataset', 'topic', 'conference', 'group_by']
+const keywordsOf = row => [...new Set([...(row.args?.keywords || []), ...(row.args?.q ? String(row.args.q).split(/\s+/) : [])].map(k => String(k).toLowerCase().trim()).filter(Boolean))]
+
+/** Counts only: what is left of a day after its raw lines are deleted. */
+export function summarize(date, rows) {
+  const tools = new Map(), via = new Map(), clients = new Map(), filters = new Map(), keywords = new Map(), opened = new Map()
+  let zero = 0, errors = 0, hidden = 0, connections = 0
+  for (const row of rows) {
+    if (row.tool === CONNECT) { connections += 1; if (!row.private) bump(clients, row.client || 'unknown'); continue }
+    bump(tools, row.tool); bump(via, row.via)
+    if (row.private) { hidden += 1; continue }
+    bump(clients, row.client || 'unknown')
+    if (row.zero) zero += 1
+    if (!row.ok) errors += 1
+    for (const name of FILTERS) for (const value of [].concat(row.args?.[name] ?? [])) bump(filters, name + '=' + value)
+    for (const keyword of keywordsOf(row)) bump(keywords, keyword)
+    for (const id of row.opened || []) bump(opened, id)
+  }
+  return {
+    date, calls: rows.length - connections, connections, logging_off: hidden, zero, errors,
+    tools: Object.fromEntries(top(tools, 50)), via: Object.fromEntries(top(via)), clients: Object.fromEntries(top(clients, 30)),
+    filters: Object.fromEntries(top(filters, 100)),
+    // A keyword only one call used could still point at one person: dropped.
+    keywords: Object.fromEntries(top(keywords, 100, 2)),
+    opened: Object.fromEntries(top(opened, 100)),
+  }
+}
+
+/** Raw files older than `keepDays` become one line of counts each, then are deleted. */
+export async function compact(dir, { now = new Date(), keepDays = KEEP_DAYS } = {}) {
+  const limit = day(new Date(now.getTime() - keepDays * 86400e3))
+  const done = []
+  for (const file of (await readdir(dir)).sort()) {
+    const match = /^usage-(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(file)
+    if (!match || match[1] >= limit) continue
+    await appendFile(join(dir, 'summary.jsonl'), JSON.stringify(summarize(match[1], await readDay(dir, file))) + '\n', { mode: 0o600 })
+    await rm(join(dir, file))
+    done.push(match[1])
+  }
+  return done
+}
+
+// ---- the administrator's report ---------------------------------------------
+
+async function load(dir, from, to) {
+  const rows = []
+  let files = []
+  try { files = await readdir(dir) } catch { return rows }
+  for (const file of files.sort()) {
+    const match = /^usage-(\d{4}-\d{2}-\d{2})\.jsonl$/.exec(file)
+    if (match && match[1] >= from && match[1] <= to) rows.push(...await readDay(dir, file))
+  }
+  return rows
+}
+
+const share = (part, whole) => (whole ? Math.round(part / whole * 1000) / 10 : 0)
+
+/** Everything the research-demand page shows, as plain data. */
+export async function report(dir, { days = 7, now = new Date() } = {}) {
+  const to = day(now)
+  const from = day(new Date(now.getTime() - (days - 1) * 86400e3))
+  const before = day(new Date(now.getTime() - (2 * days - 1) * 86400e3))
+  const all = await load(dir, before, to)
+  const inPeriod = all.filter(r => r.ts.slice(0, 10) >= from)
+  const connections = inPeriod.filter(r => r.tool === CONNECT)
+  const rows = inPeriod.filter(r => r.tool !== CONNECT)
+  const earlier = all.filter(r => r.ts.slice(0, 10) < from && r.tool !== CONNECT)
+  const open = rows.filter(r => !r.private)
+  const asked = open.filter(r => r.args?.question)
+
+  const count = (list, read) => { const map = new Map(); for (const row of list) for (const v of [].concat(read(row) ?? [])) bump(map, v); return map }
+  const keywordsNow = count(open, keywordsOf)
+  const keywordsBefore = count(earlier.filter(r => !r.private), keywordsOf)
+  const filterCounts = name => top(count(open, r => r.args?.[name]), 12).map(([value, n]) => ({ value: String(value), n }))
+
+  // Papers asked for by ID in the same task: what people read together.
+  const tasks = new Map()
+  for (const row of open) if (row.task) tasks.set(row.task, [...(tasks.get(row.task) || []), row])
+  const pairs = new Map()
+  for (const calls of tasks.values()) {
+    const ids = [...new Set(calls.flatMap(r => r.opened || []))].sort().slice(0, 12)
+    for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) bump(pairs, ids[i] + '  +  ' + ids[j])
+  }
+  const byClient = new Map()
+  for (const row of open) {
+    const c = byClient.get(row.client || 'unknown') || { calls: 0, tools: new Map(), tasks: new Set(), zero: 0 }
+    c.calls += 1; bump(c.tools, row.tool); if (row.task) c.tasks.add(row.task); if (row.zero) c.zero += 1
+    byClient.set(row.client || 'unknown', c)
+  }
+  const byDay = new Map()
+  for (const row of rows) bump(byDay, row.ts.slice(0, 10))
+  const question = r => ({ at: r.ts.slice(0, 16).replace('T', ' '), question: r.args.question, keywords: r.args.keywords || [],
+    filters: Object.fromEntries(FILTERS.filter(k => r.args[k] !== undefined).map(k => [k, r.args[k]])), results: r.n, client: r.client, task: r.task || null })
+  // Asked more than once, or asked and not answered: candidates for a topic page.
+  const sets = new Map()
+  for (const row of asked) {
+    const key = keywordsOf(row).sort().slice(0, 4).join(' + ')
+    if (!key) continue
+    const s = sets.get(key) || { keywords: key, times: 0, zero: 0, example: row.args.question }
+    s.times += 1; if (row.zero || row.relaxed) s.zero += 1
+    sets.set(key, s)
+  }
+  return {
+    period: { from, to, days }, generated_at: now.toISOString(),
+    totals: { calls: rows.length, connections: connections.length, logging_off: rows.length - open.length, questions: asked.length, tasks: tasks.size,
+      zero_results: open.filter(r => r.zero).length, zero_share: share(open.filter(r => r.zero).length, open.length),
+      near_misses: open.filter(r => !r.zero && r.relaxed).length,
+      errors: open.filter(r => !r.ok).length, median_ms: open.length ? open.map(r => r.ms).sort((a, b) => a - b)[Math.floor(open.length / 2)] : null },
+    calls_by_day: [...byDay].sort().map(([date, n]) => ({ date, n })),
+    tools: top(count(rows, r => r.tool), 30).map(([tool, n]) => ({ tool, n })),
+    via: top(count(rows, r => r.via)).map(([via, n]) => ({ via, n })),
+    recent_questions: asked.slice(-50).reverse().map(question),
+    zero_result_questions: open.filter(r => (r.zero || r.relaxed) && (r.args?.question || r.args?.q)).slice(-50).reverse()
+      .map(r => ({ at: r.ts.slice(0, 16).replace('T', ' '), tool: r.tool, asked: r.args.question || r.args.q, keywords: r.args.keywords || [], client: r.client })),
+    missing_keywords: top(count(open, r => r.missing), 30).map(([keyword, n]) => ({ keyword, n })),
+    connected_programs: top(count(connections.filter(r => !r.private), r => r.client || 'unknown'), 20).map(([client, n]) => ({ client, n })),
+    keywords: top(keywordsNow, 30).map(([keyword, n]) => ({ keyword, n })),
+    rising_keywords: top(new Map([...keywordsNow].map(([k, n]) => [k, n - (keywordsBefore.get(k) || 0)])), 15, 2)
+      .map(([keyword, growth]) => ({ keyword, now: keywordsNow.get(keyword), before: keywordsBefore.get(keyword) || 0, growth })),
+    interest: { market: filterCounts('market'), task: filterCounts('task'), method: filterCounts('method'), domain: filterCounts('domain'), topic: filterCounts('topic') },
+    opened_records: top(count(open, r => r.opened), 20).map(([id, n]) => ({ id, n })),
+    read_together: top(pairs, 15, 2).map(([pair, n]) => ({ pair, n })),
+    clients: [...byClient].sort((a, b) => b[1].calls - a[1].calls).slice(0, 20).map(([client, c]) => ({
+      client, calls: c.calls, tasks: c.tasks.size, zero_share: share(c.zero, c.calls), tools: top(c.tools, 4).map(([t, n]) => t + ' ' + n).join(', ') })),
+    topic_candidates: [...sets.values()].filter(s => s.times >= 2 || s.zero).sort((a, b) => b.times - a.times || b.zero - a.zero).slice(0, 20),
+  }
+}
+
+const SECTIONS = [
+  ['calls_by_day', '每天调用次数', ['date', 'n'], ['日期', '次数']],
+  ['tools', '各工具调用次数', ['tool', 'n'], ['工具', '次数']],
+  ['via', '入口', ['via', 'n'], ['入口', '次数']],
+  ['recent_questions', '最近的研究问题', ['at', 'question', 'keywords', 'filters', 'results', 'client'], ['时间 (UTC)', '问题', '搜索词', '筛选', '结果数', '客户端']],
+  ['zero_result_questions', '没查到或只查到近似结果的问题', ['at', 'tool', 'asked', 'keywords', 'client'], ['时间 (UTC)', '工具', '问的是', '搜索词', '客户端']],
+  ['missing_keywords', '库里一篇都没匹配到的搜索词', ['keyword', 'n'], ['搜索词', '次数']],
+  ['keywords', '用得最多的搜索词', ['keyword', 'n'], ['搜索词', '次数']],
+  ['rising_keywords', '比上一个周期涨得最快的搜索词', ['keyword', 'now', 'before', 'growth'], ['搜索词', '本期', '上期', '增加']],
+  ['opened_records', '被打开最多的记录', ['id', 'n'], ['记录编号', '次数']],
+  ['read_together', '同一次研究里一起看的论文', ['pair', 'n'], ['论文对', '次数']],
+  ['connected_programs', '连接过的 MCP 客户端程序（程序自报的名称）', ['client', 'n'], ['程序', '连接次数']],
+  ['clients', '各客户端的使用习惯', ['client', 'calls', 'tasks', 'zero_share', 'tools'], ['客户端', '调用', '研究任务数', '零结果占比 %', '常用工具']],
+  ['topic_candidates', '值得整理成专题的问题', ['keywords', 'times', 'zero', 'example'], ['搜索词组合', '被问次数', '其中没查到', '问题示例']],
+]
+const cell = value => (Array.isArray(value) ? value.join('、') : value && typeof value === 'object'
+  ? Object.entries(value).map(([k, v]) => k + '=' + [].concat(v).join('/')).join(' ') : value ?? '')
+const INTEREST = { market: '市场', task: '任务', method: '方法', domain: '金融领域', topic: '方向页' }
+
+function tables(data) {
+  const t = data.totals
+  const list = SECTIONS.map(([key, title, fields, heads]) => ({ title, heads, rows: data[key].map(row => fields.map(f => cell(row[f]))) }))
+  for (const [key, name] of Object.entries(INTEREST)) list.push({ title: '关心的' + name + '（按筛选条件）', heads: [name, '次数'], rows: data.interest[key].map(r => [r.value, r.n]) })
+  return {
+    title: '研究需求分析：' + data.period.from + ' 至 ' + data.period.to,
+    lead: '共 ' + t.calls + ' 次调用，其中 ' + t.questions + ' 次带研究问题，' + t.tasks + ' 个研究任务；零结果 ' + t.zero_results + ' 次（' + t.zero_share + '%），只查到近似结果 ' + t.near_misses + ' 次，出错 ' + t.errors + ' 次；MCP 客户端连接 ' + t.connections + ' 次（不算调用）；'
+      + '关闭记录的调用 ' + t.logging_off + ' 次（只计次数）。' + (t.median_ms == null ? '' : '耗时中位数 ' + t.median_ms + ' 毫秒。'),
+    note: '内部资料，不公开。问题原文已自动遮蔽邮箱、手机号、密钥；库里不保存来源地址。原始记录保留 ' + KEEP_DAYS + ' 天。',
+    list,
+  }
+}
+
+export function toMarkdown(data) {
+  const { title, lead, note, list } = tables(data)
+  const esc = value => String(value).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ')
+  return ['# ' + title, '', lead, '', '> ' + note, '', ...list.flatMap(({ title: name, heads, rows }) => ['## ' + name, '',
+    ...(rows.length ? ['| ' + heads.join(' | ') + ' |', '|' + heads.map(() => '---').join('|') + '|', ...rows.map(r => '| ' + r.map(esc).join(' | ') + ' |')] : ['（这段时间没有）']), ''])].join('\n')
+}
+
+export function toHtml(data) {
+  const { title, lead, note, list } = tables(data)
+  const esc = value => String(value).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="robots" content="noindex"><title>${esc(title)}</title>
+<style>body{font:15px/1.6 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#1c2420;max-width:1080px;margin:32px auto;padding:0 20px}
+h1{font-size:22px}h2{font-size:16px;margin:32px 0 8px}p.note{color:#5d6b64;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #e3e8e5;vertical-align:top}
+th{color:#5d6b64;font-weight:500;white-space:nowrap}td:first-child{white-space:nowrap}.wrap{overflow-x:auto;border:1px solid #e3e8e5;border-radius:6px}
+.empty{color:#8a958f}</style>
+<h1>${esc(title)}</h1><p>${esc(lead)}</p><p class="note">${esc(note)}</p>
+${list.map(({ title: name, heads, rows }) => `<h2>${esc(name)}</h2>` + (rows.length
+    ? `<div class="wrap"><table><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
+    : '<p class="empty">（这段时间没有）</p>')).join('\n')}
+</html>`
+}
+
+async function main() {
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: {
+    'log-dir': { type: 'string' }, days: { type: 'string', default: '7' }, format: { type: 'string', default: 'md' }, out: { type: 'string' },
+  } })
+  const dir = values['log-dir'] && resolve(values['log-dir'])
+  if (!dir) throw new Error('Usage: node usage.mjs (report [--days N] [--format md|html|json] [--out FILE] | compact) --log-dir DIR')
+  if (positionals[0] === 'compact') return console.log(JSON.stringify({ folded_days: await compact(dir) }))
+  if (positionals[0] !== 'report') throw new Error('Unknown command')
+  const days = Number(values.days)
+  if (!Number.isInteger(days) || days < 1 || days > KEEP_DAYS) throw new Error('--days must be 1 to ' + KEEP_DAYS)
+  const data = await report(dir, { days })
+  const text = values.format === 'json' ? JSON.stringify(data, null, 2) : values.format === 'html' ? toHtml(data) : toMarkdown(data)
+  if (!values.out) return console.log(text)
+  await writeFile(resolve(values.out), text, { mode: 0o600 })
+  await chmod(resolve(values.out), 0o600)
+}
+
+if (isEntry(import.meta.url)) {
+  main().catch(error => { console.error(error.message); process.exitCode = 1 })
+}

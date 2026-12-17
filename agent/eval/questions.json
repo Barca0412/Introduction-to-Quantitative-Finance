@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "note": "30 research questions used to compare answers with and without the site's MCP/API. None of them names the site.",
+  "questions": [
+    {
+      "id": "q01",
+      "category": "discover",
+      "lang": "zh",
+      "question": "近两年用大语言模型自动挖掘 alpha 因子的论文有哪些？哪些公开了代码？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q02",
+      "category": "discover",
+      "lang": "en",
+      "question": "What are recent benchmarks for evaluating LLM trading agents, and what are their known limitations?",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q03",
+      "category": "discover",
+      "lang": "zh",
+      "question": "金融时间序列基础模型在收益预测上是否优于传统模型？有哪些实证论文？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q04",
+      "category": "discover",
+      "lang": "en",
+      "question": "Papers on reinforcement learning for optimal trade execution that account for transaction costs and market impact.",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q05",
+      "category": "discover",
+      "lang": "zh",
+      "question": "用多智能体大模型做投研或交易决策的代表性论文有哪些？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q06",
+      "category": "discover",
+      "lang": "en",
+      "question": "Recent work on LLM-based financial sentiment analysis for cross-sectional stock return prediction.",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q07",
+      "category": "filter",
+      "lang": "zh",
+      "question": "只用 A 股数据的 AI 选股论文，最近三个月有哪些？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q08",
+      "category": "filter",
+      "lang": "en",
+      "question": "Which 2026 papers apply deep learning to limit order book prediction on crypto markets?",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q09",
+      "category": "filter",
+      "lang": "zh",
+      "question": "信用风险和银行领域用图神经网络的论文有哪些？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q10",
+      "category": "filter",
+      "lang": "zh",
+      "question": "衍生品定价方向，用神经网络或大模型的最新研究有哪些？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q11",
+      "category": "filter",
+      "lang": "en",
+      "question": "Which papers accepted at ICAIF or NeurIPS in 2026 study portfolio optimization with machine learning?",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q12",
+      "category": "compare",
+      "lang": "zh",
+      "question": "大模型挖因子相比遗传规划方法到底有没有提升？哪些论文做了样本外检验？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q13",
+      "category": "compare",
+      "lang": "en",
+      "question": "Compare the datasets, test periods and reported Sharpe ratios of the main LLM trading agent papers.",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q14",
+      "category": "compare",
+      "lang": "zh",
+      "question": "强化学习交易策略的论文里，哪些考虑了交易成本？考虑之后结论还成立吗？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q15",
+      "category": "compare",
+      "lang": "en",
+      "question": "Do news sentiment factors still predict returns out of sample in different markets? Which studies disagree?",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q16",
+      "category": "compare",
+      "lang": "zh",
+      "question": "金融大模型评测基准各自覆盖哪些任务？有没有讨论数据泄露问题？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q17",
+      "category": "cross",
+      "lang": "zh",
+      "question": "国内券商有哪些关于大模型挖掘因子或 AI 因子的量化研报？和学术论文的做法有什么不同？",
+      "datasets": [
+        "reports",
+        "papers"
+      ]
+    },
+    {
+      "id": "q18",
+      "category": "cross",
+      "lang": "zh",
+      "question": "订单簿和高频因子方向，有哪些券商研报带复现代码？对应的学术论文有哪些？",
+      "datasets": [
+        "reports",
+        "papers"
+      ]
+    },
+    {
+      "id": "q19",
+      "category": "cross",
+      "lang": "en",
+      "question": "Which sessions at upcoming finance conferences such as the AFA annual meeting cover machine learning in asset pricing?",
+      "datasets": [
+        "meetings"
+      ]
+    },
+    {
+      "id": "q20",
+      "category": "cross",
+      "lang": "zh",
+      "question": "最近一个月 AI 与金融相关的监管和政策动态有哪些？",
+      "datasets": [
+        "news"
+      ]
+    },
+    {
+      "id": "q21",
+      "category": "cross",
+      "lang": "zh",
+      "question": "想入门机器学习多因子选股，有哪些讲义、研报和代表论文可以按顺序读？",
+      "datasets": [
+        "reports",
+        "papers"
+      ]
+    },
+    {
+      "id": "q22",
+      "category": "code",
+      "lang": "en",
+      "question": "Open-source implementations of LLM-driven alpha factor mining frameworks.",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q23",
+      "category": "code",
+      "lang": "zh",
+      "question": "有哪些带开源代码的金融时间序列预测论文？代码仓库在哪里？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q24",
+      "category": "code",
+      "lang": "en",
+      "question": "Which recent financial LLM agent papers released both code and data?",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q25",
+      "category": "code",
+      "lang": "zh",
+      "question": "复现一篇 A 股因子挖掘论文需要哪些数据和环境？哪些论文说明了数据来源？",
+      "datasets": [
+        "papers",
+        "reports"
+      ]
+    },
+    {
+      "id": "q26",
+      "category": "trend",
+      "lang": "zh",
+      "question": "最近三个月在 AI 与金融方向发论文最多的机构和作者是谁？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q27",
+      "category": "trend",
+      "lang": "en",
+      "question": "Which research groups are most active on LLM agents for finance in late 2026?",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q28",
+      "category": "trend",
+      "lang": "zh",
+      "question": "最近哪些 AI 与金融研究方向的论文数量在上升？",
+      "datasets": [
+        "papers"
+      ]
+    },
+    {
+      "id": "q29",
+      "category": "news",
+      "lang": "zh",
+      "question": "国内外金融机构最近发布了哪些大模型或智能体产品？",
+      "datasets": [
+        "news"
+      ]
+    },
+    {
+      "id": "q30",
+      "category": "news",
+      "lang": "en",
+      "question": "Recent funding rounds or acquisitions of AI-for-finance startups.",
+      "datasets": [
+        "news"
+      ]
+    }
+  ]
+}

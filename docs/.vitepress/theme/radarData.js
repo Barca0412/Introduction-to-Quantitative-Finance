@@ -2,6 +2,7 @@
 // Layout and record schema are produced by scripts/arxiv_radar/build_site_data.py.
 import { withBase } from 'vitepress'
 import { translate } from './i18n/core.mjs'
+import { codeLinks } from './components/radar/paperLinks.mjs'
 
 const FOCUS_LABELS = {
   'ai-finance': 'AI + Finance',
@@ -104,6 +105,8 @@ export function hydratePaper(record, groupKey) {
     venue_mention: record.vm || '',
     discipline: record.ds || '',
     has_code: record.cd === 1,
+    // Links written in the arXiv comment or abstract (GitHub, GitLab, Hugging Face).
+    code_links: codeLinks(record.cu),
     detail_chunk: record.dc,
     detail: null,
     is_arxiv: record.ar === 1,

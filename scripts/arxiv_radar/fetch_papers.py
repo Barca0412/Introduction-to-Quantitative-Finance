@@ -38,7 +38,8 @@ from .storage import (
     refresh_rule_tags,
     save_papers,
 )
-from .utils import build_paper_record, get_target_dates, normalize_arxiv_id
+from .site_filter import site_visible
+from .utils import build_paper_record, get_target_dates, is_arxiv_id, normalize_arxiv_id
 
 
 logging.basicConfig(
@@ -281,6 +282,52 @@ async def fetch_all_categories(
     return all_papers, report
 
 
+# arXiv metadata kept since 2026-11-15 (utils.build_paper_record). Papers stored before
+# then have none of it, so their comment cannot give a code link (code_links.py).
+ARXIV_METADATA_FIELDS = ("primary_category", "comment", "journal_ref", "doi")
+METADATA_BACKFILL_LIMIT = max(0, int(os.getenv("RADAR_METADATA_BACKFILL_LIMIT", "300") or 0))
+
+
+def backfill_arxiv_metadata(
+    papers: List[Dict[str, Any]],
+    limit: int = METADATA_BACKFILL_LIMIT,
+    client: Optional[arxiv.Client] = None,
+    batch: int = 100,
+) -> Dict[str, Any]:
+    """Fetch the arXiv comment (and primary category, journal ref, DOI) of shown papers
+    stored without them, at most ``limit`` per run, in place.
+
+    Every arXiv paper has a primary category, so a filled one marks the paper as done
+    even when its authors wrote no comment. Only empty fields are filled. A failed
+    request stops the backfill and keeps what was read; the daily run goes on.
+    """
+    missing = [p for p in papers if is_arxiv_id(str(p.get("id", ""))) and not p.get("primary_category") and site_visible(p)]
+    todo = missing[:limit]
+    report: Dict[str, Any] = {"missing": len(missing), "requested": len(todo), "filled": 0, "error": None}
+    if not todo:
+        return report
+    client = client or arxiv.Client(page_size=100, delay_seconds=3.0, num_retries=3)
+    by_id = {normalize_arxiv_id(str(p["id"])): p for p in todo}
+    for start in range(0, len(todo), batch):
+        ids = [normalize_arxiv_id(str(p["id"])) for p in todo[start:start + batch]]
+        try:
+            for result in client.results(arxiv.Search(id_list=ids, max_results=len(ids))):
+                record = build_paper_record(result)
+                target = by_id.get(normalize_arxiv_id(str(record.get("id", ""))))
+                if target is None or target.get("primary_category"):
+                    continue
+                for key in ARXIV_METADATA_FIELDS:
+                    if record.get(key) and not target.get(key):
+                        target[key] = record[key]
+                report["filled"] += 1
+        except Exception as exc:  # arxiv.HTTPError (429 etc.), network errors
+            report["error"] = f"{type(exc).__name__}: {exc}"
+            logger.warning("arXiv metadata backfill stopped: %s", report["error"])
+            break
+    logger.info("arXiv metadata backfill: %s", report)
+    return report
+
+
 def needs_enrichment(fetched: List[Dict[str, Any]], existing: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Papers the LLM should (re)process: new ones, and stored ones without a
     current-version enrichment that have not failed too often (enrich.needs_enrich).
@@ -408,6 +455,14 @@ async def run_pipeline(fetched: Optional[List[Dict[str, Any]]] = None) -> Option
     institution_counts = await enrich_institutions(merged["papers"])
     institution_counts.update(canonicalize(merged["papers"]))
     report_institutions(institution_counts)
+
+    # Comments of shown papers stored before arXiv metadata was kept: they hold most
+    # code links (build_site_data -> code_links.py).
+    logger.info("\n[Step 4c] arXiv comments of older shown papers...")
+    loop = asyncio.get_running_loop()
+    metadata_report = await loop.run_in_executor(None, backfill_arxiv_metadata, merged["papers"])
+    if metadata_report["error"]:
+        print(f"::warning title=arXiv metadata backfill::{metadata_report['error']}", flush=True)
 
     # S11: official accepted lists of the top venues, when the library is on disk.
     library_report = tag_papers(merged["papers"])

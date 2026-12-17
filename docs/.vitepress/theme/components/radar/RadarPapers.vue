@@ -66,6 +66,8 @@ const sideGroups = ['pub', 'discipline', 'method', 'type', 'market']
 // Other languages show only their own text (English fields), never the Chinese.
 const pointData = computed(() => (isZh.value ? selected.value?.detail?.points : selected.value?.detail?.points_en) || {})
 const hasPoints = computed(() => Object.values(pointData.value).some(Boolean))
+// The first repository (else the first model or dataset) as a button next to the PDF.
+const drawerCode = computed(() => selected.value?.code_links?.find((c) => c.source) || selected.value?.code_links?.[0] || null)
 const drawerReason = computed(() => isZh.value ? selected.value?.detail?.reason : selected.value?.detail?.reason_en)
 const relevanceName = computed(() => taxonomy.value?.relevance?.[selected.value?.relevance === 3 ? 3 : 2] || (selected.value?.relevance === 3 ? t('papers.core') : ''))
 const currentIndex = computed(() => selected.value ? filtered.value.findIndex((paper) => paper.id === selected.value.id) : -1)
@@ -433,13 +435,14 @@ onBeforeUnmount(() => {
           <p v-if="detailError" class="rp-status" role="status">{{ detailError }} <button type="button" @click="openPaper(selected)">{{ t('papers.retry') }}</button></p>
           <dl v-if="isZh || hasPoints || detailLoading" class="rp-points"><div v-for="[key, name] in pointFields" :key="key"><dt>{{ name }}</dt><dd>{{ pointData[key] || (detailLoading ? t('papers.pointLoading') : t('papers.pointMissing')) }}</dd></div></dl>
           <p v-else-if="!detailError" class="rp-status">{{ t('papers.noPoints') }}</p>
-          <p class="rp-drawer-actions"><a v-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
+          <p class="rp-drawer-actions"><a v-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
           <section class="rp-drawer-section"><h3>{{ t('papers.classification') }}</h3><dl class="rp-kvs">
             <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ relevanceName }}</b>　{{ drawerReason }}</dd></div>
             <div v-for="group in ['type', 'domain', 'task', 'method', 'market']" v-show="values(selected, group).length" :key="group"><dt>{{ facetTitle(group, code) }}</dt><dd>{{ values(selected, group).map((id) => label(group, id)).join(' · ') }}</dd></div>
             <div><dt>{{ facetTitle('pub', code) }}</dt><dd>{{ label('pub', publication(selected)) }}<template v-if="selected.venue">　{{ selected.venue.name }}<span v-if="selected.venue.official">{{ t('papers.officialList') }}</span><template v-if="selected.venue.note"> · {{ selected.venue.note }}</template></template></dd></div>
             <div v-if="selected.discipline"><dt>{{ facetTitle('discipline', code) }}</dt><dd>{{ label('discipline', selected.discipline) }}</dd></div>
-            <div v-if="selected.has_code"><dt>{{ t('papers.reproducible') }}</dt><dd>{{ t('papers.hasCode') }}</dd></div>
+            <div v-if="selected.code_links?.length"><dt>{{ t('papers.code') }}</dt><dd class="rp-code"><template v-for="(link, index) in selected.code_links" :key="link.url"><span v-if="index"> · </span><a :href="link.url" target="_blank" rel="noopener noreferrer" lang="en">{{ link.label }}</a></template></dd></div>
+            <div v-else-if="selected.has_code"><dt>{{ t('papers.reproducible') }}</dt><dd>{{ t('papers.hasCode') }}</dd></div>
             <div v-if="selected.keywords_std?.length || selected.keywords?.length"><dt>{{ t('papers.keywords') }}</dt><dd>{{ keywordNames(selected) }}</dd></div>
           </dl></section>
           <section class="rp-drawer-section"><h3>{{ t('papers.similar') }}</h3><p v-if="similarLoading" class="rp-status" role="status">{{ t('papers.similarLoading') }}</p><p v-else-if="similarError" class="rp-status">{{ similarError }}</p><ul v-else class="rp-similar"><li v-for="paper in similarPapers" :key="paper.id"><a class="vp-raw" :href="paperHref(paper)" @click="onPaperClick($event, paper)"><span lang="en">{{ paper.title }}</span><small v-if="isZh || summary(paper)">{{ summary(paper) }}</small></a></li></ul></section>

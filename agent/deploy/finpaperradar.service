@@ -1,0 +1,20 @@
+# Installed by install.sh, which fills in the path of node.
+[Unit]
+Description=quant.hfthnu.com online MCP and URL interface (127.0.0.1:8732)
+After=network.target
+
+[Service]
+User=finpaperradar
+WorkingDirectory=/opt/finpaperradar/current
+ExecStart=@NODE@ agent/server.mjs --data-dir /var/www/quant/data/v1 serve --port 8732 --log-dir /var/lib/finpaperradar/usage --allowed-host quant.hfthnu.com
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/finpaperradar/usage
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

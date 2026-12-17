@@ -48,6 +48,7 @@ from .config import (
 from .compute_stats import build_stats
 from . import leaders, trends
 from .arxiv_calendar import announcement_status
+from .code_links import code_urls, is_source_code
 from .enrich import ENRICH_VERSION, taxonomy
 from .enrich_en import ENRICH_EN_VERSION
 from .site_filter import site_visible
@@ -85,7 +86,9 @@ SCHEMA = {
          " venue's official accepted list, t=track/decision from that list (e.g. Spotlight)",
     "vm": "venue as the authors wrote it, when not recognised",
     "ds": "discipline: cs | finance-econ | interdisciplinary | other (omitted when unknown)",
-    "cd": "1 when the code is said to be released",
+    "cd": "1 when the code is said to be released, or a GitHub/GitLab link is written in the comment or abstract",
+    "cu": "code and model links the authors wrote in the arXiv comment or abstract: GitHub, GitLab,"
+          " Hugging Face (at most 3, canonical, comment first; code_links.py)",
     "dc": "index of the details-N.json chunk for this paper",
 }
 
@@ -183,7 +186,10 @@ def _v2_fields(paper: Dict[str, Any]) -> Dict[str, Any]:
         out["vm"] = str(paper["venue_mention"])[:120]
     if paper.get("discipline") and paper["discipline"] != "unknown":
         out["ds"] = paper["discipline"]
-    if (paper.get("reproducibility") or {}).get("code") is True:
+    links = code_urls(paper)
+    if links:
+        out["cu"] = links
+    if (paper.get("reproducibility") or {}).get("code") is True or any(is_source_code(u) for u in links):
         out["cd"] = 1
     return out
 

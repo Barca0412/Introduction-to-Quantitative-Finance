@@ -72,6 +72,7 @@ export default {
     listEmpty: '这个范围里没有符合条件的论文。去掉一个筛选条件，或者把日期换成“全部”。',
     core: '核心',
     hasCode: '有代码',
+    code: '代码',
     more: '再看 {n} 篇',
     // Filter panel and grid.
     done: '完成',
@@ -171,6 +172,7 @@ export default {
     listEmpty: 'No papers in this range match. Remove a filter, or set the date range to "All".',
     core: 'Core',
     hasCode: 'Has code',
+    code: 'Code',
     more: 'Show {n} more',
     done: 'Done',
     gridTitle: 'Finance domain × task',
