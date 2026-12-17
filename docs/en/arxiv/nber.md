@@ -2,7 +2,8 @@
 layout: page
 sidebar: false
 title: "NBER working papers · FinPaperRadar"
-description: "FinPaperRadar selects working papers from the National Bureau of Economic Research that apply AI to finance. Open a title for the research summary or a paper number for the original."
+seoTitle: "NBER Working Papers on AI in Finance, with Summaries"
+description: "NBER working papers that apply AI to finance, selected by FinPaperRadar. Each has a short research summary and a link to the original paper."
 ---
 
 <script setup>
