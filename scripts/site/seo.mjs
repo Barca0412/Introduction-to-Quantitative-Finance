@@ -127,12 +127,22 @@ export function redirectPage(target, base, origin) {
   const canonical = `${origin}/${target}`
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>页面已移动</title><link rel="canonical" href="${canonical}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${local}"><script>location.replace(${JSON.stringify(local)} + location.search + location.hash)</script></head><body><p>页面已移动到 <a href="${local}">新位置</a>。</p></body></html>`
 }
+// Pages that show one item picked by the address (?f=, ?d=, ?m=): an empty frame until scripts
+// run, noindex and out of the sitemap, but each library page links to about a thousand of them.
+// noindex does not save the crawl (the page must be fetched to see it), robots.txt does.
+const NOT_CRAWLED = ['/library/read', '/library/code', '/library/session']
+
+/** robots.txt: everything but the library PDFs' copies (/files/, library_files.mjs) and the pages above. */
+export function robotsText(origin) {
+  const paths = ['/files/', ...LOCALES.flatMap((l) => NOT_CRAWLED.map((p) => localizePath(p, l.code)))]
+  return `User-agent: *\nAllow: /\n${paths.map((p) => `Disallow: ${p}\n`).join('')}\nSitemap: ${origin}/sitemap.xml\n`
+}
+
 export function writeSeoFiles(outDir, base, origin, { facts: radar = null } = {}) {
   for (const [from, to] of Object.entries(LEGACY_ROUTES)) {
     const files = from.endsWith('/') ? [join(outDir, from, 'index.html')] : [join(outDir, `${from}.html`), join(outDir, from, 'index.html')]
     for (const file of files) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, redirectPage(to, base, origin)) }
   }
-  // /files/: the library PDFs' copies (library_files.mjs). The index pages are what should be found.
-  writeFileSync(join(outDir, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /files/\n\nSitemap: ${origin}/sitemap.xml\n`)
+  writeFileSync(join(outDir, 'robots.txt'), robotsText(origin))
   writeFileSync(join(outDir, 'llms.txt'), llmsText(origin, { facts: radarFacts(outDir), hfDataset: (process.env.HF_DATASET_REPO || '').trim(), radar }))
 }
