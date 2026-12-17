@@ -64,11 +64,12 @@ export const TEXT = {
     conferences: {
       title: 'Finance conferences',
       seoTitle: 'AFA, CICF, CFRC and EFA Conference Papers, with Dashboards',
-      description: 'Papers from the AFA, CICF, CFRC, China Finance Annual Meeting and EFA programs with summaries, and dashboards over the years: research areas, the share of AI papers, words in titles, the most active institutions and authors, and papers from Chinese universities.',
+      description: 'Papers from AFA, CICF, CFRC, CFAM and EFA programs, with short summaries and dashboards of research areas, AI share, and top institutions and authors.',
     },
     overseas: {
       title: 'Overseas quant research',
-      description: 'Where to read free quant research outside China: AQR, Robeco, Man Institute, Research Affiliates, MSCI, Open Source Asset Pricing, the Kenneth French data library, SSRN, Quantpedia and more, with one line on each. All links go to the original sites.',
+      seoTitle: 'Overseas Quant Research: AQR, J.P. Morgan, PIMCO & More',
+      description: 'Free research from AQR, Goldman Sachs, J.P. Morgan, PIMCO and others, collected weekly with one line on each, plus research libraries and data sources.',
     },
   },
 }
