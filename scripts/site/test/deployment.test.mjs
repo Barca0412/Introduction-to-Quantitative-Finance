@@ -27,6 +27,19 @@ test('reusable deployment receives its explicit key and publishes independent ta
     assert.ok(steps.some(step => (step.run || '').includes('check_release_freshness.py')))
   }
 })
+test('a failed Pages deploy is tried once more, and a second failure still fails the job', () => {
+  const job = workflow.jobs['deploy-pages']
+  const tries = job.steps.filter(step => step.uses === 'actions/deploy-pages@v4')
+  assert.equal(tries.length, 2)
+  const [first, second] = tries
+  assert.equal(first['continue-on-error'], true)
+  assert.equal(second.if, `steps.${first.id}.outcome == 'failure'`)
+  assert.ok(!second['continue-on-error'])
+  assert.deepEqual(second.with, first.with)
+  const upload = job.steps.find(step => step.uses === 'actions/upload-pages-artifact@v3')
+  assert.equal(upload.with.name, first.with.artifact_name)
+  for (const step of tries) assert.ok(job.environment.url.includes(`steps.${step.id}.outputs.page_url`))
+})
 test('server verification compares the exact public manifest', () => {
   const script = readFileSync(new URL('../verify_deployment.py', import.meta.url), 'utf8')
   assert.match(script, /hashlib.sha256\(actual\).*digest/)
