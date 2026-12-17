@@ -2,8 +2,8 @@
 layout: page
 sidebar: false
 title: Library
-seoTitle: "Chinese Sell-Side Quant Reports, Overseas Quant Research & Papers"
-description: "Quant research reports from Chinese brokers (Huatai AI, Huatai multi-factor, Haitong and more, filterable by broker and date), overseas quant research sources and academic papers, readable online on this site. Mostly in Chinese."
+seoTitle: "Chinese Broker Quant Research Reports: Factors, Timing, AI"
+description: "Quant research reports in Chinese from Huatai, Haitong and other brokers on factors, market timing and AI. Filter by broker or date; some come with code."
 ---
 
 <ReportCatalog />
