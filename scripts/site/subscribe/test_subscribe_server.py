@@ -1,4 +1,6 @@
 """Tests: python3 -m unittest scripts/site/subscribe/test_subscribe_server.py (binds 127.0.0.1)."""
+import email
+import email.policy
 import json
 import re
 import time
@@ -8,6 +10,7 @@ import threading
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -64,7 +67,7 @@ class FlowTest(unittest.TestCase):
         d = Path(self.tmp.name)
         self.cfg = ss.load_config(None)
         self.feishu = FakeFeishu()
-        self.cfg.update(DB_PATH=str(d / "s.db"), OUTBOX=str(d / "outbox.txt"), SITE_URL="https://site.test",
+        self.cfg.update(DB_PATH=str(d / "s.db"), OUTBOX=str(d / "outbox.txt"), SITE_URL="https://site.test", SEND_PAUSE="0",
                         DOMAINS="asset-pricing,trading,credit-banking", MAIL_MODE=self.MODE, FEISHU_WEBHOOK=self.feishu.url)
         self.store = ss.Store(self.cfg["DB_PATH"])
         handler = ss.make_handler(self.store, ss.Mailer(self.cfg), self.cfg, ss.RateLimiter(3, 3600), ss.Feishu(self.cfg))
@@ -94,13 +97,32 @@ class FlowTest(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, e.headers.get("Location")
 
+    def get_json(self, path, origin=None):
+        req = urllib.request.Request(self.base + path, headers={"Origin": origin} if origin else {})
+        try:
+            with OPENER.open(req) as r:
+                return r.status, json.loads(r.read()), dict(r.headers)
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}"), dict(e.headers)
+
     def outbox_tokens(self):
         text = Path(self.cfg["OUTBOX"]).read_text(encoding="utf-8") if Path(self.cfg["OUTBOX"]).exists() else ""
         return re.findall(r"/api/subscribe/confirm\?t=([\w\-]+)", text)
 
+    def outbox_mails(self):
+        """The mails of this test as parsed messages, oldest first (outbox mode saves each as an .eml file)."""
+        files = sorted(Path(self.cfg["OUTBOX"] + ".d").glob("*.eml"))
+        return [email.message_from_bytes(f.read_bytes(), policy=email.policy.default) for f in files]
+
+    def age_confirm_mail(self, address, days):
+        """Pretend the confirm mail to `address` went out `days` ago."""
+        sent = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
+        self.store.db.execute("UPDATE subscribers SET confirm_sent_at=? WHERE email=?", (sent, address))
+
     def test_double_opt_in_then_unsubscribe(self):
         code, body, headers = self.post("/api/subscribe/", {"email": " Reader@Example.com ", "domains": ["trading"]},
                                         origin="https://barca0412.github.io")
+        body.pop("watch")
         self.assertEqual((code, body), (200, {"ok": True}))
         self.assertEqual(headers.get("Access-Control-Allow-Origin"), "https://barca0412.github.io")
         self.assertEqual(self.store.subscribed(), [])  # pending until confirmed
@@ -120,12 +142,54 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.store.counts(), {"unsubscribed": 1})
         self.assertEqual(self.feishu.texts(2), ["新订阅：reader@example.com｜关心：交易与执行（整行）｜现有 1 人", "退订：reader@example.com｜现有 0 人"])
 
+    def test_the_sign_up_page_learns_that_the_link_was_clicked(self):
+        """The reader signs up on one device and clicks the link on another: the first page asks and is told."""
+        _, body, _ = self.post("/api/subscribe/", {"email": "two@example.com"})
+        watch = body["watch"]
+        code, body, headers = self.get_json(f"/api/subscribe/status?w={watch}", origin="https://barca0412.github.io")
+        self.assertEqual((code, body), (200, {"ok": True, "confirmed": False}))
+        self.assertEqual(headers.get("Access-Control-Allow-Origin"), "https://barca0412.github.io")
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+        self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
+        self.assertEqual(self.get_json(f"/api/subscribe/status?w={watch}")[1], {"ok": True, "confirmed": True})
+        # the key cannot confirm, unsubscribe or change anything
+        self.assertEqual(self.get(f"/api/subscribe/confirm?t={watch}")[1], "https://site.test/subscribe/invalid")
+        self.assertEqual(self.get(f"/api/subscribe/unsubscribe?t={watch}")[1], "https://site.test/subscribe/invalid")
+        self.assertEqual(self.post("/api/subscribe/domains", {"t": watch, "domains": []})[1], {"ok": False})
+        # unknown or missing key
+        self.assertEqual(self.get_json("/api/subscribe/status?w=nobody")[:2], (404, {"ok": False}))
+        self.assertEqual(self.get_json("/api/subscribe/status")[0], 404)
+
+    def test_the_status_never_tells_that_an_address_was_already_subscribed(self):
+        self.post("/api/subscribe/", {"email": "old@example.com"})
+        self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
+        self.store.db.execute("UPDATE subscribers SET confirmed_at=? WHERE email=?",
+                              ((datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds"), "old@example.com"))
+        _, known, _ = self.post("/api/subscribe/", {"email": "old@example.com"})  # somebody else types the address
+        _, unknown, _ = self.post("/api/subscribe/", {"email": "new@example.com"})
+        answers = [self.get_json(f"/api/subscribe/status?w={b['watch']}")[:2] for b in (known, unknown)]
+        self.assertEqual(answers, [(200, {"ok": True, "confirmed": False})] * 2)
+
+    def test_a_watch_key_ends_after_an_hour_and_old_ones_make_room(self):
+        watchers = ss.Watchers(ttl=3600, limit=2)
+        first, second = watchers.add("a@example.com"), watchers.add("b@example.com")
+        self.assertEqual(watchers.get(first)[0], "a@example.com")
+        third = watchers.add("c@example.com")  # over the limit: the oldest is forgotten
+        self.assertEqual([watchers.get(k) is not None for k in (first, second, third)], [False, True, True])
+        email, since, made = watchers.items[second]
+        watchers.items[second] = (email, since, made - 3601)
+        self.assertIsNone(watchers.get(second))
+        self.assertGreaterEqual(len(first), 24)
+
     def test_known_address_gets_no_new_mail_and_same_answer(self):
         self.post("/api/subscribe/", {"email": "a@example.com"})
         self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
         code, body, _ = self.post("/api/subscribe/", {"email": "a@example.com", "domains": ["credit-banking"]})
-        self.assertEqual((code, body), (200, {"ok": True}))
+        self.assertEqual((code, set(body)), (200, {"ok", "watch"}))
         self.assertEqual(len(self.outbox_tokens()), 1)
+        self.assertEqual(self.store.subscribed()[0]["domains"], ["d:credit-banking"])
+        # signing up once more without picks (the small card has no grid) keeps the earlier ones
+        self.post("/api/subscribe/", {"email": "a@example.com"})
         self.assertEqual(self.store.subscribed()[0]["domains"], ["d:credit-banking"])
 
     def test_pending_resend_is_throttled(self):
@@ -133,9 +197,79 @@ class FlowTest(unittest.TestCase):
         self.post("/api/subscribe/", {"email": "b@example.com"})
         self.assertEqual(len(self.outbox_tokens()), 1)
 
+    def test_confirm_mail_has_a_web_version_with_the_readers_picks(self):
+        self.post("/api/subscribe/", {"email": "m@example.com", "domains": ["d:trading|t:forecasting", "d:credit-banking", "t:pricing"]})
+        (mail,) = self.outbox_mails()
+        self.assertEqual(mail["Subject"], "请确认订阅：AI × 金融周报")
+        self.assertEqual(mail["To"], "m@example.com")
+        self.assertTrue(mail["Date"])
+        self.assertEqual(mail["Auto-Submitted"], "auto-generated")
+        text = mail.get_body(("plain",)).get_content()
+        page = mail.get_body(("html",)).get_content()
+        link = f"https://site.test/api/subscribe/confirm?t={self.outbox_tokens()[0]}"
+        for body in (text, page):
+            self.assertIn(link, body)
+            self.assertIn("交易执行 × 预测、信用银行（全部任务）、定价（全部领域）", body)
+            self.assertIn("https://site.test/weekly/", body)
+            self.assertNotIn("发信邮箱尚未开通", body)  # that sentence is only for readers who waited
+            self.assertNotIn("Quant Group", body)
+        self.assertIn(">确认订阅</a>", page)
+        self.assertNotIn("<img", page)  # no pictures, no open tracking
+        self.assertTrue(text.startswith("您好：\n\n感谢您订阅「AI × 金融周报」。为确认该邮箱由您本人使用，请点击下方链接完成确认。"))
+        self.assertIn("请点击下方按钮完成确认。确认后，您将每周收到最新一期周报。", page)
+        self.assertNotRegex(text + page, "周一|星期一")  # weekly, but no promise of a weekday
+        self.assertNotRegex(text + page, "你|我们会|点下面")  # formal throughout: 您, not 你
+        self.assertRegex(page, r'<table role="presentation" align="center"[^>]*><tr>\s*<td align="center" bgcolor')  # the button, centred
+        # the sign-off closes the mail at the bottom right: the site's name, then its address on a line of its own
+        self.assertTrue(text.endswith("\nAI+金融与量化研究资源站\nhttps://site.test\n"))
+        self.assertRegex(page, r'<td class="px" align="right"[^>]*>\s*<p[^>]*>AI\+金融与量化研究资源站</p>\s*<p[^>]*><a href="https://site.test"[^>]*>site.test</a></p>\s*</td></tr>\s*</table>')
+
+    def test_confirm_mail_without_picks_says_papers_are_spread_evenly(self):
+        mail = ss.confirm_mail(self.cfg, "tok")
+        for body in (mail["text"], mail["html"]):
+            self.assertIn("您未选择关注方向，每期论文将在各方向中均衡选取。", body)
+
+    def test_one_reminder_after_three_days_with_the_same_link(self):
+        self.post("/api/subscribe/", {"email": "r@example.com", "domains": ["trading"]})
+        (token,) = self.outbox_tokens()
+        mailer, feishu = ss.Mailer(self.cfg), ss.Feishu({})
+        self.age_confirm_mail("r@example.com", 2)
+        self.assertEqual(self.store.pending_to_remind(), [])  # too early
+        self.age_confirm_mail("r@example.com", 4)
+        self.assertEqual(ss.send_confirms(self.store, mailer, self.cfg, feishu, dry_run=True, remind=True), 0)
+        self.assertEqual(len(self.outbox_mails()), 1)  # a dry run mails nothing
+        self.assertEqual(ss.send_confirms(self.store, mailer, self.cfg, feishu, remind=True), 0)
+        first, reminder = self.outbox_mails()
+        self.assertEqual(reminder["Subject"], "提醒：请确认订阅 AI × 金融周报")
+        self.assertIn("目前尚未完成邮箱确认", reminder.get_body(("plain",)).get_content())
+        self.assertIn("我们不会再次提醒", reminder.get_body(("plain",)).get_content())
+        self.assertIn(f"confirm?t={token}", reminder.get_body(("html",)).get_content())  # the first mail's link still works
+        # never a second reminder, however long the reader waits
+        self.age_confirm_mail("r@example.com", 5)
+        self.assertEqual(ss.send_confirms(self.store, mailer, self.cfg, feishu, remind=True), 0)
+        self.assertEqual(len(self.outbox_mails()), 2)
+        self.assertEqual(self.get(f"/api/subscribe/confirm?t={token}")[1], "https://site.test/subscribe/confirmed")
+
+    def test_confirmed_readers_are_not_reminded(self):
+        self.post("/api/subscribe/", {"email": "c@example.com"})
+        self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")
+        self.age_confirm_mail("c@example.com", 9)
+        self.assertEqual(self.store.pending_to_remind(), [])
+
+    def test_sample_mail_confirms_nobody(self):
+        mailer = ss.Mailer(self.cfg)
+        self.assertEqual(ss.send_test(mailer, self.cfg, "not an address"), 1)
+        self.assertEqual(ss.send_test(mailer, self.cfg, "t@example.com", kind="queued", picks=["d:trading"]), 0)
+        (mail,) = self.outbox_mails()
+        self.assertEqual(mail["Subject"], "[测试] 请确认订阅：AI × 金融周报")
+        self.assertIn("发信邮箱尚未开通", mail.get_body(("plain",)).get_content())
+        self.assertEqual(self.store.counts(), {})  # no subscriber was created
+        self.assertEqual(self.get(f"/api/subscribe/confirm?t={self.outbox_tokens()[0]}")[1], "https://site.test/subscribe/invalid")
+
     def test_rejects_bad_input_and_honeypot(self):
         code, body, _ = self.post("/api/subscribe/", {"email": "bot@example.com", "website": "http://spam"})
-        self.assertEqual((code, body), (200, {"ok": True}))  # looks fine to the bot, but nothing stored or sent
+        self.assertEqual((code, set(body)), (200, {"ok", "watch"}))  # looks fine to the bot, but nothing stored or sent
+        self.assertEqual(self.get_json(f"/api/subscribe/status?w={body['watch']}")[0], 404)
         self.assertEqual(self.store.counts(), {})
         self.assertEqual(self.post("/api/subscribe/", {"email": "not-an-email"})[1]["error"], "bad-email")
         self.assertEqual(self.post("/api/subscribe/", {"email": "c@example.com", "domains": ["unknown"]})[1]["error"], "bad-domains")
@@ -166,6 +300,12 @@ class QueueModeTest(FlowTest):
     def test_double_opt_in_then_unsubscribe(self):  # replaced by the queue-mode flow below
         pass
 
+    def test_the_sign_up_page_learns_that_the_link_was_clicked(self):  # no mail yet, so no link to click
+        pass
+
+    def test_the_status_never_tells_that_an_address_was_already_subscribed(self):
+        pass
+
     def test_known_address_gets_no_new_mail_and_same_answer(self):
         pass
 
@@ -175,14 +315,27 @@ class QueueModeTest(FlowTest):
     def test_one_click_unsubscribe_post(self):
         pass
 
+    def test_confirm_mail_has_a_web_version_with_the_readers_picks(self):
+        pass
+
+    def test_one_reminder_after_three_days_with_the_same_link(self):
+        pass
+
+    def test_confirmed_readers_are_not_reminded(self):
+        pass
+
+    def test_sample_mail_confirms_nobody(self):
+        pass
+
     def test_queue_then_send_confirms(self):
         code, body, _ = self.post("/api/subscribe/", {"email": "q@example.com", "domains": ["trading", "credit-banking"]})
+        body.pop("watch")
         self.assertEqual((code, body), (200, {"ok": True, "queued": True}))
         self.assertEqual(self.outbox_tokens(), [])  # nothing mailed
         self.assertEqual(self.store.counts(), {"pending": 1})
         self.assertEqual(self.feishu.texts(1), ["新订阅：q@example.com｜关心：交易与执行（整行）、信用、银行与支付（整行）｜现有 1 人（确认信待发）"])
         # same address again: same answer, no second notification
-        self.assertEqual(self.post("/api/subscribe/", {"email": "q@example.com"})[1], {"ok": True, "queued": True})
+        self.assertEqual(set(self.post("/api/subscribe/", {"email": "q@example.com"})[1]), {"ok", "queued", "watch"})
         time.sleep(0.2)
         self.assertEqual(len(self.feishu.posts), 1)
         # an unsent confirm token cannot be used
@@ -193,6 +346,12 @@ class QueueModeTest(FlowTest):
         self.assertEqual(ss.send_confirms(self.store, ss.Mailer(cfg), cfg, ss.Feishu(cfg)), 0)
         tokens = self.outbox_tokens()
         self.assertEqual(len(tokens), 1)
+        # the late mail says why it is late, with the day the reader signed up (Beijing time)
+        (mail,) = [email.message_from_bytes(f.read_bytes(), policy=email.policy.default)
+                   for f in Path(cfg["OUTBOX"] + ".d").glob("*.eml")]
+        day = datetime.now(timezone(timedelta(hours=8)))
+        self.assertIn(f"您于 {day.month} 月 {day.day} 日提交订阅时，我们的发信邮箱尚未开通，确认邮件因此延迟至今，敬请谅解。", mail.get_body(("html",)).get_content())
+        self.assertIn("交易执行（全部任务）、信用银行（全部任务）", mail.get_body(("plain",)).get_content())
         self.assertEqual(ss.send_confirms(self.store, ss.Mailer(cfg), cfg, ss.Feishu(cfg)), 0)
         self.assertEqual(len(self.outbox_tokens()), 1)  # not mailed twice
         self.assertEqual(self.get(f"/api/subscribe/confirm?t={tokens[0]}")[1], "https://site.test/subscribe/confirmed")
@@ -201,7 +360,7 @@ class QueueModeTest(FlowTest):
     def test_send_confirms_refuses_without_mail_service(self):
         self.post("/api/subscribe/", {"email": "z@example.com"})
         self.assertEqual(ss.send_confirms(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({})), 1)
-        self.assertEqual(self.store.pending_unsent(), [{"email": "z@example.com"}])
+        self.assertEqual([r["email"] for r in self.store.pending_unsent()], ["z@example.com"])
 
 
 class PicksTest(unittest.TestCase):

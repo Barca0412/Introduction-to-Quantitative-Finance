@@ -24,6 +24,6 @@ onMounted(() => { markSubscribed(); track('subscribe-confirmed') })
 - If you see AI × finance news worth sharing, reply to the newsletter email to recommend it. We may include it in the next issue, with your name.
 - If you find it useful, give us a Star on [GitHub](https://github.com/Barca0412/Introduction-to-Quantitative-Finance).
 
-While you wait for the first email, have a look at recent papers in the [AI × Finance Paper Radar](/en/arxiv/).
+While you wait for the first email, [read the latest issue](/weekly/) (in Chinese) or have a look at recent papers in the [AI × Finance Paper Radar](/en/arxiv/).
 
 </SiteArticle>

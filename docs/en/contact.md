@@ -20,6 +20,10 @@ Give the [GitHub repository](https://github.com/Barca0412/Introduction-to-Quanti
 
 The maintainers reply to every issue and PR for the first time within 7 days.
 
+## Contribute code
+
+You can improve the site, fix a script or add a paper source without collaborator access. [Fork the repository](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/fork), work on a branch in your fork and open a pull request against the upstream `main` branch. The [developer guide (in Chinese)](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#开发者共创) covers local previews, tests and review.
+
 ## Recommend an open-source resource
 
 - Fill in the "recommend a resource" issue template. The maintainers review it and add it to the resource list.

@@ -91,7 +91,15 @@
 .content-view .ol-tags b, .content-view .ol-tags span { display: inline-flex; align-items: center; block-size: 22px; padding-inline: 8px; line-height: 1; border-radius: 999px; }
 .content-view .ol-tags b { background: var(--ink); color: var(--bg); font-weight: 600; }
 .content-view .ol-orig { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
+.content-view .ol-session { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control); }
+.content-view .ol-session:hover { color: var(--ink); text-decoration-color: currentColor; }
 .content-view .ol-tags span { border: 1px solid var(--control); color: var(--muted); }
+/* 顶刊新论文里模型标出的 AI 相关论文：黄色小标签（和「有复现代码」同一个信号色） */
+.content-view .ol-tags .ol-ai { border-color: var(--ink); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+
+/* 券商研报合集：按「券商 · 系列」分小节 */
+.content-view .rc-sub { margin-block-start: 18px; }
+.content-view .rc-sub-head { display: flex; align-items: baseline; gap: 10px; padding-block: 8px 6px; border-block-end: 1px solid var(--rule); font-size: 1rem; font-weight: 600; }
 
 /* 页底：讲义复现过的研报 */
 .content-view .rc-extra { margin-block-start: 72px; }

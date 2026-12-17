@@ -1,9 +1,11 @@
-name: Overseas research index
+name: Overseas research and journal papers
 
 # 研报库 → 海外机构研究 → 最新研究: the research overseas institutions publish for free on their
 # own sites (scripts/overseas/). Collect -> describe with the LLM (keep or drop, type, one line in
 # Chinese and English) -> page data -> keep it in the GitHub Release `overseas-data` -> rebuild
 # the site (deploy-site.yml). Weekly: these sites publish a few pieces a week.
+# The same run collects 研报库 → 学术论文 → 顶刊新论文 (scripts/journals/): the papers top finance
+# journals published in the last year, with a Chinese title and summary, kept in `journals-data`.
 #
 # Only titles, publish dates, the sites' own short descriptions and links are kept; article
 # bodies are never stored. Generated data is never committed.
@@ -31,11 +33,13 @@ concurrency:
 
 env:
   OVERSEAS_RELEASE_TAG: overseas-data
+  JOURNALS_RELEASE_TAG: journals-data
+  CONFERENCES_RELEASE_TAG: conferences-data
 
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     permissions:
       contents: write   # gh release create / upload (overseas-data only)
     steps:
@@ -61,6 +65,57 @@ jobs:
         run: python -m scripts.overseas.describe --limit 400 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the page data
         run: python -m scripts.overseas.site_data --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Restore collected journal papers
+        run: python -m scripts.journals.release restore
+      - name: Collect journal papers
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+        run: python -m scripts.journals.collect --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Describe new journal papers
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: python -m scripts.journals.describe --limit 1500 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build the journal page data
+        run: python -m scripts.journals.site_data --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the journal data in the journals-data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$JOURNALS_RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$JOURNALS_RELEASE_TAG" --title "Journal papers data" --latest=false \
+              --notes "Data behind 研报库 → 学术论文 → 顶刊新论文, updated weekly by overseas-research.yml. Titles, authors, dates, links and our own Chinese and English lines; abstracts are not kept."
+          python -m scripts.journals.release stage .journals-upload
+          gh release upload "$JOURNALS_RELEASE_TAG" .journals-upload/* --clobber
+      - name: Browser for the AEA program (AFA sessions from 2021 on)
+        run: python -m playwright install --with-deps chromium || echo "::warning title=Playwright::browser install failed; AFA years from 2021 on will not be read"
+      - name: pdftotext for the 中国金融学年会 program books
+        run: sudo apt-get install -y poppler-utils || echo "::warning title=poppler::pdftotext install failed; 中国金融学年会 will not be read"
+      - name: Restore collected conference papers
+        run: python -m scripts.conferences.release restore
+      - name: Collect conference papers
+        # Finished meetings are read once and kept; the current and coming ones are read again.
+        run: python -m scripts.conferences.collect | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Describe and tag new conference papers
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        # About 1500 papers in half an hour. 3000 per run gets the first round of CICF, CFRC and
+        # 中国金融学年会 (12-13: about 3500 papers) done in two runs.
+        run: python -m scripts.conferences.describe --limit 3000 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build the conference list and dashboard
+        run: python -m scripts.conferences.site_data | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the conference data in the conferences-data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$CONFERENCES_RELEASE_TAG" >/dev/null 2>&1 || \
+            gh release create "$CONFERENCES_RELEASE_TAG" --title "Finance conference papers data" --latest=false \
+              --notes "Data behind 研报库 → 金融学会议, updated weekly by overseas-research.yml: AFA and EFA program papers, our Chinese lines and tags, and the AFA dashboard. Abstracts are not kept."
+          python -m scripts.conferences.release stage .conferences-upload
+          gh release upload "$CONFERENCES_RELEASE_TAG" .conferences-upload/* --clobber
       - name: Keep the data in the overseas-data release
         env:
           GH_TOKEN: ${{ github.token }}

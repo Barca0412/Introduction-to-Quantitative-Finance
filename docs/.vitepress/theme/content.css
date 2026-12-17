@@ -268,6 +268,7 @@ html:not([lang="zh-CN"]) .content-view .hero-main h1 .line > span { font-size: m
   .content-view .lecture-row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .content-view .read-grid { grid-template-columns: minmax(0, 1fr); margin-block-start: 32px; }
   .content-view .read-side { position: static; max-block-size: none; margin-block-end: 32px; }
+  .content-view .read-side:empty { margin-block-end: 0; } /* 没有小标题的页面不显示目录，也不留它的空白 */
   .content-view .toc:not([open]) summary, .content-view .toc summary { cursor: pointer; padding: 12px 0; border-block: 1px solid var(--rule); display: flex; justify-content: space-between; }
   .content-view .toc summary::after { content: "+"; color: var(--muted); }
   .content-view .toc[open] summary::after { content: "−"; }

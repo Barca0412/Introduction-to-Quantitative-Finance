@@ -55,9 +55,21 @@ function catalogOf(root, depth, codeOf, parse) {
  return { groups, items }
 }
 
-/** Sell-side reports (资料/卖方金工研报), with date, broker and series from the file names. */
-export function reportCatalog(repro = reproByReport()) {
- return catalogOf(['资料', '卖方金工研报'], 2, (p) => (repro.get(p) || []).map(r => r.code), (title, folder) => parseReport(title, folder))
+/**
+ * Sell-side reports (资料/卖方金工研报), with date, broker and series from the file names. For the
+ * broker collection, data/library/report_series.json (scripts/site/report_series.py, read from each
+ * PDF's first pages) adds the report's own series (sr) and a date when the file name has none.
+ */
+export function reportCatalog(repro = reproByReport(), seriesFile = join(ROOT, 'data', 'library', 'report_series.json')) {
+ const known = existsSync(seriesFile) ? JSON.parse(readFileSync(seriesFile, 'utf8')) : {}
+ const out = catalogOf(['资料', '卖方金工研报'], 2, (p) => (repro.get(p) || []).map(r => r.code), (title, folder) => parseReport(title, folder))
+ for (const it of out.items) {
+  const k = known[it.p]
+  if (!k) continue
+  if (k.series) it.sr = k.series
+  if (!it.d && k.date) it.d = k.date
+ }
+ return out
 }
 
 /** Academic papers (论文/<topic>/…): file names carry no date or broker; underscores read as spaces. */
@@ -74,6 +86,27 @@ export function paperCatalog(list = reproList()) {
  * tz, u, k, z, e }] } with d the date, s the institution, t the title and tz its Chinese translation,
  * u the link, k the type, z the description in Chinese and e one line in English.
  */
+/** 顶刊新论文 (scripts/journals/, data/journals/site.json): same shape, sources carry their group. */
+export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')) {
+ return overseasResearch(file)
+}
+
+/**
+ * 金融学会议 (scripts/conferences/): only the numbers here. The paper list (thousands of papers) is
+ * served as a file of its own (gen_library.mjs copies it to /library-data/conferences.json) and the
+ * dashboards come from conferences.data.js, so other library pages do not carry them.
+ */
+export function conferenceSummary(file = join(ROOT, 'data', 'conferences', 'site.json'), boardFile = join(ROOT, 'data', 'conferences', 'dashboard.json')) {
+ const list = overseasResearch(file)
+ const boards = existsSync(boardFile) ? (JSON.parse(readFileSync(boardFile, 'utf8')).confs || []) : []
+ return {
+  count: list.items.length,
+  sources: list.sources,
+  boards: boards.map(b => ({ id: b.conf, name: b.name, name_en: b.name_en, from: b.years[0], to: b.years.at(-1),
+   papers: Object.values(b.byYear).reduce((n, y) => n + y.papers, 0) })),
+ }
+}
+
 export function overseasResearch(file = join(ROOT, 'data', 'overseas', 'site.json')) {
  if (!existsSync(file)) return { sources: [], items: [] }
  const data = JSON.parse(readFileSync(file, 'utf8'))
@@ -105,7 +138,7 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json'],
+ watch: ['../../../data/library/report_series.json', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
  load() {
   const repro = reproByReport()
   const items = reproList()
@@ -114,6 +147,8 @@ export default {
    catalog: reportCatalog(repro),
    paperCatalog: paperCatalog(items),
    overseas: overseasCatalog(),
+   journals: journalPapers(),
+   conferences: conferenceSummary(),
    hosting: hostingFiles(),
    ghBlob: githubUrl('blob', ['']),
    siteOrigin: SITE_ORIGIN,

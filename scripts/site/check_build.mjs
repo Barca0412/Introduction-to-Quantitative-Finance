@@ -1,4 +1,4 @@
-// Verify immutable search resources and retain the site's normal 10 MiB ceiling.
+// Verify immutable search resources and retain the site's normal 10 MiB ceiling; no .mjs files.
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { join, relative, resolve } from 'node:path'
@@ -21,6 +21,9 @@ async function scan(dir) {
     if (entry.isSymbolicLink()) throw new Error(`Symlinks are not publishable: ${file}`)
     if (entry.isDirectory()) { await scan(file); continue }
     const size = (await stat(file)).size; count++; total += size
+    // The main site's nginx sends .mjs as a download (application/octet-stream); browsers then
+    // refuse to run it as a script or worker. Ship JavaScript as .js (see prepare_pdfjs.mjs).
+    if (entry.name.endsWith('.mjs')) throw new Error(`.mjs files are served with the wrong type: ${file}`)
     if (size > 10 * 1024 * 1024 && relative(root, file).replaceAll('\\', '/') !== allowed) throw new Error(`Unexpected file above 10 MiB: ${file} (${size})`)
   }
 }

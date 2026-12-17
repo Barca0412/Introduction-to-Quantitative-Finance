@@ -4,12 +4,18 @@
 //   docs/library/index.md       <- written by hand: <ReportCatalog /> (sell-side reports)
 //   docs/library/papers.md      <- <ReportCatalog kind="papers" />   (论文/<topic>/**/<file>.pdf)
 //   docs/library/overseas.md    <- <ReportCatalog kind="overseas" /> (data/library/overseas.yaml)
+//   docs/library/conferences.md <- <ReportCatalog kind="conferences" /> (scripts/conferences/)
 //   docs/library/reports.md     <- the old report index's address: sends readers to /library/
 //   docs/library/read.md, code.md  the PDF reader and the code page
+//   docs/library/session.md    <- one session of a conference meeting (/library/session?m=…&s=…)
+//   docs/public/library-data/conferences.json  <- data/conferences/site.json: the conference paper
+//                               list, fetched by the page (too big to build into it)
+//   docs/public/library-data/sessions/<conf>-<year>.json  <- data/conferences/sessions.json, one
+//                               file per meeting, fetched by the session page
 //   docs/<prefix>/library/*.md  <- the same pages for every other language in TEXT
 //
 // All outputs are git-ignored and rebuilt by `npm run docs:dev|docs:build`.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ROOT, githubUrl } from './lib.mjs'
@@ -27,12 +33,17 @@ export const fileLink = (parts) => (isExternal(parts.join('/')) ? `${SITE_ORIGIN
 export const TEXT = {
   zh: {
     readerTitle: '阅读',
+    sessionTitle: '会议场次',
     codeTitle: '复现代码',
     moved: '研报目录已经并入研报库，正在跳转。',
     library: '研报库',
     papers: {
       title: '学术论文',
       description: '研报库里的学术论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向，按主题整理，每篇都能在本站在线阅读。',
+    },
+    conferences: {
+      title: '金融学会议',
+      description: 'AFA、CICF、中国金融学术年会（CFRC）、中国金融学年会和 EFA 议程里的论文：中文标题、作者、场次和中文概括；看板统计历届的研究方向、AI 论文占比、标题热词、发文最多的机构和作者、中国高校的论文。',
     },
     overseas: {
       title: '海外机构研究',
@@ -41,6 +52,7 @@ export const TEXT = {
   },
   en: {
     readerTitle: 'Reader',
+    sessionTitle: 'Conference session',
     codeTitle: 'Reproduction code',
     moved: 'The report index is now part of the library. Taking you there.',
     library: 'Library',
@@ -48,6 +60,11 @@ export const TEXT = {
       title: 'Academic papers',
       seoTitle: 'Investor Sentiment & Behavioral Finance Papers List',
       description: 'Academic papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, grouped by topic, each readable online on this site.',
+    },
+    conferences: {
+      title: 'Finance conferences',
+      seoTitle: 'AFA, CICF, CFRC and EFA Conference Papers, with Dashboards',
+      description: 'Papers from the AFA, CICF, CFRC, China Finance Annual Meeting and EFA programs with summaries, and dashboards over the years: research areas, the share of AI papers, words in titles, the most active institutions and authors, and papers from Chinese universities.',
     },
     overseas: {
       title: 'Overseas quant research',
@@ -107,10 +124,23 @@ if (isMain) {
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, 'papers.md'), renderCatalogPage(x.papers, 'papers'))
     writeFileSync(join(outDir, 'overseas.md'), renderCatalogPage(x.overseas, 'overseas'))
+    writeFileSync(join(outDir, 'conferences.md'), renderCatalogPage(x.conferences, 'conferences'))
     writeFileSync(join(outDir, 'reports.md'), renderMovedPage(x))
     writeFileSync(join(outDir, 'read.md'), renderReaderPage(x.readerTitle))
     writeFileSync(join(outDir, 'code.md'), renderReaderPage(x.codeTitle).replace('<PdfReader />', '<CodeViewer />'))
+    writeFileSync(join(outDir, 'session.md'), renderReaderPage(x.sessionTitle).replace('<PdfReader />', '<ConferenceSession />'))
     written.push(`docs/${locale.prefix ? `${locale.prefix}/` : ''}library/`)
   }
+  const confList = join(ROOT, 'data', 'conferences', 'site.json')
+  const confOut = join(ROOT, 'docs', 'public', 'library-data')
+  mkdirSync(confOut, { recursive: true })
+  if (existsSync(confList)) copyFileSync(confList, join(confOut, 'conferences.json'))
+  else writeFileSync(join(confOut, 'conferences.json'), '{"sources":[],"items":[]}\n')
+  const sessionsFile = join(ROOT, 'data', 'conferences', 'sessions.json')
+  const sessionsOut = join(confOut, 'sessions')
+  rmSync(sessionsOut, { recursive: true, force: true })
+  mkdirSync(sessionsOut, { recursive: true })
+  const meetings = existsSync(sessionsFile) ? JSON.parse(readFileSync(sessionsFile, 'utf8')).meetings || {} : {}
+  for (const [key, meeting] of Object.entries(meetings)) writeFileSync(join(sessionsOut, `${key}.json`), JSON.stringify(meeting))
   console.log(`library: ${libraryPdfs('资料/卖方金工研报/').length} reports, ${libraryPdfs('论文/').length} papers -> ${written.join(', ')}`)
 }

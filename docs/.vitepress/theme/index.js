@@ -25,6 +25,7 @@ const HomePage = defineAsyncComponent(() => import('./components/HomePage.vue'))
 const ReportCatalog = defineAsyncComponent(() => import('./components/library/ReportCatalog.vue'))
 const PdfReader = defineAsyncComponent(() => import('./components/library/PdfReader.vue'))
 const CodeViewer = defineAsyncComponent(() => import('./components/library/CodeViewer.vue'))
+const ConferenceSession = defineAsyncComponent(() => import('./components/library/ConferenceSession.vue'))
 const SiteArticle = defineAsyncComponent(() => import('./components/SiteArticle.vue'))
 const asyncComponent = name => defineAsyncComponent(name)
 const RadarOverview = asyncComponent(() => import('./components/radar/RadarOverview.vue'))
@@ -38,6 +39,8 @@ const RadarWeekly = asyncComponent(() => import('./components/radar/RadarWeekly.
 const RadarFaq = asyncComponent(() => import('./components/radar/RadarFaq.vue'))
 const NewsPage = asyncComponent(() => import('./components/news/NewsPage.vue'))
 const WeeklyDigest = asyncComponent(() => import('./components/weekly/WeeklyDigest.vue'))
+const SubscribeTopics = asyncComponent(() => import('./components/SubscribeTopics.vue'))
+const SubscribeFeedback = asyncComponent(() => import('./components/SubscribeFeedback.vue'))
 const IconWrapper = asyncComponent(() => import('./components/IconWrapper.vue'))
 const externalLink = (href,text) => h('a',{href,target:'_blank',rel:'noopener'},text)
 export const RadarDatasetLinks = {setup(){ const {t}=useI18n(); return ()=>h('span',{class:'radar-dataset-links'},[
@@ -58,5 +61,5 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  if(typeof window!=='undefined') installAnalytics(router)
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
- for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,RadarWeekly,RadarFaq,NewsPage,WeeklyDigest,IconWrapper,RadarDatasetLinks}))app.component(name,component)
+ for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,RadarWeekly,RadarFaq,NewsPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
 }}

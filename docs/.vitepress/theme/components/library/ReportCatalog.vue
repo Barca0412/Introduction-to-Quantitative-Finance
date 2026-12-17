@@ -6,12 +6,14 @@
 //   kind="overseas" (/library/overseas)  overseas research sources: links only (overseas.yaml)
 // Left: filters. Right: search, the list. The full list is rendered at build time (grouped,
 // with the old #anchors), so search engines and readers without scripts see it all.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as lib } from '../../library.data.js'
 import { data as tutorials } from '../../tutorials.data.js'
 import TutorialList from '../TutorialList.vue'
 import OverseasLatest from './OverseasLatest.vue'
+// The conferences view carries its own data: loaded only on the conferences page.
+const ConferenceView = defineAsyncComponent(() => import('./ConferenceView.vue'))
 import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
@@ -24,12 +26,20 @@ const { frontmatter } = useData()
 const isReports = props.kind === 'reports'
 const isPapers = props.kind === 'papers'
 const isOverseas = props.kind === 'overseas'
+// 金融学会议: a dashboard (AFA, scripts/conferences/) and the list of conference papers.
+const isConf = props.kind === 'conferences'
+const conf = lib.conferences
+const board = conf.boards.length > 0
+const confMode = ref(board ? 'board' : 'list')
 const cat = isPapers ? lib.paperCatalog : lib.catalog
 const ovs = lib.overseas
 // Overseas: "最新研究" (the weekly collection, scripts/overseas/) when there is data, else only the
 // institution links. ?view=links opens the links.
-const research = ovs.research
-const hasLatest = isOverseas && research.items.length > 0
+// Academic papers: "顶刊新论文" (scripts/journals/) when there is data, else only the PDF library.
+const research = isPapers ? lib.journals : ovs.research
+const hasLatest = (isOverseas || isPapers) && research.items.length > 0
+// Text keys of the switch, the lead and the numbers: oc* for overseas research, jc* for journal papers.
+const M = (key, vars) => t(`resources.${isPapers ? 'jc' : 'oc'}${key}`, vars)
 const mode = ref(hasLatest ? 'latest' : 'links')
 const showLatest = computed(() => hasLatest && mode.value === 'latest')
 const groups = isOverseas ? ovs.categories.map((c) => ({ name: c.zh, id: c.id, url: '', count: ovs.items.filter((it) => it.k === c.id).length })) : cat.groups
@@ -38,7 +48,8 @@ const items = isOverseas ? ovs.items.map((it) => ({ ...it, g: ovs.categories.fin
 const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
   { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
-  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.paperCatalog.items.length },
+  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.journals.items.length || lib.paperCatalog.items.length },
+  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count },
 ]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
@@ -85,6 +96,21 @@ const stats = computed(() => {
     ...(years.length ? [{ k: t('resources.rcStatYears'), v: `${years[0]}–${years.at(-1)}` }] : []),
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
   ]
+  if (isConf) {
+    const from = Math.min(...conf.boards.map((b) => b.from)), to = Math.max(...conf.boards.map((b) => b.to))
+    return [
+      { k: t('resources.cfStatPapers'), v: conf.count },
+      ...(board ? [
+        { k: t('resources.cfStatConfs'), v: conf.boards.length },
+        { k: t('resources.cfStatYears'), v: `${from}–${to}` },
+      ] : []),
+    ]
+  }
+  if (isPapers && hasLatest) return [
+    { k: t('resources.jcStatLatest'), v: research.items.length },
+    { k: t('resources.jcStatJournals'), v: research.sources.length },
+    { k: t('resources.jcStatLibrary'), v: items.length },
+  ]
   if (isPapers) return [
     { k: t('resources.pcStatPapers'), v: items.length },
     { k: t('resources.pcStatTopics'), v: groups.length },
@@ -105,7 +131,7 @@ const view = ref('series')
 const query = ref('')
 
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
-const haystack = (it) => (isOverseas ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${groups[it.g].name}`)
+const haystack = (it) => (isOverseas ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${it.sr || ''} ${groups[it.g].name}`)
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
@@ -117,11 +143,25 @@ const shown = computed(() => {
 const filtered = computed(() => series.value >= 0 || broker.value || codeOnly.value || query.value.trim())
 
 // "By series": the folders in order. "By date" (reports only): newest first, grouped by year.
+// The broker collection, read from each PDF (report_series.json): one block per broker and series,
+// the biggest series first; reports without a known series last, under their broker.
+function bySeries(rows) {
+  const blocks = new Map()
+  for (const it of rows) {
+    const key = `${it.b || '—'}\u0000${it.sr || ''}`
+    if (!blocks.has(key)) blocks.set(key, { b: it.b, sr: it.sr || '', rows: [] })
+    blocks.get(key).rows.push(it)
+  }
+  return [...blocks.values()].sort((a, b) => (!a.sr - !b.sr) || b.rows.length - a.rows.length || (a.b || '').localeCompare(b.b || '', 'zh-CN'))
+    .map((x) => ({ ...x, key: `${x.b}-${x.sr}`, rows: [...x.rows].sort((a, b) => (b.d || '').localeCompare(a.d || '')) }))
+}
+
 const sections = computed(() => {
   if (view.value === 'series') {
     return groups
       .map((g, i) => ({ key: g.id, id: g.id, g, url: g.url, total: g.count, rows: shown.value.filter((it) => it.g === i) }))
       .filter((s) => s.rows.length)
+      .map((s) => ({ ...s, subs: s.rows.some((it) => it.sr) ? bySeries(s.rows) : null }))
   }
   const byYear = new Map()
   for (const it of [...shown.value].sort((a, b) => (b.d || '0').localeCompare(a.d || '0'))) {
@@ -153,10 +193,11 @@ onMounted(() => {
   codeOnly.value = p.get('code') === '1'
   if (isReports && p.get('view') === 'date') view.value = 'date'
   if (hasLatest && p.get('view') === 'links') mode.value = 'links'
+  if (isConf && board && p.get('view') === 'list') confMode.value = 'list'
   query.value = p.get('q') || ''
   ready.value = true
 })
-watch([series, broker, codeOnly, view, query, mode], () => {
+watch([series, broker, codeOnly, view, query, mode, confMode], () => {
   if (!ready.value) return
   const p = new URLSearchParams()
   if (series.value >= 0) p.set('series', groups[series.value].id)
@@ -164,6 +205,7 @@ watch([series, broker, codeOnly, view, query, mode], () => {
   if (codeOnly.value) p.set('code', '1')
   if (view.value === 'date') p.set('view', 'date')
   if (hasLatest && mode.value === 'links') p.set('view', 'links')
+  if (isConf && confMode.value === 'list') p.set('view', 'list')
   if (query.value.trim()) p.set('q', query.value.trim())
   const qs = p.toString()
   history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`)
@@ -180,17 +222,24 @@ watch([series, broker, codeOnly, view, query, mode], () => {
             {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
           </a>
         </nav>
-        <p class="rc-lead">{{ hasLatest ? t('resources.ocLeadLatest') : T('Lead') }}</p>
+        <p class="rc-lead">{{ isConf ? t('resources.cfLead') : hasLatest ? M('LeadLatest') : T('Lead') }}</p>
         <dl class="rc-stats">
           <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
         </dl>
+        <div v-if="isConf && board" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
+          <button type="button" :aria-pressed="confMode === 'board'" @click="confMode = 'board'">{{ t('resources.cfModeBoard') }}</button>
+          <button type="button" :aria-pressed="confMode === 'list'" @click="confMode = 'list'">{{ t('resources.cfModeList') }}</button>
+        </div>
         <div v-if="hasLatest" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
-          <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ t('resources.ocModeLatest') }}</button>
-          <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ t('resources.ocModeLinks') }}</button>
+          <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ M('ModeLatest') }}</button>
+          <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ M('ModeLinks') }}</button>
         </div>
       </header>
 
-      <OverseasLatest v-if="showLatest" :research="research" />
+      <template v-if="isConf">
+        <ConferenceView v-if="conf.count || board" :mode="board ? confMode : 'list'" />
+      </template>
+      <OverseasLatest v-else-if="showLatest" :research="research" :kind="isPapers ? 'journals' : 'overseas'" />
       <div v-else class="rc-layout">
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
           <h2 class="rc-rail-h">{{ T('Groups') }}</h2>
@@ -259,6 +308,21 @@ watch([series, broker, codeOnly, view, query, mode], () => {
                 <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.ocVisit')}: ${oname(it)}`">{{ t('resources.ocVisit') }} ↗</a></span>
               </li>
             </ol>
+            <template v-else-if="s.subs">
+              <section v-for="x in s.subs" :key="x.key" class="rc-sub">
+                <h3 class="rc-sub-head"><span lang="zh">{{ x.b }}</span><template v-if="x.sr"> · <span lang="zh">{{ x.sr }}</span></template><template v-else> · {{ t('resources.rcOtherSeries') }}</template><span class="rc-group-n num">{{ x.rows.length }}</span></h3>
+                <ol class="rc-list">
+                  <li v-for="it in x.rows" :key="it.u" class="rc-row">
+                    <span class="rc-date num">{{ it.d || '—' }}</span>
+                    <div class="rc-body"><a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a></div>
+                    <span class="rc-acts">
+                      <a v-for="c in it.c" :key="c" class="rc-code" :href="codeHref(c)"><span class="rc-dot" aria-hidden="true"></span>{{ t('resources.libReproCode') }}</a>
+                      <a class="rc-pdf" v-bind="open(it)" :aria-label="`PDF: ${it.t}`">PDF</a>
+                    </span>
+                  </li>
+                </ol>
+              </section>
+            </template>
             <ol v-else class="rc-list">
               <li v-for="it in s.rows" :key="it.u" class="rc-row" :class="{ 'rc-row-nodate': !isReports }">
                 <span v-if="isReports" class="rc-date num">{{ it.d || '—' }}</span>
@@ -266,6 +330,7 @@ watch([series, broker, codeOnly, view, query, mode], () => {
                   <a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a>
                   <span class="rc-meta">
                     <span v-if="it.b" lang="zh">{{ it.b }}</span>
+                    <span v-if="it.sr" lang="zh">{{ it.sr }}</span>
                     <span v-if="view === 'date'" :lang="zhLang(label(groups[it.g]))">{{ label(groups[it.g]) }}</span>
                   </span>
                 </div>
@@ -286,7 +351,8 @@ watch([series, broker, codeOnly, view, query, mode], () => {
       </section>
 
       <p v-if="isPapers" class="fine">{{ t('resources.libNotesBefore') }}<a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%AE%BA%E6%96%87/AI%E9%87%91%E8%9E%8D%E8%AE%BA%E6%96%87%E6%95%B4%E7%90%86" target="_blank" rel="noopener" :lang="zhLang('论文')">论文/AI金融论文整理</a>{{ t('resources.libNotesAfter') }}</p>
-      <p v-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>
+      <p v-if="isConf" class="fine">{{ t('resources.cfFine') }}</p>
+      <p v-else-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>
       <p v-else class="fine">{{ t('resources.libFineBefore') }}<a :href="link('/contact')">{{ t('site.navContact') }}</a>{{ t('resources.libFineAfter') }}</p>
     </main>
   </div>
