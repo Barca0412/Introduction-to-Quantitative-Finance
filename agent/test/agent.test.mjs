@@ -112,7 +112,7 @@ test('real MCP stdio handshake, discovery, read-only calls, resource, errors and
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [server, '--data-dir', dir] }))
   t.after(() => client.close())
   const { tools } = await client.listTools()
-  assert.equal(tools.length, 7)
+  assert.equal(tools.length, 13)
   assert.ok(tools.every(t => t.annotations.readOnlyHint && !t.annotations.destructiveHint))
   const { contents } = await client.readResource({ uri: 'finpaperradar://catalog' })
   assert.equal(JSON.parse(contents[0].text).datasets[1].count, 1)

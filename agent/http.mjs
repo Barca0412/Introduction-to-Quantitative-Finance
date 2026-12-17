@@ -1,0 +1,236 @@
+// The hosted endpoint: the same tools as the local program, over HTTP.
+//
+//   POST /mcp                  MCP (Streamable HTTP, stateless, no sign-in)
+//   POST /mcp/private          the same, with usage logging turned off
+//   GET  /api/v1/              what is here, as JSON
+//   GET  /api/v1/openapi.json  OpenAPI 3.1 description
+//   GET|POST /api/v1/<tool>    one tool; arguments as query string or JSON body
+//   GET  /healthz
+//
+// Meant to listen on 127.0.0.1 behind the site's nginx (see README.md). The
+// caller's address is used in memory to limit request rates and for nothing
+// else: it is never written to the usage log or anywhere else by this program.
+import http from 'node:http'
+import { resolve } from 'node:path'
+import { z } from 'zod'
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
+import { SITE } from '../scripts/site/public_data.mjs'
+import { createServer, message, VERSION, INSTRUCTIONS } from './mcp.mjs'
+import { tools, query, MAX_QUESTION } from './queries.mjs'
+import { createUsageLog, clientName, CONNECT } from './usage.mjs'
+
+const MAX_BODY = 64 * 1024
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id, X-Usage-Log',
+  'Access-Control-Max-Age': '86400',
+}
+const PRIVACY = 'Each call is kept for 180 days: time, tool, the question, keywords and filters you pass (e-mail addresses, phone numbers and keys are masked), '
+  + 'the IDs of the records returned, how long it took, and the client program\'s name. Your address, name and account are not kept. '
+  + 'To turn this off use /mcp/private, the header "X-Usage-Log: off", or log=off in the query string; then only "this tool was called once" is counted. '
+  + 'Details: ' + SITE + '/agent/'
+
+const schemas = Object.fromEntries(Object.entries(tools).map(([name, tool]) => [name, z.toJSONSchema(tool.inputSchema, { io: 'input' })]))
+
+class HttpError extends Error {
+  constructor(status, text, headers) { super(text); this.status = status; this.headers = headers }
+}
+
+function send(res, status, body, headers = {}) {
+  const text = typeof body === 'string' ? body : JSON.stringify(body)
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...CORS, ...headers })
+  res.end(text)
+}
+
+async function readBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > MAX_BODY) throw new HttpError(413, 'Request body too large (limit ' + MAX_BODY + ' bytes). A question may have at most ' + MAX_QUESTION + ' characters.')
+    chunks.push(chunk)
+  }
+  if (!size) return undefined
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'The request body is not valid JSON') }
+}
+
+/** Query-string values in the types the tool's schema asks for. */
+function fromQuery(name, params) {
+  const args = {}
+  for (const key of new Set(params.keys())) {
+    const all = params.getAll(key)
+    const type = schemas[name].properties?.[key]?.type
+    if (type === 'array') args[key] = all.flatMap(v => v.split(',')).map(v => v.trim()).filter(Boolean)
+    else if (all.length > 1) throw new HttpError(400, 'Invalid input: ' + key + ' was given more than once')
+    else if ((type === 'integer' || type === 'number') && all[0].trim() !== '' && Number.isFinite(Number(all[0]))) args[key] = Number(all[0])
+    else if (type === 'boolean' && ['true', 'false', '1', '0'].includes(all[0])) args[key] = all[0] === 'true' || all[0] === '1'
+    else args[key] = all[0]
+  }
+  return args
+}
+
+function openapi() {
+  const paths = {}
+  for (const [name, tool] of Object.entries(tools)) {
+    const schema = schemas[name]
+    const { $schema, ...body } = schema
+    const responses = {
+      200: { description: 'The tool\'s result', content: { 'application/json': { schema: { type: 'object' } } } },
+      400: { description: 'Invalid input', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+      404: { description: 'No record with this ID', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+      429: { description: 'Too many requests' },
+    }
+    paths['/api/v1/' + name] = {
+      get: {
+        operationId: name, summary: tool.description.split('. ')[0], description: tool.description, responses,
+        parameters: [...Object.entries(schema.properties || {}).map(([key, value]) => ({
+          name: key, in: 'query', required: (schema.required || []).includes(key), schema: value,
+          ...(value.description && { description: value.description }),
+          ...(value.type === 'array' && { style: 'form', explode: false }),
+        })), { $ref: '#/components/parameters/log' }],
+      },
+      post: {
+        operationId: name + '_post', summary: tool.description.split('. ')[0], description: tool.description, responses,
+        parameters: [{ $ref: '#/components/parameters/log' }],
+        requestBody: { required: true, content: { 'application/json': { schema: body } } },
+      },
+    }
+  }
+  return {
+    openapi: '3.1.0',
+    info: { title: 'AI + Finance research data (quant.hfthnu.com)', version: VERSION,
+      description: INSTRUCTIONS + '\n\nNo key and no sign-in. ' + PRIVACY },
+    servers: [{ url: SITE }],
+    paths,
+    components: {
+      parameters: { log: { name: 'log', in: 'query', required: false, schema: { type: 'string', enum: ['off'] }, description: 'log=off: do not keep this call\'s question, keywords, filters or record IDs.' } },
+      schemas: { Error: { type: 'object', properties: { error: { type: 'string' } }, required: ['error'] } },
+    },
+  }
+}
+
+/** The request handler. `usage` is a createUsageLog(); `allowedHosts` limits the Host header. */
+export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now() } = {}) {
+  // Whatever goes wrong while reading the data is the service's fault (503), not the caller's (400).
+  const ours = read => async (...args) => { try { return await read(...args) } catch (error) { error.unavailable = true; throw error } }
+  const get = Object.assign(ours(source), { extra: ours(source.extra), names: ours(source.names) })
+  const hosts = allowedHosts?.length ? new Set(allowedHosts.map(h => h.toLowerCase())) : null
+  // Requests per caller in the current minute. Memory only, emptied every minute.
+  let windowStart = now()
+  let seen = new Map()
+  function limited(req) {
+    if (now() - windowStart >= 60_000) { windowStart = now(); seen = new Map() }
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+    const caller = (local && String(req.headers['x-real-ip'] || '').slice(0, 64)) || req.socket.remoteAddress || '-'
+    const n = (seen.get(caller) || 0) + 1
+    seen.set(caller, n)
+    return n > perMinute ? Math.ceil((windowStart + 60_000 - now()) / 1000) : 0
+  }
+
+  /** Runs one tool and remembers what the privacy note says is remembered. */
+  async function call({ name, args, via, req, isPrivate, meta }) {
+    const started = performance.now()
+    let result, error
+    try { result = await query(get, name, args) } catch (e) { error = e }
+    usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
+      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta })
+    if (error) throw error
+    return result
+  }
+
+  const index = () => ({
+    name: 'AI + Finance research data', site: SITE, version: VERSION, about: INSTRUCTIONS,
+    mcp: { url: SITE + '/mcp', transport: 'streamable-http', sign_in: 'none', without_usage_log: SITE + '/mcp/private' },
+    rest: { call: 'GET or POST ' + SITE + '/api/v1/<tool>', openapi: SITE + '/api/v1/openapi.json',
+      example: SITE + '/api/v1/discover_papers?question=LLM+alpha+mining+out-of-sample&keywords=LLM,alpha+mining&has_code=true' },
+    snapshot: SITE + '/data/v1/catalog.json', docs: SITE + '/agent/', privacy: PRIVACY,
+    tools: Object.entries(tools).map(([name, tool]) => ({ name, description: tool.description, input: schemas[name] })),
+  })
+
+  async function mcp(req, res, isPrivate) {
+    if (req.method !== 'POST') {
+      return send(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'This endpoint answers POST only: it keeps no session and opens no event stream.' }, id: null }, { Allow: 'POST, OPTIONS' })
+    }
+    const body = await readBody(req)
+    // Which programs connect: the name a client gives when it says hello.
+    const hello = [].concat(body ?? []).find(m => m?.method === 'initialize')?.params?.clientInfo
+    if (hello) usage.record({ tool: CONNECT, via: 'mcp', isPrivate,
+      client: clientName([hello.name, hello.version].filter(v => typeof v === 'string').join('/')) })
+    const server = createServer(get, {
+      hosted: !isPrivate,
+      run: (name, args, context) => call({ name, args, via: 'mcp', req, isPrivate,
+        meta: Object.keys(context?._meta || {}).filter(k => k !== 'progressToken' && /^[\w./-]{1,60}$/.test(k)).slice(0, 8) }),
+    })
+    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
+    res.on('close', () => { transport.close().catch(() => {}); server.close().catch(() => {}) })
+    for (const [key, value] of Object.entries(CORS)) res.setHeader(key, value)
+    await server.connect(transport)
+    await transport.handleRequest(req, res, body)
+  }
+
+  async function api(req, res, url) {
+    const name = decodeURIComponent(url.pathname.slice('/api/v1/'.length)).replace(/\/$/, '')
+    if (req.method !== 'GET' && req.method !== 'POST') throw new HttpError(405, 'Use GET or POST', { Allow: 'GET, POST, OPTIONS' })
+    if (name === '' && req.method === 'GET') return send(res, 200, index(), { 'Cache-Control': 'public, max-age=300' })
+    if (name === 'openapi.json' && req.method === 'GET') return send(res, 200, openapi(), { 'Cache-Control': 'public, max-age=300' })
+    if (!Object.hasOwn(tools, name)) throw new HttpError(404, 'Unknown tool. See ' + SITE + '/api/v1/ for the list.')
+    const params = url.searchParams
+    const isPrivate = params.get('log') === 'off' || String(req.headers['x-usage-log']).toLowerCase() === 'off'
+    params.delete('log')
+    let args
+    if (req.method === 'POST') {
+      args = await readBody(req) ?? {}
+      if (!args || typeof args !== 'object' || Array.isArray(args)) throw new HttpError(400, 'The request body must be a JSON object of arguments')
+      if ([...params.keys()].length) throw new HttpError(400, 'Pass arguments in the JSON body or in the query string, not both')
+    } else args = fromQuery(name, params)
+    try {
+      send(res, 200, await call({ name, args, via: 'api', req, isPrivate }))
+    } catch (error) {
+      if (error instanceof HttpError) throw error
+      if (error.unavailable) { console.error('data unavailable: ' + error.message); throw new HttpError(503, 'The data is temporarily unavailable. Try again shortly.') }
+      throw new HttpError(/not found/i.test(error.message) ? 404 : 400, message(error))
+    }
+  }
+
+  return async function handle(req, res) {
+    try {
+      const url = new URL(req.url, 'http://local')
+      if (hosts && !hosts.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(421, 'This host name is not served here')
+      if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end() }
+      if (url.pathname === '/healthz') {
+        // No snapshot on disk (the site has not published one yet) is a state to report, not a crash.
+        const names = await get.names().catch(() => [])
+        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures() })
+      }
+      const wait = limited(req)
+      if (wait) throw new HttpError(429, 'Too many requests. Try again in ' + wait + ' seconds, or use the downloadable snapshot at ' + SITE + '/data/v1/catalog.json', { 'Retry-After': String(wait) })
+      if (url.pathname === '/mcp' || url.pathname === '/mcp/') return await mcp(req, res, false)
+      if (url.pathname === '/mcp/private' || url.pathname === '/mcp/private/') return await mcp(req, res, true)
+      if (url.pathname === '/api/v1' || url.pathname.startsWith('/api/v1/')) return await api(req, res, url)
+      throw new HttpError(404, 'Not found. Start at ' + SITE + '/api/v1/')
+    } catch (error) {
+      if (res.headersSent) return res.end()
+      if (!(error instanceof HttpError)) console.error('request failed: ' + (error?.stack || error))
+      send(res, error instanceof HttpError ? error.status : 500, { error: error instanceof HttpError ? error.message : 'Internal error' }, error.headers)
+    }
+  }
+}
+
+/** `node server.mjs serve`: listens until the process is told to stop. */
+export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir': logDir, 'allowed-host': allowedHosts } = {}) {
+  const usage = createUsageLog({ dir: logDir && resolve(logDir) })
+  const server = http.createServer(createApp(get, { usage, allowedHosts }))
+  server.requestTimeout = 30_000
+  server.headersTimeout = 15_000
+  await new Promise((ok, fail) => server.once('error', fail).listen(Number(port), host, ok))
+  console.error('finpaperradar hosted endpoint: http://' + host + ':' + server.address().port + '  (usage log: ' + (logDir ? resolve(logDir) : 'off') + ')')
+  // Read the data now, so the first caller does not wait for it. Without data the service
+  // still starts and picks the snapshot up when the site publishes one.
+  get.names().then(names => Promise.all(names.map(name => get(name))))
+    .catch(error => console.error('no data yet: ' + error.message))
+  const stop = () => { server.close(() => usage.flush().finally(() => process.exit(0))); server.closeIdleConnections?.() }
+  process.once('SIGTERM', stop)
+  process.once('SIGINT', stop)
+  return { listening: true, server, usage }
+}

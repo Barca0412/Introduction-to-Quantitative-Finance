@@ -125,6 +125,8 @@ jobs:
           # Public Umami website IDs (analysis.hfthnu.com); unset = build without tracking.
           UMAMI_WEBSITE_ID_MAIN: ${{ vars.UMAMI_WEBSITE_ID_MAIN }}
           UMAMI_WEBSITE_ID_PAGES: ${{ vars.UMAMI_WEBSITE_ID_PAGES }}
+          # "1" once the online MCP service answers (agent/deploy/README.md); unset = its address is not shown.
+          VITE_HOSTED_AGENT: ${{ vars.HOSTED_AGENT }}
           # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run docs:build:dual

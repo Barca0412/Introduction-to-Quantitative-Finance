@@ -10,7 +10,8 @@ import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, locali
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
 import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents, archiveSummaries } from '../../scripts/site/paper_pages.mjs'
 import { writeSnapshot } from '../../scripts/site/public_data.mjs'
-import { publicDatasets } from '../../scripts/site/agent_data.mjs'
+import { publicDatasets, publicExtras } from '../../scripts/site/agent_data.mjs'
+import { topicPageContents, topicTitle, topicDescription, writeTopicFiles } from '../../scripts/site/topic_pages.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
 import { libraryPageContents } from '../../scripts/site/library_pages.mjs'
 import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
@@ -104,7 +105,7 @@ const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(ins
 // SITE_BUILT_AT is one time for both site builds (build_dual.mjs).
 const BUILT_AT = process.env.SITE_BUILT_AT || new Date().toISOString()
 const LOCALE_CODES = LOCALES.map((l) => l.code)
-const PAGE_DATES = pageDates(new Map([...pageContents(LOCALE_CODES), ...newsPageContents(LOCALE_CODES), ...libraryPageContents(LOCALE_CODES)]), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
+const PAGE_DATES = pageDates(new Map([...pageContents(LOCALE_CODES), ...newsPageContents(LOCALE_CODES), ...libraryPageContents(LOCALE_CODES), ...topicPageContents(LOCALE_CODES)]), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
 // Weekly digests (English only, docs/en/arxiv/weekly/[week]/): id -> summary. A week whose
 // core papers have no English summary yet is built but noindex and left out of the sitemap.
 const WEEKS = new Map(weekSummaries().map((w) => [w.id, w]))
@@ -393,7 +394,9 @@ export default defineConfig({
   // redirect also works once cleanUrls is turned on.
   buildEnd({ outDir }) {
     // Reuse the exact records that have public pages, including archived months.
-    writeSnapshot(join(outDir, 'data/v1'), publicDatasets(BUILT_AT, ORIGIN))
+    writeSnapshot(join(outDir, 'data/v1'), publicDatasets(BUILT_AT, ORIGIN), publicExtras())
+    // Each direction and question page again as Markdown and JSON, next to the page.
+    writeTopicFiles(outDir, LOCALE_CODES, ORIGIN)
     writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })
     if (PAGE_DATES.size) writeFileSync(join(outDir, PAGE_DATES_FILE), pageDatesJson(PAGE_DATES, BUILT_AT))
     // RSS of the newest papers, one per language (links to the main site's paper pages).
@@ -486,6 +489,14 @@ export default defineConfig({
       const code = splitLocale(pageData.relativePath).locale.code
       pageData.title = archiveTitle(code, archive)
       pageData.description = archiveDescription(code, archive)
+      pageData.titleTemplate = ':title | FinPaperRadar'
+      return
+    }
+    const topic = pageData.params?.topic
+    if (topic) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = topicTitle(code, topic)
+      pageData.description = topicDescription(code, topic)
       pageData.titleTemplate = ':title | FinPaperRadar'
       return
     }

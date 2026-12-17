@@ -55,6 +55,12 @@ claude mcp get finpaperradar
 | `get_paper` | 传入搜索结果的完整 `id`，例如 `nber:w34861`。查看中英文要点、局限和已有的会议或期刊信息。 |
 | `aggregate_papers` | 接受相同的论文筛选参数。用 `group_by` 指定 `source`、`status`、`month`、`method` 或 `domain`，统计全部匹配记录。 |
 | `search_meetings` | 按 `conference`（如 `afa`）和 `q` 查询金融会议议程。保留分会场、议程日期、作者展示名和原议程链接。 |
+| `discover_papers` | 研究问题的入口。传 `question`（用户原话，最多 4,000 字符）和 `keywords`（你从问题里提炼的搜索词）。中英文都能搜，“因子挖掘”会同时匹配 alpha mining。可加 `market`、`task`、`method`、`domain`、`has_code` 等筛选。每条结果说明是靠哪些词找到的，并返回 `task_id`，后续调用带上它。 |
+| `related_papers` | 找和某篇论文最接近的论文，附共同的关键词、方法和市场。用网站已有的标题摘要向量，没有向量的论文按标签比较。 |
+| `get_paper_code` | 最多 10 篇论文的代码、模型、数据集链接。只有作者自己在摘要或备注里写的链接，没人验证过能不能跑；没有链接的论文会列出最接近的、有代码的论文。 |
+| `topic_overview` | 一个研究方向的现成梳理：篇数和每周趋势、高频关键词、主要机构和作者、代表论文、有代码的论文、提到它的研报和即将召开的会议报告。不传 `topic` 时列出全部方向。 |
+| `compare_papers` | 把 2 到 8 篇论文并排：类型、任务、市场、方法、发表状态、代码、要点。已经从正文提取过实验条件的论文会附股票池、时间段、基线、交易成本等，每项带出处；论文没写的是 `null`，不能补。 |
+| `whats_new` | 某一天之后各库新增了什么。可按方向、任务、市场、是否有代码筛选论文。 |
 
 - 跨库检索支持日期和关键词。各组分别返回 `total`、`items`、`next_offset`，可向 `datasets` 传单个库名组成的数组单独翻页。若 `partial` 为真，检查哪些组标有 `unavailable`，请勿将它们报告为零匹配。
 - 研报可按 `broker`（券商名子串）和 `has_code` 检索。日期缺失记为 `null`，排在末尾，设置时间范围时不纳入结果。检索标题、券商、系列与分组，不抓取 PDF 正文。
@@ -101,7 +107,7 @@ for part in papers["parts"]:
             print(paper["id"], paper["title"], paper["url"])
 ```
 
-在线模式按需从 `https://quant.hfthnu.com/data/v1/catalog.json` 读取和校验分片。若该目录返回 404，兼容现有的[雷达 v3](https://quant.hfthnu.com/arxiv-data/manifest.json) 和[会议 JSON](https://quant.hfthnu.com/library-data/conferences.json)。旧站点或旧快照缺少研报和资讯时会明确标记缺失。部署前可在恢复站点数据并构建后运行 `node agent/server.mjs --data-dir docs/.vitepress/dist/data/v1 call search_research '{"q":"ETF"}'`。校验失败会报错。数据在进程内缓存一小时，重启可立即刷新。查询词和筛选参数留在本机服务内，所用 Agent 客户端仍可能把对话和工具结果发给它配置的模型。
+在线模式按需从 `https://quant.hfthnu.com/data/v1/catalog.json` 读取和校验分片。若该目录返回 404，兼容现有的[雷达 v3](https://quant.hfthnu.com/arxiv-data/manifest.json) 和[会议 JSON](https://quant.hfthnu.com/library-data/conferences.json)。旧站点或旧快照缺少研报和资讯时会明确标记缺失。部署前可在恢复站点数据并构建后运行 `node agent/server.mjs --data-dir docs/.vitepress/dist/data/v1 call search_research '{"q":"ETF"}'`。校验失败会报错。数据在进程内缓存一小时，重启可立即刷新。本地运行时，查询词和筛选参数留在本机服务内，不上传给本站；所用 Agent 客户端仍可能把对话和工具结果发给它配置的模型。在线服务会记录研究问题和搜索词，见下面“在线服务”一节。
 
 ### 数据边界与测试
 
@@ -112,6 +118,40 @@ npm --prefix agent test
 node --test scripts/site/test/public-data.test.mjs scripts/site/test/agent-access.test.mjs
 ```
 
+## 在线服务
+
+同一套工具也可以作为在线服务提供：免登录的 MCP 地址，加上普通网址接口。代码在 `http.mjs`，部署步骤在 [deploy/README.md](deploy/README.md)。**是否已经上线，以[接入页](https://quant.hfthnu.com/agent/)为准**；上线前下面的地址不可用。
+
+| 地址 | 用途 |
+|---|---|
+| `POST /mcp` | MCP（Streamable HTTP，无会话，无登录） |
+| `POST /mcp/private` | 同上，不记录问题和搜索词 |
+| `GET /api/v1/` | 工具列表和参数说明 |
+| `GET /api/v1/openapi.json` | OpenAPI 3.1 |
+| `GET` 或 `POST /api/v1/<工具名>` | 调用一个工具，参数放在网址里或 JSON 请求体里 |
+
+本机试运行：
+
+```sh
+node agent/server.mjs --data-dir docs/.vitepress/dist/data/v1 serve --port 8732 --log-dir /tmp/usage
+curl 'http://127.0.0.1:8732/api/v1/discover_papers?question=LLM+alpha+mining&keywords=LLM,alpha+mining&has_code=true'
+claude mcp add --transport http finpaperradar-local http://127.0.0.1:8732/mcp
+FINPAPERRADAR_API=http://127.0.0.1:8732/api/v1 python3 agent/examples/rest_example.py "LLM 挖掘因子有没有增量？" LLM "alpha mining"
+```
+
+### 记录什么
+
+在线服务记录每次调用，用来了解研究者在找什么、哪些问题没查到（`usage.mjs`）：
+
+- **记录**：时间、工具、研究问题原文、搜索词、筛选条件、返回和打开的记录编号、结果条数、是否零结果、耗时、是否成功、客户端程序名，以及客户端传来的任务编号。
+- **不记录**：IP 地址、姓名、邮箱、账号、完整聊天内容、本地文件、AI 的最终回答。问题里的邮箱、手机号、密钥、证件号会先遮蔽再保存。
+- **保留**：原始记录 180 天，之后每天折算成一行汇总数字，原文件删除。只有管理员能读，不公开，不用于训练模型。
+- **关闭**：用 `/mcp/private`，或请求头 `X-Usage-Log: off`，或网址参数 `log=off`。关闭后只计“某工具被调用了一次”。
+
+本地运行（`node agent/server.mjs`，stdio）不加载这部分代码，不记录也不上传。
+
+管理员用 `node agent/usage.mjs report --log-dir DIR --days 7 --format html` 生成研究需求分析：最近的问题、零结果的问题、涨得最快的搜索词、一起被看的论文、各客户端的使用习惯、值得做成专题的问题。
+
 ## English quick start
 
-Run the install block above with Node.js 20+, then use the command for your MCP client. For JSON-based clients, `node agent/server.mjs config` prints absolute paths. Merge the named entry into your existing configuration. The stdio server exposes the same seven read-only tools as the CLI. Search papers, meetings, broker report metadata and news events together with `search_research`. Call `get_record` with the returned dataset and ID for citations and replication links. Check `partial` for unavailable collections. Start with `list_datasets`, then use `search_papers` and `get_paper` for citable results. Use `aggregate_papers` for counts across all matches. Group membership can overlap. Query scheduled presentations separately with `search_meetings`. Use `snapshot` and `--data-dir` for offline reproduction. Credit FinPaperRadar, record the timestamp and verify summaries against the source links.
+Run the install block above with Node.js 20+, then use the command for your MCP client. For JSON-based clients, `node agent/server.mjs config` prints absolute paths. Merge the named entry into your existing configuration. The stdio server exposes the same thirteen read-only tools as the CLI. For a research question start with `discover_papers` (pass the question and your keywords; Chinese and English terms match each other), then `compare_papers`, `related_papers`, `get_paper_code`, `topic_overview` and `whats_new`. The same tools can run as a hosted service (`node agent/server.mjs serve`, see deploy/README.md); only that service records questions and keywords, never an address, and `/mcp/private` or `log=off` turns it off. Search papers, meetings, broker report metadata and news events together with `search_research`. Call `get_record` with the returned dataset and ID for citations and replication links. Check `partial` for unavailable collections. Start with `list_datasets`, then use `search_papers` and `get_paper` for citable results. Use `aggregate_papers` for counts across all matches. Group membership can overlap. Query scheduled presentations separately with `search_meetings`. Use `snapshot` and `--data-dir` for offline reproduction. Credit FinPaperRadar, record the timestamp and verify summaries against the source links.

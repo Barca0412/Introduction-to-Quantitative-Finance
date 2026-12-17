@@ -2,6 +2,18 @@ import { datasets, searchRecords } from './research.mjs'
 
 export const repo = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
 export const clients = ['Codex', 'Claude Code', 'WorkBuddy']
+// The hosted endpoint (agent/http.mjs behind the site's nginx). The page and llms.txt
+// announce it only when the build runs with VITE_HOSTED_AGENT=1: the repository variable
+// HOSTED_AGENT, set once the service answers (agent/deploy/README.md). The config and
+// the generators run in plain node, where import.meta.env does not exist.
+const flag = import.meta.env?.VITE_HOSTED_AGENT ?? (typeof process === 'undefined' ? '' : process.env.VITE_HOSTED_AGENT)
+const SITE = 'https://quant.hfthnu.com'
+export const HOSTED = {
+  live: flag === '1',
+  mcp: SITE + '/mcp', quiet: SITE + '/mcp/private', api: SITE + '/api/v1/', openapi: SITE + '/api/v1/openapi.json',
+  example: SITE + '/api/v1/discover_papers?question=LLM+alpha+mining+out-of-sample&keywords=LLM,alpha+mining&has_code=true',
+  claudeCode: 'claude mcp add --transport http finpaperradar ' + SITE + '/mcp',
+}
 export const argsFor = q => ({ q, limit: 3 })
 
 export function instructions(t, { client, setup, q, catalog }) {

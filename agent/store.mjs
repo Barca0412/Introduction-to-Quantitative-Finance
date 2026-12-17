@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { SITE, VERSION, sha256, sortRecords, paperDataset, meetingDataset } from '../scripts/site/public_data.mjs'
+import { SITE, VERSION, EXTRAS, sha256, sortRecords, paperDataset, meetingDataset } from '../scripts/site/public_data.mjs'
 import { datasets, recordDate } from '../docs/.vitepress/theme/components/agent/research.mjs'
 
 const MAX_FILE = 10 * 1024 * 1024
@@ -86,19 +86,30 @@ async function fromCatalog(name, catalog, read) {
   return { generated_at: entry.generated_at, source: entry.source, records }
 }
 
-export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000 } = {}) {
+// A local directory's catalog is compared again after `dirTtl` and reloaded only
+// when it changed: a hosted server outlives many deployments of the site.
+export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, dirTtl = 60 * 1000 } = {}) {
+  if (dir) ttl = dirTtl
   const read = dir ? file => readFile(join(dir, file)) : file => fetchFile('data/v1/' + file)
   // Resolve the catalog only once per generation, including concurrent calls.
   let current
   function snapshot() {
-    if (!current || (!dir && Date.now() >= current.expires)) {
-      const catalog = read('catalog.json').then(bytes => {
+    if (current && dir && Date.now() >= current.expires) {
+      // Still the same catalog on disk: keep everything that is loaded.
+      const seen = current
+      seen.expires = Date.now() + ttl
+      read('catalog.json').then(bytes => { if (current === seen && String(bytes) !== seen.text) current = null }, () => {})
+    }
+    if (!current || Date.now() >= current.expires) {
+      const next = { cache: new Map(), expires: Date.now() + ttl }
+      const catalog = next.catalog = read('catalog.json').then(bytes => {
         if (bytes === null) return null
+        next.text = String(bytes)
         const value = JSON.parse(bytes)
         check(value.version === VERSION, 'Unsupported catalog version')
         return value
       })
-      current = { catalog, cache: new Map(), expires: Date.now() + ttl }
+      current = next
       catalog.catch(() => { if (current?.catalog === catalog) current = null })
     }
     return current
@@ -123,6 +134,25 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000 } 
       }))
     }
     return cache.get(name)
+  }
+  // Reference files of the same snapshot (taxonomy names, topic digests, paper
+  // vectors). null when this snapshot or site has none: callers must degrade.
+  dataset.extra = async name => {
+    check(EXTRAS.includes(name), 'Unknown reference file')
+    const { catalog: promise, cache } = snapshot()
+    const entry = (await promise)?.extras?.[name]
+    if (!entry) return null
+    const key = 'extra:' + name
+    if (!cache.has(key)) {
+      cache.set(key, (async () => {
+        check(/^[a-f0-9]{64}$/.test(entry.sha256) && entry.file === name + '-' + entry.sha256 + '.json'
+          && Number.isSafeInteger(entry.bytes) && entry.bytes > 0 && entry.bytes <= MAX_FILE, 'Invalid reference file')
+        const bytes = await read(entry.file)
+        check(bytes.length === entry.bytes && sha256(bytes) === entry.sha256, 'Snapshot integrity check failed')
+        return JSON.parse(bytes)
+      })().catch(error => { cache.delete(key); throw error }))
+    }
+    return cache.get(key)
   }
   dataset.names = async () => {
     const catalog = await snapshot().catalog

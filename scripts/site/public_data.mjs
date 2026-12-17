@@ -38,6 +38,13 @@ function paper({ record: p, detail }, origin) {
     venue: p.v ? { name: v.n, kind: v.k, year: v.y, official: v.o === 1, decision: v.t, evidence: v.e } : null,
     url: p.u, radar_url: origin + paperSitePath(p.id), core: p.r === 3,
     domains: p.fd || [], methods: p.m || [], keywords: p.k || [],
+    // IDs from the taxonomy reference file. Markets are omitted when the paper states none.
+    paper_type: p.pt || null, tasks: p.tt || [], markets: p.dm || [],
+    // The site's standard keywords with both names: [id, zh or en, kind, en when the 2nd is zh].
+    terms: (p.kn || []).map(([id, a, , b]) => ({ id, zh: b ? a : null, en: b || a })),
+    affiliations: p.f || [],
+    // Links the authors wrote in the abstract or comment. Nobody has run the code.
+    code_urls: p.cu || [], code_stated: p.cd === 1,
     summary: { zh: p.tl, en: p.te },
     points: { zh: detail?.pz, en: detail?.pe },
   }
@@ -99,9 +106,22 @@ export function newsDataset(news, origin = SITE) {
 
 // Content-addressed JSON arrays, comfortably below the site's 10 MiB file limit.
 // Write catalog.json last so a partially written export cannot be advertised.
-export function writeSnapshot(dir, datasets) {
+// `extras` are reference files that travel with the records (see EXTRAS): one
+// content-addressed JSON each, verified by readers like a dataset part.
+export const EXTRAS = ['taxonomy', 'topics', 'vectors', 'experiments']
+
+export function writeSnapshot(dir, datasets, extras = {}) {
   mkdirSync(dir, { recursive: true })
   const catalog = { version: VERSION, datasets: {} }
+  for (const name of EXTRAS) {
+    if (extras[name] == null) continue
+    catalog.extras ||= {}
+    const data = JSON.stringify(extras[name])
+    const hash = sha256(data)
+    const file = name + '-' + hash + '.json'
+    writeFileSync(join(dir, file), data)
+    catalog.extras[name] = { file, sha256: hash, bytes: Buffer.byteLength(data) }
+  }
   for (const [name, { generated_at, source, records }] of Object.entries(datasets)) {
     const parts = []
     let rows = [], bytes = 2
