@@ -97,9 +97,9 @@
 # ---------- AI x finance (interdisciplinary) ----------
 - {id: icaif, name: ACM ICAIF, match: '\bicaif\b|ai in finance', kind: conference, discipline: interdisciplinary, top: true}
 - {id: finnlp, name: FinNLP workshop, match: '\bfinnlp\b', kind: conference, discipline: interdisciplinary}
-- {id: quantitative-finance, name: Quantitative Finance, match: '^quantitative finance\b|journal: quantitative finance|in quantitative finance', kind: journal, discipline: interdisciplinary}
+- {id: quantitative-finance, name: Quantitative Finance, match: '^quantitative finance\b|journal: quantitative finance|in quantitative finance', kind: journal, discipline: interdisciplinary, top: true}
 - {id: jfds, name: Journal of Financial Data Science, match: 'journal of financial data science|\bjfds\b', kind: journal, discipline: interdisciplinary}
-- {id: mathematical-finance, name: Mathematical Finance, match: '^mathematical finance\b|in mathematical finance', kind: journal, discipline: interdisciplinary}
+- {id: mathematical-finance, name: Mathematical Finance, match: '^mathematical finance\b|in mathematical finance', kind: journal, discipline: interdisciplinary, top: true}
 - {id: finance-stochastics, name: Finance and Stochastics, match: 'finance and stochastics', kind: journal, discipline: interdisciplinary}
 - {id: sifin, name: SIAM Journal on Financial Mathematics, match: 'siam journal on financial mathematics|\bsifin\b', kind: journal, discipline: interdisciplinary}
 - {id: amf, name: Applied Mathematical Finance, match: 'applied mathematical finance', kind: journal, discipline: interdisciplinary}
@@ -116,18 +116,18 @@
 - {id: jf, name: Journal of Finance, match: '^journal of finance\b|the journal of finance|\bjf\b', kind: journal, discipline: finance-econ, top: true}
 - {id: jfe, name: Journal of Financial Economics, match: 'journal of financial economics|\bjfe\b', kind: journal, discipline: finance-econ, top: true}
 - {id: rfs, name: Review of Financial Studies, match: 'review of financial studies|\brfs\b', kind: journal, discipline: finance-econ, top: true}
-- {id: jfqa, name: JFQA, match: 'journal of financial and quantitative analysis|\bjfqa\b', kind: journal, discipline: finance-econ}
-- {id: rof, name: Review of Finance, match: '^review of finance\b', kind: journal, discipline: finance-econ}
+- {id: jfqa, name: JFQA, match: 'journal of financial and quantitative analysis|\bjfqa\b', kind: journal, discipline: finance-econ, top: true}
+- {id: rof, name: Review of Finance, match: '^review of finance\b', kind: journal, discipline: finance-econ, top: true}
 - {id: rcfs, name: Review of Corporate Finance Studies, match: 'review of corporate finance studies', kind: journal, discipline: finance-econ}
-- {id: rapstu, name: Review of Asset Pricing Studies, match: 'review of asset pricing studies', kind: journal, discipline: finance-econ}
-- {id: jbf, name: Journal of Banking & Finance, match: 'journal of banking (and|&) finance', kind: journal, discipline: finance-econ}
+- {id: rapstu, name: Review of Asset Pricing Studies, match: 'review of asset pricing studies', kind: journal, discipline: finance-econ, top: true}
+- {id: jbf, name: Journal of Banking & Finance, match: 'journal of banking (and|&) finance', kind: journal, discipline: finance-econ, top: true}
 - {id: jef, name: Journal of Empirical Finance, match: 'journal of empirical finance', kind: journal, discipline: finance-econ}
 - {id: jfm, name: Journal of Financial Markets, match: 'journal of financial markets', kind: journal, discipline: finance-econ}
 - {id: jfi, name: Journal of Financial Intermediation, match: 'journal of financial intermediation', kind: journal, discipline: finance-econ}
 - {id: jcorpfin, name: Journal of Corporate Finance, match: 'journal of corporate finance', kind: journal, discipline: finance-econ}
 - {id: faj, name: Financial Analysts Journal, match: 'financial analysts journal|\bfaj\b', kind: journal, discipline: finance-econ}
 - {id: jpm, name: Journal of Portfolio Management, match: 'journal of portfolio management', kind: journal, discipline: finance-econ}
-- {id: jfec, name: Journal of Financial Econometrics, match: 'journal of financial econometrics', kind: journal, discipline: finance-econ}
+- {id: jfec, name: Journal of Financial Econometrics, match: 'journal of financial econometrics', kind: journal, discipline: finance-econ, top: true}
 - {id: irfa, name: International Review of Financial Analysis, match: 'international review of financial analysis', kind: journal, discipline: finance-econ}
 - {id: frl, name: Finance Research Letters, match: 'finance research letters', kind: journal, discipline: finance-econ}
 - {id: jimf, name: Journal of International Money and Finance, match: 'journal of international money and finance', kind: journal, discipline: finance-econ}
@@ -168,7 +168,7 @@
 - {id: econ-letters, name: Economics Letters, match: 'economics letters', kind: journal, discipline: finance-econ}
 
 # ---------- management, OR, statistics, signal processing (other) ----------
-- {id: mansci, name: Management Science, match: 'management science', kind: journal, discipline: finance-econ}
+- {id: mansci, name: Management Science, match: 'management science', kind: journal, discipline: finance-econ, top: true}
 - {id: opre, name: Operations Research, match: '^operations research\b', kind: journal, discipline: other}
 - {id: ejor, name: European Journal of Operational Research, match: 'european journal of operational research|\bejor\b', kind: journal, discipline: other}
 - {id: msom, name: M&SOM, match: 'manufacturing (and|&) service operations management|\bmsom\b', kind: journal, discipline: other}

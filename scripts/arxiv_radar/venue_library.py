@@ -59,10 +59,24 @@ SOURCES: Dict[str, Dict[str, Any]] = {
     "jf": {"adapter": "crossref_issn", "issn": "0022-1082"},
     "jfe": {"adapter": "crossref_issn", "issn": "0304-405X"},
     "rfs": {"adapter": "crossref_issn", "issn": "0893-9454"},
+    # Added 2026-12-13 (user: more top finance journals in the radar).
+    "jfqa": {"adapter": "crossref_issn", "issn": "0022-1090"},
+    "rof": {"adapter": "crossref_issn", "issn": "1572-3097"},
+    "rapstu": {"adapter": "crossref_issn", "issn": "2045-9920"},
+    "jfec": {"adapter": "crossref_issn", "issn": "1479-8409"},
+    "quantitative-finance": {"adapter": "crossref_issn", "issn": "1469-7688"},
+    "mathematical-finance": {"adapter": "crossref_issn", "issn": "0960-1627"},
+    "jbf": {"adapter": "crossref_issn", "issn": "0378-4266"},
+    # Many non-finance papers: not a finance venue, the finance terms decide (fin_flag).
+    "mansci": {"adapter": "crossref_issn", "issn": "0025-1909"},
 }
 
 # Finance venues: every paper is finance; the interesting ones use AI/ML.
-FINANCE_VENUES = {"jf", "jfe", "rfs"}
+FINANCE_VENUES = {"jf", "jfe", "rfs", "jfqa", "rof", "rapstu", "jfec", "quantitative-finance",
+                  "mathematical-finance", "jbf"}
+# Journals (refreshed weekly). Their papers are no AI papers by default, so a journal paper
+# is only a radar candidate with AI terms too (conference papers are AI by venue).
+JOURNALS = {venue for venue, cfg in SOURCES.items() if cfg["adapter"] == "crossref_issn"}
 AI_TERM_PATTERN = re.compile(
     r"(?<![a-z])(machine learning|deep learning|neural network|large language model|language model|\bllms?\b|"
     r"reinforcement learning|artificial intelligence|\bai\b|random forest|gradient boost|lasso|"
@@ -469,7 +483,7 @@ def missed_finance_papers(papers: List[Dict[str, Any]], rows: List[Dict[str, Any
     for row in rows:
         if row["year"] < since_year or not row["fin_flag"]:
             continue
-        if row["venue_id"] in FINANCE_VENUES and not row["ai_flag"]:
+        if row["venue_id"] in JOURNALS and not row["ai_flag"]:
             continue
         if row["title_key"] in radar_titles or f"{row['venue_id']}|{row['title_key']}" in in_radar:
             continue
@@ -543,6 +557,7 @@ def main(argv: Optional[Iterable[str]] = None) -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch")
     f.add_argument("--venue", action="append", choices=sorted(SOURCES))
+    f.add_argument("--journals", action="store_true", help="only the journals (the weekly refresh)")
     f.add_argument("--year", type=int, action="append")
     f.add_argument("--since", type=int, default=FIRST_YEAR)
     f.add_argument("--missing-only", action="store_true", help="skip venue-years already on disk")
@@ -569,7 +584,8 @@ def main(argv: Optional[Iterable[str]] = None) -> None:
         return
 
     failed = []
-    for venue in args.venue or sorted(SOURCES):
+    venues = args.venue or (sorted(JOURNALS) if getattr(args, "journals", False) else sorted(SOURCES))
+    for venue in venues:
         for year in args.year or years(args.since):
             if args.missing_only and path_for(venue, year).exists():
                 continue
