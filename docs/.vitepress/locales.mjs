@@ -69,8 +69,9 @@ export function languageForCountry(country) {
 const normPage = (p) => p.replace(/\/index$/, '/').replace(/\.html$/, '')
 
 // Pages built from data for every language at once (not listed in `pages`): the static
-// paper pages, /arxiv/paper/<id>/ (docs/<lang>/arxiv/paper/[id]/).
-export const GENERATED_PAGES = [/^\/arxiv\/paper\/[^/]+\/?$/]
+// paper pages, /arxiv/paper/<id>/ (docs/<lang>/arxiv/paper/[id]/), and the papers by month,
+// /arxiv/archive/<yyyy-mm>/ (docs/<lang>/arxiv/archive/[month]/).
+export const GENERATED_PAGES = [/^\/arxiv\/paper\/[^/]+\/?$/, /^\/arxiv\/archive\/[^/]+\/?$/]
 
 /**
  * Where page `inside` (a path inside its language, e.g. '/arxiv/papers') lives in language

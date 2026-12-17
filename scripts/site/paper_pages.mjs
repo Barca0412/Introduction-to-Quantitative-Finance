@@ -3,6 +3,7 @@
 //
 //   paperRoutes(code)   one page per shown paper (docs/<lang>/arxiv/paper/[id]/index.paths.mjs)
 //   paperIndex()        slug, id and date of every paper (config.ts: sitemap, hreflang)
+//   archiveRoutes(code) one page per month with all its papers (docs/<lang>/arxiv/archive/[month]/)
 //   radarSnapshot()     counts, dates and the newest papers, written into the HTML of the
 //                       home page and the radar pages (theme/radarSnapshot.data.js)
 //
@@ -321,10 +322,54 @@ export function weekRoutes(dir = DATA_DIR) {
 export const weekSummaries = (dir = DATA_DIR) =>
   weeks(dir).map(({ core, ...week }) => ({ ...week, coreCount: core.length, englishCount: core.filter((p) => p.summary).length }))
 
+// ---- Papers by month (/arxiv/archive/, /arxiv/archive/<yyyy-mm>/) ------------------------
+// Every paper page, linked from plain HTML: the paper list shows only the newest papers until
+// its scripts run. Papers from before ARCHIVE_SINCE are few and share one page.
+export const ARCHIVE_SINCE = '2026-01'
+export const ARCHIVE_EARLIER = 'earlier'
+export const archiveMonth = (date) => ((date || '') >= ARCHIVE_SINCE ? date.slice(0, 7) : ARCHIVE_EARLIER)
+
+/** The months with papers, newest first: [{ id, count, core, current, entries }]. */
+function archiveMonths(dir) {
+  const radar = loadRadar(dir)
+  const latest = archiveMonth(radar?.manifest.latest_published_date)
+  const months = new Map()
+  for (const entry of radar?.papers || []) {
+    const id = archiveMonth(entry.record.d)
+    if (!months.has(id)) months.set(id, [])
+    months.get(id).push(entry)
+  }
+  return [...months].map(([id, entries]) => ({
+    id, count: entries.length, core: entries.filter(({ record }) => record.r === 3).length, current: id === latest, entries,
+  }))
+}
+
+/** The months without their papers (the /arxiv/archive/ page and config.ts). */
+export const archiveSummaries = (dir = DATA_DIR) => archiveMonths(dir).map(({ entries, ...month }) => month)
+
+// Conference papers known only by their year are dated 1 January: show the year alone.
+const archiveDate = ({ d, ar }) => (ar !== 1 && /-01-01$/.test(d || '') ? d.slice(0, 4) : d || '')
+
+/** Routes for docs/<lang>/arxiv/archive/[month]/index.md. */
+export function archiveRoutes(code, dir = DATA_DIR) {
+  const list = archiveMonths(dir)
+  return list.map(({ entries, ...month }, i) => ({
+    params: {
+      month: month.id,
+      archive: {
+        ...month, newer: list[i - 1]?.id || '', older: list[i + 1]?.id || '',
+        papers: entries.map(({ record }) => ({
+          slug: paperSlug(record.id), title: record.t || record.id, date: archiveDate(record), core: record.r === 3, summary: summaryIn(record, code),
+        })),
+      },
+    },
+  }))
+}
+
 // ---- What each generated page shows (scripts/site/page_dates.mjs) ------------------------
 /**
  * Map site path -> the content of every generated page, for its "last changed" date: the
- * paper pages in each language, the weekly digests and their list. A paper page's similar
+ * paper pages and the papers by month in each language, the weekly digests and their list. A paper page's similar
  * papers are left out: they shift a little whenever new papers arrive, which is not a change
  * to the page's own content.
  */
@@ -336,6 +381,12 @@ export function pageContents(codes, dir = DATA_DIR, historyFile = HISTORY_FILE) 
       const { similar, ...paper } = params.paper
       out.set(`${prefix}/arxiv/paper/${params.id}/`, { paper, description: params.description })
     }
+    for (const { params } of archiveRoutes(code, dir)) {
+      const { newer, older, ...archive } = params.archive
+      out.set(`${prefix}/arxiv/archive/${params.month}/`, archive)
+    }
+    const months = archiveSummaries(dir)
+    if (months.length) out.set(`${prefix}/arxiv/archive/`, months)
   }
   for (const { params } of weekRoutes(dir)) out.set(`/en/arxiv/weekly/${params.week}/`, params.digest)
   const summaries = weekSummaries(dir)

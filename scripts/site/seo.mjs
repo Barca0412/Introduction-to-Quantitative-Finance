@@ -15,6 +15,7 @@ const ROOT_PAGES = [
   ['研报库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究入口和学术论文'],
   ['AI × 金融论文雷达 FinPaperRadar', '/arxiv/', '每天从 arXiv 挑出 AI × 金融论文，写中文总结，按领域、任务和方法分类'],
   ['FinPaperRadar 论文列表', '/arxiv/papers', '按领域、任务、方法和关键词筛选论文'],
+  ['FinPaperRadar 论文按月份', '/arxiv/archive/', '全部论文按月份分页列出，每篇附一句话总结和单独页面的链接'],
   ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
   // The news page is listed once its trial run is over (newsText.mjs).
   ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期']] : []),
@@ -32,6 +33,7 @@ export const LLMS_SECTIONS = {
       ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research sources and academic papers'],
       ['FinPaperRadar: AI × Finance Paper Radar', '/arxiv/', 'A daily selection of AI × finance papers from arXiv, classified by finance area, task and method'],
       ['FinPaperRadar paper list', '/arxiv/papers', 'Filter the papers by area, task, method and keyword'],
+      ['FinPaperRadar papers by month', '/arxiv/archive/', 'Every paper, month by month, with a one-line summary and a link to its own page'],
       ['FinPaperRadar trends', '/arxiv/trends', 'How the topics and methods change week by week'],
       ['FinPaperRadar people and institutions', '/arxiv/people', 'The institutions and authors with the most papers'],
       ['About FinPaperRadar and its dataset', '/arxiv/about', 'Selection criteria, data sources, download and citation'],

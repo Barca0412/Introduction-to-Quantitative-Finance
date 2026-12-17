@@ -35,6 +35,7 @@ const RadarPeople = asyncComponent(() => import('./components/radar/RadarPeople.
 const RadarEntity = asyncComponent(() => import('./components/radar/RadarEntity.vue'))
 const RadarAbout = asyncComponent(() => import('./components/radar/RadarAbout.vue'))
 const RadarPaperPage = asyncComponent(() => import('./components/radar/RadarPaperPage.vue'))
+const RadarArchive = asyncComponent(() => import('./components/radar/RadarArchive.vue'))
 const RadarWeekly = asyncComponent(() => import('./components/radar/RadarWeekly.vue'))
 const RadarFaq = asyncComponent(() => import('./components/radar/RadarFaq.vue'))
 const NewsPage = asyncComponent(() => import('./components/news/NewsPage.vue'))
@@ -61,5 +62,5 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  if(typeof window!=='undefined') installAnalytics(router)
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
- for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,RadarWeekly,RadarFaq,NewsPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
+ for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,RadarArchive,RadarWeekly,RadarFaq,NewsPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
 }}
