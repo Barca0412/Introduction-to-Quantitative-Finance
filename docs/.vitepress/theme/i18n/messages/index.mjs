@@ -12,9 +12,10 @@ import trends from './trends.mjs'
 import people from './people.mjs'
 import radarAbout from './radarAbout.mjs'
 import paperPage from './paperPage.mjs'
+import paperArchive from './paperArchive.mjs'
 import news from './news.mjs'
 
-export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, news }
+export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news }
 
 export const MESSAGES = {}
 for (const [area, table] of Object.entries(AREAS)) {

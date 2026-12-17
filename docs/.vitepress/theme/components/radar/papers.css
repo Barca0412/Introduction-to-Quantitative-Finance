@@ -57,6 +57,8 @@
 .rp-row-what { color: var(--ink); line-height: 22px; }
 .rp-empty { padding: 28px 20px; color: var(--ink); font-size: 14px; }
 .rp-more { display: block; margin: 12px auto; padding: 8px 18px; border-radius: 999px; font-size: 14px !important; }
+.rp-archive { margin: 0; padding: 14px 20px; border-block-start: 1px solid var(--rule); font-size: 14px; }
+.rp-archive a { text-decoration: underline; text-underline-offset: 4px; }
 .rp-more:hover { background: var(--bg); }
 .rp-filters { display: grid; row-gap: 16px; }
 .rp-filters-head, .rp-mobile-controls { display: none; }

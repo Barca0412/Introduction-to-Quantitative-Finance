@@ -8,10 +8,11 @@ import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
-import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents } from '../../scripts/site/paper_pages.mjs'
+import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents, archiveSummaries } from '../../scripts/site/paper_pages.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
 import { libraryPageContents } from '../../scripts/site/library_pages.mjs'
 import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
+import { archiveDescription, archiveTitle } from './theme/components/radar/archiveText.mjs'
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 // What the radar is, with this build's numbers, for meta descriptions and structured data.
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
@@ -105,6 +106,9 @@ const PAGE_DATES = pageDates(new Map([...pageContents(LOCALE_CODES), ...newsPage
 // Weekly digests (English only, docs/en/arxiv/weekly/[week]/): id -> summary. A week whose
 // core papers have no English summary yet is built but noindex and left out of the sitemap.
 const WEEKS = new Map(weekSummaries().map((w) => [w.id, w]))
+// Papers by month (docs/<lang>/arxiv/archive/[month]/), in every language.
+const ARCHIVE_MONTHS = new Set(archiveSummaries().map((m) => m.id))
+const isArchiveMonth = (inside: string) => ARCHIVE_MONTHS.has(String(inside).match(/^\/?arxiv\/archive\/([^/]+)\/$/)?.[1] || '')
 // News pages (/news/, /news/<week>/) inside a language: indexed only after the trial run.
 const isNewsPage = (inside: string) => /^\/?news(\/|$)/.test(String(inside))
 const weekOf = (inside: string) => WEEKS.get(String(inside).match(/^\/?arxiv\/weekly\/([^/]+)\/?(?:index(?:\.md)?)?$/)?.[1] || '') || null
@@ -154,7 +158,7 @@ const LOCALE_PAGES: Record<string, string[]> = Object.fromEntries(
   LOCALES.map((l) => [l.code, listPages(l.prefix ? join(DOCS_DIR, l.prefix) : DOCS_DIR)])
 )
 const hasPage = (code: string, inside: string) =>
-  paperIndexedIn(code, inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
+  paperIndexedIn(code, inside) || isArchiveMonth(inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
 
 /** Sidebar for one language; links are inside that language's folder. */
 function sidebarFor(code: string) {
@@ -473,6 +477,14 @@ export default defineConfig({
       pageData.titleTemplate = false
       return
     }
+    const archive = pageData.params?.archive
+    if (archive) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = archiveTitle(code, archive)
+      pageData.description = archiveDescription(code, archive)
+      pageData.titleTemplate = ':title | FinPaperRadar'
+      return
+    }
     const paper = pageData.params?.paper
     if (!paper) return
     pageData.title = paper.title
@@ -511,7 +523,7 @@ export default defineConfig({
     // visitor from an unlisted country gets (FALLBACK_CODE, English), as the site does.
     const paperPage = paperPageOf(inside)
     const newsPage = isNewsPage(inside)
-    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : isArchiveMonth(inside) ? LOCALES : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (newsPage && !newsIndexed(locale.code)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isWeeklyPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isReaderPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])

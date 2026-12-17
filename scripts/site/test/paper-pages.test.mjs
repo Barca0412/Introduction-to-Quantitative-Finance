@@ -6,7 +6,8 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
-import { nberPapers, paperRoutes, paperIndex, radarSnapshot, clip, pageContents } from '../paper_pages.mjs'
+import { nberPapers, paperRoutes, paperIndex, radarSnapshot, clip, pageContents, archiveMonth, archiveRoutes, archiveSummaries } from '../paper_pages.mjs'
+import { archiveDescription, archiveTitle } from '../../../docs/.vitepress/theme/components/radar/archiveText.mjs'
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
 
 const TAXONOMY = {
@@ -166,4 +167,47 @@ test('NBER list uses public recent and archived records, with no abstract fallba
   assert.equal(list[0].en, '')
   assert.equal(list[1].en, 'English summary')
   assert.deepEqual(nberPapers(join(dir, 'missing')), [])
+})
+
+test('papers by month: every paper page is linked once, older papers share one page', () => {
+  const dir = fixture()
+  const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json')))
+  manifest.archive.push({ papers: [{ file: 'old.json' }] })
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest))
+  writeFileSync(join(dir, 'old.json'), JSON.stringify({ papers: [
+    { id: 'doi:10.0000/year', d: '2026-01-01', t: 'Known by its year', ar: 0 },
+    { id: '2601.00001', d: '2026-01-01', t: 'New Year paper', ar: 1 },
+    { id: '2412.00001', d: '2024-12-05', t: 'Old paper', ar: 1 },
+    { id: 'doi:10.0000/none', t: 'No date', ar: 0 },
+  ] }))
+  assert.deepEqual(archiveSummaries(dir), [
+    { id: '2026-11', count: 4, core: 1, current: true },
+    { id: '2026-01', count: 2, core: 0, current: false },
+    { id: 'earlier', count: 2, core: 0, current: false },
+  ])
+  for (const code of ['zh', 'en']) {
+    const listed = archiveRoutes(code, dir).flatMap(({ params }) => params.archive.papers.map((p) => p.slug))
+    assert.deepEqual([...listed].sort(), [...paperIndex(dir).keys()].sort())
+  }
+  const [nov, jan, old] = archiveRoutes('en', dir).map(({ params }) => params.archive)
+  assert.deepEqual([nov.newer, nov.older, jan.newer, old.newer, old.older], ['', '2026-01', '2026-11', '2026-01', ''])
+  assert.equal(nov.papers[0].summary, 'An English summary of paper one.')
+  // A conference paper known only by its year shows the year; an arXiv paper of 1 January its day.
+  assert.deepEqual(Object.fromEntries(jan.papers.map((p) => [p.title, p.date])), { 'Known by its year': '2026', 'New Year paper': '2026-01-01' })
+  const contents = pageContents(['zh', 'en'], dir, join(dir, 'history.json'))
+  for (const path of ['/arxiv/archive/', '/en/arxiv/archive/', '/arxiv/archive/2026-11/', '/en/arxiv/archive/earlier/']) assert.ok(contents.has(path), path)
+  // A new month changes the pager of the month before, not its content.
+  assert.ok(!('newer' in contents.get('/arxiv/archive/2026-01/')))
+})
+
+test('papers by month: titles and descriptions fit a search result', () => {
+  assert.equal(archiveMonth('2025-12-31'), 'earlier')
+  assert.equal(archiveMonth('2026-01-01'), '2026-01')
+  assert.equal(archiveTitle('en', { id: '2026-11' }), 'AI in Finance Papers, November 2026')
+  assert.equal(archiveTitle('zh', { id: '2026-11' }), '2026 年 11 月的 AI × 金融论文')
+  for (const month of [{ id: '2027-09', count: 1234, current: true }, { id: 'earlier', count: 22 }]) {
+    assert.ok(`${archiveTitle('en', month)} | FinPaperRadar`.length <= 60)
+    assert.ok(archiveDescription('en', month).length <= 155, archiveDescription('en', month))
+  }
+  assert.deepEqual(pageIn('/arxiv/archive/2026-11/', 'en', { en: ['/'] }), { path: '/en/arxiv/archive/2026-11/', exists: true })
 })

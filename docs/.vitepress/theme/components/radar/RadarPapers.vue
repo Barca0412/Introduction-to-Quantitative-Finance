@@ -388,6 +388,7 @@ onBeforeUnmount(() => {
           </li>
         </ul>
         <button v-if="shown < filtered.length" type="button" class="rp-more" @click="shown += 60">{{ t('papers.more', { n: Math.min(60, filtered.length - shown) }) }}</button>
+        <p class="rp-archive"><a :href="link('/arxiv/archive/')">{{ t('paperArchive.fromList') }}</a></p>
       </section>
       <aside id="radar-paper-filters" ref="filterPanel" class="rp-filters" :class="{ 'is-open': filtersOpen }" :role="filtersOpen ? 'dialog' : undefined" :aria-modal="filtersOpen ? 'true' : undefined" :aria-label="t('papers.filters')">
         <div class="rp-filters-head"><p>{{ t('papers.filters') }}</p><button type="button" @click="toggleFilters(false)">{{ t('papers.done') }}</button></div>
