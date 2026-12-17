@@ -10,6 +10,7 @@ import { newsFeedPath, newsIndexed } from '../../docs/.vitepress/theme/component
 // language without an entry here is left out of llms.txt until its section is written.
 const ROOT_PAGES = [
   ['首页', '/', '网站做什么、给谁用，以及各栏目入口'],
+  ['Agent 接入', '/agent/', '复制提问指令或配置 MCP，统一搜索研报、资讯、论文和会议议程'],
   ['教程', '/tutorials/', '两篇和 AI 一起做的 A 股量化实战讲义：CAPM Beta，价值效应与规模效应'],
   ['开源资源清单与研究方法', '/resources/', '开源量化库、数据接口、回测框架，以及多因子研究流程的方法笔记'],
   ['研报库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究入口和学术论文'],
@@ -28,6 +29,7 @@ export const LLMS_SECTIONS = {
     intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources); papers with an English summary are listed in sitemap.xml. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
     pages: [
       ['Home', '/', 'What the site is for and where each section is'],
+      ['Agent access', '/agent/', 'Copy a question or connect the MCP server to search reports, news, papers and meeting programs'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
       ['Open-source resources and research methods', '/resources/', 'Open-source quant libraries, data APIs and backtesting frameworks, plus notes on the multi-factor research workflow'],
       ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research sources and academic papers'],
@@ -83,6 +85,8 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
     `- [FinPaperRadar RSS (English)](${origin}${feedPath('en')}): 最新论文 / the newest papers, with English summaries`,
     `- [FinPaperRadar RSS (中文)](${origin}${feedPath('zh')}): 最新论文，附中文总结 / the newest papers, with Chinese summaries`,
     ...LOCALES.filter((l) => newsIndexed(l.code)).map((l) => `- [AI × 金融资讯 RSS (${l.code === 'zh' ? '中文' : 'English'})](${origin}${newsFeedPath(l.code)}): 最新的 AI × 金融新闻 / the newest AI-in-finance news`),
+    `- [Agent data catalog v1 (JSON)](${origin}/data/v1/catalog.json): 论文、会议议程、研报与资讯 / papers, meetings, reports and news with counts, timestamps and SHA-256 hashes`,
+    `- [MCP for Codex, Claude Code and WorkBuddy](${repo}/tree/main/agent): 只读工具与命令行 / read-only tools, CLI and data format`,
     `- [FinPaperRadar manifest (JSON)](${origin}/arxiv-data/manifest.json): 论文数、更新时间和各数据文件的位置 / paper count, update time and where each data file is`,
     ...(hfDataset ? [`- [FinPaperRadar on Hugging Face](https://huggingface.co/datasets/${hfDataset}): 完整数据集 / the full dataset`] : []),
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,

@@ -9,6 +9,8 @@ import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
 import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents, archiveSummaries } from '../../scripts/site/paper_pages.mjs'
+import { writeSnapshot } from '../../scripts/site/public_data.mjs'
+import { publicDatasets } from '../../scripts/site/agent_data.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
 import { libraryPageContents } from '../../scripts/site/library_pages.mjs'
 import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
@@ -390,6 +392,8 @@ export default defineConfig({
   // Old URL -> new URL. Both 'old.html' and 'old/index.html' are written so the
   // redirect also works once cleanUrls is turned on.
   buildEnd({ outDir }) {
+    // Reuse the exact records that have public pages, including archived months.
+    writeSnapshot(join(outDir, 'data/v1'), publicDatasets(BUILT_AT, ORIGIN))
     writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })
     if (PAGE_DATES.size) writeFileSync(join(outDir, PAGE_DATES_FILE), pageDatesJson(PAGE_DATES, BUILT_AT))
     // RSS of the newest papers, one per language (links to the main site's paper pages).
