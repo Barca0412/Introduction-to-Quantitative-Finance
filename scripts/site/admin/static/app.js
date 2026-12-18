@@ -322,7 +322,7 @@ function pageOverview() {
     seg([['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天']], p, (k) => { S.cardPeriod = k; render() })))
   const now = cards ? cards.now : null, before = cards && cards.before ? cards.before : null
   out.push(h('div', { class: 'tiles' },
-    tile('真人访客', now && now.visitors, { before: before && before.visitors }),
+    tile('访客', now && now.visitors, { before: before && before.visitors }),
     tile('页面浏览', now && now.pageviews, { before: before && before.pageviews }),
     tile('访问次数', now && now.visits, { before: before && before.visits }),
     tile('只看一页就走', now && now.bounce_rate, { fmt: pctText, before: before && before.bounce_rate, lowerIsBetter: true }),
@@ -335,7 +335,7 @@ function pageOverview() {
   const grid = h('div', { class: 'grid wide' })
   if (v && v.daily) {
     const d = v.daily.slice(-30)
-    grid.append(card('近 30 天的真人访客', { src: 'Umami，扣掉 Exa', umami: true },
+    grid.append(card('近 30 天的访客', { src: 'Umami，扣掉 Exa', umami: true },
       lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }])))
   }
   if (s.ai && s.ai.daily) {
@@ -425,7 +425,7 @@ function pageVisitors() {
   const sm = t.summary
   const out = [sourceNote('umami'), periodSwitch()]
   out.push(h('div', { class: 'tiles' },
-    tile('真人访客', sm.visitors), tile('访问次数', sm.visits), tile('页面浏览', sm.pageviews),
+    tile('访客', sm.visitors), tile('访问次数', sm.visits), tile('页面浏览', sm.pageviews),
     tile('只看一页就走', sm.bounce_rate, { fmt: pctText }), tile('平均访问时长', sm.avg_duration, { fmt: dur, sub: `中位数 ${dur(sm.median_duration)}` }),
     tile('每次访问看几页', sm.pages_per_visit), tile('只来过一天', t.returning.new), tile('回访访客', t.returning.returning, { sub: '这段时间里有两天以上来过' })))
   const n = Number(S.period)
