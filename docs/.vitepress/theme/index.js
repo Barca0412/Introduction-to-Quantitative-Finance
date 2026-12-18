@@ -15,20 +15,21 @@ import WikiBacklinks from './components/WikiBacklinks.vue'
 import WikiMeta from './components/WikiMeta.vue'
 import TutorialList from './components/TutorialList.vue'
 import { installAnalytics } from './analytics.js'
+import { installNavigation } from './navigation.mjs'
+import { loaders, pending, ReportCatalog, view } from './navigationViews.js'
 import SubscribeCard from './components/SubscribeCard.vue'
 import { installSubscribeTimer } from './subscribe.js'
 import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
-const TutorialIndex = defineAsyncComponent(() => import('./components/TutorialIndex.vue'))
-const HomePage = defineAsyncComponent(() => import('./components/HomePage.vue'))
-const ReportCatalog = defineAsyncComponent(() => import('./components/library/ReportCatalog.vue'))
+const TutorialIndex = view('/tutorials/')
+const HomePage = view('/')
 const PdfReader = defineAsyncComponent(() => import('./components/library/PdfReader.vue'))
 const CodeViewer = defineAsyncComponent(() => import('./components/library/CodeViewer.vue'))
 const ConferenceSession = defineAsyncComponent(() => import('./components/library/ConferenceSession.vue'))
-const SiteArticle = defineAsyncComponent(() => import('./components/SiteArticle.vue'))
+const SiteArticle = view('/contact')
 const asyncComponent = name => defineAsyncComponent(name)
-const RadarOverview = asyncComponent(() => import('./components/radar/RadarOverview.vue'))
+const RadarOverview = view('/arxiv/')
 const RadarPapers = asyncComponent(() => import('./components/radar/RadarPapers.vue'))
 const RadarTrends = asyncComponent(() => import('./components/radar/RadarTrends.vue'))
 const RadarPeople = asyncComponent(() => import('./components/radar/RadarPeople.vue'))
@@ -39,8 +40,8 @@ const RadarArchive = asyncComponent(() => import('./components/radar/RadarArchiv
 const RadarTopic = asyncComponent(() => import('./components/radar/RadarTopic.vue'))
 const RadarWeekly = asyncComponent(() => import('./components/radar/RadarWeekly.vue'))
 const RadarFaq = asyncComponent(() => import('./components/radar/RadarFaq.vue'))
-const AgentAccess = asyncComponent(() => import('./components/agent/AgentAccess.vue'))
-const NewsPage = asyncComponent(() => import('./components/news/NewsPage.vue'))
+const AgentAccess = view('/agent/')
+const NewsPage = view('/news/')
 const WeeklyDigest = asyncComponent(() => import('./components/weekly/WeeklyDigest.vue'))
 const SubscribeTopics = asyncComponent(() => import('./components/SubscribeTopics.vue'))
 const SubscribeFeedback = asyncComponent(() => import('./components/SubscribeFeedback.vue'))
@@ -61,7 +62,10 @@ const Layout = {setup(){const {frontmatter,page}=useData();const {t,link}=useI18
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).
  if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
- if(typeof window!=='undefined') installAnalytics(router)
+ if(typeof window!=='undefined') {
+  installAnalytics(router)
+  installNavigation(router, siteData.value.base, loaders, loading => { pending.value = loading })
+ }
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
  for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,NewsPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)

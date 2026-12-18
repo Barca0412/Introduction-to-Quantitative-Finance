@@ -22,7 +22,7 @@ import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import './catalog.css'
 
-const props = defineProps({ kind: { type: String, default: 'reports' } })
+const props = defineProps({ kind: { type: String, required: true }, section: Object })
 const { t, link, isZh, code } = useI18n()
 const { frontmatter } = useData()
 
@@ -32,34 +32,33 @@ const isOverseas = props.kind === 'overseas'
 const isOpen = props.kind === 'opensource'
 // Overseas sources and open-source projects are both link lists: { categories, items: [{ n, ne, u, k, x, xe }] }.
 const isLinks = isOverseas || isOpen
-const osd = lib.opensource
-const links = isOpen ? osd : lib.overseas
+// The route loader passes only this tab's records. Counts are shared.
+const links = isLinks ? props.section : null
 // 金融学会议: a dashboard (AFA, scripts/conferences/) and the list of conference papers.
 const isConf = props.kind === 'conferences'
 const conf = lib.conferences
 const board = conf.boards.length > 0
 const confMode = ref(board ? 'board' : 'list')
-const cat = isPapers ? lib.paperCatalog : lib.catalog
-const ovs = lib.overseas
+const cat = isPapers ? props.section.files : props.section
 // Overseas: "最新研究" (the weekly collection, scripts/overseas/) when there is data, else only the
 // institution links. ?view=links opens the links.
 // Academic papers: "顶刊新论文" (scripts/journals/) when there is data, else only the PDF library.
-const research = isPapers ? lib.journals : ovs.research
-const hasLatest = (isOverseas || isPapers) && research.items.length > 0
+const research = isPapers ? props.section.journals : isOverseas ? links.research : null
+const hasLatest = Boolean(research?.items.length)
 // Text keys of the switch, the lead and the numbers: oc* for overseas research, jc* for journal papers.
 const M = (key, vars) => t(`resources.${isPapers ? 'jc' : 'oc'}${key}`, vars)
 const mode = ref(hasLatest ? 'latest' : 'links')
 const showLatest = computed(() => hasLatest && mode.value === 'latest')
 // An open-source category's section keeps the old page's anchor (c.a: /resources/#回测框架与系统).
-const groups = isLinks ? links.categories.map((c) => ({ name: c.zh, id: c.id, a: c.a, url: '', count: links.items.filter((it) => it.k === c.id).length })) : cat.groups
-const items = isLinks ? links.items.map((it) => ({ ...it, g: links.categories.findIndex((c) => c.id === it.k) })) : cat.items
+const groups = isLinks ? links.categories.map((c) => ({ name: c.zh, id: c.id, a: c.a, url: '', count: links.items.filter((it) => it.k === c.id).length })) : cat?.groups || []
+const items = isLinks ? links.items.map((it) => ({ ...it, g: links.categories.findIndex((c) => c.id === it.k) })) : cat?.items || []
 
 const tabs = [
-  { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
-  { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
-  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.journals.items.length || lib.paperCatalog.items.length },
+  { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.counts.reports },
+  { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.counts.overseas },
+  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.counts.papers },
   { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count },
-  { kind: 'opensource', href: '/library/opensource', label: 'typeOpensource', n: osd.items.length },
+  { kind: 'opensource', href: '/library/opensource', label: 'typeOpensource', n: lib.counts.opensource },
 ]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
@@ -338,7 +337,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
               <section v-for="x in s.subs" :key="x.key" class="rc-sub">
                 <h3 class="rc-sub-head"><span lang="zh">{{ x.b }}</span><template v-if="x.sr"> · <span lang="zh">{{ x.sr }}</span></template><template v-else> · {{ t('resources.rcOtherSeries') }}</template><span class="rc-group-n num">{{ x.rows.length }}</span></h3>
                 <ol class="rc-list">
-                  <li v-for="it in x.rows" :key="it.u" class="rc-row">
+                  <li v-for="it in x.rows" :key="it.p" class="rc-row">
                     <span class="rc-date num">{{ it.d || '—' }}</span>
                     <div class="rc-body"><a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a></div>
                     <span class="rc-acts">
@@ -350,7 +349,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
               </section>
             </template>
             <ol v-else class="rc-list">
-              <li v-for="it in s.rows" :key="it.u" class="rc-row" :class="{ 'rc-row-nodate': !isReports }">
+              <li v-for="it in s.rows" :key="it.p" class="rc-row" :class="{ 'rc-row-nodate': !isReports }">
                 <span v-if="isReports" class="rc-date num">{{ it.d || '—' }}</span>
                 <div class="rc-body">
                   <a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a>
@@ -376,7 +375,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
         <div class="prose wide"><TutorialList mode="reports" /></div>
       </section>
 
-      <section v-for="g in isOpen ? osd.guides : []" :key="g.zh" class="rc-extra rc-guide">
+      <section v-for="g in isOpen ? links.guides : []" :key="g.zh" class="rc-extra rc-guide">
         <header class="rc-group-head"><h2>{{ pick(g) }}</h2></header>
         <div class="rc-guide-parts">
           <section v-for="p in g.parts" :key="p.zh" class="rc-guide-part">
@@ -388,7 +387,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
         </div>
       </section>
 
-      <p v-if="isOpen && pick(osd.updated)" class="fine">{{ pick(osd.updated) }}</p>
+      <p v-if="isOpen && pick(links.updated)" class="fine">{{ pick(links.updated) }}</p>
       <p v-if="isPapers" class="fine">{{ t('resources.libNotesBefore') }}<a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%AE%BA%E6%96%87/AI%E9%87%91%E8%9E%8D%E8%AE%BA%E6%96%87%E6%95%B4%E7%90%86" target="_blank" rel="noopener" :lang="zhLang('论文')">论文/AI金融论文整理</a>{{ t('resources.libNotesAfter') }}</p>
       <p v-if="isConf" class="fine">{{ t('resources.cfFine') }}</p>
       <p v-else-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>

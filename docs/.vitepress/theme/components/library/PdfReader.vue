@@ -9,6 +9,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
 import 'pdfjs-dist/web/pdf_viewer.css'
 import { data as lib } from '../../library.data.js'
+import { data as reportIndex } from '../../libraryReports.data.js'
 import { useI18n } from '../../i18n/index.js'
 import { codeQuery, filesHref, isHosted, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import './reader.css'
@@ -27,7 +28,7 @@ let doc = null
 // What the catalog knows about this file (reports), else its file name (papers).
 const meta = computed(() => {
   const p = path.value
-  const report = lib.catalog.items.find((it) => it.p === p)
+  const report = reportIndex.items.find((it) => it.p === p)
   if (report) return { title: report.t, broker: report.b, date: report.d, code: report.c, isReport: true }
   const name = decodeURIComponentSafe(p.split('/').pop() || '').replace(/\.pdf$/i, '')
   return { title: name, broker: '', date: '', code: [], isReport: p.startsWith('资料/') }

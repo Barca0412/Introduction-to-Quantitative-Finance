@@ -152,23 +152,26 @@ export function codeIndex() {
  })
 }
 
+// Only tab counts and shared settings belong in every library view. Keep URLs
+// for unhosted files only: the reader link for a hosted PDF is derived from p.
+export function browserCatalog(catalog) {
+ return { ...catalog, items: catalog.items.map(it => it.h ? { ...it, u: undefined } : it) }
+}
+
 export default {
- watch: ['../../../data/library/report_series.json', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/library/opensource.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
+ watch: ['../../../data/library/*.json', '../../../data/library/*.yaml', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
  load() {
-  const repro = reproByReport()
-  const items = reproList()
+  const overseas = overseasCatalog()
   return {
-   reproCount: items.length,
-   catalog: reportCatalog(repro),
-   paperCatalog: paperCatalog(items),
-   overseas: overseasCatalog(),
-   opensource: opensourceCatalog(),
-   journals: journalPapers(),
+   counts: {
+    reports: libraryPdfs('资料/卖方金工研报/').length,
+    papers: journalPapers().items.length || libraryPdfs('论文/').length,
+    overseas: overseas.research.items.length || overseas.items.length,
+    opensource: opensourceCatalog().items.length,
+   },
    conferences: conferenceSummary(),
    hosting: hostingFiles(),
-   ghBlob: githubUrl('blob', ['']),
    siteOrigin: SITE_ORIGIN,
-   code: codeIndex(),
   }
  }
 }

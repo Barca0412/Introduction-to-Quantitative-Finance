@@ -5,6 +5,9 @@ export default {
     // Phone-width header: the name on one line with the buttons.
     siteShort: 'AI+金融与量化研究',
     navHome: '首页',
+    loadingPage: '正在加载页面…',
+    pageLoadFailed: '页面加载失败，请检查网络后重试。',
+    reloadPage: '重新加载',
     navTutorials: '教程',
     // 开源项目 is a part of the library (资料库) since 2026-12-18: footer link only.
     navResources: '开源项目',
@@ -58,6 +61,9 @@ export default {
     siteName: 'Introduction to Quantitative Finance',
     siteShort: 'Intro to Quant Finance',
     navHome: 'Home',
+    loadingPage: 'Loading page…',
+    pageLoadFailed: 'Could not load this page. Check your connection and try again.',
+    reloadPage: 'Reload',
     navTutorials: 'Tutorials',
     navResources: 'Open-source projects',
     navLibrary: 'Library',

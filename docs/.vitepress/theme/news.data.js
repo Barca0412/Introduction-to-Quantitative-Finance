@@ -5,6 +5,12 @@ import { LOCALES } from '../locales.mjs'
 export default {
   watch: ['../../../data/news/site.json', '../../../data/news/hidden.yaml'],
   load() {
-    return Object.fromEntries(LOCALES.map((l) => [l.code, newsIndex(l.code)]))
+    return Object.fromEntries(LOCALES.map(({ code }) => {
+      const index = newsIndex(code)
+      // The list already includes the daily stories. Only individual issues
+      // render current.sections, which they get from their own route params.
+      if (index.current) delete index.current.sections
+      return [code, index]
+    }))
   },
 }
