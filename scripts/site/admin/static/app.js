@@ -137,6 +137,64 @@ function sourceNote(name) {
   return null
 }
 
+// a search box with a magnifier, like the one in the ModelMust admin
+function searchBox(placeholder, onInput, value) {
+  const icon = svg('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'aria-hidden': 'true' })
+  icon.append(svg('circle', { cx: 11, cy: 11, r: 7 }), svg('path', { d: 'm20 20-3.5-3.5' }))
+  return h('label', { class: 'search' }, icon, h('input', { type: 'search', placeholder, 'aria-label': placeholder, value: value || null, oninput: (e) => onInput(e.target.value) }))
+}
+
+// A dropdown drawn by the page (a button and a list) instead of the browser's own select, so it
+// looks the same everywhere. Keyboard: arrows move, Enter or Space picks, Escape closes.
+function dropdown(label, options, value, onPick) {
+  let current = value
+  let active = 0
+  const text = h('span', {})
+  const chev = svg('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'aria-hidden': 'true' })
+  chev.append(svg('path', { d: 'm6 9 6 6 6-6' }))
+  const btn = h('button', { type: 'button', class: 'dd-btn', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': label }, text, chev)
+  const list = h('ul', { role: 'listbox', 'aria-label': label })
+  const wrap = h('div', { class: 'dd' }, btn, h('div', { class: 'dd-panel' }, list))
+  const items = options.map(([k, t], i) => {
+    const ck = svg('svg', { class: 'ck', width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'aria-hidden': 'true' })
+    ck.append(svg('path', { d: 'M20 6 9 17l-5-5' }))
+    return h('li', { role: 'option', onclick: () => pick(i), onmousemove: () => { active = i; paint() } }, ck, h('span', { text: t }))
+  })
+  list.replaceChildren(...items)
+  const paint = () => {
+    items.forEach((li, i) => {
+      li.setAttribute('aria-selected', String(options[i][0] === current))
+      li.classList.toggle('active', i === active)
+    })
+    text.textContent = (options.find(([k]) => k === current) || options[0])[1]
+  }
+  const open = (yes) => {
+    wrap.classList.toggle('open', yes)
+    btn.setAttribute('aria-expanded', String(yes))
+    if (yes) { active = Math.max(0, options.findIndex(([k]) => k === current)); paint() }
+  }
+  const pick = (i) => { current = options[i][0]; open(false); paint(); btn.focus(); onPick(current) }
+  btn.addEventListener('click', () => open(!wrap.classList.contains('open')))
+  btn.addEventListener('keydown', (e) => {
+    const isOpen = wrap.classList.contains('open')
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!isOpen) return open(true)
+      active = (active + (e.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length
+      paint()
+    } else if ((e.key === 'Enter' || e.key === ' ') && isOpen) { e.preventDefault(); pick(active) }
+    else if (e.key === 'Escape') open(false)
+  })
+  wrap.closeMenu = () => open(false)
+  paint()
+  return wrap
+}
+
+// one listener for every dropdown on the page: a click anywhere else closes it
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.dd.open').forEach((dd) => { if (!dd.contains(e.target) && dd.closeMenu) dd.closeMenu() })
+})
+
 // line chart with a crosshair and a tooltip; series = [{name, values}], one y-axis
 // Line chart drawn at the width it is shown at, so the axis text stays 11px whatever the card's
 // width; one y-axis; a crosshair and a tooltip on hover. series = [{name, values}].
@@ -298,10 +356,9 @@ function pageSubscribe() {
     tile('已退订', s.counts.unsubscribed),
     tile('可以发提醒', s.can_remind, { sub: `确认信发出满 ${s.remind_after_days} 天、没提醒过` }),
     tile('今天的发信', s.mail_today.recipients, { sub: `个收件人，上限 ${s.mail_today.limit}；共 ${s.mail_today.mails} 封` })))
-  out.push(h('p', { class: 'note', text: '发提醒信、补发确认信、发周报，仍然在服务器上用命令行做；看板只看不发。' }))
 
   // the reader list, filterable
-  const filt = { status: 'all', q: '' }
+  const filt = S.readerFilter || (S.readerFilter = { status: 'all', q: '' }) // kept across the once-a-minute refresh
   const holder = h('div', {})
   const draw = () => {
     const q = filt.q.trim().toLowerCase()
@@ -319,11 +376,12 @@ function pageSubscribe() {
       { t: '待确认', n: true, f: (r) => (r.pending_days == null ? '' : `${r.pending_days} 天`) },
     ], rows, { empty: '没有符合条件的读者' }))
   }
-  const search = h('input', { type: 'search', placeholder: '搜邮箱或学校', oninput: (e) => { filt.q = e.target.value; draw() } })
-  const status = h('select', { onchange: (e) => { filt.status = e.target.value; draw() } },
-    ...[['all', '全部'], ['subscribed', '已订阅'], ['pending', '待确认'], ['unsubscribed', '已退订']].map(([k, t]) => h('option', { value: k, text: t })))
+  const search = searchBox('搜邮箱或学校', (q) => { filt.q = q; draw() }, filt.q)
+  const cnt = (k) => s.readers.filter((r) => r.status === k).length
+  const status = dropdown('状态', [['all', `全部（${s.readers.length}）`], ['subscribed', `已订阅（${cnt('subscribed')}）`],
+    ['pending', `待确认（${cnt('pending')}）`], ['unsubscribed', `已退订（${cnt('unsubscribed')}）`]], filt.status, (k) => { filt.status = k; draw() })
   draw()
-  out.push(h('div', { class: 'grid' }, card(`读者（${s.readers.length} 个邮箱）`, { full: true, src: '订阅库' }, h('div', { class: 'row' }, search, status), holder)))
+  out.push(h('div', { class: 'grid' }, card(`读者（${s.readers.length} 个邮箱）`, { full: true, src: '订阅库', note: '发提醒信、补发确认信、发周报，仍然在服务器上用命令行做；看板只看不发。' }, h('div', { class: 'filters' }, search, status), holder)))
 
   const grid = h('div', { class: 'grid' })
   const g = s.growth.slice(-90)
@@ -369,7 +427,7 @@ function pageVisitors() {
   out.push(h('div', { class: 'tiles' },
     tile('真人访客', sm.visitors), tile('访问次数', sm.visits), tile('页面浏览', sm.pageviews),
     tile('只看一页就走', sm.bounce_rate, { fmt: pctText }), tile('平均访问时长', sm.avg_duration, { fmt: dur, sub: `中位数 ${dur(sm.median_duration)}` }),
-    tile('每次访问看几页', sm.pages_per_visit), tile('新访客', t.returning.new), tile('回访访客', t.returning.returning)))
+    tile('每次访问看几页', sm.pages_per_visit), tile('只来过一天', t.returning.new), tile('回访访客', t.returning.returning, { sub: '这段时间里有两天以上来过' })))
   const n = Number(S.period)
   const d = v.daily.slice(-n)
   const grid = h('div', { class: 'grid' })
@@ -395,7 +453,7 @@ function pageVisitors() {
   grid.append(card('读者做了什么', { src: '自定义事件：次数（人数）', umami: 'events' },
     bars(t.events.map((e) => [eventName(e.name), e.n, e.name]), { limit: 14, suffix: (r) => `（${num((t.events.find((e) => eventName(e.name) === r[0]) || {}).visitors)} 人）` })))
   const depth = t.read_depth
-  grid.append(card('页面读到哪', { src: '滚动到页面的 25% / 50% / 75% / 100%' }, bars([['读到 25%', depth['25']], ['读到 50%', depth['50']], ['读到 75%', depth['75']], ['读到底', depth['100']]])))
+  grid.append(card('页面读到哪', { src: '滚动到页面的 50% / 90%', note: '只在讲义和知识库页面上记，论文页、研报页不记。' }, bars([['读到一半', depth['50']], ['读到 90%', depth['90']]])))
   for (const [key, rows] of Object.entries(t.event_props || {})) {
     const [ev, prop] = key.split('|')
     grid.append(card(`${eventName(ev)}：${propName(prop)}`, { src: '事件属性' }, bars(rows)))
@@ -411,8 +469,8 @@ function pageVisitors() {
 }
 const EVENT_NAMES = {
   'pdf-open': '打开 PDF', 'code-open': '打开教程代码', 'dataset-open': '打开数据集', 'github-click': '点 GitHub',
-  outbound: '跳到别的网站', 'radar-search': '雷达里搜索', 'radar-filter': '雷达里筛选', 'read-25': '读到 25%',
-  'read-50': '读到 50%', 'read-75': '读到 75%', 'read-100': '读到底', 'subscribe-shown': '看到订阅框',
+  outbound: '跳到别的网站', 'radar-search': '雷达里搜索', 'radar-filter': '雷达里筛选', 
+  'read-50': '读到一半', 'read-90': '读到 90%', 'subscribe-shown': '看到订阅框',
   'subscribe-submit': '提交订阅', 'subscribe-close': '关掉订阅框', 'subscribe-confirmed-live': '订阅框上看到已确认',
   'subscribe-topics-saved': '改了关注方向', 'subscribe-feedback-sent': '提交反馈', engaged: '停留时间',
 }
@@ -436,8 +494,8 @@ function pageAiAgent() {
     grid.append(card('各家 AI', { src: '请求数' }, bars(pp.agents.map((a) => [a.name, a.n, a.kind]), { limit: 14,
       label: (r) => h('span', {}, r[0] + ' ', r[2] === 'user' ? h('span', { class: 'tag user', text: '有人让它来读' }) : null) })))
     grid.append(card('搜索引擎', { src: '抓取次数' }, bars(pp.search.map((a) => [a.name, a.n]))))
-    grid.append(card('每天的搜索引擎抓取', { full: true, src: 'nginx 日志' }, lineChart(d.map((r) => r.day), [{ name: '搜索引擎', values: d.map((r) => r.search) }])))
     grid.append(card('AI 读了哪些页面', { note: '还没接上：要等「AI 按页面统计」那部分代码上线（第二期）。' }, h('p', { class: 'empty', text: '第二期' })))
+    grid.append(card('每天的搜索引擎抓取', { full: true, src: 'nginx 日志' }, lineChart(d.map((r) => r.day), [{ name: '搜索引擎', values: d.map((r) => r.search) }])))
     out.push(grid)
   }
   out.push(h('h2', { text: 'Agent / MCP 调用' }))
@@ -472,17 +530,20 @@ function pagePaths() {
   const out = [sourceNote('umami'), periodSwitch()]
   out.push(h('p', { class: 'note', text: '访问时长按一次访问里第一个和最后一个动作的时间差算；只看了一页就走的访问算不出时长。每个页面真正停留多久，要等第二期加的埋点。' }))
   const ppv = t.pages_per_visit
+  const sm = t.summary
+  out.push(h('div', { class: 'tiles' },
+    tile('平均访问时长', sm.avg_duration, { fmt: dur }), tile('访问时长中位数', sm.median_duration, { fmt: dur }),
+    tile('算得出时长的访问', sm.timed_visits, { sub: sm.visits ? `占全部访问的 ${Math.round((100 * sm.timed_visits) / sm.visits)}%` : '' })))
   const grid = h('div', { class: 'grid' })
   grid.append(card('一次访问看了几页', { src: '访问次数' }, bars(Object.entries(ppv).filter(([k]) => k !== '0').map(([k, n]) => [k === '6' ? '6 页及以上' : `${k} 页`, n]), { share: true })))
-  grid.append(card('访问时长', { src: '能算出时长的访问' }, h('div', { class: 'tiles' },
-    tile('平均', t.summary.avg_duration, { fmt: dur }), tile('中位数', t.summary.median_duration, { fmt: dur }), tile('算得出的访问', t.summary.timed_visits))))
-  grid.append(card('最常见的浏览路径', { full: true, src: '每次访问的前三步', umami: 'journeys' }, bars(t.journeys, { limit: 20 })))
-  grid.append(card('从哪一页进来', { src: '访问次数' }, bars(t.entries, { limit: 12 })))
-  grid.append(card('在哪一页离开', { src: '访问次数' }, bars(t.exits, { limit: 12 })))
   for (const f of t.funnels.filter((f) => f.name !== '订阅框')) {
     grid.append(card(`${f.name}漏斗`, { src: '访客在这段时间里先后做到哪一步', umami: 'funnels' }, funnel(f.steps)))
   }
+  grid.append(card('最常见的浏览路径', { full: true, src: '每次访问的前三步', umami: 'journeys' }, bars(t.journeys, { limit: 20 })))
   out.push(grid)
+  out.push(h('div', { class: 'grid two' },
+    card('从哪一页进来', { src: '访问次数' }, bars(t.entries, { limit: 12 })),
+    card('在哪一页离开', { src: '访问次数' }, bars(t.exits, { limit: 12 }))))
   out.push(h('h2', { text: '最近 50 次访问' }))
   out.push(h('p', { class: 'note', text: '每一次访问按时间列出看了哪些页面、点了什么。只有地区、设备和页面，没有 IP。' }))
   out.push(h('div', { class: 'card' }, ...(v.recent_visits || []).map((r) => h('details', { class: 'visit' },
@@ -520,7 +581,7 @@ function pageOps() {
   const gh = o.github
   grid.append(card('GitHub', { full: true, src: gh ? `查询于 ${bj(gh.at)}` : '' },
     gh ? h('div', {}, h('div', { class: 'tiles' }, tile('Star', gh.stars), tile('Fork', gh.forks), tile('关注', gh.watchers), tile('未关闭的 issue 和 PR', gh.open_issues)),
-      table([{ t: '任务', f: (r) => h('a', { href: r.url, target: '_blank', rel: 'noopener', text: r.name }) }, { t: '结果', f: (r) => ({ success: '成功', failure: '失败', cancelled: '取消', skipped: '跳过', timed_out: '超时' }[r.conclusion] || r.status) },
+      table([{ t: '任务', f: (r) => h('a', { href: r.url, target: '_blank', rel: 'noopener', text: r.name }) }, { t: '结果', f: (r) => ({ success: '成功', failure: '失败', cancelled: '取消', skipped: '跳过', timed_out: '超时' }[r.conclusion] || { in_progress: '进行中', queued: '排队中', waiting: '等待中', pending: '等待中' }[r.status] || r.status) },
         { t: '时间', nw: true, f: (r) => bj(r.at) }, { t: '触发', f: (r) => r.event }], gh.workflows))
       : h('p', { class: 'err', text: err.github || '查不到' })))
   grid.append(card('各数据源', { full: true, note: '收集程序每分钟跑一次；Umami 每 10 分钟查一次。' },
@@ -551,6 +612,10 @@ function render() {
     console.error(e)
   }
   view.replaceChildren(...body.filter(Boolean))
+  view.querySelectorAll('.tiles').forEach((el) => {
+    const n = el.children.length
+    el.style.setProperty('--cols', String(n <= 6 ? n : Math.ceil(n / 2)))
+  })
   CHARTS.forEach((d) => d())
 }
 
@@ -562,9 +627,12 @@ async function load() {
     $('#view').replaceChildren(h('p', { class: 'err', text: e.message || `取数据失败（HTTP ${r.status}）` }))
     return
   }
-  S.snap = await r.json()
+  const snap = await r.json()
+  const same = S.snap && S.snap.generated_at === snap.generated_at
+  S.snap = snap
   $('#login').hidden = true
-  render()
+  if (!same) render()
+  else $('#updated').textContent = `数据更新于 ${bj(snap.generated_at)}（${ago(snap.generated_at)}）`
 }
 
 function showLogin() {
@@ -598,4 +666,8 @@ window.addEventListener('hashchange', () => {
   if (PAGES[k] && k !== S.tab && S.snap) { S.tab = k; render() }
 })
 load()
-setInterval(() => { if (S.snap && !document.hidden) load() }, 60000)
+// fetch again every minute, but do not redraw under someone typing or choosing in a dropdown
+setInterval(() => {
+  const busy = document.querySelector('.dd.open') || (document.activeElement && document.activeElement.tagName === 'INPUT')
+  if (S.snap && !document.hidden && !busy) load()
+}, 60000)
