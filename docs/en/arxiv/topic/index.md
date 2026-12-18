@@ -3,8 +3,8 @@ layout: page
 sidebar: false
 search: false
 title: "Papers by direction and question · FinPaperRadar"
-seoTitle: "AI in Finance Papers by Research Direction and Question | FinPaperRadar"
-description: "FinPaperRadar gathers AI-in-finance papers on one page per research direction and per question: weekly counts, representative papers, papers with code, related reports and talks, also as Markdown and JSON."
+seoTitle: "AI in Finance Papers by Topic and Question | FinPaperRadar"
+description: "AI-in-finance papers grouped by research direction and by question: representative papers, papers with code, weekly counts and top institutions."
 ---
 
 <RadarTopic list />

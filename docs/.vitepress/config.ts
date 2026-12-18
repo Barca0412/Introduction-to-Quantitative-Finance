@@ -11,7 +11,7 @@ import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, locali
 import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents, archiveSummaries } from '../../scripts/site/paper_pages.mjs'
 import { writeSnapshot } from '../../scripts/site/public_data.mjs'
 import { publicDatasets, publicExtras } from '../../scripts/site/agent_data.mjs'
-import { topicPageContents, topicTitle, topicDescription, writeTopicFiles } from '../../scripts/site/topic_pages.mjs'
+import { topicPageContents, topicSeo, writeTopicFiles } from '../../scripts/site/topic_pages.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
 import { libraryPageContents } from '../../scripts/site/library_pages.mjs'
 import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
@@ -495,9 +495,10 @@ export default defineConfig({
     const topic = pageData.params?.topic
     if (topic) {
       const code = splitLocale(pageData.relativePath).locale.code
-      pageData.title = topicTitle(code, topic)
-      pageData.description = topicDescription(code, topic)
-      pageData.titleTemplate = ':title | FinPaperRadar'
+      const seo = topicSeo(code, topic)
+      pageData.title = seo.title
+      pageData.description = seo.description
+      pageData.titleTemplate = seo.suffix ? ':title | FinPaperRadar' : false
       return
     }
     const paper = pageData.params?.paper
