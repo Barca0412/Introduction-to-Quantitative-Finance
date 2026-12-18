@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { loadNews } from '../news_pages.mjs'
 import { newsDataset, reportDataset, sortRecords, writeSnapshot } from '../public_data.mjs'
+import { reach } from '../agent_data.mjs'
 import { translate } from '../../../docs/.vitepress/theme/i18n/core.mjs'
-import { browserSearch, clients, instructions } from '../../../docs/.vitepress/theme/components/agent/access.mjs'
+import { HOSTED, browserSearch, clients, connectors, cursorLink, instructions } from '../../../docs/.vitepress/theme/components/agent/access.mjs'
 
 const stamp = '2026-12-14T00:00:00Z'
 const row = { t: 'ETF 研究', p: '资料/卖方金工研报/测试/ETF #1.pdf', g: 0, c: ['资料/研报复现代码/ETF/'] }
@@ -72,4 +73,68 @@ test('browser search loads verified arrays, caches them and never sends the quer
   assert.doesNotMatch(paths.join(' '), /ETF|sensitive/)
   const broken = browserSearch('', path => path === 'catalog.json' ? read(path) : new Response('[]'))
   assert.deepEqual(await broken('ETF'), {})
+})
+
+test('every AI tool on the page has its steps in both languages and carries the MCP address', () => {
+  const mcp = 'https://quant.hfthnu.com/mcp'
+  assert.equal(HOSTED.mcp, mcp)
+  assert.equal(new Set(connectors.map(c => c.id)).size, connectors.length)
+  for (const code of ['zh', 'en']) {
+    const t = (key, vars) => translate(code, key, vars)
+    assert.ok(t('agent.supported', { count: connectors.length }).includes(String(connectors.length)))
+    assert.ok(t('agent.chatMessage', { mcp }).includes(mcp))
+    assert.equal(t('agent.examples').split('|').length, 4)
+    for (const c of connectors) {
+      const steps = t('agent.steps.' + c.id)
+      assert.notEqual(steps, 'agent.steps.' + c.id, c.id)
+      assert.ok(steps.split('|').every(step => step.trim().length > 8), c.id)
+      assert.notEqual(t('agent.how.' + c.how), 'agent.how.' + c.how)
+      if (c.open) assert.notEqual(t('agent.open.' + c.id), 'agent.open.' + c.id, c.id)
+      if (c.how === 'either') assert.equal(t('agent.client.' + c.id).split('|').length, 3, c.id)
+    }
+    assert.ok(t('agent.clientMessage', { mcp }).includes(mcp))
+    for (const key of ['papers', 'reports', 'meetings', 'news', 'people']) assert.notEqual(t('agent.stat.' + key), 'agent.stat.' + key)
+  }
+  for (const c of connectors) {
+    const logo = new URL(`../../../docs/public/agent-logos/${c.id}.svg`, import.meta.url)
+    assert.ok(existsSync(logo), c.id)
+    assert.doesNotMatch(readFileSync(logo, 'utf8'), /<script|\son\w+=|href="http/i, c.id)
+    assert.ok(c.brand.length >= 1 && c.brand.every(Boolean) && c.wash > 0 && c.wash <= 100, c.id)
+    if (c.copy !== 'chat') assert.ok(c.copy.endsWith(mcp), c.id)
+    if (c.open) assert.match(c.open, /^https:\/\//)
+  }
+  const link = new URL(cursorLink(mcp))
+  assert.equal(link.origin + link.pathname, 'https://cursor.com/en/install-mcp')
+  assert.equal(link.searchParams.get('name'), 'finpaperradar')
+  assert.deepEqual(JSON.parse(Buffer.from(link.searchParams.get('config'), 'base64').toString()), { url: mcp })
+})
+
+test('the numbers the agent page leads with are counted from the served records', () => {
+  const data = {
+    papers: { records: [
+      { title: 'LLM alpha', summary: { zh: '大模型因子', en: 'LLM factors' }, authors: ['Ann Lee', 'Bo Wu'], affiliations: ['The University of X (UK)', 'university of x', '\\affiliationmark1 Y Lab'], url: 'https://a' },
+    ] },
+    meetings: { records: [
+      { conference: 'cicf', authors_display: 'ann lee, Cai Di 等', title: 'Risk', url: 'https://b' },
+      { conference: 'efa', authors_display: 'Dee', title: 'Pricing', url: 'https://c' },
+      { conference: 'cicf', authors_display: '', title: 'Credit', url: 'https://d' },
+    ] },
+    reports: { records: [{ broker: '甲证券', title: '因子' }, { broker: '甲证券', title: '择时' }, { broker: '乙证券', title: 'ETF' }] },
+  }
+  const s = reach(data, {
+    scanned: 39326, weeks: [{ collected: 100, sources_total: 50 }, { collected: 20, sources_total: 53 }],
+    accepted: { count: 3, venues: [{ name: 'ACM ICAIF', n: 2 }, { name: 'KDD', n: 1 }] },
+  })
+  // Chinese characters count one each, Latin words one each; links and ids are not text.
+  // Paper 2 + 5 + 2 + 4 + 5 + 3 + 3, meetings 7 + 3 + 2, reports 5 + 5 + 4.
+  assert.equal(s.words, 24 + 12 + 14)
+  assert.equal(s.researchers, 4)
+  assert.equal(s.institutions, 2)
+  assert.equal(s.brokers, 2)
+  assert.deepEqual(s.financeVenues, ['EFA', 'CICF'])
+  assert.deepEqual(s.aiVenues, ['ICAIF', 'KDD'])
+  assert.equal(s.collected, 120)
+  assert.equal(s.sources, 53)
+  assert.equal(s.meetings, 3)
+  assert.equal(s.aiPapers, 3)
 })

@@ -79,3 +79,47 @@ export function publicExtras(dir = DATA_DIR) {
   } : null
   return { taxonomy, topics, vectors, experiments: loadExperiments() }
 }
+
+// The numbers the agent page leads with, all counted from the records the MCP server
+// serves, so they are what an AI connected to it can reach:
+//   words        Chinese characters plus Latin words in the records' text
+//   researchers  distinct author names in papers and conference programs
+//   institutions distinct paper affiliations, normalised (case, "the", brackets)
+//   scanned      arXiv papers the radar screened to pick its own
+//   collected    news reports gathered over the weeks the news data covers
+//   aiPapers     radar papers on an AI conference's accepted list (as on the home page)
+const SKIP = new Set(['id', 'url', 'radar_url', 'code_urls', 'week_url', 'date', 'meeting_date'])
+const FINANCE_FIRST = ['afa', 'efa', 'wfa', 'cicf']
+function countWords(value) {
+  if (typeof value === 'string') return (value.match(/[一-鿿]/g)?.length || 0) + (value.match(/[A-Za-z][A-Za-z'-]*/g)?.length || 0)
+  if (Array.isArray(value)) return value.reduce((n, v) => n + countWords(v), 0)
+  if (value && typeof value === 'object') return Object.entries(value).reduce((n, [k, v]) => n + (SKIP.has(k) ? 0 : countWords(v)), 0)
+  return 0
+}
+const institution = name => name.replace(/\\[a-z]+\d*/gi, '').replace(/\(.*?\)/g, '').toLowerCase()
+  .trim().replace(/^the /, '').replace(/[,.;]+$/, '').replace(/\s+/g, ' ')
+export function reach(data, { scanned = 0, weeks = [], accepted = { count: 0, venues: [] } } = {}) {
+  const records = name => data[name]?.records || []
+  const people = new Set(), places = new Set(), conferences = new Map()
+  for (const p of records('papers')) {
+    for (const a of p.authors || []) people.add(a.trim().toLowerCase())
+    for (const f of p.affiliations || []) { const name = institution(f); if (name.length > 3) places.add(name) }
+  }
+  for (const m of records('meetings')) {
+    conferences.set(m.conference, (conferences.get(m.conference) || 0) + 1)
+    for (const a of (m.authors_display || '').replace(/\s*(等|et al\.?)$/, '').split(/,\s*/)) if (a.trim()) people.add(a.trim().toLowerCase())
+  }
+  people.delete('')
+  const rank = id => (FINANCE_FIRST.includes(id) ? FINANCE_FIRST.indexOf(id) : FINANCE_FIRST.length)
+  return {
+    words: Object.values(data).reduce((n, d) => n + countWords(d.records), 0),
+    researchers: people.size, institutions: places.size, scanned,
+    papers: records('papers').length, reports: records('reports').length,
+    brokers: new Set(records('reports').map(r => r.broker).filter(Boolean)).size,
+    meetings: records('meetings').length,
+    financeVenues: [...conferences].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).map(([id]) => id.toUpperCase()).slice(0, 3),
+    aiPapers: accepted.count, aiVenues: accepted.venues.slice(0, 3).map(v => v.name.replace(/^ACM /, '')),
+    collected: weeks.reduce((n, w) => n + (w.collected || 0), 0),
+    sources: Math.max(0, ...weeks.map(w => w.sources_total || 0)),
+  }
+}

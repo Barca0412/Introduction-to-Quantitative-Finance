@@ -2,7 +2,7 @@
 layout: page
 sidebar: false
 title: Agent 接入
-description: 复制提问指令，在 Codex、Claude Code 或 WorkBuddy 中查找券商研报、AI 金融资讯、论文和会议议程。支持直接检索与 MCP 接入。
+description: 把本站接进 DeepSeek Harness、Claude、ChatGPT、Codex、Cursor 等 AI 工具，免费、免登录，直接查 AI 与金融方向的论文、券商研报、资讯和会议报告。
 ---
 
 <AgentAccess />

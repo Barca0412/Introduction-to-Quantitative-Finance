@@ -12,8 +12,52 @@ export const HOSTED = {
   live: flag === '1',
   mcp: SITE + '/mcp', quiet: SITE + '/mcp/private', api: SITE + '/api/v1/', openapi: SITE + '/api/v1/openapi.json',
   example: SITE + '/api/v1/discover_papers?question=LLM+alpha+mining+out-of-sample&keywords=LLM,alpha+mining&has_code=true',
-  claudeCode: 'claude mcp add --transport http finpaperradar ' + SITE + '/mcp',
 }
+// Cursor's install page takes the server config as base64 JSON (the form other MCP
+// servers' "Add to Cursor" links use). Plain ASCII, so btoa is enough.
+export const cursorLink = url => 'https://cursor.com/en/install-mcp?name=finpaperradar&config='
+  + encodeURIComponent(btoa(JSON.stringify({ url })))
+
+// The AI tools the page offers, in the order shown. Every entry follows the vendor's own
+// documentation (checked 2026-12-18), except WorkBuddy, whose way was tested by hand: its
+// documents give no step for adding a server in the app. how picks the label under the
+// name; copy is what the reader copies (for Codex and Claude Code, the terminal command:
+// their apps get a message instead); open, where set, is the button that goes there.
+// brand is the colours a picked card is washed with, top right to bottom left (Codex's
+// are sampled from the artwork on its own site), and wash how strongly, in per cent.
+// The steps are i18n strings: agent.steps.<id>, and agent.client.<id> for the apps.
+// Logos (docs/public/agent-logos/<id>.svg): WorkBuddy's from its own site, the others
+// from LobeHub Icons (@lobehub/icons-static-svg 1.107.0, MIT), checked against each
+// product's site. The marks are the trademarks of their owners.
+export const connectors = [
+  { id: 'claude', name: 'Claude', how: 'settings', open: 'https://claude.ai/customize/connectors', copy: HOSTED.mcp, brand: ['#D97757'], wash: 22 },
+  { id: 'chatgpt', name: 'ChatGPT', how: 'settings', open: 'https://chatgpt.com/plugins', copy: HOSTED.mcp, brand: ['var(--ink)'], wash: 8, mono: true },
+  { id: 'deepseek', name: 'DeepSeek Harness', how: 'settings', open: 'https://github.com/deepseek-ai/deepseek-harness', copy: HOSTED.mcp, brand: ['#4D6BFE'], wash: 20 },
+  { id: 'workbuddy', name: 'WorkBuddy', how: 'chat', copy: 'chat', brand: ['#0EC8A9', '#01C886'], wash: 26 },
+  { id: 'codex', name: 'Codex', how: 'either', copy: 'codex mcp add finpaperradar --url ' + HOSTED.mcp, brand: ['#7674E1', '#9CB1FB', '#C9D1FF', '#E5E8FF'], wash: 100 },
+  { id: 'claude-code', name: 'Claude Code', how: 'either', copy: 'claude mcp add --transport http finpaperradar --scope user ' + HOSTED.mcp, brand: ['#D97757'], wash: 22 },
+  { id: 'cursor', name: 'Cursor', how: 'link', open: cursorLink(HOSTED.mcp), copy: HOSTED.mcp, brand: ['var(--ink)'], wash: 8, mono: true },
+  { id: 'gemini', name: 'Gemini CLI', how: 'command', copy: 'gemini mcp add --scope user --transport http finpaperradar ' + HOSTED.mcp, brand: ['#EE4D5D', '#B381DD', '#207CFE'], wash: 30 },
+]
+
+// Copies text; where the clipboard is refused, selects the element's text so the reader
+// can copy it by hand. Returns 'copied' or 'manual'.
+export async function copyText(value, element) {
+  try {
+    await navigator.clipboard.writeText(value)
+    return 'copied'
+  } catch {
+    if (element) {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+    }
+    return 'manual'
+  }
+}
+
 export const argsFor = q => ({ q, limit: 3 })
 
 export function instructions(t, { client, setup, q, catalog }) {
