@@ -28,7 +28,7 @@ sudo bash finpaperradar/agent/deploy/install.sh
 - 建一个只跑这个服务的系统用户 `finpaperradar`，程序放 `/opt/finpaperradar`，调用记录放 `/var/lib/finpaperradar/usage`（只有这个用户和管理员能读）；
 - 服务器没有 Node.js 20 以上版本时，下载一份放在 `/opt/finpaperradar/node`，核对校验和，不动系统里的其他程序；
 - 装好并启动系统服务 `finpaperradar`。新版启动不了会自动换回上一版；
-- 在 `/etc/nginx/conf.d/quant.hfthnu.com.conf` 里加一行 `include`。先备份，nginx 不接受就改回原样。
+- 在 `/etc/nginx/conf.d/quant.hfthnu.com.conf` 里加一行 `include`，接上转发，并让 `.md` 页面按文本返回（nginx 默认当成下载文件）。先备份，nginx 不接受就改回原样。
 
 **4. 确认能用之后，让网页显示在线地址**：
 

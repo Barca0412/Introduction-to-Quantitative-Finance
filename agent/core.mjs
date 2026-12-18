@@ -23,8 +23,15 @@ export function brief({ points, terms, affiliations, code_stated, ...paper }) {
   return { ...paper, has_code: Boolean(paper.code_urls?.length) }
 }
 
-export const scope = data => 'Only AI x finance papers the site selected (' + data.records.length + ' papers, '
-  + data.records.at(-1)?.date + ' to ' + data.records[0]?.date + '). A paper missing here may still exist: search elsewhere for topics outside this scope.'
+// Daily collection is younger than the oldest paper, so a plain date range would read as
+// full coverage of the whole period. Say how many are recent instead.
+export const scope = data => {
+  const days = date => Date.parse(date) / 86_400_000
+  const newest = data.records[0]?.date
+  const recent = data.records.filter(p => days(newest) - days(p.date) <= 90).length
+  return 'Only AI x finance papers the site selected: ' + data.records.length + ' papers, ' + recent + ' of them from the 90 days up to ' + newest
+    + '. Earlier papers (back to ' + data.records.at(-1)?.date + ') are covered only in part. A paper missing here may still exist, above all an earlier one: say so and search elsewhere as well.'
+}
 
 // Derived data lives as long as the object it was derived from (one snapshot).
 export const derived = new WeakMap()

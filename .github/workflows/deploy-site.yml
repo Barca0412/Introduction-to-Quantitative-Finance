@@ -11,6 +11,8 @@ on:
       - '论文/**'
       - 'data/registry/**'
       - 'data/library/**'
+      - 'data/topics/**'
+      - 'data/experiments/**'
       - 'scripts/overseas/sources.yaml'
       - 'scripts/journals/sources.yaml'
       - 'scripts/conferences/sources.yaml'

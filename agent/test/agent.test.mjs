@@ -45,7 +45,7 @@ test('bilingual search, inclusive date range, stable pagination, exact lookup an
 
 test('unknown IDs, invalid filters, date inversions and extra arguments fail closed', async () => {
   const { get } = fixture()
-  for (const args of [{ limit: 21 }, { offset: -1 }, { from: '2026-02-30' }, { from: a.d, to: b.d }, { url: 'bad' }, { source: 'doi' }]) {
+  for (const args of [{ limit: 0 }, { offset: -1 }, { from: '2026-02-30' }, { from: a.d, to: b.d }, { url: 'bad' }, { source: 'doi' }]) {
     await assert.rejects(query(get, 'search_papers', args))
   }
   await assert.rejects(query(get, 'get_paper', { id: '../test' }), /not found/)
@@ -118,7 +118,12 @@ test('real MCP stdio handshake, discovery, read-only calls, resource, errors and
   assert.equal(JSON.parse(contents[0].text).datasets[1].count, 1)
   const call = (name, args) => client.callTool({ name, arguments: args })
   assert.equal((await call('get_paper', { id: 'missing' })).isError, true)
-  assert.equal((await call('search_papers', { limit: 1000 })).isError, true)
+  assert.equal((await call('search_papers', { limit: 'many' })).isError, true)
+  for (const [name, args, cap] of [['search_papers', {}, 20], ['search_research', { datasets: ['meetings'] }, 10], ['whats_new', { since: '2020-01-01' }, 20], ['discover_papers', { question: 'asset pricing' }, 20]]) {
+    const large = await call(name, { ...args, limit: 50 })
+    assert.ok(!large.isError, name + ' answers when asked for more rows than it gives: ' + large.content[0].text)
+    assert.match(large.structuredContent.limit_note, new RegExp('at most ' + cap + '\\.'))
+  }
   const result = await call('search_papers', { source: 'nber' })
   assert.deepEqual(result.structuredContent, JSON.parse(result.content[0].text))
   assert.equal(result.structuredContent.items[0].id, b.id)

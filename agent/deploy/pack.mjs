@@ -42,7 +42,7 @@ function pack(out) {
     if (native.length) throw new Error('Compiled files in the dependencies: ' + native.join(', '))
     mkdirSync(out, { recursive: true })
     const file = join(out, 'finpaperradar-' + release + '.tgz')
-    execFileSync('tar', ['-czf', file, '-C', stage, 'finpaperradar'], { env: { ...process.env, COPYFILE_DISABLE: '1' } })
+    execFileSync('tar', ['--no-xattrs', '-czf', file, '-C', stage, 'finpaperradar'], { env: { ...process.env, COPYFILE_DISABLE: '1' } })
     console.log(file)
     console.log((statSync(file).size / 1e6).toFixed(1) + ' MB, ' + files.length + ' files of this repository, sha256 ' + createHash('sha256').update(readFileSync(file)).digest('hex'))
   } finally { rmSync(stage, { recursive: true, force: true }) }

@@ -18,8 +18,13 @@ const common = {
   from: z.iso.date().optional().describe('First date, inclusive (YYYY-MM-DD)'),
   to: z.iso.date().optional().describe('Last date, inclusive (YYYY-MM-DD)'),
 }
+// AI clients often ask for 25 or 50 rows at once. Refusing costs them a call, and some give
+// the collection up, so a larger number is accepted and cut to the tool's cap, with a note saying so.
+const CAP = 20
+const limit = (fallback, what = 'Rows to return', cap = CAP) => z.number().int().min(1).max(1000).default(fallback)
+  .describe(what + ', at most ' + cap + ' per call. A larger number is cut to ' + cap + '; page with offset where the tool has one.')
 const paging = {
-  limit: z.number().int().min(1).max(20).default(5),
+  limit: limit(5),
   offset: z.number().int().nonnegative().default(0),
 }
 const filters = {
@@ -112,9 +117,10 @@ export const tools = {
     },
   },
   search_research: {
+    cap: 10, // per collection, and it searches four at once
     description: 'Search any or all collections at once. Each group is dated and paginated independently. Use get_record with dataset and id for full citations. Check partial and unavailable before reporting no results.',
     inputSchema: z.strictObject({
-      ...common, ...paging, limit: z.number().int().min(1).max(10).default(3).describe('Results per dataset'),
+      ...common, ...paging, limit: limit(3, 'Results per dataset', 10),
       datasets: z.array(z.enum(datasets)).min(1).max(datasets.length).optional(),
       broker: text.optional().describe('Broker name substring, reports only'),
       has_code: z.boolean().optional().describe('Has a replication code link, reports only'),
@@ -195,7 +201,7 @@ export const tools = {
       domain: many.describe('Finance domain IDs, any of: asset-pricing, trading, portfolio-risk, derivatives, credit-banking, fin-nlp, crypto-defi ...'),
       paper_type: filters.paper_type, has_code: filters.has_code, source: filters.source, status: filters.status,
       from: common.from, to: common.to,
-      limit: z.number().int().min(1).max(20).default(8), offset: paging.offset, ...trace,
+      limit: limit(8), offset: paging.offset, ...trace,
     }),
     async run(get, args) {
       const data = await get('papers')
@@ -218,7 +224,7 @@ export const tools = {
   },
   related_papers: {
     description: 'Papers on the site closest to a given paper, with what they share. Uses the site\'s title-and-abstract vectors, or shared tags when a paper has no vector.',
-    inputSchema: z.strictObject({ id: recordId, limit: z.number().int().min(1).max(20).default(6), has_code: filters.has_code, from: common.from, ...trace }),
+    inputSchema: z.strictObject({ id: recordId, limit: limit(6), has_code: filters.has_code, from: common.from, ...trace }),
     async run(get, args) {
       const data = await get('papers')
       const paper = data.records.find(p => p.id === args.id)
@@ -314,7 +320,7 @@ export const tools = {
       since: z.iso.date().describe('First date, inclusive (YYYY-MM-DD)'),
       datasets: z.array(z.enum(datasets)).min(1).max(datasets.length).optional(),
       domain: filters.domain, method: filters.method, task: filters.task, market: filters.market, has_code: filters.has_code,
-      limit: z.number().int().min(1).max(20).default(5).describe('Newest items per collection'), ...trace,
+      limit: limit(5, 'Newest items per collection'), ...trace,
     }),
     async run(get, args) {
       const paperOnly = args.domain || args.method || args.task || args.market || args.has_code !== undefined
@@ -337,5 +343,8 @@ export async function query(get, name, input) {
   const args = tool.inputSchema.parse(input)
   if (args.from && args.to && args.from > args.to) throw new Error('from must be on or before to')
   await taxonomy(get)
-  return tool.run(get, args)
+  const cap = tool.cap ?? CAP
+  if (!(args.limit > cap)) return tool.run(get, args)
+  const asked = args.limit
+  return { ...await tool.run(get, { ...args, limit: cap }), limit_note: 'You asked for ' + asked + ' rows; one call returns at most ' + cap + '. Narrow the filters or page with offset for more.' }
 }

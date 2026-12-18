@@ -196,13 +196,15 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   return async function handle(req, res) {
     try {
       const url = new URL(req.url, 'http://local')
-      if (hosts && !hosts.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(421, 'This host name is not served here')
-      if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end() }
+      // Asked from the server itself (install.sh, an administrator) by address, so before the
+      // host check. nginx does not forward it.
       if (url.pathname === '/healthz') {
         // No snapshot on disk (the site has not published one yet) is a state to report, not a crash.
         const names = await get.names().catch(() => [])
         return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures() })
       }
+      if (hosts && !hosts.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(421, 'This host name is not served here')
+      if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end() }
       const wait = limited(req)
       if (wait) throw new HttpError(429, 'Too many requests. Try again in ' + wait + ' seconds, or use the downloadable snapshot at ' + SITE + '/data/v1/catalog.json', { 'Retry-After': String(wait) })
       if (url.pathname === '/mcp' || url.pathname === '/mcp/') return await mcp(req, res, false)
