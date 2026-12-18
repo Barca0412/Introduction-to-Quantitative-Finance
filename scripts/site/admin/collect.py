@@ -63,7 +63,7 @@ DEFAULTS: Dict[str, str] = {
     "SUBSCRIBE_DB": str(HOME / "subscribe" / "subscribers.db"),
     "SUBSCRIBE_DIR": str(HOME / "subscribe"),  # subscribe_server.py and weekly_mail.py, for link names
     "WEEKLY_DIR": "/var/www/quant/weekly-mail",
-    "SUBSCRIBE_HEALTH": "http://127.0.0.1:8731/api/subscribe/status?w=admin-health-check",
+    "SUBSCRIBE_HEALTH": "http://127.0.0.1:8731/api/subscribe/health",
     "SUBSCRIBE_UNIT": "iqf-subscribe",
     "MAIL_DAILY_RECIPIENTS": "50",  # Feishu's lowest tier: 50 outside recipients a day per mailbox
     "SITE_STATS_JSON": "/var/lib/site-stats/site-stats.json",
@@ -657,15 +657,15 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 if value != "":
                     props[f"{e['event_name']}|{key}"][value] += 1
         events_table = [{"name": k, "n": v, "visitors": len(ev_people[k])} for k, v in top(ev_counts, 60)]
-        depth = {k: ev_counts.get(f"read-{k}", 0) for k in (25, 50, 75, 100)}
+        # the site sends read-50 and read-90, and only on lecture and knowledge-base pages (analytics.js, DEPTHS)
+        depth = {k: ev_counts.get(f"read-{k}", 0) for k in (50, 90)}
 
-        # new and returning visitors (first seen before the period)
-        start = (today - timedelta(days=n - 1)).isoformat()
-        returning = 0
-        for sid in sids:
-            created = parse_time(sessions.get(sid, {}).get("created"))
-            if created is not None and bj_day(created) < start:
-                returning += 1
+        # returning visitors: came on two or more different days in the period. Umami gives a
+        # visitor a new id every month, so "first seen before the period" would count almost no one.
+        days_seen: Dict[str, set] = defaultdict(set)
+        for e in evs:
+            days_seen[e["session_id"]].add(e["_day"])
+        returning = sum(1 for sid in sids if len(days_seen.get(sid, ())) >= 2)
 
         by_session: Dict[str, List[Dict]] = defaultdict(list)
         for e in evs:
@@ -693,13 +693,15 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         steps_count: Counter = Counter()
         for vid in vids:
             seq: List[str] = []
+            n_views = 0
             for e in visits[vid]:
                 if e["event_type"] != "1":
                     continue
+                n_views += 1
                 label = journey_label(e["url_path"])
                 if not seq or seq[-1] != label:
                     seq.append(label)
-            steps_count[min(len(seq), 6)] += 1
+            steps_count[min(n_views, 6)] += 1
             if len(seq) >= 2:
                 journeys[" → ".join(seq[:3])] += 1
 
@@ -744,7 +746,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         recent.append({
             "start": iso(evs[0]["_t"]),
             "seconds": round((evs[-1]["_t"] - evs[0]["_t"]).total_seconds()),
-            "place": " ".join(x for x in (country_name(s.get("country")), region_name(s.get("region")) if s.get("region") else "", s.get("city") or "") if x and x != "未知"),
+            "place": " ".join(x for x in (country_name(s.get("country")), region_name(s.get("region")) if (s.get("region") or "").startswith("CN-") else "", s.get("city") or "") if x and x != "未知"),
             "device": DEVICE_NAMES.get(s.get("device") or "", s.get("device") or ""),
             "os": s.get("os") or "", "browser": s.get("browser") or "", "screen": s.get("screen") or "",
             "language": s.get("language") or "",
@@ -780,7 +782,7 @@ def analyse_realtime(rows: List[Dict], now: datetime) -> Dict[str, Any]:
         "pages": top(pages, 10),
         "people": [{"page": clean_path(r["url_path"]) + (("?" + r["url_query"]) if r.get("url_query") and section_of(r["url_path"]) in ("研报阅读页", "复现代码页") else ""),
                     "title": r.get("page_title", ""), "at": iso(r["_t"]),
-                    "place": " ".join(x for x in (country_name(r.get("country")), region_name(r.get("region")) if r.get("region") else "") if x and x != "未知"),
+                    "place": " ".join(x for x in (country_name(r.get("country")), region_name(r.get("region")) if (r.get("region") or "").startswith("CN-") else "") if x and x != "未知"),
                     "device": DEVICE_NAMES.get(r.get("device") or "", r.get("device") or "")}
                    for r in sorted(latest.values(), key=lambda r: r["_t"], reverse=True)[:20]],
     }
@@ -898,11 +900,12 @@ def ai_section(state: Dict, today: date) -> Dict[str, Any]:
         ds = day_range(today, n)
         prev = day_range(today - timedelta(days=n), n)
         agents = total(ai, ds)
+        known = bool(prev) and min(prev) >= (state.get("log_backfilled_from") or "")
         return {
             "requests": sum(agents.values()),
             "user_requests": sum(state.get("ai_user_days", {}).get(d, 0) for d in ds),
-            "before": sum(total(ai, prev).values()),
-            "before_user": sum(state.get("ai_user_days", {}).get(d, 0) for d in prev),
+            "before": sum(total(ai, prev).values()) if known else None,
+            "before_user": sum(state.get("ai_user_days", {}).get(d, 0) for d in prev) if known else None,
             "agents": [{"name": k, "n": v, "kind": kinds.get(k, "crawler")} for k, v in top(agents, 40)],
             "search": [{"name": k, "n": v} for k, v in top(total(se, ds), 20)],
             "search_requests": sum(total(se, ds).values()),
@@ -1274,7 +1277,7 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
     elif fails:
         add("subscribe", "订阅服务", "bad", f"近 24 小时有 {fails} 封确认信没发出去")
     else:
-        add("subscribe", "订阅服务", "ok", "正常" + ("" if fails is not None else "（发信失败记录查不到）"))
+        add("subscribe", "订阅服务", "ok", "在线；近 24 小时确认信没有发送失败" if fails is not None else "在线（发信失败记录查不到）")
 
     ls = ops.get("library_sync")
     if ls is None:

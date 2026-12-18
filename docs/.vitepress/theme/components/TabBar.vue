@@ -30,7 +30,6 @@ const tabs = [
 const more = computed(() => [
   ['navAtlas', '/atlas/'],
   ['navAgent', '/agent/'],
-  ['navResources', '/resources/'],
   ['navTutorials', '/tutorials/'],
   ...(code.value === 'zh' ? [['tabWeekly', '/weekly/']] : []),
   ['navContact', '/contact'],

@@ -13,8 +13,9 @@ const ROOT_PAGES = [
   ['首页', '/', '网站做什么、给谁用，以及各栏目入口'],
   ['Agent 接入', '/agent/', '把本站接进 DeepSeek Harness、Claude、ChatGPT、Codex 等 AI 工具，免费免登录查论文、研报、资讯和会议报告'],
   ['教程', '/tutorials/', '两篇和 AI 一起做的 A 股量化实战讲义：CAPM Beta，价值效应与规模效应'],
-  ['开源资源清单与研究方法', '/resources/', '开源量化库、数据接口、回测框架，以及多因子研究流程的方法笔记'],
-  ['研报库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究入口和学术论文'],
+  ['资料库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究、学术论文和金融学会议论文'],
+  ['资料库 · 开源项目', '/library/opensource', '精选的量化开源项目：多因子框架、回测引擎、因子挖掘、组合优化、数据接口等，每项一句推荐理由'],
+  ['研究方法', '/resources/method-framework', '多因子研究流程的方法笔记：数据、因子、回测、组合优化、投资者情绪'],
   ['AI × 金融论文雷达 FinPaperRadar', '/arxiv/', '每天从 arXiv 挑出 AI × 金融论文，写中文总结，按领域、任务和方法分类'],
   ['AI × 金融全景图', '/atlas/', 'AI × 金融领域的四张图：五条研究路线的演进图、按业务环节与业务板块划分的金融业务地图、2020 年以来论文与代表性工作的研究关系图、GitHub 星标数与年均被引次数构成的影响力分布；数据公开下载'],
   ['FinPaperRadar 论文列表', '/arxiv/papers', '按领域、任务、方法和关键词筛选论文'],
@@ -33,8 +34,9 @@ export const LLMS_SECTIONS = {
       ['Home', '/', 'What the site is for and where each section is'],
       ['Agent access', '/agent/', 'Connect this site to DeepSeek Harness, Claude, ChatGPT, Codex and other AI tools to search papers, reports, news and conference talks, free and without sign-in'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
-      ['Open-source resources and research methods', '/resources/', 'Open-source quant libraries, data APIs and backtesting frameworks, plus notes on the multi-factor research workflow'],
-      ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research sources and academic papers'],
+      ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research, academic papers and finance conference papers'],
+      ['Library: open-source projects', '/library/opensource', 'Selected open-source quant projects: multi-factor frameworks, backtesting engines, factor mining, portfolio optimization, data APIs and more, each with a one-line reason to use it'],
+      ['Research methods', '/resources/method-framework', 'Notes on the multi-factor research workflow: data, factors, backtesting, portfolio optimization, investor sentiment'],
       ['FinPaperRadar: AI × Finance Paper Radar', '/arxiv/', 'A daily selection of AI × finance papers from arXiv, classified by finance area, task and method'],
       ['AI × Finance Atlas', '/atlas/', 'AI × finance in four figures: the lineage of five lines of research, a business map by business stage and segment, a research map of papers since 2020 and representative work, and impact by GitHub stars and citations per year; open data'],
       ['FinPaperRadar paper list', '/arxiv/papers', 'Filter the papers by area, task, method and keyword'],
@@ -105,7 +107,7 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
 
 ${radarLine(facts).map((line) => `> ${line}`).join('\n')}
 
-The site also has open-source quant research resources, a library of research reports and papers, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报库，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
+The site also has a library of research reports, papers and open-source quant projects, notes on research methods, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报库，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
 ${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
 FinPaperRadar 每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。Each FinPaperRadar paper has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources), listed in sitemap.xml once its English summary is written.
 

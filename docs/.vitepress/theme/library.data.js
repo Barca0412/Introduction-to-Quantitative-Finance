@@ -1,6 +1,7 @@
 // Build-time counts and file indexes. Never copies the design preview's snapshots.
-//   catalog, paperCatalog, overseas: the three parts of the library page (ReportCatalog):
-//   sell-side reports (/library/), academic papers (/library/papers), overseas sources (/library/overseas)
+//   catalog, paperCatalog, overseas, opensource: parts of the library page (资料库, ReportCatalog):
+//   sell-side reports (/library/), academic papers (/library/papers), overseas sources
+//   (/library/overseas), open-source projects (/library/opensource)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, basename, extname } from 'node:path'
 import { ROOT, walk, repoPath, githubUrl, collator, anchor } from '../../../scripts/site/lib.mjs'
@@ -27,7 +28,6 @@ const treeUrl = (parts) => (isExternal(parts.join('/') + '/') ? '' : githubUrl('
 // Whether this build serves the PDF itself (server build; library_files.mjs). Pages then open it
 // in the reader page (/library/read?f=…), else its GitHub page (u).
 const hosted = (parts) => hostingFiles() && isHosted(parts)
-const resourceFile = join(ROOT, 'docs/resources/index.md')
 
 /**
  * One catalog: every PDF under a library folder with what its file name says:
@@ -122,6 +122,21 @@ export function overseasCatalog(file = join(ROOT, 'data', 'library', 'overseas.y
 }
 
 /**
+ * Open-source projects (data/library/opensource.yaml; until 2026-12-18 the /resources/ page): links
+ * like the overseas sources, plus the two guides shown under the list and the line on when the list
+ * was put together. Categories carry `a`, the old page's heading anchor (/resources/#回测框架与系统),
+ * so links to the old page land on the same category.
+ */
+export function opensourceCatalog(file = join(ROOT, 'data', 'library', 'opensource.yaml')) {
+ const data = parse(readFileSync(file, 'utf8')) || {}
+ const categories = (data.categories || []).map(c => ({ id: String(c.id), zh: String(c.zh), en: String(c.en || c.zh), a: anchor(String(c.zh)) }))
+ const items = (data.items || []).map(it => ({ n: String(it.name), ne: String(it.name_en || it.name), u: String(it.url), k: String(it.category), x: String(it.note || ''), xe: String(it.note_en || it.note || '') }))
+ const both = (x) => ({ zh: String(x?.zh || ''), en: String(x?.en || x?.zh || '') })
+ const guides = (data.guides || []).map(g => ({ ...both(g), parts: (g.parts || []).map(p => ({ ...both(p), items: (p.items || []).map(both) })) }))
+ return { categories, items, guides, updated: both(data.updated) }
+}
+
+/**
  * The reproduction code, one entry per strategy folder, for the code page (CodeViewer):
  * { dir, strategy, section, source, reports, papers, files: [{ p, s }] } with p the path inside
  * the folder and s the size in bytes.
@@ -138,7 +153,7 @@ export function codeIndex() {
 }
 
 export default {
- watch: ['../../../data/library/report_series.json', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
+ watch: ['../../../data/library/report_series.json', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/repro.yaml', '../../../data/library/external.json', '../../../data/library/overseas.yaml', '../../../data/library/opensource.yaml', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
  load() {
   const repro = reproByReport()
   const items = reproList()
@@ -147,6 +162,7 @@ export default {
    catalog: reportCatalog(repro),
    paperCatalog: paperCatalog(items),
    overseas: overseasCatalog(),
+   opensource: opensourceCatalog(),
    journals: journalPapers(),
    conferences: conferenceSummary(),
    hosting: hostingFiles(),

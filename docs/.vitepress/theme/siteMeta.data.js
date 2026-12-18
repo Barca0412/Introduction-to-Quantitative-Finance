@@ -1,32 +1,29 @@
 // Build-time counts and file indexes. Never copies the design preview's snapshots.
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { ROOT } from '../../../scripts/site/lib.mjs'
 import { libraryPdfs } from '../../../scripts/site/library_index.mjs'
 import { LOCALES } from '../locales.mjs'
-const resourceFile = join(ROOT, 'docs/resources/index.md')
+import { parse } from 'yaml'
+// The open-source projects (资料库「开源项目」, data/library/opensource.yaml): entries per category
+// name in each language ({ name: count }), for the home page.
+const opensourceFile = join(ROOT, 'data/library/opensource.yaml')
+function opensourceCategories() {
+ const data = parse(readFileSync(opensourceFile, 'utf8')) || {}
+ const count = (id) => (data.items || []).filter(it => it.category === id).length
+ const cats = (data.categories || []).filter(c => count(c.id))
+ return Object.fromEntries(LOCALES.map(l => [l.code, Object.fromEntries(cats.map(c => [c[l.code] || c.en || c.zh, count(c.id)]))]))
+}
 // PDFs in a library folder, counted the way the library page lists them: the committed ones plus
 // those kept outside Git (data/library/external.json), which deploys no longer download.
 const pdfCount = (top) => libraryPdfs(top).length
-// Entries per '## ' heading of a resources/index.md ({ heading text: count }); headings with
-// no linked entry are left out. Each heading is also keyed HTML-escaped ('&' -> '&amp;'),
-// the form VitePress may use for page.headers titles.
-function categoriesOf(file) {
- if (!existsSync(file)) return {}
- const sections = readFileSync(file,'utf8').split(/^## /m).slice(1)
- const out = {}
- for (const s of sections) { const title = s.split('\n')[0].replace(/\s*\{#[^}]*\}\s*$/, '').trim(); const count = [...s.matchAll(/^\|\s*\[[^\]]+\]\(https?:/gm)].length; if (count) { out[title] = count; out[title.replace(/&/g,'&amp;')] = count } }
- return out
-}
-const localeResourceFile = (l) => join(ROOT, 'docs', ...(l.prefix ? [l.prefix] : []), 'resources/index.md')
 export default {
- watch: [...LOCALES.filter(l => l.prefix).map(l => `../../${l.prefix}/resources/index.md`), '../../resources/index.md', '../../resources/method-*.md', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/external.json'],
+ watch: ['../../../data/library/opensource.yaml', '../../resources/method-*.md', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/library/external.json'],
  load() {
-  const text = readFileSync(resourceFile,'utf8'); const sections = text.split(/^## /m).slice(1)
-  const resourceCategories = Object.fromEntries(sections.map(s => [s.split('\n')[0].trim(), [...s.matchAll(/^\|\s*\[[^\]]+\]\(https?:/gm)].length]).filter(([,count])=>count))
+  const resourceCategoriesByLocale = opensourceCategories()
+  // resourceCategories: the Chinese names (the home page's fallback); per language above.
+  const resourceCategories = resourceCategoriesByLocale.zh || {}
   const counts = Object.values(resourceCategories)
-  // resourceCategories: the Chinese page's (used by the home page); per language below.
-  const resourceCategoriesByLocale = Object.fromEntries(LOCALES.map(l => [l.code, l.prefix ? categoriesOf(localeResourceFile(l)) : resourceCategories]))
   return {resources:counts.reduce((a,b)=>a+b,0),categories:counts.length,resourceCategories,resourceCategoriesByLocale,methods:readdirSync(join(ROOT,'docs/resources')).filter(f=>/^method-.*\.md$/.test(f)).length,reports:{count:pdfCount('资料/卖方金工研报/')},papers:{count:pdfCount('论文/')}}
  }
 }
