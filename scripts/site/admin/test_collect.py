@@ -120,7 +120,7 @@ class Umami(unittest.TestCase):
         self.assertEqual(t["summary"]["visits"], 3)
         self.assertEqual(t["summary"]["pageviews"], 5)
         self.assertEqual(t["summary"]["bounce_rate"], 66.7)  # v2 and v3 saw one page each
-        self.assertEqual(t["returning"], {"returning": 1, "new": 2})
+        self.assertEqual(t["returning"], {"returning": 0, "new": 3})
         self.assertEqual(t["reports"][0]["name"], "报告")
         self.assertIn(["首页 → 研报库 → 研报阅读页", 1], t["journeys"])
         self.assertEqual(dict(t["channels"]), {"搜索引擎": 1, "周报邮件": 1, "直接打开": 1})
@@ -134,6 +134,16 @@ class Umami(unittest.TestCase):
         self.assertEqual(out["daily"][-1]["visitors"], 3)
         self.assertEqual(len(out["recent_visits"]), 3)
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
+
+    def test_returning_means_another_day_and_places_do_not_repeat(self):
+        events = [ev("s1", "v1", 3 * 1440, "/"), ev("s1", "v9", 10, "/arxiv/"), ev("s2", "v2", 10, "/")]
+        sessions = [sess("s1", country="KR", region="KR-11", city="Seoul"), sess("s2")]
+        out = c.analyse_umami(events, sessions, [], NOW, days=90)
+        self.assertEqual(out["tables"]["7"]["returning"], {"returning": 1, "new": 1})
+        places = {v["place"] for v in out["recent_visits"]}
+        self.assertIn("韩国 Seoul", places)
+        self.assertIn("中国 湖南 Changsha", places)
+        self.assertEqual(out["tables"]["7"]["pages_per_visit"], {"1": 3})
 
     def test_realtime(self):
         rows = [ev("a", "v", 2, "/arxiv/"), ev("b", "w", 20, "/news/")]

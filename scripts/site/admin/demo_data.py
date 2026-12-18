@@ -117,7 +117,7 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                 eid = str(uuid.uuid4())
                 events.append((eid, sid, vid, t, path, query, utm if k == 0 else (None, None, None), ref if k == 0 else None, title, 1, None))
                 if rng.random() < 0.55:
-                    for depth in (25, 50, 75, 100):
+                    for depth in (50, 90):
                         if rng.random() < 0.7:
                             events.append((str(uuid.uuid4()), sid, vid, t + timedelta(seconds=depth), path, query, (None,) * 3, None, title, 2, f"read-{depth}"))
                         else:
