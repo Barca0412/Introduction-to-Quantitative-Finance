@@ -1,19 +1,18 @@
 <script setup>
-import { computed } from 'vue'
+// The head of a research-method note (docs/resources/method-*.md). The open-source list that used
+// to be /resources/ itself is the library's 开源项目 part since 2026-12-18.
 import { useData } from 'vitepress'
 import ResourceOutline from './ResourceOutline.vue'
-import { splitLocale } from '../../locales.mjs'
 import { useI18n } from '../i18n/index.js'
-const { frontmatter, page } = useData()
+const { frontmatter } = useData()
 const { t, link } = useI18n()
-const isIndex = computed(() => splitLocale(page.value.relativePath).rest === 'resources/index.md')
 </script>
 
 <template>
   <header class="resource-intro">
-    <nav class="resource-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link(isIndex ? '/' : '/resources/')">{{ isIndex ? t('site.navHome') : t('site.navResources') }}</a></nav>
+    <nav class="resource-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/')">{{ t('site.navHome') }}</a></nav>
     <h1>{{ frontmatter.title }}</h1>
-    <p v-if="frontmatter.lead || frontmatter.description" class="read-lead" :class="{ 'm-long': isIndex }">{{ frontmatter.lead || frontmatter.description }}</p>
+    <p v-if="frontmatter.lead || frontmatter.description" class="read-lead">{{ frontmatter.lead || frontmatter.description }}</p>
     <ResourceOutline inline />
   </header>
 </template>

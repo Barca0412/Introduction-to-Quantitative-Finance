@@ -1,6 +1,6 @@
 // Shared by build-time redirects and tutorial/method backlinks.
 export const METHOD_ROUTES = {
-  '/wiki': '/resources/',
+  '/wiki': '/library/opensource',
   '/wiki/framework': '/resources/method-framework',
   '/wiki/data': '/resources/method-data',
   '/wiki/factors': '/resources/method-factors',
@@ -13,7 +13,10 @@ export const METHOD_ROUTES = {
   '/wiki/sentiment': '/resources/method-sentiment',
 }
 export const LEGACY_ROUTES = {
-  'guide/': 'resources/',
+  // The open-source list joined the library (资料库) on 2026-12-18; the method notes stay under /resources/.
+  'resources/': 'library/opensource',
+  'en/resources/': 'en/library/opensource',
+  'guide/': 'library/opensource',
   'guide/framework': 'resources/method-framework',
   'data/': 'resources/method-data',
   'factors/': 'resources/method-factors',

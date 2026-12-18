@@ -18,7 +18,10 @@ test('mirror resources use its own base while canonical stays at the main origin
 })
 test('every former wiki and older route redirects directly to a resource destination', () => {
   assert.equal(Object.keys(METHOD_ROUTES).length, 11)
-  assert.ok(Object.values(LEGACY_ROUTES).every(path => path.startsWith('resources/')))
+  // Method notes stay under resources/; the open-source list (and the old wiki and guide home pages) moved into the library.
+  assert.ok(Object.values(LEGACY_ROUTES).every(path => path.startsWith('resources/method-') || /^(en\/)?library\/opensource$/.test(path)))
+  assert.equal(LEGACY_ROUTES['resources/'], 'library/opensource')
+  assert.equal(LEGACY_ROUTES['en/resources/'], 'en/library/opensource')
   const root = mkdtempSync(join(tmpdir(), 'quant-seo-'))
   try {
     writeSeoFiles(root, '/mirror/', 'https://quant.hfthnu.com')
@@ -50,7 +53,7 @@ test('llms.txt lists every English page under /en/ and keeps the Chinese section
     const llms = readFileSync(join(root, 'llms.txt'), 'utf8')
     assert.match(llms, /- \[首页\]\(https:\/\/quant.hfthnu.com\/\): /)
     assert.match(llms, /## English version/)
-    for (const path of ['en/', 'en/tutorials/', 'en/resources/', 'en/library/', 'en/arxiv/', 'en/arxiv/papers', 'en/contact', 'en/about']) {
+    for (const path of ['en/', 'en/tutorials/', 'en/library/', 'en/library/opensource', 'en/arxiv/', 'en/arxiv/papers', 'en/contact', 'en/about']) {
       assert.ok(llms.includes(`(https://quant.hfthnu.com/${path}): `), `llms.txt lists /${path} with a description`)
     }
     assert.ok(llms.includes('(https://quant.hfthnu.com/arxiv-data/manifest.json)'), 'the data manifest is listed')

@@ -5,6 +5,7 @@
 //   docs/library/papers.md      <- <ReportCatalog kind="papers" />   (论文/<topic>/**/<file>.pdf)
 //   docs/library/overseas.md    <- <ReportCatalog kind="overseas" /> (data/library/overseas.yaml)
 //   docs/library/conferences.md <- <ReportCatalog kind="conferences" /> (scripts/conferences/)
+//   docs/library/opensource.md  <- <ReportCatalog kind="opensource" /> (data/library/opensource.yaml)
 //   docs/library/reports.md     <- the old report index's address: sends readers to /library/
 //   docs/library/read.md, code.md  the PDF reader and the code page
 //   docs/library/session.md    <- one session of a conference meeting (/library/session?m=…&s=…)
@@ -35,11 +36,11 @@ export const TEXT = {
     readerTitle: '阅读',
     sessionTitle: '会议场次',
     codeTitle: '复现代码',
-    moved: '研报目录已经并入研报库，正在跳转。',
-    library: '研报库',
+    moved: '研报目录已经并入资料库，正在跳转。',
+    library: '资料库',
     papers: {
       title: '学术论文',
-      description: '研报库里的学术论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向，按主题整理，每篇都能在本站在线阅读。',
+      description: '资料库里的学术论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向，按主题整理，每篇都能在本站在线阅读。',
     },
     conferences: {
       title: '金融学会议',
@@ -48,6 +49,10 @@ export const TEXT = {
     overseas: {
       title: '海外机构研究',
       description: '海外资管机构、学术数据库和策略库公开的量化研究入口：AQR、Robeco、Man Institute、Research Affiliates、MSCI、Open Source Asset Pricing、Kenneth French 数据库、SSRN、Quantpedia 等，附一句话说明，全部链接到原网站。',
+    },
+    opensource: {
+      title: '开源项目',
+      description: '精选的量化金融开源项目：多因子框架、回测引擎、因子挖掘、机器学习与强化学习交易、组合优化、高频交易、金融数据接口，每项附一句推荐理由，另有按需求的组合方案和学习路径。',
     },
   },
   en: {
@@ -70,6 +75,11 @@ export const TEXT = {
       title: 'Overseas quant research',
       seoTitle: 'Overseas Quant Research: AQR, J.P. Morgan, PIMCO & More',
       description: 'Free research from AQR, Goldman Sachs, J.P. Morgan, PIMCO and others, collected weekly with one line on each, plus research libraries and data sources.',
+    },
+    opensource: {
+      title: 'Open-source projects',
+      seoTitle: 'Curated Open-Source Quant Finance Libraries & Tools',
+      description: 'Open-source quant projects for backtesting, factor mining, portfolio optimization, RL trading, HFT and data APIs, each with a reason to use it.',
     },
   },
 }
@@ -126,6 +136,7 @@ if (isMain) {
     writeFileSync(join(outDir, 'papers.md'), renderCatalogPage(x.papers, 'papers'))
     writeFileSync(join(outDir, 'overseas.md'), renderCatalogPage(x.overseas, 'overseas'))
     writeFileSync(join(outDir, 'conferences.md'), renderCatalogPage(x.conferences, 'conferences'))
+    writeFileSync(join(outDir, 'opensource.md'), renderCatalogPage(x.opensource, 'opensource'))
     writeFileSync(join(outDir, 'reports.md'), renderMovedPage(x))
     writeFileSync(join(outDir, 'read.md'), renderReaderPage(x.readerTitle))
     writeFileSync(join(outDir, 'code.md'), renderReaderPage(x.codeTitle).replace('<PdfReader />', '<CodeViewer />'))
