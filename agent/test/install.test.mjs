@@ -42,7 +42,7 @@ async function server(t) {
 stop() { [ -f "${at('pid')}" ] && kill "$(cat "${at('pid')}")" 2>/dev/null; rm -f "${at('pid')}"; }
 case "$*" in
   *restart*finpaperradar*) stop
-    line="$(sed -n 's/^ExecStart=//p' "${at('etc/systemd/system/finpaperradar.service')}" | sed 's# /var/# ${R}/var/#g; s#--port 8732#--port ${port}#; s#--allowed-host [^ ]*##')"
+    line="$(sed -n 's/^ExecStart=//p' "${at('etc/systemd/system/finpaperradar.service')}" | sed 's# /var/# ${R}/var/#g; s#--port 8732#--port ${port}#')"
     cd "${at('opt/finpaperradar/current')}" || exit 1
     nohup $line > "${at('service.log')}" 2>&1 & echo $! > "${at('pid')}" ;;
   *disable*finpaperradar*) stop ;;
@@ -90,8 +90,11 @@ test('installing: look first, install before the site has data, pick the data up
   writeSnapshot(s.at('var/www/quant/data/v1'), datasets(), EXTRAS)
   const now = await s.health()
   assert.deepEqual([now.status, now.ok, now.datasets], [200, true, ['papers', 'meetings', 'reports']], 'no restart needed once the site has published')
-  const asked = await fetch('http://127.0.0.1:' + s.port + '/api/v1/discover_papers?question=LLM+alpha+mining')
-  assert.ok((await asked.json()).total >= 1)
+  // As nginx forwards it: with the site's host name. By address the service refuses.
+  const ask = host => new Promise((done, fail) => http.get({ port: s.port, host: '127.0.0.1', path: '/api/v1/discover_papers?question=LLM+alpha+mining', headers: host ? { Host: host } : {} },
+    res => { let text = ''; res.on('data', d => { text += d }).on('end', () => done({ status: res.statusCode, ...JSON.parse(text) })) }).on('error', fail))
+  assert.ok((await ask('quant.hfthnu.com')).total >= 1)
+  assert.equal((await ask()).status, 421)
 
   const again = s.run(script)
   assert.equal(again.status, 0, again.text)
@@ -130,4 +133,5 @@ test('the nginx files keep addresses and questions out of every log', () => {
   assert.ok(!/remote_addr|http_x_forwarded|\$request\b|request_uri|\$args|query_string/.test(read('log.conf')))
   assert.match(read('proxy.conf'), /access_log \S+ finpaperradar;/)
   assert.match(read('proxy.conf'), /error_log \S+ crit;/)
+  assert.match(read('locations.conf'), /location ~ \\\.md\$ \{ types \{ \} default_type "text\/markdown; charset=utf-8"; \}/)
 })

@@ -47,7 +47,7 @@ test('wrong input gets a sentence a model can act on, not a stack trace', async 
   const cases = {
     '/api/v1/nope': [404, /Unknown tool/],
     '/api/v1/discover_papers': [400, /question/],
-    '/api/v1/discover_papers?question=abc&limit=99': [400, /limit/],
+    '/api/v1/discover_papers?question=abc&limit=0': [400, /limit/],
     '/api/v1/discover_papers?question=abc&surprise=1': [400, /surprise/],
     '/api/v1/get_paper?id=nope': [404, /not found/],
     ['/api/v1/discover_papers?question=' + 'x'.repeat(4001)]: [400, /4000/],
@@ -186,6 +186,7 @@ test('one caller cannot flood the service, and a foreign host name is refused', 
 
   const strict = await start(t, { allowedHosts: ['quant.hfthnu.com'] })
   assert.equal((await strict.json('/api/v1/')).status, 421)
+  assert.equal((await strict.json('/healthz')).status, 200, 'the installer asks by address')
 })
 
 test('a broken data directory is reported as the service\'s problem and the cause stays in the server log', async t => {

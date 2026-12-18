@@ -49,7 +49,7 @@ claude mcp get finpaperradar
 | 工具 | 用法 |
 |---|---|
 | `list_datasets` | 查看条数、生成时间、日期范围、可用的来源、状态、金融领域、研究方法和会议 ID。缺失的数据集会标记为 `unavailable`。 |
-| `search_research` | 跨库查询。可用 `datasets` 指定 `papers`、`meetings`、`reports`、`news` 的子集。每库单独分页，`limit` 默认 3、上限 10。 |
+| `search_research` | 跨库查询。可用 `datasets` 指定 `papers`、`meetings`、`reports`、`news` 的子集。每库单独分页，`limit` 默认 3、上限 10，填更大的数按 10 返回。 |
 | `get_record` | 传入结果组的 `dataset` 和该记录的 `id`，查看公开信息，包括可用的研报复现代码链接或事件的全部保留来源。 |
 | `search_papers` | 按 `q`、`author`、`venue`、`source`、`status`、`domain`、`method`、`core` 组合筛选，返回雷达页和原文地址。 |
 | `get_paper` | 传入搜索结果的完整 `id`，例如 `nber:w34861`。查看中英文要点、局限和已有的会议或期刊信息。 |
@@ -65,7 +65,7 @@ claude mcp get finpaperradar
 - 跨库检索支持日期和关键词。各组分别返回 `total`、`items`、`next_offset`，可向 `datasets` 传单个库名组成的数组单独翻页。若 `partial` 为真，检查哪些组标有 `unavailable`，请勿将它们报告为零匹配。
 - 研报可按 `broker`（券商名子串）和 `has_code` 检索。日期缺失记为 `null`，排在末尾，设置时间范围时不纳入结果。检索标题、券商、系列与分组，不抓取 PDF 正文。
 - 资讯可按 `kind`、`provider`（中英文来源名）和 `official_only` 查找，复用网站的下架规则。多家报道同一事件只计一条，`links` 标明官方来源及付费限制。研报或资讯专用筛选条件自动限定为对应的单个库。
-- 单独搜索论文、会议时同样支持 `from`、`to`（YYYY-MM-DD，含首尾）和 `limit`（默认 5，最多 20）。按日期降序、ID 升序，下一页使用 `next_offset` 作为 `offset`，直到它为 `null`。
+- 单独搜索论文、会议时同样支持 `from`、`to`（YYYY-MM-DD，含首尾）和 `limit`（默认 5，最多 20，填更大的数按 20 返回）。按日期降序、ID 升序，下一页使用 `next_offset` 作为 `offset`，直到它为 `null`。
 - `q` 按空白分词，所有词都要命中，忽略大小写。论文查标题、作者、标签和短摘要，会议查标题、作者、会议、分会场和摘要。搜索不会自动翻译。
 - `count` 是当前数据集总量，`total` 是过滤后的条数。一篇论文可能同时有 arXiv 和会议来源，`overlapping_groups` 为真时各组数量可能重叠。作者名单可能截短，论文的 `author_count` 给出总人数。
 - 来源和状态分别处理。状态沿用官网记录的 `published`（已发表）、`accepted`（已录用）等标记。无明确状态时，NBER 工作论文归为 `working-paper`，普通 arXiv 记录为 `preprint`，其余为 `unknown`。不能单从 DOI、会议排期或论文日期判定已发表。
