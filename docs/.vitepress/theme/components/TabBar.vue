@@ -28,6 +28,7 @@ const tabs = [
 ]
 // 「更多」里的栏目；周报只有中文版。
 const more = computed(() => [
+  ['navAtlas', '/atlas/'],
   ['navAgent', '/agent/'],
   ['navResources', '/resources/'],
   ['navTutorials', '/tutorials/'],

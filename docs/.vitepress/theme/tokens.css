@@ -120,6 +120,14 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-links { gap: 18px; }
   .site-links .sub { display: none; }
 }
+/* 顶栏有 9 个栏目，而内容区最宽只有 1440px，按原来的间距一行放不下：桌面宽度下收紧间距，并省掉"首页"（左边的站名本来就回首页）。
+   1380px 以下仍然收进"菜单"按钮，菜单里保留"首页"。 */
+@media (min-width: 1381px) {
+  .site-nav { column-gap: 18px; }
+  .site-links { gap: 16px; }
+  .site-links a:first-of-type { display: none; }
+}
+@media (min-width: 1381px) and (max-width: 1439px) { .site-links .sub, .site-nav .gh-star .label { display: none; } } /* 再窄一点：省掉论文雷达后面的英文名和 GitHub 按钮上的字 */
 /* 顶栏：放不下一行时改用"菜单"按钮，避免 GitHub 按钮掉到第二行（宽度说明见 style.css 顶栏部分） */
 @media (max-width: 1380px) {
   .site-links { display: none; }

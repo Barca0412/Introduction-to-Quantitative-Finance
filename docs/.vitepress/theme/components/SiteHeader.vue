@@ -13,7 +13,7 @@ const { t, link, path } = useI18n()
 const open = ref(false)
 const radar = computed(() => path.value.startsWith('/arxiv'))
 // The news page joins the header once its trial run is over (NEWS_LIVE in news/newsText.mjs).
-const nav = [['navHome', '/'], ['navTutorials', '/tutorials/'], ['navResources', '/resources/'], ['navLibrary', '/library/'], ['navRadar', '/arxiv/'], ...(NEWS_LIVE ? [['navNews', '/news/']] : []), ['navAgent', '/agent/'], ['navContact', '/contact']]
+const nav = [['navHome', '/'], ['navTutorials', '/tutorials/'], ['navResources', '/resources/'], ['navLibrary', '/library/'], ['navRadar', '/arxiv/'], ['navAtlas', '/atlas/'], ...(NEWS_LIVE ? [['navNews', '/news/']] : []), ['navAgent', '/agent/'], ['navContact', '/contact']]
 const current = p => p === '/' ? path.value === '/' : path.value.startsWith(p.replace(/\/$/, ''))
 watch(() => route.path, () => { open.value = false })
 function search() { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); open.value = false }
