@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>后台看板 · AI+金融与量化研究资源站</title>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">后台看板 <span class="site">quant.hfthnu.com</span><span id="demo" class="demo" hidden>合成数据</span></div>
+  <nav id="tabs" class="tabs" hidden></nav>
+  <div class="meta"><span id="updated"></span><button id="logout" class="link" hidden>退出</button></div>
+</header>
+<main id="app">
+  <section id="login" class="login" hidden>
+    <h1>登录后台</h1>
+    <form id="login-form">
+      <label for="pw">密码</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button type="submit">登录</button>
+      <p id="login-msg" class="msg" role="alert"></p>
+    </form>
+  </section>
+  <div id="view"></div>
+</main>
+<div id="tip" class="tip" hidden></div>
+<script src="static/app.js"></script>
+</body>
+</html>
