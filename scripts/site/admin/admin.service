@@ -1,0 +1,23 @@
+# systemd unit for the private admin dashboard (127.0.0.1:8733, behind nginx at /admin/).
+# Install (needs sudo, typed by the server owner):
+#   sudo cp admin.service /etc/systemd/system/iqf-admin.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now iqf-admin
+# It only reads ~/admin-dash/data (the snapshot collect.py writes) and two keys of
+# ~/subscribe/config.env (the Feishu webhook, for lockout notices). It writes nothing.
+[Unit]
+Description=quant.hfthnu.com admin dashboard (127.0.0.1:8733)
+After=network.target
+
+[Service]
+User=qgh
+WorkingDirectory=/home/qgh/admin-dash
+ExecStart=/usr/bin/python3 /home/qgh/admin-dash/admin_server.py serve --config /home/qgh/admin-dash/config.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

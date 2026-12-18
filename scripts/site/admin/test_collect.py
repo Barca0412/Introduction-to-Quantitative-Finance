@@ -1,0 +1,263 @@
+"""Tests for collect.py: python3 -m unittest scripts/site/admin/test_collect.py"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "subscribe"))
+import collect as c  # noqa: E402
+import subscribe_server as sm  # noqa: E402
+
+NOW = datetime(2026, 12, 18, 6, 0, tzinfo=timezone.utc)  # 14:00 in Beijing
+
+
+def ev(sid, vid, minutes_ago, path, *, et=1, name="", query="", ref="", utm="", eid=None, title=""):
+    t = NOW - timedelta(minutes=minutes_ago)
+    return {"event_id": eid or f"e{sid}{vid}{minutes_ago}{name}", "session_id": sid, "visit_id": vid,
+            "ts": t.strftime("%Y-%m-%dT%H:%M:%SZ"), "event_type": str(et), "event_name": name, "url_path": path,
+            "url_query": query, "referrer_domain": ref, "utm_source": utm, "utm_medium": "", "utm_campaign": "",
+            "page_title": title}
+
+
+def sess(sid, created_days_ago=0, **kw):
+    base = {"session_id": sid, "browser": "chrome", "os": "Mac OS", "device": "desktop", "screen": "1440x900",
+            "language": "zh-CN", "country": "CN", "region": "CN-HN", "city": "Changsha",
+            "created": (NOW - timedelta(days=created_days_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    base.update(kw)
+    return base
+
+
+class PageNames(unittest.TestCase):
+    def test_sections(self):
+        self.assertEqual(c.section_of("/"), "首页")
+        self.assertEqual(c.section_of("/en/"), "首页")
+        self.assertEqual(c.section_of("/library/read"), "研报阅读页")
+        self.assertEqual(c.section_of("/library/code"), "复现代码页")
+        self.assertEqual(c.section_of("/library/"), "研报库")
+        self.assertEqual(c.section_of("/arxiv/paper/2412.01234"), "论文详情页")
+        self.assertEqual(c.section_of("/en/arxiv/trends"), "论文雷达")
+        self.assertEqual(c.section_of("/news/2026-w50/index.html"), "资讯")
+        self.assertEqual(c.section_of("/nothing-like-this"), "其他页面")
+
+    def test_journey_labels_use_sections(self):
+        self.assertEqual(c.journey_label("/arxiv/"), "论文雷达")
+        self.assertEqual(c.journey_label("/library/read"), "研报阅读页")
+        self.assertEqual(c.journey_label("/odd"), "/odd")
+
+    def test_report_name_from_query(self):
+        f = c.query_value("f=%E8%B5%84%E6%96%99/a/%E5%8D%8E%E6%B3%B0.pdf", "f")
+        self.assertEqual(c.report_name(f), "华泰")
+
+
+class Sources(unittest.TestCase):
+    def test_channels(self):
+        self.assertEqual(c.channel("", "weekly-mail", "email"), "周报邮件")
+        self.assertEqual(c.channel("", "", ""), "直接打开")
+        self.assertEqual(c.channel("www.google.com", "", ""), "搜索引擎")
+        self.assertEqual(c.channel("www.baidu.com", "", ""), "搜索引擎")
+        self.assertEqual(c.channel("mp.weixin.qq.com", "", ""), "微信")
+        self.assertEqual(c.channel("chatgpt.com", "", ""), "AI 助手")
+        self.assertEqual(c.channel("github.com", "", ""), "GitHub / 代码平台")
+        self.assertEqual(c.channel("quant.hfthnu.com", "", ""), "站内")
+        self.assertEqual(c.channel("example.org", "", ""), "其他网站")
+
+    def test_schools(self):
+        self.assertEqual(c.school_of("a@sufe.edu.cn"), "上海财经大学")
+        self.assertEqual(c.school_of("a@stu.sufe.edu.cn"), "上海财经大学")
+        self.assertEqual(c.school_of("a@u.nus.edu"), "新加坡国立大学")
+        self.assertEqual(c.school_of("a@qq.com"), "个人邮箱")
+        self.assertEqual(c.school_of("a@unknown-school.org"), "unknown-school.org")
+
+    def test_screens_and_places(self):
+        self.assertEqual(c.screen_bucket("390x844"), "手机（< 768）")
+        self.assertEqual(c.screen_bucket("1366x768"), "笔记本（1024–1439）")
+        self.assertEqual(c.screen_bucket(""), "未知")
+        self.assertEqual(c.region_name("CN-HN"), "湖南")
+        self.assertEqual(c.region_name("SG-01"), "新加坡")
+
+
+class Umami(unittest.TestCase):
+    def test_sql_leaves_out_exa_and_checks_the_id(self):
+        q = c.umami_sql("ed0af5b9-1111-4553-a42e-54cc0ddaeeca", 90)
+        for sql in q.values():
+            self.assertIn(c.EXA_PATTERN, sql)
+        self.assertIn(c.EXA_PATTERN, c.realtime_sql("ed0af5b9-1111-4553-a42e-54cc0ddaeeca"))
+        with self.assertRaises(ValueError):
+            c.umami_sql("x'; drop table session; --", 90)
+
+    def test_parse_time_accepts_psql_offsets(self):
+        self.assertEqual(c.parse_time("2026-12-18 06:00:00.12+00"), datetime(2026, 12, 18, 6, 0, 0, 120000, tzinfo=timezone.utc))
+        self.assertEqual(c.parse_time("2026-12-18T06:00:00Z"), NOW)
+        self.assertIsNone(c.parse_time("nonsense"))
+
+    def test_analysis(self):
+        events = [
+            # visit 1: home -> library -> a report, from Google
+            ev("s1", "v1", 50, "/", ref="www.google.com", title="首页"),
+            ev("s1", "v1", 49, "/library/", title="研报库"),
+            ev("s1", "v1", 47, "/library/read", query="f=%E8%B5%84%E6%96%99/x/%E6%8A%A5%E5%91%8A.pdf", title="报告"),
+            ev("s1", "v1", 46, "/library/read", et=2, name="pdf-open", eid="pdf1"),
+            # visit 2: one page only, from the weekly mail
+            ev("s2", "v2", 30, "/arxiv/", utm="weekly-mail"),
+            # visit 3: a returning visitor, subscribe box
+            ev("s3", "v3", 20, "/news/"),
+            ev("s3", "v3", 19, "/news/", et=2, name="subscribe-shown"),
+            ev("s3", "v3", 18, "/news/", et=2, name="subscribe-submit"),
+        ]
+        sessions = [sess("s1"), sess("s2", device="mobile", screen="390x844", region="CN-SH"), sess("s3", created_days_ago=40)]
+        data = [{"event_id": "pdf1", "data_key": "file", "value": "报告.pdf"}]
+        out = c.analyse_umami(events, sessions, data, NOW, days=90)
+        t = out["tables"]["7"]
+        self.assertEqual(t["summary"]["visitors"], 3)
+        self.assertEqual(t["summary"]["visits"], 3)
+        self.assertEqual(t["summary"]["pageviews"], 5)
+        self.assertEqual(t["summary"]["bounce_rate"], 66.7)  # v2 and v3 saw one page each
+        self.assertEqual(t["returning"], {"returning": 1, "new": 2})
+        self.assertEqual(t["reports"][0]["name"], "报告")
+        self.assertIn(["首页 → 研报库 → 研报阅读页", 1], t["journeys"])
+        self.assertEqual(dict(t["channels"]), {"搜索引擎": 1, "周报邮件": 1, "直接打开": 1})
+        self.assertEqual(t["entries"][0][1], 1)
+        self.assertEqual(t["event_props"]["pdf-open|file"], [["报告.pdf", 1]])
+        sub = next(f for f in t["funnels"] if f["name"] == "订阅框")["steps"]
+        self.assertEqual([s["n"] for s in sub], [1, 1, 0])
+        lib = next(f for f in t["funnels"] if f["name"] == "研报")["steps"]
+        self.assertEqual([s["n"] for s in lib], [1, 1, 1])
+        self.assertEqual(dict(t["screens"])["手机（< 768）"], 1)
+        self.assertEqual(out["daily"][-1]["visitors"], 3)
+        self.assertEqual(len(out["recent_visits"]), 3)
+        self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
+
+    def test_realtime(self):
+        rows = [ev("a", "v", 2, "/arxiv/"), ev("b", "w", 20, "/news/")]
+        rt = c.analyse_realtime(rows, NOW)
+        self.assertEqual(rt["online"], 1)
+        self.assertEqual(rt["last_30_min"], 2)
+
+
+class Crawlers(unittest.TestCase):
+    def line(self, ua, path="/", when=NOW):
+        stamp = when.astimezone(c.BEIJING).strftime("%d/%b/%Y:%H:%M:%S %z")
+        return f'1.2.3.4 - - [{stamp}] "GET {path} HTTP/1.1" 200 10 "-" "{ua}"\n'
+
+    def test_counts_ai_and_search_engines_by_day(self):
+        state = {}
+        lines = [self.line("GPTBot/1.2"), self.line("ChatGPT-User/1.0"), self.line("Googlebot/2.1"),
+                 self.line("Mozilla/5.0 Chrome/131"), self.line("GPTBot/1.2", "/assets/app.js")]
+        n = c.count_log_lines(state, lines, 180, NOW.astimezone(c.BEIJING).date())
+        self.assertEqual(n, 3)
+        day = "2026-12-18"
+        self.assertEqual(state["ai_days"][day], {"GPTBot": 1, "ChatGPT-User": 1})
+        self.assertEqual(state["ai_user_days"][day], 1)
+        self.assertEqual(state["search_days"][day], {"Google": 1})
+
+    def test_first_run_reads_rotated_logs_and_unknown_days_are_not_zero(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "access.log"
+            import gzip
+            with gzip.open(Path(d) / "access.log.2.gz", "wt") as fh:
+                fh.write(self.line("ClaudeBot/1.0", when=NOW - timedelta(days=2)))
+            (Path(d) / "access.log.1").write_text(self.line("GPTBot/1.2", when=NOW - timedelta(days=1)))
+            log.write_text(self.line("PerplexityBot/1.0"))
+            state = {}
+            out = c.update_crawlers({"NGINX_LOG": str(log), "KEEP_DAYS": "180"}, state, NOW)
+            self.assertEqual(out["periods"]["7"]["requests"], 3)
+            self.assertEqual(out["counted_since"], "2026-12-16")
+            before = [r for r in out["daily"] if r["day"] < "2026-12-16"]
+            self.assertTrue(before and all(r["crawler"] is None for r in before))
+            # the next run reads only new lines
+            with open(log, "a") as fh:
+                fh.write(self.line("GPTBot/1.2"))
+            out = c.update_crawlers({"NGINX_LOG": str(log), "KEEP_DAYS": "180"}, state, NOW)
+            self.assertEqual(out["periods"]["today"]["requests"], 2)
+
+
+class Subscriptions(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.db = Path(self.dir.name) / "subscribers.db"
+        db = sqlite3.connect(self.db)
+        db.executescript(sm.SCHEMA)
+        rows = [
+            ("new@sufe.edu.cn", '["d:trading"]', "pending", "t1", "u1", (NOW - timedelta(hours=2)).isoformat(), (NOW - timedelta(hours=2)).isoformat(), None, None, None),
+            ("old@qq.com", "[]", "pending", "t2", "u2", (NOW - timedelta(days=5)).isoformat(), (NOW - timedelta(days=5)).isoformat(), None, None, None),
+            ("queued@hnu.edu.cn", "[]", "pending", "t3", "u3", (NOW - timedelta(days=30)).isoformat(), None, None, None, None),
+            ("in@ruc.edu.cn", "[]", "subscribed", None, "u4", (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=9)).isoformat(), None, None),
+        ]
+        db.executemany("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
+        db.execute("INSERT INTO sends VALUES ('2026-w51','in@ruc.edu.cn','sent',?)", ((NOW - timedelta(days=2)).isoformat(),))
+        db.execute("INSERT INTO clicks VALUES ('2026-w51','in@ruc.edu.cn','https://arxiv.org/abs/1',?,?,1)",
+                   ((NOW - timedelta(days=1)).isoformat(), (NOW - timedelta(days=1)).isoformat()))
+        db.execute("INSERT INTO feedback (email, text, at) VALUES ('in@ruc.edu.cn','多点做市',?)", (NOW.isoformat(),))
+        db.commit()
+        db.close()
+        self.cfg = dict(c.DEFAULTS, SUBSCRIBE_DB=str(self.db), SUBSCRIBE_DIR=str(HERE.parent / "subscribe"),
+                        WEEKLY_DIR=self.dir.name)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_readers_and_counts(self):
+        out = c.collect_subscribe(self.cfg, NOW)
+        self.assertEqual(out["counts"], {"pending": 3, "subscribed": 1, "unsubscribed": 0})
+        by = {r["email"]: r for r in out["readers"]}
+        self.assertEqual(by["new@sufe.edu.cn"]["school"], "上海财经大学")
+        self.assertEqual(by["new@sufe.edu.cn"]["topics"], "交易与执行（整行）")
+        self.assertFalse(by["new@sufe.edu.cn"]["can_remind"])
+        self.assertTrue(by["old@qq.com"]["can_remind"])
+        self.assertTrue(by["queued@hnu.edu.cn"]["waiting_for_mail"])
+        self.assertEqual(out["can_remind"], 1)
+        self.assertEqual(out["waiting_for_mail"], 1)
+        self.assertEqual(out["mail_today"]["recipients"], 1)  # the confirm mail to new@ went out today
+        self.assertEqual(out["issues"][0]["readers_clicked"], 1)
+        self.assertEqual(out["feedback"][0]["text"], "多点做市")
+        self.assertEqual(out["growth"][-1], {"day": "2026-12-18", "subscribed": 1, "pending": 3, "unsubscribed": 0})
+
+    def test_database_is_opened_read_only(self):
+        before = self.db.stat().st_mtime_ns
+        c.collect_subscribe(self.cfg, NOW)
+        self.assertEqual(self.db.stat().st_mtime_ns, before)
+
+
+class Run(unittest.TestCase):
+    def test_a_missing_source_is_reported_not_zero(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = dict(c.DEFAULTS, DATA_DIR=d, UMAMI_PSQL="false", NGINX_LOG=str(Path(d) / "none.log"),
+                       SUBSCRIBE_DB=str(Path(d) / "none.db"), SITE_STATS_JSON=str(Path(d) / "none.json"),
+                       SYNC_LOG=str(Path(d) / "none.log"), SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/",
+                       CERT_HOSTS="", GITHUB_EVERY_MINUTES="100000")
+            state = {"github_at": NOW.isoformat(), "github": {"stars": 1, "workflows": []}}
+            Path(d, "state.json").write_text(json.dumps(state))
+            snap = c.run(cfg, NOW)
+            self.assertIsNone(snap["visitors"])
+            self.assertIsNone(snap["subscribe"])
+            for name in ("umami", "subscribe", "ai", "agent"):
+                self.assertTrue(snap["sources"][name]["error"], name)
+            levels = {l["key"]: l["level"] for l in snap["lights"]}
+            self.assertEqual(levels["subscribe"], "unknown")
+            self.assertEqual(levels["library"], "unknown")
+            self.assertEqual(oct(os.stat(Path(d, "snapshot.json")).st_mode & 0o777), "0o600")
+
+    def test_last_good_part_is_kept_when_a_source_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            prev = {"subscribe": {"counts": {"pending": 1}}, "sources": {"subscribe": {"at": "2026-12-18T05:00:00+00:00", "error": None}}}
+            Path(d, "snapshot.json").write_text(json.dumps(prev))
+            cfg = dict(c.DEFAULTS, DATA_DIR=d, UMAMI_PSQL="false", NGINX_LOG=str(Path(d) / "x"), SUBSCRIBE_DB=str(Path(d) / "none.db"),
+                       SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", CERT_HOSTS="",
+                       GITHUB_EVERY_MINUTES="100000")
+            Path(d, "state.json").write_text(json.dumps({"github_at": NOW.isoformat(), "github": {"workflows": []}}))
+            snap = c.run(cfg, NOW)
+            self.assertEqual(snap["subscribe"], {"counts": {"pending": 1}})
+            self.assertEqual(snap["sources"]["subscribe"]["at"], "2026-12-18T05:00:00+00:00")
+            self.assertTrue(snap["sources"]["subscribe"]["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()

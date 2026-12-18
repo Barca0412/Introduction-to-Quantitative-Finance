@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Synthetic data for trying the admin dashboard locally: nothing here is real.
+
+Writes into one folder:
+- umami.sql       an Umami-shaped schema (only the tables and columns collect.py reads) and made-up
+                  visits, to load into a throwaway PostgreSQL;
+- subscribers.db  a subscription database with made-up readers (example addresses);
+- access.log      nginx lines from AI agents, search engines and people;
+- sync.log, site-stats.json, config.env  for the operations page.
+
+    python3 demo_data.py /tmp/admin-demo --psql "psql -h /tmp -p 55432 -U postgres -d umami --csv -v ON_ERROR_STOP=1"
+
+Then `python3 collect.py --config /tmp/admin-demo/config.env --check`. Pages built from this data say
+"合成数据" (the snapshot carries `demo: true`).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sqlite3
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+SCHEMA = """
+DROP TABLE IF EXISTS event_data, website_event, session CASCADE;
+CREATE TABLE session (session_id uuid PRIMARY KEY, website_id uuid NOT NULL, browser varchar(20), os varchar(20),
+  device varchar(20), screen varchar(11), language varchar(35), country char(2), region varchar(20),
+  city varchar(50), distinct_id varchar(50), created_at timestamptz DEFAULT now());
+CREATE TABLE website_event (event_id uuid PRIMARY KEY, website_id uuid NOT NULL, session_id uuid NOT NULL,
+  visit_id uuid NOT NULL, created_at timestamptz DEFAULT now(), url_path varchar(500) NOT NULL,
+  url_query varchar(500), utm_source varchar(255), utm_medium varchar(255), utm_campaign varchar(255),
+  utm_content varchar(255), utm_term varchar(255), referrer_path varchar(500), referrer_query varchar(500),
+  referrer_domain varchar(500), page_title varchar(500), event_type integer NOT NULL DEFAULT 1,
+  event_name varchar(50), tag varchar(50), hostname varchar(100));
+CREATE TABLE event_data (event_data_id uuid PRIMARY KEY, website_id uuid NOT NULL, website_event_id uuid NOT NULL,
+  data_key varchar(500) NOT NULL, string_value varchar(500), number_value decimal(19,4), date_value timestamptz,
+  data_type integer NOT NULL, created_at timestamptz DEFAULT now());
+"""
+
+WEBSITE = "ed0af5b9-1111-4553-a42e-54cc0ddaeeca"
+PAGES = [
+    ("/", "AI+金融与量化研究资源站", 30),
+    ("/arxiv/", "论文雷达", 18),
+    ("/arxiv/papers", "全部论文 | 论文雷达", 8),
+    ("/arxiv/paper/2412.01234", "用大模型做因子挖掘的新方法", 6),
+    ("/arxiv/paper/2412.04567", "高频交易中的强化学习执行", 5),
+    ("/arxiv/trends", "研究趋势", 3),
+    ("/library/", "研报库", 14),
+    ("/library/read", "华泰人工智能系列之10：宏观周期指标应用于随机森林选股", 7),
+    ("/library/code", "基于鳄鱼线的指数择时及轮动策略 · 复现代码", 3),
+    ("/news/", "AI × 金融资讯", 9),
+    ("/weekly/", "周报", 3),
+    ("/tutorials/", "教程", 6),
+    ("/resources/", "学习资源", 4),
+    ("/agent/", "Agent 接入", 2),
+    ("/about", "关于", 2),
+    ("/en/", "AI + Finance & Quant Research Hub", 3),
+]
+REPORTS = ["资料/卖方金工研报/华泰人工智能/华泰证券-华泰人工智能系列之10：宏观周期指标应用于随机森林选股.pdf",
+           "资料/卖方金工研报/券商研报合集/东兴证券/20180803-东兴证券-金融工程多因子系列：价值投资的逻辑~高质量+低估值.pdf",
+           "资料/卖方金工研报/券商研报合集/海通证券/20130325-海通证券-因子模型的尾部相关性研究：选股因子研究系列（二）.pdf"]
+CODES = ["资料/研报复现代码/择时/基于鳄鱼线的指数择时及轮动策略", "资料/研报复现代码/因子构建/形态识别"]
+REFERRERS = [("", 40), ("www.google.com", 12), ("www.baidu.com", 10), ("mp.weixin.qq.com", 9), ("github.com", 8),
+             ("chatgpt.com", 4), ("www.zhihu.com", 3), ("www.perplexity.ai", 2), ("weekly-mail", 4)]
+PLACES = [("CN", "CN-HN", "Changsha", 18), ("CN", "CN-SH", "Shanghai", 14), ("CN", "CN-BJ", "Beijing", 10),
+          ("CN", "CN-GD", "Shenzhen", 7), ("SG", "SG-01", "Singapore", 6), ("HK", "HK-HCW", "Hong Kong", 4),
+          ("US", "US-CA", "San Jose", 3)]
+DEVICES = [("desktop", "Mac OS", "chrome", "1440x900", "zh-CN", 30), ("laptop", "Windows 10", "edge-chromium", "1366x768", "zh-CN", 18),
+           ("mobile", "iOS", "ios", "390x844", "zh-CN", 22), ("mobile", "Android OS", "chrome", "412x915", "zh-CN", 12),
+           ("desktop", "Windows 10", "chrome", "1920x1080", "en-US", 6), ("tablet", "iOS", "ios", "820x1180", "zh-CN", 3)]
+
+
+def pick(rng: random.Random, items):
+    return rng.choices(items, weights=[x[-1] for x in items])[0]
+
+
+def q(v) -> str:
+    return "NULL" if v is None else "'" + str(v).replace("'", "''") + "'"
+
+
+def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
+    rows = [SCHEMA]
+    sessions, events, data = [], [], []
+    people = []  # returning visitors keep their session id for a while
+    for d in range(days, -1, -1):
+        day = now - timedelta(days=d)
+        n = int(25 + 15 * (days - d) / days + rng.randint(-6, 8))
+        for _ in range(max(n, 3)):
+            if people and rng.random() < 0.18:
+                sid, created = rng.choice(people)
+            else:
+                sid = str(uuid.uuid4())
+                created = day.replace(hour=rng.randint(0, 23), minute=rng.randint(0, 59))
+                dev = pick(rng, DEVICES)
+                place = pick(rng, PLACES)
+                sessions.append((sid, dev[2], dev[1], dev[0], dev[3], dev[4], place[0], place[1], place[2], created))
+                people.append((sid, created))
+            start = day.replace(hour=rng.randint(7, 23), minute=rng.randint(0, 59), second=rng.randint(0, 59))
+            if start > now:
+                start = now - timedelta(minutes=rng.randint(1, 600))
+            vid = str(uuid.uuid4())
+            ref = pick(rng, REFERRERS)[0]
+            utm = ("weekly-mail", "email", "2026-w50") if ref == "weekly-mail" else (None, None, None)
+            ref = None if ref in ("", "weekly-mail") else ref
+            t = start
+            for k in range(rng.choice([1, 1, 1, 2, 2, 3, 4, 5, 7])):
+                path, title, _w = pick(rng, PAGES)
+                query = None
+                if path == "/library/read":
+                    f = rng.choice(REPORTS)
+                    query = "f=" + f
+                    title = f.rsplit("/", 1)[-1][:-4]
+                elif path == "/library/code":
+                    query = "d=" + rng.choice(CODES)
+                eid = str(uuid.uuid4())
+                events.append((eid, sid, vid, t, path, query, utm if k == 0 else (None, None, None), ref if k == 0 else None, title, 1, None))
+                if rng.random() < 0.55:
+                    for depth in (25, 50, 75, 100):
+                        if rng.random() < 0.7:
+                            events.append((str(uuid.uuid4()), sid, vid, t + timedelta(seconds=depth), path, query, (None,) * 3, None, title, 2, f"read-{depth}"))
+                        else:
+                            break
+                if path == "/library/read" and rng.random() < 0.4:
+                    e2 = str(uuid.uuid4())
+                    events.append((e2, sid, vid, t + timedelta(seconds=20), path, query, (None,) * 3, None, title, 2, "pdf-open"))
+                    data.append((e2, "file", query.rsplit("/", 1)[-1]))
+                if path.startswith("/arxiv/paper") and rng.random() < 0.5:
+                    e2 = str(uuid.uuid4())
+                    events.append((e2, sid, vid, t + timedelta(seconds=40), path, None, (None,) * 3, None, title, 2, "outbound"))
+                    data.append((e2, "host", rng.choice(["arxiv.org", "ssrn.com", "doi.org"])))
+                if rng.random() < 0.08:
+                    e2 = str(uuid.uuid4())
+                    events.append((e2, sid, vid, t + timedelta(seconds=45), path, None, (None,) * 3, None, title, 2, "subscribe-shown"))
+                    if rng.random() < 0.3:
+                        events.append((str(uuid.uuid4()), sid, vid, t + timedelta(seconds=70), path, None, (None,) * 3, None, title, 2, "subscribe-submit"))
+                        if rng.random() < 0.4:
+                            events.append((str(uuid.uuid4()), sid, vid, t + timedelta(seconds=200), path, None, (None,) * 3, None, title, 2, "subscribe-confirmed-live"))
+                if rng.random() < 0.1:
+                    e2 = str(uuid.uuid4())
+                    events.append((e2, sid, vid, t + timedelta(seconds=30), path, None, (None,) * 3, None, title, 2, "github-click"))
+                    data.append((e2, "target", "repo"))
+                t += timedelta(seconds=rng.randint(15, 300))
+    # the crawler that renders pages in a browser: must not show up anywhere
+    for d in range(days):
+        sid = str(uuid.uuid4())
+        sessions.append((sid, "chrome", "Linux", "desktop", "1920x1080", "en-US", "US", "US-FL", "Miami", now - timedelta(days=d)))
+        for k in range(30):
+            events.append((str(uuid.uuid4()), sid, str(uuid.uuid4()), now - timedelta(days=d, minutes=k), "/arxiv/papers", None, (None,) * 3, None, "x", 1, None))
+    for s in sessions:
+        rows.append("INSERT INTO session VALUES (" + ",".join([q(s[0]), q(WEBSITE), *[q(x) for x in s[1:9]], "NULL", q(s[9].isoformat())]) + ");")
+    for e in events:
+        eid, sid, vid, t, path, query, utm, ref, title, et, name = e
+        rows.append("INSERT INTO website_event (event_id, website_id, session_id, visit_id, created_at, url_path, url_query, utm_source, utm_medium, utm_campaign, referrer_domain, page_title, event_type, event_name) VALUES ("
+                    + ",".join([q(eid), q(WEBSITE), q(sid), q(vid), q(t.isoformat()), q(path), q(query), q(utm[0]), q(utm[1]), q(utm[2]), q(ref), q(title), str(et), q(name)]) + ");")
+    for eid, key, value in data:
+        rows.append(f"INSERT INTO event_data VALUES ({q(str(uuid.uuid4()))},{q(WEBSITE)},{q(eid)},{q(key)},{q(value)},NULL,NULL,1,now());")
+    return "\n".join(rows) + "\n"
+
+
+def subscribers_db(path: Path, rng: random.Random, now: datetime) -> None:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "subscribe"))
+    import subscribe_server as sm  # type: ignore
+    if path.exists():
+        path.unlink()
+    db = sqlite3.connect(path)
+    db.executescript(sm.SCHEMA)
+    domains = ["sufe.edu.cn", "hnu.edu.cn", "qq.com", "u.nus.edu", "163.com", "gmail.com", "ruc.edu.cn", "example.com", "cufe.edu.cn"]
+    picks = [[], ["d:asset-pricing"], ["d:trading|t:forecasting"], ["d:fin-nlp", "t:signal-mining"], ["d:crypto-defi"], []]
+    for i in range(27):
+        created = now - timedelta(days=rng.randint(0, 25), hours=rng.randint(0, 23))
+        sent = created + timedelta(seconds=3)
+        status = rng.choices(["subscribed", "pending", "unsubscribed"], [12, 13, 2])[0]
+        confirmed = sent + timedelta(minutes=rng.randint(1, 600)) if status != "pending" else None
+        unsub = confirmed + timedelta(days=2) if status == "unsubscribed" else None
+        reminded = sent + timedelta(days=3) if status == "pending" and now - sent > timedelta(days=5) and rng.random() < 0.5 else None
+        email = f"reader{i:02d}@{rng.choice(domains)}"
+        db.execute("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?)",
+                   (email, json.dumps(rng.choice(picks)), status, None if status != "pending" else uuid.uuid4().hex,
+                    uuid.uuid4().hex, created.isoformat(timespec="seconds"), sent.isoformat(timespec="seconds"),
+                    confirmed and confirmed.isoformat(timespec="seconds"), unsub and unsub.isoformat(timespec="seconds"),
+                    reminded and reminded.isoformat(timespec="seconds")))
+    readers = [r[0] for r in db.execute("SELECT email FROM subscribers WHERE status='subscribed'")]
+    for week, ago in (("2026-w50", 9), ("2026-w51", 2)):
+        for r in readers:
+            at = now - timedelta(days=ago, minutes=rng.randint(0, 30))
+            db.execute("INSERT INTO sends VALUES (?,?,?,?)", (week, r, "sent" if rng.random() > 0.05 else "failed", at.isoformat(timespec="seconds")))
+            if rng.random() < 0.45:
+                for url in rng.sample(["https://quant.hfthnu.com/weekly/2026-w50", "https://arxiv.org/abs/2412.01234",
+                                       "https://www.reuters.com/markets/x", "https://quant.hfthnu.com/arxiv/"], rng.randint(1, 3)):
+                    t = (at + timedelta(hours=rng.randint(1, 30))).isoformat(timespec="seconds")
+                    db.execute("INSERT OR IGNORE INTO clicks VALUES (?,?,?,?,?,1)", (week, r, url, t, t))
+    db.execute("INSERT INTO feedback (email, text, at) VALUES (?,?,?)", (readers[0] if readers else "reader00@sufe.edu.cn",
+               "希望多一些高频交易和做市方向的论文。（合成数据）", (now - timedelta(days=1)).isoformat(timespec="seconds")))
+    db.commit()
+    db.close()
+
+
+def access_log(path: Path, rng: random.Random, now: datetime) -> None:
+    agents = [("Mozilla/5.0 (compatible; PerplexityBot/1.0)", 20), ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2)", 14),
+              ("Mozilla/5.0 (compatible; OAI-SearchBot/1.0)", 12), ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0", 6),
+              ("meta-externalagent/1.1", 15), ("Mozilla/5.0 (compatible; ClaudeBot/1.0)", 8), ("Claude-User/1.0", 2),
+              ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", 16),
+              ("Mozilla/5.0 (compatible; Baiduspider/2.0)", 9), ("Mozilla/5.0 (compatible; bingbot/2.0)", 7),
+              ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131 Safari/537.36", 60)]
+    paths = ["/", "/arxiv/", "/arxiv/paper/2412.01234", "/library/", "/llms.txt", "/news/", "/agent/", "/data/v1/papers.json"]
+    lines = []
+    for d in range(20, -1, -1):
+        for _ in range(rng.randint(150, 260)):
+            t = (now - timedelta(days=d, seconds=rng.randint(0, 86000))).astimezone(timezone(timedelta(hours=8)))
+            ua = pick(rng, agents)[0]
+            lines.append((t, f'10.0.0.{rng.randint(1, 250)} - - [{t.strftime("%d/%b/%Y:%H:%M:%S %z")}] "GET {rng.choice(paths)} HTTP/1.1" 200 512 "-" "{ua}"\n'))
+    lines.sort()
+    path.write_text("".join(l for _t, l in lines))
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("out")
+    p.add_argument("--psql", required=True, help="the UMAMI_PSQL command for the throwaway database")
+    p.add_argument("--seed", type=int, default=7)
+    args = p.parse_args()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    rng = random.Random(args.seed)
+    now = datetime.now(timezone.utc)
+    (out / "umami.sql").write_text(umami_sql(rng, now))
+    subscribers_db(out / "subscribers.db", rng, now)
+    access_log(out / "access.log", rng, now)
+    (out / "sync.log").write_text("$ git reset --hard origin/main\nHEAD is now at 1634601 Merge pull request #95\n"
+                                  "1705 library files: 0 copied, 1705 unchanged, 0 removed -> /var/www/quant/files\n")
+    (out / "site-stats.json").write_text(json.dumps({"total": {"visitors": 3633, "agent_requests": 21277},
+                                                     "updated_at": now.isoformat(timespec="seconds")}))
+    (out / "config.env").write_text("\n".join([
+        f"DATA_DIR={out / 'data'}", f"UMAMI_PSQL={args.psql}", f"NGINX_LOG={out / 'access.log'}",
+        f"SUBSCRIBE_DB={out / 'subscribers.db'}", f"SUBSCRIBE_DIR={Path(__file__).resolve().parent.parent / 'subscribe'}",
+        f"WEEKLY_DIR={out / 'weekly-mail'}", f"SITE_STATS_JSON={out / 'site-stats.json'}", f"SYNC_LOG={out / 'sync.log'}",
+        "SUBSCRIBE_HEALTH=http://127.0.0.1:9/none", "AGENT_HEALTH=http://127.0.0.1:9/none", "SUBSCRIBE_UNIT=iqf-subscribe-demo",
+        "DEMO=1", ""]))
+    print(f"wrote {out}; load umami.sql with: psql ... -f {out / 'umami.sql'}")
+
+
+if __name__ == "__main__":
+    main()

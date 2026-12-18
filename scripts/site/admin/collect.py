@@ -1,0 +1,1400 @@
+#!/usr/bin/env python3
+"""Collects everything the private admin dashboard of quant.hfthnu.com shows into one JSON snapshot.
+
+Runs every minute on the web server from the qgh user's crontab (see README.md). It only reads:
+- Umami, our self-hosted analytics (read-only SQL through `docker exec umami-db-1 psql`), for
+  people: visits, pages, sources, devices, places, clicks, paths, returns. Sessions of the
+  ExaSearchBot crawler are left out with the same rule as the home page counters.
+- the nginx access log of the site, for AI agents and search engines (names only, no IP kept);
+- the subscription database (SQLite, opened read-only);
+- the report the agent endpoint's administrator exports (JSON from `agent/usage.mjs report`);
+- a few logs and health checks for the operations page.
+
+It writes `snapshot.json` (and its own `state.json`) into DATA_DIR with mode 600. The snapshot holds
+readers' addresses, so it must never be put where nginx serves files; admin_server.py hands it out
+only after login.
+
+A source that cannot be read is reported as such ("error" in `sources`), never as zeros, and the
+last good part is kept. Standard library only (the server has plain Python 3.12).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import io
+import json
+import os
+import re
+import shlex
+import shutil
+import socket
+import sqlite3
+import ssl
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import Counter, defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+HERE = Path(__file__).resolve().parent
+BEIJING = timezone(timedelta(hours=8))
+SNAPSHOT_VERSION = 1
+
+# ---------------------------------------------------------------- configuration
+
+HOME = Path.home()
+DEFAULTS: Dict[str, str] = {
+    "DATA_DIR": str(HOME / "admin-dash" / "data"),
+    "SITE_URL": "https://quant.hfthnu.com",
+    "UMAMI_URL": "https://analysis.hfthnu.com",
+    "WEBSITE_ID": "ed0af5b9-1111-4553-a42e-54cc0ddaeeca",
+    # How to run psql against the Umami database; it must print CSV (--csv). The default is the
+    # container of ~/umami (docker compose); tests and local previews point it at another database.
+    "UMAMI_PSQL": "docker exec -i umami-db-1 sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" --csv -v ON_ERROR_STOP=1'",
+    "UMAMI_EVERY_MINUTES": "10",
+    "UMAMI_DAYS": "90",
+    "NGINX_LOG": "/var/log/nginx/quant.hfthnu.com.access.log",
+    "SUBSCRIBE_DB": str(HOME / "subscribe" / "subscribers.db"),
+    "SUBSCRIBE_DIR": str(HOME / "subscribe"),  # subscribe_server.py and weekly_mail.py, for link names
+    "WEEKLY_DIR": "/var/www/quant/weekly-mail",
+    "SUBSCRIBE_HEALTH": "http://127.0.0.1:8731/api/subscribe/status?w=admin-health-check",
+    "SUBSCRIBE_UNIT": "iqf-subscribe",
+    "MAIL_DAILY_RECIPIENTS": "50",  # Feishu's lowest tier: 50 outside recipients a day per mailbox
+    "SITE_STATS_JSON": "/var/lib/site-stats/site-stats.json",
+    "SYNC_LOG": str(HOME / "iqf-library-sync" / "sync.log"),
+    "AGENT_REPORT": "",  # e.g. /var/lib/finpaperradar/report/30d.json, exported by the admin (README)
+    "AGENT_HEALTH": "http://127.0.0.1:8732/healthz",
+    "GITHUB_REPO": "Barca0412/Introduction-to-Quantitative-Finance",
+    "GITHUB_EVERY_MINUTES": "30",
+    "CERT_HOSTS": "quant.hfthnu.com,analysis.hfthnu.com",
+    "DISK_PATH": "/",
+    "KEEP_DAYS": "180",
+}
+
+EXA_FALLBACK = "s.region = 'US-FL' AND s.os = 'Linux' AND s.screen = '1920x1080' AND s.language = 'en-US'"
+
+
+def load_config(path: Optional[str]) -> Dict[str, str]:
+    """KEY=VALUE lines, # comments; missing keys take DEFAULTS."""
+    cfg = dict(DEFAULTS)
+    if path and Path(path).exists():
+        for raw in Path(path).read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+                value = value[1:-1]
+            cfg[key.strip()] = value
+    return cfg
+
+
+def _site_stats():
+    """The home-page counter script: the AI agent list, the log reader and the Exa rule are shared."""
+    for folder in (HERE, HERE.parent / "stats", HOME / "site-stats"):
+        if (folder / "site_stats.py").exists():
+            sys.path.insert(0, str(folder))
+            try:
+                import site_stats  # type: ignore
+                return site_stats
+            finally:
+                sys.path.pop(0)
+    raise ImportError("site_stats.py not found next to collect.py, in ../stats or ~/site-stats")
+
+
+ss = _site_stats()
+EXA_PATTERN = getattr(ss, "EXA_PATTERN", EXA_FALLBACK)
+
+
+# ---------------------------------------------------------------- small helpers
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def parse_time(text: Optional[str]) -> Optional[datetime]:
+    if not text:
+        return None
+    t = text.strip().replace(" ", "T", 1)
+    if t.endswith("Z"):
+        t = t[:-1] + "+00:00"
+    # psql prints "+00" for a UTC offset; fromisoformat on 3.9 wants "+00:00"
+    m = re.search(r"([+-]\d{2})$", t)
+    if m:
+        t = t + ":00"
+    try:
+        dt = datetime.fromisoformat(t)
+    except ValueError:
+        # fractions of a second with other than 3 or 6 digits (3.9 is strict)
+        t2 = re.sub(r"\.(\d+)", lambda mm: "." + (mm.group(1) + "000000")[:6], t)
+        try:
+            dt = datetime.fromisoformat(t2)
+        except ValueError:
+            return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def bj_day(dt: datetime) -> str:
+    return dt.astimezone(BEIJING).strftime("%Y-%m-%d")
+
+
+def day_range(end: date, days: int) -> List[str]:
+    return [(end - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+
+
+def write_private(path: Path, data: Any) -> None:
+    """Atomic write, readable by the owner only."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(path.parent, 0o700)
+    except OSError:
+        pass
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def read_json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def top(counter: Counter, n: int = 20) -> List[List[Any]]:
+    return [[k, v] for k, v in sorted(counter.items(), key=lambda kv: (-kv[1], str(kv[0])))[:n]]
+
+
+def pct(part: float, whole: float) -> Optional[float]:
+    return round(100.0 * part / whole, 1) if whole else None
+
+
+# ---------------------------------------------------------------- page names
+
+
+# (prefix, section). Longer prefixes first. Paths are taken without the /en prefix.
+SECTIONS: List[Tuple[str, str]] = [
+    ("/library/read", "研报阅读页"),
+    ("/library/code", "复现代码页"),
+    ("/library", "研报库"),
+    ("/arxiv/paper", "论文详情页"),
+    ("/arxiv", "论文雷达"),
+    ("/news", "资讯"),
+    ("/weekly", "周报"),
+    ("/tutorials", "教程"),
+    ("/resources", "学习资源"),
+    ("/wiki", "知识库"),
+    ("/agent", "Agent 接入页"),
+    ("/subscribe", "订阅页面"),
+    ("/about", "关于"),
+    ("/contact", "联系"),
+]
+
+
+def split_lang(path: str) -> Tuple[str, str]:
+    if path == "/en" or path.startswith("/en/"):
+        return "en", path[3:] or "/"
+    return "zh", path
+
+
+def clean_path(path: str) -> str:
+    path = (path or "/").split("?", 1)[0].split("#", 1)[0] or "/"
+    if path.endswith("/index.html"):
+        path = path[: -len("index.html")]
+    elif path.endswith(".html"):
+        path = path[:-5]
+    return path[:200]
+
+
+def section_of(path: str) -> str:
+    _lang, p = split_lang(clean_path(path))
+    if p in ("/", ""):
+        return "首页"
+    for prefix, name in SECTIONS:
+        if p == prefix or p.startswith(prefix + "/") or p.startswith(prefix + ".") or (prefix.endswith(("read", "code")) and p.startswith(prefix)):
+            return name
+    return "其他页面"
+
+
+def query_value(query: Optional[str], key: str) -> str:
+    if not query:
+        return ""
+    try:
+        return urllib.parse.parse_qs(query.lstrip("?")).get(key, [""])[0]
+    except ValueError:
+        return ""
+
+
+def report_name(file_path: str) -> str:
+    """A library file path as a reader sees it: the file name without the folder and the extension."""
+    name = file_path.rsplit("/", 1)[-1]
+    return re.sub(r"\.(pdf|PDF)$", "", name)
+
+
+def journey_label(path: str) -> str:
+    """A page as one step of a path: its section ("论文雷达", "研报阅读页"); a page outside the known
+    sections keeps its own address."""
+    sec = section_of(path)
+    if sec == "其他页面":
+        return split_lang(clean_path(path))[1]
+    return sec
+
+
+# ---------------------------------------------------------------- where visitors came from
+
+SEARCH_HOSTS = ("google.", "bing.com", "baidu.com", "sogou.com", "so.com", "sm.cn", "duckduckgo.com",
+                "yandex.", "search.yahoo", "naver.com", "ecosia.org", "brave.com", "toutiao.com")
+AI_HOSTS = ("chatgpt.com", "chat.openai.com", "perplexity.ai", "claude.ai", "gemini.google.com",
+            "copilot.microsoft.com", "kimi.moonshot.cn", "kimi.com", "deepseek.com", "doubao.com",
+            "yuanbao.tencent.com", "tongyi.aliyun.com", "qianwen", "metaso.cn", "you.com", "phind.com",
+            "poe.com", "mistral.ai", "grok.com", "x.ai", "felo.ai")
+WECHAT_HOSTS = ("weixin.qq.com", "wx.qq.com", "mp.weixin", "servicewechat.com")
+SOCIAL_HOSTS = ("zhihu.com", "weibo.com", "xiaohongshu.com", "bilibili.com", "douyin.com", "x.com",
+                "twitter.com", "t.co", "linkedin.com", "facebook.com", "reddit.com", "news.ycombinator.com",
+                "v2ex.com", "juejin.cn", "csdn.net", "jianshu.com")
+CODE_HOSTS = ("github.com", "gitee.com", "atomgit.com", "huggingface.co", "hf-mirror.com", "gitcode.com")
+OWN_HOSTS = ("quant.hfthnu.com", "hfthnu.com", "barca0412.github.io", "localhost", "127.0.0.1")
+
+
+def channel(referrer: Optional[str], utm_source: Optional[str], utm_medium: Optional[str]) -> str:
+    src = (utm_source or "").lower()
+    med = (utm_medium or "").lower()
+    if src == "weekly-mail" or med == "email" or "mail" in src:
+        return "周报邮件"
+    host = (referrer or "").lower()
+    if not host:
+        return "直接打开" if not src else "带 UTM 的链接"
+    if host.startswith("www."):
+        host = host[4:]
+    if any(host == h or host.endswith("." + h) for h in OWN_HOSTS):
+        return "站内"
+    if any(h in host for h in AI_HOSTS):
+        return "AI 助手"
+    if any(h in host for h in WECHAT_HOSTS):
+        return "微信"
+    if any(h in host for h in SEARCH_HOSTS):
+        return "搜索引擎"
+    if any(host == h or host.endswith("." + h) for h in CODE_HOSTS):
+        return "GitHub / 代码平台"
+    if any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS):
+        return "社交与社区"
+    return "其他网站"
+
+
+# ---------------------------------------------------------------- devices and places
+
+
+def screen_bucket(screen: Optional[str]) -> str:
+    m = re.match(r"(\d+)x(\d+)", screen or "")
+    if not m:
+        return "未知"
+    w = int(m.group(1))
+    if w < 768:
+        return "手机（< 768）"
+    if w < 1024:
+        return "平板（768–1023）"
+    if w < 1440:
+        return "笔记本（1024–1439）"
+    if w < 1920:
+        return "大屏（1440–1919）"
+    return "超宽（≥ 1920）"
+
+
+DEVICE_NAMES = {"mobile": "手机", "desktop": "电脑", "laptop": "笔记本", "tablet": "平板"}
+
+COUNTRY_NAMES = {
+    "CN": "中国", "HK": "中国香港", "TW": "中国台湾", "MO": "中国澳门", "SG": "新加坡", "US": "美国",
+    "JP": "日本", "KR": "韩国", "GB": "英国", "DE": "德国", "FR": "法国", "CA": "加拿大", "AU": "澳大利亚",
+    "NL": "荷兰", "IN": "印度", "MY": "马来西亚", "TH": "泰国", "VN": "越南", "ID": "印度尼西亚",
+    "RU": "俄罗斯", "CH": "瑞士", "SE": "瑞典", "IT": "意大利", "ES": "西班牙", "IE": "爱尔兰",
+    "AE": "阿联酋", "NZ": "新西兰", "FI": "芬兰", "BR": "巴西",
+}
+CN_REGIONS = {
+    "BJ": "北京", "SH": "上海", "TJ": "天津", "CQ": "重庆", "HE": "河北", "SX": "山西", "NM": "内蒙古",
+    "LN": "辽宁", "JL": "吉林", "HL": "黑龙江", "JS": "江苏", "ZJ": "浙江", "AH": "安徽", "FJ": "福建",
+    "JX": "江西", "SD": "山东", "HA": "河南", "HB": "湖北", "HN": "湖南", "GD": "广东", "GX": "广西",
+    "HI": "海南", "SC": "四川", "GZ": "贵州", "YN": "云南", "XZ": "西藏", "SN": "陕西", "GS": "甘肃",
+    "QH": "青海", "NX": "宁夏", "XJ": "新疆",
+}
+
+
+def country_name(code: Optional[str]) -> str:
+    return COUNTRY_NAMES.get((code or "").upper(), code or "未知")
+
+
+def region_name(region: Optional[str]) -> str:
+    if not region:
+        return "未知"
+    if region.startswith("CN-"):
+        return CN_REGIONS.get(region[3:], region)
+    # outside mainland China Umami's region codes (ISO 3166-2, "SG-01") say little: the country it is
+    return country_name(region.partition("-")[0])
+
+
+# ---------------------------------------------------------------- schools from e-mail addresses
+
+SCHOOLS: Dict[str, str] = {
+    "sufe.edu.cn": "上海财经大学", "hnu.edu.cn": "湖南大学", "tsinghua.edu.cn": "清华大学",
+    "pku.edu.cn": "北京大学", "fudan.edu.cn": "复旦大学", "sjtu.edu.cn": "上海交通大学",
+    "zju.edu.cn": "浙江大学", "nju.edu.cn": "南京大学", "ruc.edu.cn": "中国人民大学",
+    "cufe.edu.cn": "中央财经大学", "swufe.edu.cn": "西南财经大学", "zuel.edu.cn": "中南财经政法大学",
+    "uibe.edu.cn": "对外经济贸易大学", "xmu.edu.cn": "厦门大学", "whu.edu.cn": "武汉大学",
+    "sysu.edu.cn": "中山大学", "nankai.edu.cn": "南开大学", "ustc.edu.cn": "中国科学技术大学",
+    "hust.edu.cn": "华中科技大学", "csu.edu.cn": "中南大学", "tongji.edu.cn": "同济大学",
+    "ecnu.edu.cn": "华东师范大学", "buaa.edu.cn": "北京航空航天大学", "bit.edu.cn": "北京理工大学",
+    "bnu.edu.cn": "北京师范大学", "sdu.edu.cn": "山东大学", "scu.edu.cn": "四川大学",
+    "xjtu.edu.cn": "西安交通大学", "hit.edu.cn": "哈尔滨工业大学", "seu.edu.cn": "东南大学",
+    "uestc.edu.cn": "电子科技大学", "jnu.edu.cn": "暨南大学", "szu.edu.cn": "深圳大学",
+    "sustech.edu.cn": "南方科技大学", "dufe.edu.cn": "东北财经大学", "shufe.edu.cn": "上海财经大学",
+    "cueb.edu.cn": "首都经济贸易大学", "hunnu.edu.cn": "湖南师范大学", "xtu.edu.cn": "湘潭大学",
+    "cuhk.edu.cn": "香港中文大学（深圳）", "cuhk.edu.hk": "香港中文大学", "hku.hk": "香港大学",
+    "connect.hku.hk": "香港大学", "ust.hk": "香港科技大学", "connect.ust.hk": "香港科技大学",
+    "polyu.edu.hk": "香港理工大学", "cityu.edu.hk": "香港城市大学", "nus.edu.sg": "新加坡国立大学",
+    "u.nus.edu": "新加坡国立大学", "ntu.edu.sg": "南洋理工大学", "e.ntu.edu.sg": "南洋理工大学",
+    "smu.edu.sg": "新加坡管理大学", "mit.edu": "MIT", "stanford.edu": "斯坦福大学",
+    "columbia.edu": "哥伦比亚大学", "nyu.edu": "纽约大学", "cmu.edu": "卡内基梅隆大学",
+    "berkeley.edu": "加州大学伯克利分校", "uchicago.edu": "芝加哥大学", "harvard.edu": "哈佛大学",
+    "ox.ac.uk": "牛津大学", "cam.ac.uk": "剑桥大学", "lse.ac.uk": "伦敦政治经济学院",
+    "imperial.ac.uk": "帝国理工学院", "ucl.ac.uk": "伦敦大学学院",
+}
+PERSONAL_MAIL = ("qq.com", "163.com", "126.com", "gmail.com", "outlook.com", "hotmail.com", "foxmail.com",
+                 "icloud.com", "me.com", "sina.com", "yeah.net", "aliyun.com", "139.com", "yahoo.com",
+                 "proton.me", "protonmail.com", "live.com", "msn.com", "sohu.com")
+
+
+def school_of(email: str) -> str:
+    domain = email.rsplit("@", 1)[-1].lower()
+    parts = domain.split(".")
+    for i in range(len(parts) - 1):
+        cand = ".".join(parts[i:])
+        if cand in SCHOOLS:
+            return SCHOOLS[cand]
+    if domain in PERSONAL_MAIL:
+        return "个人邮箱"
+    return domain
+
+
+# ---------------------------------------------------------------- Umami
+
+
+def run_psql(cfg: Dict[str, str], sql: str, timeout: int = 60) -> List[Dict[str, str]]:
+    cmd = shlex.split(cfg["UMAMI_PSQL"])
+    out = subprocess.run(cmd, input=sql, capture_output=True, text=True, timeout=timeout, check=True).stdout
+    return list(csv.DictReader(io.StringIO(out)))
+
+
+def _sql_id(website_id: str) -> str:
+    if not re.fullmatch(r"[0-9a-f-]{36}", website_id or ""):
+        raise ValueError("bad website id")
+    return website_id
+
+
+def umami_sql(website_id: str, days: int) -> Dict[str, str]:
+    wid = _sql_id(website_id)
+    days = int(days)
+    people = f"e.website_id = '{wid}' AND e.created_at > now() - interval '{days} days' AND NOT ({EXA_PATTERN})"
+    return {
+        "events": f"""SELECT e.event_id, e.session_id, e.visit_id,
+  to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS ts,
+  e.event_type, coalesce(e.event_name, '') AS event_name, e.url_path, coalesce(e.url_query, '') AS url_query,
+  coalesce(e.referrer_domain, '') AS referrer_domain, coalesce(e.utm_source, '') AS utm_source,
+  coalesce(e.utm_medium, '') AS utm_medium, coalesce(e.utm_campaign, '') AS utm_campaign,
+  coalesce(e.page_title, '') AS page_title
+FROM website_event e JOIN session s ON s.session_id = e.session_id
+WHERE {people}
+ORDER BY e.created_at;""",
+        "sessions": f"""SELECT s.session_id, coalesce(s.browser, '') AS browser, coalesce(s.os, '') AS os,
+  coalesce(s.device, '') AS device, coalesce(s.screen, '') AS screen, coalesce(s.language, '') AS language,
+  coalesce(s.country, '') AS country, coalesce(s.region, '') AS region, coalesce(s.city, '') AS city,
+  to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS created
+FROM session s
+WHERE s.session_id IN (SELECT DISTINCT e.session_id FROM website_event e JOIN session s ON s.session_id = e.session_id WHERE {people});""",
+        "event_data": f"""SELECT d.website_event_id AS event_id, d.data_key, coalesce(d.string_value, d.number_value::text, '') AS value
+FROM event_data d JOIN website_event e ON e.event_id = d.website_event_id JOIN session s ON s.session_id = e.session_id
+WHERE {people};""",
+        "totals": f"""SELECT count(*) AS visitors,
+  to_char(min(s.created_at) AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS since
+FROM session s WHERE s.website_id = '{wid}' AND NOT ({EXA_PATTERN});""",
+    }
+
+
+def realtime_sql(website_id: str) -> str:
+    wid = _sql_id(website_id)
+    return f"""SELECT e.session_id, to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS ts,
+  e.event_type, coalesce(e.event_name, '') AS event_name, e.url_path, coalesce(e.url_query, '') AS url_query,
+  coalesce(e.page_title, '') AS page_title, coalesce(s.country, '') AS country, coalesce(s.region, '') AS region,
+  coalesce(s.city, '') AS city, coalesce(s.device, '') AS device
+FROM website_event e JOIN session s ON s.session_id = e.session_id
+WHERE e.website_id = '{wid}' AND e.created_at > now() - interval '30 minutes' AND NOT ({EXA_PATTERN})
+ORDER BY e.created_at;"""
+
+
+PERIODS = (7, 30, 90)
+
+
+def _visits(events: List[Dict]) -> Dict[str, List[Dict]]:
+    by: Dict[str, List[Dict]] = defaultdict(list)
+    for e in events:
+        by[e["visit_id"]].append(e)
+    for evs in by.values():
+        evs.sort(key=lambda e: e["_t"])
+    return by
+
+
+def _period_stats(events: List[Dict], visits: Dict[str, List[Dict]]) -> Dict[str, Any]:
+    pages = [e for e in events if e["event_type"] == "1"]
+    vids = {e["visit_id"] for e in events}
+    bounces = 0
+    durations: List[float] = []
+    page_counts: List[int] = []
+    for vid in vids:
+        evs = visits[vid]
+        n_pages = sum(1 for e in evs if e["event_type"] == "1")
+        page_counts.append(n_pages)
+        if n_pages <= 1:
+            bounces += 1
+        if len(evs) >= 2:
+            durations.append((evs[-1]["_t"] - evs[0]["_t"]).total_seconds())
+    durations.sort()
+    return {
+        "visitors": len({e["session_id"] for e in events}),
+        "visits": len(vids),
+        "pageviews": len(pages),
+        "bounce_rate": pct(bounces, len(vids)),
+        "avg_duration": round(sum(durations) / len(durations)) if durations else None,
+        "median_duration": round(durations[len(durations) // 2]) if durations else None,
+        "timed_visits": len(durations),
+        "pages_per_visit": round(sum(page_counts) / len(page_counts), 2) if page_counts else None,
+    }
+
+
+def _per_visitor(counter_key: Callable[[Dict], str], sids: Iterable[str], sessions: Dict[str, Dict]) -> Counter:
+    c: Counter = Counter()
+    for sid in sids:
+        s = sessions.get(sid)
+        if s is not None:
+            c[counter_key(s)] += 1
+    return c
+
+
+def _funnel(visits_by_session: Dict[str, List[Dict]], steps: List[Tuple[str, Callable[[Dict], bool]]]) -> List[Dict]:
+    """Sessions that did step 1, then step 2 after it, and so on (Umami's funnel, within the period)."""
+    reached = [0] * len(steps)
+    for evs in visits_by_session.values():
+        i = 0
+        for e in evs:
+            if i < len(steps) and steps[i][1](e):
+                reached[i] += 1
+                i += 1
+    out = []
+    for k, (label, _f) in enumerate(steps):
+        out.append({"step": label, "n": reached[k], "of_first": pct(reached[k], reached[0]),
+                    "of_prev": pct(reached[k], reached[k - 1]) if k else None})
+    return out
+
+
+def _is_page(e: Dict, *sections: str) -> bool:
+    return e["event_type"] == "1" and section_of(e["url_path"]) in sections
+
+
+def _retention(events: List[Dict], today: date) -> Dict[str, Any]:
+    """Weekly cohorts by the week a visitor was first seen (Beijing weeks, Monday first)."""
+    first: Dict[str, date] = {}
+    active: Dict[str, set] = defaultdict(set)
+    for e in events:
+        d = e["_t"].astimezone(BEIJING).date()
+        wk = d - timedelta(days=d.weekday())
+        sid = e["session_id"]
+        if sid not in first or wk < first[sid]:
+            first[sid] = wk
+        active[sid].add(wk)
+    this_week = today - timedelta(days=today.weekday())
+    cohorts: Dict[date, List[str]] = defaultdict(list)
+    for sid, wk in first.items():
+        cohorts[wk].append(sid)
+    rows = []
+    for wk in sorted(cohorts)[-10:]:
+        members = cohorts[wk]
+        row: Dict[str, Any] = {"week": wk.isoformat(), "visitors": len(members)}
+        for k in (1, 2, 4):
+            target = wk + timedelta(weeks=k)
+            if target > this_week:
+                row[f"w{k}"] = None  # that week has not come yet (or is still running)
+            else:
+                row[f"w{k}"] = pct(sum(1 for sid in members if target in active[sid]), len(members))
+        rows.append(row)
+    return {"cohorts": rows,
+            "note": "Umami 的访客编号每月换一次，所以跨月回来的人会被算成新访客，回访比例偏低。"}
+
+
+def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: List[Dict],
+                  now: datetime, days: int = 90) -> Dict[str, Any]:
+    today = now.astimezone(BEIJING).date()
+    sessions = {s["session_id"]: s for s in session_rows}
+    data_by_event: Dict[str, List[Tuple[str, str]]] = defaultdict(list)
+    for d in data_rows:
+        data_by_event[d["event_id"]].append((d["data_key"], d["value"]))
+    events: List[Dict] = []
+    for e in events_rows:
+        t = parse_time(e.get("ts"))
+        if t is None:
+            continue
+        e = dict(e)
+        e["_t"] = t
+        e["_day"] = bj_day(t)
+        e["event_type"] = str(e.get("event_type") or "1")
+        events.append(e)
+    events.sort(key=lambda e: e["_t"])
+    visits = _visits(events)
+
+    # ----- daily series over the whole window
+    series_days = day_range(today, days)
+    per_day_v: Dict[str, set] = defaultdict(set)
+    per_day_visits: Dict[str, set] = defaultdict(set)
+    per_day_pv: Counter = Counter()
+    for e in events:
+        per_day_v[e["_day"]].add(e["session_id"])
+        per_day_visits[e["_day"]].add(e["visit_id"])
+        if e["event_type"] == "1":
+            per_day_pv[e["_day"]] += 1
+    daily = [{"day": d, "visitors": len(per_day_v[d]), "visits": len(per_day_visits[d]), "pageviews": per_day_pv[d]}
+             for d in series_days]
+
+    # ----- cards: today, 7 and 30 days, each with the period before
+    def window(start_day: date, end_day: date) -> List[Dict]:
+        a, b = start_day.isoformat(), end_day.isoformat()
+        return [e for e in events if a <= e["_day"] <= b]
+
+    cards: Dict[str, Any] = {}
+    for key, n in (("today", 1), ("7d", 7), ("30d", 30)):
+        cur = window(today - timedelta(days=n - 1), today)
+        prev = window(today - timedelta(days=2 * n - 1), today - timedelta(days=n))
+        cards[key] = {"now": _period_stats(cur, visits), "before": _period_stats(prev, visits) if 2 * n <= days else None}
+
+    # ----- tables for 7, 30 and 90 days
+    tables: Dict[str, Any] = {}
+    for n in PERIODS:
+        if n > days:
+            continue
+        evs = window(today - timedelta(days=n - 1), today)
+        pages = [e for e in evs if e["event_type"] == "1"]
+        sids = {e["session_id"] for e in evs}
+        vids = {e["visit_id"] for e in evs}
+
+        sec_views: Counter = Counter(section_of(e["url_path"]) for e in pages)
+        sec_visitors: Dict[str, set] = defaultdict(set)
+        page_views: Counter = Counter()
+        page_visitors: Dict[str, set] = defaultdict(set)
+        titles: Dict[str, str] = {}
+        reports: Counter = Counter()
+        report_readers: Dict[str, set] = defaultdict(set)
+        codes: Counter = Counter()
+        papers: Counter = Counter()
+        lang: Counter = Counter()
+        for e in pages:
+            p = clean_path(e["url_path"])
+            sec = section_of(p)
+            sec_visitors[sec].add(e["session_id"])
+            page_views[p] += 1
+            page_visitors[p].add(e["session_id"])
+            if e.get("page_title") and p not in titles:
+                titles[p] = re.sub(r"\s*\|\s*AI\+金融与量化研究资源站.*$", "", e["page_title"])
+            lang[split_lang(p)[0]] += 1
+            if sec == "研报阅读页":
+                f = query_value(e.get("url_query"), "f")
+                if f:
+                    reports[f] += 1
+                    report_readers[f].add(e["session_id"])
+            elif sec == "复现代码页":
+                d = query_value(e.get("url_query"), "d")
+                if d:
+                    codes[d.rstrip("/").rsplit("/", 1)[-1]] += 1
+            elif sec == "论文详情页":
+                papers[p] += 1
+
+        # entry, exit and channel of each visit
+        entries: Counter = Counter()
+        exits: Counter = Counter()
+        channels: Counter = Counter()
+        referrers: Counter = Counter()
+        utm: Counter = Counter()
+        for vid in vids:
+            vpages = [e for e in visits[vid] if e["event_type"] == "1"]
+            if not vpages:
+                continue
+            entries[clean_path(vpages[0]["url_path"])] += 1
+            exits[clean_path(vpages[-1]["url_path"])] += 1
+            first = vpages[0]
+            ch = channel(first.get("referrer_domain"), first.get("utm_source"), first.get("utm_medium"))
+            channels[ch] += 1
+            if first.get("referrer_domain") and ch != "站内":
+                referrers[first["referrer_domain"].lower().removeprefix("www.")] += 1
+            if first.get("utm_source"):
+                utm[" / ".join(x for x in (first.get("utm_source"), first.get("utm_medium"), first.get("utm_campaign")) if x)] += 1
+
+        # what readers did: custom events and their properties
+        custom = [e for e in evs if e["event_type"] == "2" and e.get("event_name")]
+        ev_counts: Counter = Counter(e["event_name"] for e in custom)
+        ev_people: Dict[str, set] = defaultdict(set)
+        props: Dict[str, Counter] = defaultdict(Counter)
+        for e in custom:
+            ev_people[e["event_name"]].add(e["session_id"])
+            for key, value in data_by_event.get(e["event_id"], []):
+                if value != "":
+                    props[f"{e['event_name']}|{key}"][value] += 1
+        events_table = [{"name": k, "n": v, "visitors": len(ev_people[k])} for k, v in top(ev_counts, 60)]
+        depth = {k: ev_counts.get(f"read-{k}", 0) for k in (25, 50, 75, 100)}
+
+        # new and returning visitors (first seen before the period)
+        start = (today - timedelta(days=n - 1)).isoformat()
+        returning = 0
+        for sid in sids:
+            created = parse_time(sessions.get(sid, {}).get("created"))
+            if created is not None and bj_day(created) < start:
+                returning += 1
+
+        by_session: Dict[str, List[Dict]] = defaultdict(list)
+        for e in evs:
+            by_session[e["session_id"]].append(e)
+        funnels = [
+            {"name": "订阅框", "steps": _funnel(by_session, [
+                ("看到订阅框", lambda e: e.get("event_name") == "subscribe-shown"),
+                ("提交邮箱", lambda e: e.get("event_name") == "subscribe-submit"),
+                ("在页面上看到已确认", lambda e: e.get("event_name") == "subscribe-confirmed-live"),
+            ])},
+            {"name": "研报", "steps": _funnel(by_session, [
+                ("首页", lambda e: _is_page(e, "首页")),
+                ("研报库", lambda e: _is_page(e, "研报库")),
+                ("打开一份研报", lambda e: _is_page(e, "研报阅读页") or e.get("event_name") == "pdf-open"),
+            ])},
+            {"name": "论文", "steps": _funnel(by_session, [
+                ("论文雷达", lambda e: _is_page(e, "论文雷达")),
+                ("论文详情页", lambda e: _is_page(e, "论文详情页")),
+                ("去看原文", lambda e: e.get("event_name") in ("outbound", "pdf-open")),
+            ])},
+        ]
+
+        # common paths: the first three steps of visits with two or more pages
+        journeys: Counter = Counter()
+        steps_count: Counter = Counter()
+        for vid in vids:
+            seq: List[str] = []
+            for e in visits[vid]:
+                if e["event_type"] != "1":
+                    continue
+                label = journey_label(e["url_path"])
+                if not seq or seq[-1] != label:
+                    seq.append(label)
+            steps_count[min(len(seq), 6)] += 1
+            if len(seq) >= 2:
+                journeys[" → ".join(seq[:3])] += 1
+
+        tables[str(n)] = {
+            "summary": _period_stats(evs, visits),
+            "returning": {"returning": returning, "new": len(sids) - returning},
+            "sections": [{"name": k, "views": v, "visitors": len(sec_visitors[k])} for k, v in top(sec_views, 30)],
+            "pages": [{"path": p, "title": titles.get(p, ""), "views": v, "visitors": len(page_visitors[p])}
+                      for p, v in top(page_views, 40)],
+            "reports": [{"file": f, "name": report_name(f), "views": v, "readers": len(report_readers[f])}
+                        for f, v in top(reports, 30)],
+            "codes": [{"name": k, "views": v} for k, v in top(codes, 20)],
+            "papers": [{"path": k, "title": titles.get(k, ""), "views": v} for k, v in top(papers, 20)],
+            "languages_of_pages": dict(lang),
+            "entries": top(entries, 20),
+            "exits": top(exits, 20),
+            "channels": top(channels, 20),
+            "referrers": top(referrers, 30),
+            "utm": top(utm, 20),
+            "browsers": top(_per_visitor(lambda s: s.get("browser") or "未知", sids, sessions), 15),
+            "os": top(_per_visitor(lambda s: s.get("os") or "未知", sids, sessions), 15),
+            "devices": top(_per_visitor(lambda s: DEVICE_NAMES.get(s.get("device") or "", s.get("device") or "未知"), sids, sessions), 10),
+            "screens": top(_per_visitor(lambda s: screen_bucket(s.get("screen")), sids, sessions), 10),
+            "screen_sizes": top(_per_visitor(lambda s: s.get("screen") or "未知", sids, sessions), 15),
+            "languages": top(_per_visitor(lambda s: (s.get("language") or "未知").split("-")[0], sids, sessions), 15),
+            "countries": top(_per_visitor(lambda s: country_name(s.get("country")), sids, sessions), 25),
+            "regions": top(_per_visitor(lambda s: region_name(s.get("region")), sids, sessions), 30),
+            "cities": top(_per_visitor(lambda s: s.get("city") or "未知", sids, sessions), 30),
+            "events": events_table,
+            "event_props": {k: top(v, 15) for k, v in props.items()},
+            "read_depth": depth,
+            "funnels": funnels,
+            "journeys": top(journeys, 20),
+            "pages_per_visit": {str(k): v for k, v in sorted(steps_count.items())},
+        }
+
+    # ----- the 50 latest visits, page by page
+    recent = []
+    for vid, evs in sorted(visits.items(), key=lambda kv: kv[1][-1]["_t"], reverse=True)[:50]:
+        s = sessions.get(evs[0]["session_id"], {})
+        first_page = next((e for e in evs if e["event_type"] == "1"), evs[0])
+        recent.append({
+            "start": iso(evs[0]["_t"]),
+            "seconds": round((evs[-1]["_t"] - evs[0]["_t"]).total_seconds()),
+            "place": " ".join(x for x in (country_name(s.get("country")), region_name(s.get("region")) if s.get("region") else "", s.get("city") or "") if x and x != "未知"),
+            "device": DEVICE_NAMES.get(s.get("device") or "", s.get("device") or ""),
+            "os": s.get("os") or "", "browser": s.get("browser") or "", "screen": s.get("screen") or "",
+            "language": s.get("language") or "",
+            "channel": channel(first_page.get("referrer_domain"), first_page.get("utm_source"), first_page.get("utm_medium")),
+            "referrer": first_page.get("referrer_domain") or "",
+            "steps": [{"t": iso(e["_t"]), "kind": "page" if e["event_type"] == "1" else "event",
+                       "what": (clean_path(e["url_path"]) + (("?" + e["url_query"].lstrip("?")) if e.get("url_query") and section_of(e["url_path"]) in ("研报阅读页", "复现代码页") else ""))
+                       if e["event_type"] == "1" else e.get("event_name", ""),
+                       "title": e.get("page_title", "") if e["event_type"] == "1" else
+                       "，".join(f"{k}={v}" for k, v in data_by_event.get(e["event_id"], []))}
+                      for e in evs[:60]],
+        })
+
+    return {"daily": daily, "cards": cards, "tables": tables, "retention": _retention(events, today),
+            "recent_visits": recent, "events_in_window": len(events), "days": days}
+
+
+def analyse_realtime(rows: List[Dict], now: datetime) -> Dict[str, Any]:
+    cutoff = now - timedelta(minutes=5)
+    latest: Dict[str, Dict] = {}
+    for r in rows:
+        t = parse_time(r.get("ts"))
+        if t is None:
+            continue
+        if r["session_id"] not in latest or t >= latest[r["session_id"]]["_t"]:
+            if str(r.get("event_type")) == "1" or r["session_id"] not in latest:
+                latest[r["session_id"]] = dict(r, _t=t)
+    online = [r for r in latest.values() if r["_t"] >= cutoff]
+    pages: Counter = Counter(clean_path(r["url_path"]) for r in online)
+    return {
+        "online": len(online),
+        "last_30_min": len(latest),
+        "pages": top(pages, 10),
+        "people": [{"page": clean_path(r["url_path"]) + (("?" + r["url_query"]) if r.get("url_query") and section_of(r["url_path"]) in ("研报阅读页", "复现代码页") else ""),
+                    "title": r.get("page_title", ""), "at": iso(r["_t"]),
+                    "place": " ".join(x for x in (country_name(r.get("country")), region_name(r.get("region")) if r.get("region") else "") if x and x != "未知"),
+                    "device": DEVICE_NAMES.get(r.get("device") or "", r.get("device") or "")}
+                   for r in sorted(latest.values(), key=lambda r: r["_t"], reverse=True)[:20]],
+    }
+
+
+# ---------------------------------------------------------------- nginx log: AI agents and search engines
+
+SEARCH_ENGINES: List[Tuple[str, str]] = [
+    ("Google", r"Googlebot|Google-InspectionTool|GoogleOther|Storebot-Google|AdsBot-Google"),
+    ("Bing", r"bingbot|BingPreview|msnbot"),
+    ("百度", r"Baiduspider"),
+    ("搜狗", r"Sogou"),
+    ("360 搜索", r"360Spider|HaoSouSpider"),
+    ("神马（夸克）", r"YisouSpider"),
+    ("头条搜索", r"Bytespider.*toutiao|ToutiaoSpider"),
+    ("Yandex", r"YandexBot"),
+    ("DuckDuckGo", r"DuckDuckBot"),
+    ("Naver", r"Yeti/"),
+]
+_SE_RE = [(name, re.compile(p, re.I)) for name, p in SEARCH_ENGINES]
+
+
+def classify_crawler(ua: str) -> Optional[Tuple[str, str, str]]:
+    """('ai'|'search', name, kind) for a known agent; None for everybody else."""
+    hit = ss.classify(ua)
+    if hit:
+        return "ai", hit[0], hit[1]
+    for name, pattern in _SE_RE:
+        if pattern.search(ua):
+            return "search", name, "search"
+    return None
+
+
+def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: date) -> int:
+    """Adds AI and search-engine page requests of new log lines to per-day counts in `state`."""
+    ai = state.setdefault("ai_days", {})          # day -> {name: n}
+    ai_user = state.setdefault("ai_user_days", {})  # day -> n
+    se = state.setdefault("search_days", {})      # day -> {name: n}
+    kinds = state.setdefault("ai_kinds", {})
+    n = 0
+    for line in lines:
+        parsed = ss.parse_line(line)
+        if not parsed:
+            continue
+        when, _ip, _path, ua = parsed
+        hit = classify_crawler(ua)
+        if not hit:
+            continue
+        group, name, kind = hit
+        d = bj_day(when)
+        if group == "ai":
+            ai.setdefault(d, {})
+            ai[d][name] = ai[d].get(name, 0) + 1
+            kinds[name] = kind
+            if kind == "user":
+                ai_user[d] = ai_user.get(d, 0) + 1
+        else:
+            se.setdefault(d, {})
+            se[d][name] = se[d].get(name, 0) + 1
+        n += 1
+    oldest = (today - timedelta(days=keep_days)).isoformat()
+    for table in (ai, ai_user, se):
+        for d in [d for d in table if d < oldest]:
+            del table[d]
+    return n
+
+
+def rotated_logs(log: Path) -> List[Path]:
+    """access.log.N.gz ... access.log.2.gz, access.log.1: oldest first (logrotate's numbering)."""
+    found = []
+    for p in log.parent.glob(log.name + ".*"):
+        m = re.fullmatch(re.escape(log.name) + r"\.(\d+)(\.gz)?", p.name)
+        if m:
+            found.append((int(m.group(1)), p))
+    return [p for _n, p in sorted(found, reverse=True)]
+
+
+def read_log_file(path: Path) -> List[str]:
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rb") as fh:  # type: ignore[operator]
+        return fh.read().decode("utf-8", "replace").splitlines(keepends=True)
+
+
+def update_crawlers(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
+    log = Path(cfg["NGINX_LOG"])
+    keep = int(cfg["KEEP_DAYS"])
+    today = now.astimezone(BEIJING).date()
+    first_run = "log_cursor" not in state
+    if first_run:  # count what the rotated logs still hold
+        for old in rotated_logs(log):
+            count_log_lines(state, read_log_file(old), keep, today)
+    lines, state["log_cursor"] = ss.read_new_lines(log, state.get("log_cursor", {}))
+    count_log_lines(state, lines, keep, today)
+    if first_run:
+        seen = list(state.get("ai_days", {})) + list(state.get("search_days", {}))
+        state["log_backfilled_from"] = min(seen) if seen else today.isoformat()
+    if not log.exists():
+        raise FileNotFoundError(str(log))
+    return ai_section(state, today)
+
+
+def ai_section(state: Dict, today: date) -> Dict[str, Any]:
+    ai = state.get("ai_days", {})
+    se = state.get("search_days", {})
+    kinds = state.get("ai_kinds", {})
+    days = day_range(today, 90)
+
+    def total(table: Dict, ds: Sequence[str]) -> Counter:
+        c: Counter = Counter()
+        for d in ds:
+            c.update(table.get(d, {}))
+        return c
+
+    def period(n: int) -> Dict[str, Any]:
+        ds = day_range(today, n)
+        prev = day_range(today - timedelta(days=n), n)
+        agents = total(ai, ds)
+        return {
+            "requests": sum(agents.values()),
+            "user_requests": sum(state.get("ai_user_days", {}).get(d, 0) for d in ds),
+            "before": sum(total(ai, prev).values()),
+            "before_user": sum(state.get("ai_user_days", {}).get(d, 0) for d in prev),
+            "agents": [{"name": k, "n": v, "kind": kinds.get(k, "crawler")} for k, v in top(agents, 40)],
+            "search": [{"name": k, "n": v} for k, v in top(total(se, ds), 20)],
+            "search_requests": sum(total(se, ds).values()),
+        }
+
+    since = state.get("log_backfilled_from") or ""
+
+    def day_row(d: str) -> Dict[str, Any]:
+        if d < since:  # before the oldest log we could read: unknown, not zero
+            return {"day": d, "crawler": None, "user": None, "search": None}
+        return {"day": d, "crawler": sum(v for k, v in ai.get(d, {}).items() if kinds.get(k) != "user"),
+                "user": sum(v for k, v in ai.get(d, {}).items() if kinds.get(k) == "user"),
+                "search": sum(se.get(d, {}).values())}
+
+    return {
+        "daily": [day_row(d) for d in days],
+        "periods": {"today": period(1), "7": period(7), "30": period(30), "90": period(90)},
+        "counted_since": state.get("log_backfilled_from"),
+    }
+
+
+# ---------------------------------------------------------------- subscriptions
+
+
+def _subscribe_module(cfg: Dict[str, str]):
+    """subscribe_server.py of the running service, for the click rule and the names of topics and links."""
+    folder = Path(cfg["SUBSCRIBE_DIR"])
+    for cand in (folder, HERE.parent / "subscribe"):
+        if (cand / "subscribe_server.py").exists():
+            sys.path.insert(0, str(cand))
+            try:
+                import subscribe_server  # type: ignore
+                return subscribe_server
+            except Exception:
+                return None
+            finally:
+                sys.path.pop(0)
+    return None
+
+
+def _picks(raw: str) -> List[str]:
+    try:
+        v = json.loads(raw or "[]")
+        return [str(x) for x in v] if isinstance(v, list) else []
+    except ValueError:
+        return []
+
+
+def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
+    path = Path(cfg["SUBSCRIBE_DB"])
+    if not path.exists():
+        raise FileNotFoundError(str(path))
+    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=10)
+    db.row_factory = sqlite3.Row
+    try:
+        subs = [dict(r) for r in db.execute("SELECT * FROM subscribers ORDER BY created_at DESC")]
+        sends = [dict(r) for r in db.execute("SELECT week, email, status, at FROM sends")]
+        feedback = [dict(r) for r in db.execute("SELECT email, text, at FROM feedback ORDER BY at DESC LIMIT 100")]
+        clicks = [dict(r) for r in db.execute("SELECT week, email, url, first_at, last_at, n FROM clicks")]
+    finally:
+        db.close()
+
+    sm = _subscribe_module(cfg)
+    label = (lambda picks: sm.domain_label(picks)) if sm else (lambda picks: "、".join(picks) or "全部")
+    remind_days = getattr(sm, "REMIND_AFTER_DAYS", 3) if sm else 3
+    today = now.astimezone(BEIJING).date()
+    today_s = today.isoformat()
+
+    readers = []
+    for s in subs:
+        created = parse_time(s.get("created_at"))
+        sent = parse_time(s.get("confirm_sent_at"))
+        status = s["status"]
+        pending_days = (now - (sent or created)).days if status == "pending" and (sent or created) else None
+        can_remind = bool(status == "pending" and sent and not s.get("reminded_at")
+                          and now - sent >= timedelta(days=remind_days))
+        readers.append({
+            "email": s["email"], "school": school_of(s["email"]), "status": status,
+            "topics": label(_picks(s.get("domains"))), "picks": _picks(s.get("domains")),
+            "created_at": s.get("created_at"), "confirm_sent_at": s.get("confirm_sent_at"),
+            "confirmed_at": s.get("confirmed_at"), "reminded_at": s.get("reminded_at"),
+            "unsubscribed_at": s.get("unsubscribed_at"), "pending_days": pending_days,
+            "waiting_for_mail": status == "pending" and not s.get("confirm_sent_at"),
+            "can_remind": can_remind,
+        })
+
+    counts = Counter(r["status"] for r in readers)
+
+    # how many were in each state at the end of each day
+    first_day = min((bj_day(parse_time(r["created_at"])) for r in readers if parse_time(r["created_at"])), default=today_s)
+    span = max(1, (today - date.fromisoformat(first_day)).days + 1)
+    growth = []
+    for d in day_range(today, min(span, 365)):
+        sub = pend = gone = 0
+        for r in readers:
+            c = parse_time(r["created_at"])
+            if not c or bj_day(c) > d:
+                continue
+            u = parse_time(r["unsubscribed_at"])
+            k = parse_time(r["confirmed_at"])
+            if u and bj_day(u) <= d:
+                gone += 1
+            elif k and bj_day(k) <= d:
+                sub += 1
+            else:
+                pend += 1
+        growth.append({"day": d, "subscribed": sub, "pending": pend, "unsubscribed": gone})
+
+    def in_period(field: str, n: int, prev: bool = False) -> int:
+        lo = today - timedelta(days=(2 * n - 1) if prev else (n - 1))
+        hi = today - timedelta(days=n) if prev else today
+        out = 0
+        for r in readers:
+            t = parse_time(r.get(field))
+            if t and lo.isoformat() <= bj_day(t) <= hi.isoformat():
+                out += 1
+        return out
+
+    periods = {key: {"signups": in_period("created_at", n), "confirmed": in_period("confirmed_at", n),
+                     "unsubscribed": in_period("unsubscribed_at", n),
+                     "before": {"signups": in_period("created_at", n, True), "confirmed": in_period("confirmed_at", n, True),
+                                "unsubscribed": in_period("unsubscribed_at", n, True)}}
+               for key, n in (("today", 1), ("7d", 7), ("30d", 30))}
+
+    # the topics readers chose (those still in or still to confirm)
+    topic_counts: Counter = Counter()
+    for r in readers:
+        if r["status"] in ("pending", "subscribed"):
+            for p in r["picks"] or ["(没选，各方向都要)"]:
+                topic_counts[label([p]) if p.startswith(("d:", "t:")) or ":" not in p else p] += 1
+
+    # mails sent today by the Feishu mailbox (Beijing day)
+    mails_today = 0
+    recipients_today = set()
+    for r in readers:
+        for field in ("confirm_sent_at", "reminded_at"):
+            t = parse_time(r.get(field))
+            if t and bj_day(t) == today_s:
+                mails_today += 1
+                recipients_today.add(r["email"])
+    for s in sends:
+        t = parse_time(s.get("at"))
+        if s["status"] == "sent" and t and bj_day(t) == today_s:
+            mails_today += 1
+            recipients_today.add(s["email"])
+
+    # each weekly issue: how it went out, who followed which links
+    issues = []
+    by_week: Dict[str, List[Dict]] = defaultdict(list)
+    for s in sends:
+        by_week[s["week"]].append(s)
+    clicks_by_week: Dict[str, List[Dict]] = defaultdict(list)
+    for c in clicks:
+        clicks_by_week[c["week"]].append(c)
+    for week in sorted(set(by_week) | set(clicks_by_week), reverse=True)[:20]:
+        st = Counter(s["status"] for s in by_week.get(week, []))
+        firsts = sorted(s["at"] for s in by_week.get(week, []) if s["status"] == "sent")
+        read: Dict[str, List[Tuple[str, str]]] = {}
+        checked: Dict[str, int] = {}
+        if sm and clicks_by_week.get(week):
+            read, checked = sm.read_clicks(clicks_by_week[week])
+        elif clicks_by_week.get(week):
+            for c in clicks_by_week[week]:
+                read.setdefault(c["email"], []).append((c["first_at"], c["url"]))
+        names = _link_names(cfg, sm, week)
+        links: Counter = Counter(url for own in read.values() for _t, url in own)
+        issues.append({
+            "week": week, "sent": st.get("sent", 0), "failed": st.get("failed", 0),
+            "unknown": st.get("unknown", 0) + st.get("sending", 0), "first_sent_at": firsts[0] if firsts else None,
+            "readers_clicked": len(read), "clicks": sum(links.values()), "gateway_checks": sum(checked.values()),
+            "links": [{"url": u, "kind": names.get(u, ("链接", u))[0], "text": names.get(u, ("链接", u))[1], "readers": n}
+                      for u, n in top(links, 15)],
+            "by_reader": [{"email": e, "links": [{"at": t, "text": names.get(u, ("链接", u))[1]} for t, u in own]}
+                          for e, own in sorted(read.items(), key=lambda kv: kv[1][0][0])],
+        })
+
+    return {
+        "counts": {"pending": counts.get("pending", 0), "subscribed": counts.get("subscribed", 0),
+                   "unsubscribed": counts.get("unsubscribed", 0)},
+        "waiting_for_mail": sum(1 for r in readers if r["waiting_for_mail"]),
+        "can_remind": sum(1 for r in readers if r["can_remind"]),
+        "remind_after_days": remind_days,
+        "readers": readers,
+        "growth": growth,
+        "periods": periods,
+        "topics": top(topic_counts, 40),
+        "schools": top(Counter(r["school"] for r in readers if r["status"] != "unsubscribed"), 30),
+        "feedback": feedback,
+        "issues": issues,
+        "mail_today": {"mails": mails_today, "recipients": len(recipients_today),
+                       "limit": int(cfg["MAIL_DAILY_RECIPIENTS"])},
+    }
+
+
+def _link_names(cfg: Dict[str, str], sm, week: str) -> Dict[str, Tuple[str, str]]:
+    if not sm:
+        return {}
+    try:
+        sys.path.insert(0, str(Path(cfg["SUBSCRIBE_DIR"])))
+        import weekly_mail as wm  # type: ignore
+        data = json.loads((Path(cfg["WEEKLY_DIR"]) / f"{week}.json").read_text(encoding="utf-8"))
+        return wm.link_names(data, cfg["SITE_URL"])
+    except Exception:
+        return {}
+    finally:
+        if sys.path and sys.path[0] == str(Path(cfg["SUBSCRIBE_DIR"])):
+            sys.path.pop(0)
+
+
+# ---------------------------------------------------------------- agent endpoint report
+
+
+def collect_agent(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
+    path = cfg.get("AGENT_REPORT", "").strip()
+    if not path:
+        raise LookupError("还没配置：管理员导出 Agent 调用报告后，在 config.env 里填 AGENT_REPORT")
+    p = Path(path)
+    data = json.loads(p.read_text(encoding="utf-8"))
+    data["file_age_minutes"] = round((now.timestamp() - p.stat().st_mtime) / 60)
+    return data
+
+
+# ---------------------------------------------------------------- operations
+
+
+def http_get(url: str, timeout: int = 10, headers: Optional[Dict[str, str]] = None) -> Tuple[int, bytes]:
+    req = urllib.request.Request(url, headers={"User-Agent": "quant-hfthnu-admin/1.0", **(headers or {})})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read() if hasattr(exc, "read") else b""
+
+
+def cert_days_left(host: str, now: datetime, timeout: int = 10) -> int:
+    ctx = ssl.create_default_context()
+    with socket.create_connection((host, 443), timeout=timeout) as sock:
+        with ctx.wrap_socket(sock, server_hostname=host) as tls:
+            cert = tls.getpeercert()
+    end = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
+    return (end - now).days
+
+
+def last_lines(path: Path, n: int = 40) -> List[str]:
+    with open(path, "rb") as fh:
+        fh.seek(0, os.SEEK_END)
+        size = fh.tell()
+        fh.seek(max(0, size - 64 * 1024))
+        text = fh.read().decode("utf-8", "replace").replace("\r", "\n")
+    return [l for l in text.splitlines() if l.strip()][-n:]
+
+
+def library_sync(path: Path, now: datetime) -> Dict[str, Any]:
+    lines = last_lines(path)
+    summary = next((l for l in reversed(lines) if "library files:" in l), None)
+    errors = [l for l in lines if re.search(r"Traceback|Error|error:|missing or different|refus", l)]
+    age_h = (now.timestamp() - path.stat().st_mtime) / 3600
+    after_summary = errors and (not summary or lines.index(errors[-1]) > lines.index(summary))
+    return {"summary": summary, "age_hours": round(age_h, 1), "error": errors[-1] if after_summary else None}
+
+
+def confirm_failures(cfg: Dict[str, str]) -> int:
+    out = subprocess.run(["journalctl", "-u", cfg["SUBSCRIBE_UNIT"], "--since", "24 hours ago", "--no-pager", "-o", "cat"],
+                         capture_output=True, text=True, timeout=30)
+    if out.returncode != 0 or "No journal files" in out.stderr or "insufficient permissions" in out.stderr:
+        raise PermissionError("journalctl: " + (out.stderr.strip().splitlines() or ["没有权限"])[-1])
+    return sum(1 for l in out.stdout.splitlines() if "confirm mail failed" in l)
+
+
+def github_info(cfg: Dict[str, str]) -> Dict[str, Any]:
+    repo = cfg["GITHUB_REPO"]
+    code, body = http_get(f"https://api.github.com/repos/{repo}", timeout=15, headers={"Accept": "application/vnd.github+json"})
+    if code != 200:
+        raise RuntimeError(f"GitHub API {code}")
+    info = json.loads(body)
+    code, body = http_get(f"https://api.github.com/repos/{repo}/actions/runs?per_page=40", timeout=15,
+                          headers={"Accept": "application/vnd.github+json"})
+    runs = json.loads(body).get("workflow_runs", []) if code == 200 else []
+    latest: Dict[str, Dict] = {}
+    for r in runs:
+        name = r.get("name") or r.get("path", "")
+        if name not in latest:
+            latest[name] = {"name": name, "status": r.get("status"), "conclusion": r.get("conclusion"),
+                            "at": r.get("updated_at") or r.get("created_at"), "url": r.get("html_url"),
+                            "event": r.get("event")}
+    return {"stars": info.get("stargazers_count"), "forks": info.get("forks_count"),
+            "watchers": info.get("subscribers_count"), "open_issues": info.get("open_issues_count"),
+            "workflows": sorted(latest.values(), key=lambda r: r["at"] or "", reverse=True)}
+
+
+def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
+    ops: Dict[str, Any] = {}
+    errors: Dict[str, str] = {}
+
+    def attempt(key: str, fn: Callable[[], Any]) -> None:
+        try:
+            ops[key] = fn()
+        except Exception as exc:
+            errors[key] = f"{type(exc).__name__}: {exc}"[:300]
+
+    def site_stats():
+        data = read_json(Path(cfg["SITE_STATS_JSON"]), None)
+        if data is None:
+            raise FileNotFoundError(cfg["SITE_STATS_JSON"])
+        t = parse_time(data.get("updated_at"))
+        return {"age_minutes": round((now - t).total_seconds() / 60) if t else None, "total": data.get("total"),
+                "since": data.get("since"), "agents_top": data.get("agents_top")}
+
+    def disk():
+        u = shutil.disk_usage(cfg["DISK_PATH"])
+        return {"total_gb": round(u.total / 2**30, 1), "free_gb": round(u.free / 2**30, 1), "used_pct": pct(u.used, u.total)}
+
+    def certs():
+        return {h: cert_days_left(h, now) for h in cfg["CERT_HOSTS"].split(",") if h.strip()}
+
+    def subscribe_health():
+        code, _ = http_get(cfg["SUBSCRIBE_HEALTH"], timeout=5)
+        return {"http": code}
+
+    def agent_health():
+        code, body = http_get(cfg["AGENT_HEALTH"], timeout=5)
+        try:
+            return {"http": code, **json.loads(body)}
+        except ValueError:
+            return {"http": code}
+
+    attempt("site_stats", site_stats)
+    attempt("disk", disk)
+    attempt("certs", certs)
+    attempt("library_sync", lambda: library_sync(Path(cfg["SYNC_LOG"]), now))
+    attempt("subscribe_service", subscribe_health)
+    attempt("confirm_failures_24h", lambda: confirm_failures(cfg))
+    attempt("agent_service", agent_health)
+
+    gh_at = parse_time(state.get("github_at"))
+    if not gh_at or now - gh_at >= timedelta(minutes=int(cfg["GITHUB_EVERY_MINUTES"])) or "github" not in state:
+        try:
+            state["github"] = github_info(cfg)
+            state["github_at"] = iso(now)
+            state.pop("github_error", None)
+        except Exception as exc:
+            state["github_error"] = f"{type(exc).__name__}: {exc}"[:300]
+            state["github_at"] = iso(now)  # do not hammer the API: try again next period
+    if state.get("github"):
+        ops["github"] = dict(state["github"], at=state.get("github_at"))
+    if state.get("github_error"):
+        errors["github"] = state["github_error"]
+    ops["errors"] = errors
+    return ops
+
+
+# ---------------------------------------------------------------- status lights
+
+
+def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    ops = snap.get("ops", {}) or {}
+    errs = ops.get("errors", {})
+
+    def add(key: str, label: str, level: str, text: str) -> None:
+        out.append({"key": key, "label": label, "level": level, "text": text})
+
+    sub = ops.get("subscribe_service")
+    fails = ops.get("confirm_failures_24h")
+    if sub is None:
+        add("subscribe", "订阅服务", "unknown", "查不到：" + errs.get("subscribe_service", ""))
+    elif sub.get("http") != 200:
+        add("subscribe", "订阅服务", "bad", f"服务没有正常回应（HTTP {sub.get('http')}），订阅和周报链接可能打不开")
+    elif fails:
+        add("subscribe", "订阅服务", "bad", f"近 24 小时有 {fails} 封确认信没发出去")
+    else:
+        add("subscribe", "订阅服务", "ok", "正常" + ("" if fails is not None else "（发信失败记录查不到）"))
+
+    ls = ops.get("library_sync")
+    if ls is None:
+        add("library", "研报库同步", "unknown", "查不到：" + errs.get("library_sync", ""))
+    elif ls.get("error"):
+        add("library", "研报库同步", "bad", ls["error"][:120])
+    elif ls.get("age_hours", 0) > 26:
+        add("library", "研报库同步", "warn", f"{ls['age_hours']:.0f} 小时没有同步了（每天 4:30 跑一次）")
+    else:
+        add("library", "研报库同步", "ok", (ls.get("summary") or "").split(" -> ")[0][-60:] or "正常")
+
+    wf = (ops.get("github") or {}).get("workflows") or []
+    failed = [w for w in wf if w.get("conclusion") in ("failure", "timed_out", "startup_failure")]
+    if not wf:
+        add("updates", "数据更新与部署", "unknown", "查不到 GitHub Actions：" + errs.get("github", ""))
+    elif failed:
+        add("updates", "数据更新与部署", "bad", "最近一次失败：" + "、".join(w["name"] for w in failed[:3]))
+    else:
+        add("updates", "数据更新与部署", "ok", "最近几次都成功")
+
+    certs = ops.get("certs")
+    if not certs:
+        add("cert", "网站证书", "unknown", "查不到：" + (errs.get("certs") or "没有配置 CERT_HOSTS"))
+    else:
+        worst = min(certs.items(), key=lambda kv: kv[1])
+        level = "bad" if worst[1] < 7 else "warn" if worst[1] < 14 else "ok"
+        add("cert", "网站证书", level, f"{worst[0]} 还有 {worst[1]} 天到期")
+
+    disk = ops.get("disk")
+    if disk is None:
+        add("disk", "磁盘", "unknown", "查不到")
+    else:
+        level = "bad" if disk["used_pct"] >= 95 else "warn" if disk["used_pct"] >= 85 else "ok"
+        add("disk", "磁盘", level, f"剩 {disk['free_gb']} GB（已用 {disk['used_pct']}%）")
+
+    mail = (snap.get("subscribe") or {}).get("mail_today")
+    if mail:
+        level = "bad" if mail["recipients"] >= mail["limit"] else "warn" if mail["recipients"] >= 0.8 * mail["limit"] else "ok"
+        add("mail", "今天的发信量", level, f"已发给 {mail['recipients']} 个收件人，飞书每天上限 {mail['limit']} 个外部收件人")
+
+    src = snap.get("sources", {})
+    um = src.get("umami", {})
+    if um.get("error"):
+        add("umami", "访问统计", "bad" if not um.get("at") else "warn", "Umami 查询失败：" + um["error"][:100])
+    st = ops.get("site_stats")
+    if st and st.get("age_minutes") is not None and st["age_minutes"] > 10:
+        add("site_stats", "首页统计", "warn", f"首页的在线数 {st['age_minutes']} 分钟没更新了")
+    return out
+
+
+# ---------------------------------------------------------------- one run
+
+
+def run(cfg: Dict[str, str], now: Optional[datetime] = None, force_umami: bool = False) -> Dict[str, Any]:
+    now = now or now_utc()
+    data_dir = Path(cfg["DATA_DIR"])
+    state_path, snap_path, umami_path = data_dir / "state.json", data_dir / "snapshot.json", data_dir / "umami.json"
+    state = read_json(state_path, {})
+    previous = read_json(snap_path, {})
+    sources: Dict[str, Dict[str, Any]] = dict(previous.get("sources", {}))
+    snap: Dict[str, Any] = {"version": SNAPSHOT_VERSION, "generated_at": iso(now),
+                            "site_url": cfg["SITE_URL"], "umami_url": cfg["UMAMI_URL"], "website_id": cfg["WEBSITE_ID"],
+                            "demo": cfg.get("DEMO") == "1"}
+
+    def source(name: str, fn: Callable[[], Any], keep: bool = True) -> Any:
+        try:
+            value = fn()
+            sources[name] = {"at": iso(now), "error": None}
+            return value
+        except Exception as exc:
+            msg = (str(exc) if isinstance(exc, LookupError) else f"{type(exc).__name__}: {exc}")[:400]
+            sources[name] = {"at": (sources.get(name) or {}).get("at"), "error": msg, "failed_at": iso(now)}
+            return previous.get(name) if keep else None
+
+    # Umami: the heavy part every UMAMI_EVERY_MINUTES, the last 30 minutes every run
+    umami = read_json(umami_path, None)
+    um_at = parse_time((sources.get("umami") or {}).get("at"))
+    due = force_umami or umami is None or not um_at or now - um_at >= timedelta(minutes=int(cfg["UMAMI_EVERY_MINUTES"]))
+    if due:
+        def fetch():
+            q = umami_sql(cfg["WEBSITE_ID"], int(cfg["UMAMI_DAYS"]))
+            result = analyse_umami(run_psql(cfg, q["events"], 120), run_psql(cfg, q["sessions"]),
+                                   run_psql(cfg, q["event_data"]), now, int(cfg["UMAMI_DAYS"]))
+            totals = run_psql(cfg, q["totals"])
+            result["all_time"] = {"visitors": int(totals[0]["visitors"]), "since": totals[0]["since"]} if totals else None
+            write_private(umami_path, result)
+            return result
+        fresh = source("umami", fetch, keep=False)
+        umami = fresh if fresh is not None else umami
+    snap["visitors"] = umami
+    snap["realtime"] = source("realtime", lambda: analyse_realtime(run_psql(cfg, realtime_sql(cfg["WEBSITE_ID"])), now))
+    snap["ai"] = source("ai", lambda: update_crawlers(cfg, state, now))
+    snap["subscribe"] = source("subscribe", lambda: collect_subscribe(cfg, now))
+    snap["agent"] = source("agent", lambda: collect_agent(cfg, now))
+    snap["ops"] = collect_ops(cfg, state, now)
+    snap["sources"] = sources
+    snap["lights"] = lights(snap, now)
+
+    write_private(state_path, state)
+    write_private(snap_path, snap)
+    return snap
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--config", default=str(HOME / "admin-dash" / "config.env"))
+    p.add_argument("--full", action="store_true", help="query Umami now, whatever the time since the last query")
+    p.add_argument("--check", action="store_true", help="run once and print which sources worked")
+    args = p.parse_args(argv)
+    cfg = load_config(args.config)
+    snap = run(cfg, force_umami=args.full or args.check)
+    if args.check:
+        for name, s in sorted(snap["sources"].items()):
+            print(f"{name:10s} {'OK' if not s.get('error') else '失败'}  {s.get('error') or ''}")
+        for k, v in (snap["ops"].get("errors") or {}).items():
+            print(f"ops.{k:16s} 失败  {v}")
+        for light in snap["lights"]:
+            print(f"[{light['level']:7s}] {light['label']}：{light['text']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
