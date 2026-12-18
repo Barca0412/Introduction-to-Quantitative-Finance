@@ -22,9 +22,25 @@ export const PAGE_DATES_FILE = 'page-dates.json'
 // their dates move once; leave it for changes to styling or scripts.
 export const PAGE_TEMPLATE_VERSION = 2
 
-/** Short, stable fingerprint of a page's content. */
-export const fingerprint = (value) =>
-  createHash('sha256').update(`${PAGE_TEMPLATE_VERSION}\n${JSON.stringify(value)}`).digest('hex').slice(0, 20)
+const hash = (json) => createHash('sha256').update(`${PAGE_TEMPLATE_VERSION}\n${json}`).digest('hex').slice(0, 20)
+
+/** `value` without the object fields that hold nothing ('', null, false, [], {}); list items stay. */
+function filled(value) {
+  if (Array.isArray(value)) return value.map(filled)
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, filled(v)])
+    .filter(([, v]) => v !== '' && v !== null && v !== false && !(typeof v === 'object' && !Object.keys(v).length)))
+}
+
+/**
+ * Short, stable fingerprint of a page's content. Empty fields are left out: a new field then
+ * changes only the pages that have something in it (adding `code` on 2026-12-17 gave some
+ * 1,200 paper pages without any code a new date).
+ */
+export const fingerprint = (value) => hash(JSON.stringify(filled(JSON.parse(JSON.stringify(value)))))
+// Fingerprints published before 2026-12-18 counted empty fields. Accepting them keeps the dates
+// over the change; can go once a deployment with the new fingerprints is live.
+const oldFingerprint = (value) => hash(JSON.stringify(value))
 
 /** The previous deployment's dates ({ path: { h, d } }), or null when missing or unreadable. */
 export function readPageDates(file) {
@@ -47,7 +63,8 @@ export function pageDates(contents, previous, now) {
   for (const [path, content] of contents) {
     const h = fingerprint(content)
     const before = previous?.[path]
-    out.set(path, { h, d: before && before.h === h ? before.d : now })
+    const same = before && (before.h === h || before.h === oldFingerprint(content))
+    out.set(path, { h, d: same ? before.d : now })
   }
   return out
 }
