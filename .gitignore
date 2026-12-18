@@ -42,6 +42,8 @@ docs/library/read.md
 docs/en/library/read.md
 docs/library/code.md
 docs/en/library/code.md
+docs/library/opensource.md
+docs/en/library/opensource.md
 # Library PDFs kept outside Git (Hugging Face + server); listed in data/library/external.json.
 # Keep in step with EXTERNAL_DIRS in scripts/site/library_index.mjs.
 资料/卖方金工研报/研报复现/

@@ -1,0 +1,457 @@
+# 开源项目：资料库「开源项目」一栏（ReportCatalog kind="opensource"）读这个文件。
+# 原先是 /resources/ 开源资源清单页（2026-12-18 并入资料库），格式照 overseas.yaml。
+# 每项一句推荐理由，note 中文、note_en 英文；name_en 只在英文名不同时写。
+# guides：列表下面的「推荐使用组合方案」和「学习路径建议」，条目里的 **粗体** 会按粗体显示。
+updated:
+  zh: "更新日期: 2025年11月27日 | 来源: GitHub系统搜索(80+项目)"
+  en: "Updated: 27 November 2025 | Source: a systematic search of GitHub (80+ projects)"
+categories:
+  - id: multifactor
+    zh: 多因子量化框架
+    en: Multi-factor quant frameworks
+  - id: backtest
+    zh: 回测框架与系统
+    en: Backtesting frameworks and systems
+  - id: factor-ml
+    zh: 因子挖掘与机器学习
+    en: Factor mining and machine learning
+  - id: portfolio-risk
+    zh: 投资组合优化与风险管理
+    en: Portfolio optimization and risk management
+  - id: data
+    zh: 数据获取与处理
+    en: Getting and processing data
+  - id: indicators
+    zh: 技术指标与信号
+    en: Technical indicators and signals
+  - id: derivatives
+    zh: 衍生品定价
+    en: Derivatives pricing
+  - id: deep-learning
+    zh: 深度学习与时间序列
+    en: Deep learning and time series
+  - id: rl
+    zh: 强化学习交易
+    en: Reinforcement learning for trading
+  - id: hft
+    zh: 高频交易与市场微观结构
+    en: High-frequency trading and market microstructure
+  - id: sentiment
+    zh: 情感分析与新闻处理
+    en: Sentiment analysis and news processing
+  - id: crypto
+    zh: 加密货币交易
+    en: Cryptocurrency trading
+  - id: platforms
+    zh: 综合平台与生态
+    en: Integrated platforms and ecosystems
+  - id: volatility
+    zh: 波动率预测
+    en: Volatility forecasting
+  - id: stock-selection
+    zh: 股票选择与基本面分析
+    en: Stock selection and fundamental analysis
+  - id: valuation
+    zh: 财务指标与估值
+    en: Financial ratios and valuation
+  - id: candlestick
+    zh: K线图案识别
+    en: Candlestick pattern recognition
+  - id: risk
+    zh: 风险分析
+    en: Risk analysis
+items:
+  - name: etccapital/MultiFactor
+    url: https://github.com/etccapital/MultiFactor
+    category: multifactor
+    note: 基于华泰证券金工研报的实用多因子回测框架，包含因子数据收集、单因子测试、收益模型、风险模型
+    note_en: A practical multi-factor backtesting framework based on Huatai Securities' financial engineering reports, covering factor data collection, single-factor tests, a return model and a risk model
+  - name: HUANG-NI-YUAN/Multi-Factor_Model
+    url: https://github.com/HUANG-NI-YUAN/Multi-Factor_Model
+    category: multifactor
+    note: 量化投资中的多因子框架，包含15个因子，生成回测报告
+    note_en: A multi-factor framework for quantitative investing with 15 factors that produces backtest reports
+  - name: microsoft/qlib
+    url: https://github.com/microsoft/qlib
+    category: multifactor
+    note: AI导向的量化投资平台，支持多种机器学习范式、市场动态建模、强化学习、自动因子挖掘，含RD-Agent自动R&D
+    note_en: An AI-oriented quantitative investment platform supporting several machine-learning paradigms, market dynamics modeling, reinforcement learning and automated factor mining, including RD-Agent for automated R&D
+  - name: kernc/backtesting.py
+    url: https://github.com/kernc/backtesting.py
+    category: backtest
+    note: 简洁高效的Python回测库，快速执行、内置优化器、详细结果分析
+    note_en: A compact, efficient Python backtesting library with fast execution, a built-in optimizer and detailed analysis of results
+  - name: letianzj/quanttrader
+    url: https://github.com/letianzj/quanttrader
+    category: backtest
+    note: 纯Python事件驱动回测和实盘交易系统，支持股票/期货/期权/外汇，集成IB API
+    note_en: A pure-Python event-driven backtesting and live trading system for stocks, futures, options and FX, with IB API integration
+  - name: polakowo/vectorbt
+    url: https://github.com/polakowo/vectorbt
+    category: backtest
+    note: 极速向量化回测库，基于NumPy和Numba，支持超大规模参数优化，集成Plotly可视化
+    note_en: A very fast vectorized backtesting library built on NumPy and Numba, for very large parameter searches, with Plotly charts
+  - name: stefan-jansen/zipline-reloaded
+    url: https://github.com/stefan-jansen/zipline-reloaded
+    category: backtest
+    note: Quantopian事件驱动回测框架的维护版本，支持多个市场，Pandas集成
+    note_en: The maintained version of Quantopian's event-driven backtesting framework, supporting several markets and integrated with Pandas
+  - name: nshen7/alpha-gfn
+    url: https://github.com/nshen7/alpha-gfn
+    category: factor-ml
+    note: 用生成流网络(GFlowNet)挖掘alpha因子，深度强化学习框架
+    note_en: Mines alpha factors with generative flow networks (GFlowNet), a deep reinforcement learning framework
+  - name: RndmVariableQ/AlphaAgent
+    url: https://github.com/RndmVariableQ/AlphaAgent
+    category: factor-ml
+    note: KDD 2025论文代码，LLM驱动的自动因子挖掘，三个专门Agent(想法、因子、评估)
+    note_en: "Code for a KDD 2025 paper: LLM-driven automated factor mining with three specialized agents (idea, factor, evaluation)"
+  - name: microsoft/RD-Agent
+    url: https://github.com/microsoft/RD-Agent
+    category: factor-ml
+    note: 多Agent框架用于因子挖掘和模型优化，自动化R&D流程
+    note_en: A multi-agent framework for factor mining and model optimization that automates the R&D process
+  - name: ezphuang/rf_stock
+    url: https://github.com/ezphuang/rf_stock
+    category: factor-ml
+    note: 基于随机森林和多因子模型的选股模型
+    note_en: A stock selection model based on random forests and a multi-factor model
+  - name: dcajasn/Riskfolio-Lib
+    url: https://github.com/dcajasn/Riskfolio-Lib
+    category: portfolio-risk
+    note: 专业投资组合优化库，24种风险度量、均值风险优化、风险平价、CVaR、Maximum Drawdown
+    note_en: A professional portfolio optimization library with 24 risk measures, mean-risk optimization, risk parity, CVaR and maximum drawdown
+  - name: PyPortfolioOpt
+    url: https://pyportfolioopt.readthedocs.io
+    category: portfolio-risk
+    note: 投资组合优化方法实现，高效前沿、Black-Litterman配置
+    note_en: Implementations of portfolio optimization methods, including the efficient frontier and Black-Litterman allocation
+  - name: Gouldh/ML-Portfolio-Optimization
+    url: https://github.com/Gouldh/ML-Portfolio-Optimization
+    category: portfolio-risk
+    note: 机器学习和金融理论结合的投资组合优化，因子分析、Black-Litterman模型
+    note_en: Portfolio optimization that combines machine learning with financial theory, including factor analysis and the Black-Litterman model
+  - name: domokane/FinancePy
+    url: https://github.com/domokane/FinancePy
+    category: portfolio-risk
+    note: 衍生品定价和风险管理库，期权/期货定价，使用Numba实现C++级性能
+    note_en: A library for derivatives pricing and risk management (options and futures), using Numba for C++-level speed
+  - name: ranaroussi/yfinance
+    url: https://github.com/ranaroussi/yfinance
+    category: data
+    note: Yahoo Finance数据获取库，支持实时流媒体、期权数据、分红等
+    note_en: A library for Yahoo Finance data, with real-time streaming, options data, dividends and more
+  - name: Ravdar/yfinance-downloader
+    url: https://github.com/Ravdar/yfinance-downloader
+    category: data
+    note: 可视化界面的Yahoo Finance数据下载工具，GUI界面、支持Excel输出
+    note_en: A Yahoo Finance download tool with a graphical interface and Excel output
+  - name: maxisoft/yahoo-finance-data-downloader
+    url: https://github.com/maxisoft/yahoo-finance-data-downloader
+    category: data
+    note: 自动化高效OHLCV数据下载脚本，多线程支持
+    note_en: An automated, efficient script for downloading OHLCV data, with multithreading
+  - name: mzyates/techindicators
+    url: https://github.com/mzyates/techindicators
+    category: indicators
+    note: 纯NumPy实现的技术指标计算，移动平均、RSI、MACD、CCI等
+    note_en: "Technical indicators in pure NumPy: moving averages, RSI, MACD, CCI and more"
+  - name: elkingarcia11/indicator-calculator
+    url: https://github.com/elkingarcia11/indicator-calculator
+    category: indicators
+    note: 技术指标计算模块，RSI、Stochastic RSI、MACD、ROC、ATR、Bollinger Bands
+    note_en: "A module for computing technical indicators: RSI, Stochastic RSI, MACD, ROC, ATR, Bollinger Bands"
+  - name: ubc-mds/stocksignalsr
+    url: https://github.com/ubc-mds/stocksignalsr
+    category: indicators
+    note: 股票买卖信号计算工具(R包)，200日均线、10vs20日交叉、Bollinger Bands
+    note_en: "An R package for stock buy and sell signals: the 200-day moving average, 10- vs 20-day crossovers, Bollinger Bands"
+  - name: ilchen/options-pricing
+    url: https://github.com/ilchen/options-pricing
+    category: derivatives
+    note: 欧式和美式期权定价，EWMA和GARCH模型波动率估计，yield curve构造
+    note_en: Pricing of European and American options, volatility estimation with EWMA and GARCH models, and yield curve construction
+  - name: just-krivi/option-pricing-models
+    url: https://github.com/just-krivi/option-pricing-models
+    category: derivatives
+    note: 欧式期权定价(Black-Scholes、蒙特卡洛、二叉树)，Streamlit Web应用
+    note_en: European option pricing (Black-Scholes, Monte Carlo, binomial tree) in a Streamlit web app
+  - name: AmirDehkordi/OptionGreeks
+    url: https://github.com/AmirDehkordi/OptionGreeks
+    category: derivatives
+    note: 期权希腊字母计算和可视化，Delta、Gamma、Theta、Vega等2D和3D可视化
+    note_en: Computes and plots option Greeks, with 2D and 3D charts of Delta, Gamma, Theta, Vega and others
+  - name: JRCon1/greeks-package
+    url: https://pypi.org/project/greeks/
+    category: derivatives
+    note: 完整希腊字母计算包(一、二、三阶)，无外部依赖，集成Yahoo Finance期权链
+    note_en: A complete package for first-, second- and third-order Greeks, with no external dependencies and Yahoo Finance option chains built in
+  - name: sinanw/lstm-stock-price-prediction
+    url: https://github.com/sinanw/lstm-stock-price-prediction
+    category: deep-learning
+    note: LSTM多变量时间序列股价预测，完整三阶段工作流(EDA、预处理、建模)
+    note_en: Stock price prediction with a multivariate LSTM, with a complete three-stage workflow (EDA, preprocessing, modeling)
+  - name: 034adarsh/Stock-Price-Prediction-Using-LSTM
+    url: https://github.com/034adarsh/Stock-Price-Prediction-Using-LSTM
+    category: deep-learning
+    note: LSTM股价预测项目，使用yfinance实时数据，Streamlit Web应用
+    note_en: An LSTM stock price prediction project using live yfinance data, in a Streamlit web app
+  - name: A-safarji/Time-series-deep-learning
+    url: https://github.com/A-safarji/Time-series-deep-learning
+    category: deep-learning
+    note: 多模型时间序列预测(LSTM、BiLSTM、NeuralProphet)，PyTorch实现
+    note_en: Time series forecasting with several models (LSTM, BiLSTM, NeuralProphet), implemented in PyTorch
+  - name: gonzalopezgil/xlstm-ts
+    url: https://github.com/gonzalopezgil/xlstm-ts
+    category: deep-learning
+    note: 扩展LSTM用于时间序列预测，集成小波去噪，股票趋势预测
+    note_en: Extended LSTM for time series forecasting, with wavelet denoising, for predicting stock trends
+  - name: AI4Finance-Foundation/FinRL
+    url: https://github.com/AI4Finance-Foundation/FinRL
+    category: rl
+    note: 第一个开源金融强化学习框架，完整生态，支持多个市场、多种DRL算法
+    note_en: The first open-source financial reinforcement learning framework, with a complete ecosystem, several markets and many DRL algorithms
+  - name: manojravindran90/FinRL-Library
+    url: https://github.com/manojravindran90/FinRL-Library
+    category: rl
+    note: FinRL库实现，DQN、DDPG、PPO、SAC、A2C、TD3算法
+    note_en: An implementation of the FinRL library with DQN, DDPG, PPO, SAC, A2C and TD3
+  - name: AI4Finance-Foundation/FinRL-Trading
+    url: https://github.com/AI4Finance-Foundation/FinRL-Trading
+    category: rl
+    note: FinRL交易平台v2.0，模块化设计、策略框架、风险管理、Alpaca实盘
+    note_en: The FinRL trading platform v2.0, with a modular design, a strategy framework, risk management and live trading through Alpaca
+  - name: theanh97/Deep-RL-Stock-Trading
+    url: https://github.com/theanh97/Deep-Reinforcement-Learning-with-Stock-Trading
+    category: rl
+    note: 股票交易DRL应用，PPO、A2C、DDPG、SAC、TD3，包含交易成本
+    note_en: Deep RL for stock trading with PPO, A2C, DDPG, SAC and TD3, including trading costs
+  - name: Albert-Z-Guo/Deep-Reinforcement-Stock-Trading
+    url: https://github.com/Albert-Z-Guo/Deep-Reinforcement-Stock-Trading
+    category: rl
+    note: DRL投资组合管理，模块化可扩展框架
+    note_en: Deep RL for portfolio management, in a modular, extensible framework
+  - name: ICAIF-2020集成策略
+    name_en: ICAIF 2020 ensemble strategy
+    url: https://github.com/Jung132914/Deep-Reinforcement-Learning-for-Automated-Stock-Trading-Ensemble-Strategy-ICAIF-2020
+    category: rl
+    note: 集成DRL策略(PPO、A2C、DDPG)，ICAIF 2020论文
+    note_en: An ensemble deep RL strategy (PPO, A2C, DDPG) from an ICAIF 2020 paper
+  - name: nkaz001/hftbacktest
+    url: https://github.com/nkaz001/hftbacktest
+    category: hft
+    note: 高频交易和做市回测框架，考虑限价订单、队列位置、延迟，使用L2/L3 Tick数据
+    note_en: A backtesting framework for high-frequency trading and market making that accounts for limit orders, queue position and latency, using L2/L3 tick data
+  - name: sohaibelkarmi/High-Frequency-Trading-Simulator
+    url: https://github.com/sohaibelkarmi/High-Frequency-Trading-Simulator
+    category: hft
+    note: 市场微观结构研究沙盒，C++17限价簿、Hawkes过程、Streamlit前端
+    note_en: "A sandbox for market microstructure research: a C++17 limit order book, Hawkes processes and a Streamlit front end"
+  - name: visualHFT/VisualHFT
+    url: https://github.com/visualHFT/VisualHFT
+    category: hft
+    note: 实时市场微观结构分析的WPF/C#桌面应用，限价簿可视化、VPIN等微观结构指标
+    note_en: A WPF/C# desktop app for real-time market microstructure analysis, with limit order book charts and microstructure measures such as VPIN
+  - name: FelixCharotte/NLP_Fnews
+    url: https://github.com/FelixCharotte/NLP_Fnews
+    category: sentiment
+    note: 财经新闻情感分析NLP项目，使用LLaMA 3微调，结合Binance数据回测
+    note_en: An NLP project for sentiment analysis of financial news, fine-tuning LLaMA 3 and backtesting on Binance data
+  - name: EthanFalcao/Sentiment-Analysis-in-Financial-Markets
+    url: https://github.com/EthanFalcao/Sentiment-Analysis-in-Financial-Markets
+    category: sentiment
+    note: 财经新闻、财报、社交媒体情感分析，BERT处理
+    note_en: Sentiment analysis of financial news, earnings reports and social media with BERT
+  - name: MayCooper/Stock-Market-Sentiment-Analysis
+    url: https://github.com/MayCooper/Stock-Market-Sentiment-Analysis-NLP-GloVe-TensorFlow
+    category: sentiment
+    note: 股市新闻情感分析，GloVe嵌入、TensorFlow/Keras、NLTK
+    note_en: Sentiment analysis of stock market news with GloVe embeddings, TensorFlow/Keras and NLTK
+  - name: sandesha21/Stock-Market-News-Sentiment
+    url: https://github.com/sandesha21/Stock-Market-News-Sentiment-Analysis-and-Summarization
+    category: sentiment
+    note: 股市新闻情感分析和摘要生成，NLP、AI技术识别市场移动事件
+    note_en: Sentiment analysis and summarization of stock market news, using NLP and AI to spot market-moving events
+  - name: Kanishk1420/FinReport
+    url: https://github.com/Kanishk1420/FinReport-Explainable-Stock-Earnings-Forecasting-via-News-Factor
+    category: sentiment
+    note: 通过新闻因子预测股票收益，FinBERT情感分析、LSTM预测、EGARCH风险评估
+    note_en: Forecasts stock returns from news factors, with FinBERT sentiment analysis, LSTM forecasting and EGARCH risk assessment
+  - name: freqtrade/freqtrade
+    url: https://github.com/freqtrade/freqtrade
+    category: crypto
+    note: 免费开源加密货币交易机器人，支持多交易所、回测、策略优化、Telegram/WebUI控制
+    note_en: A free, open-source crypto trading bot with support for many exchanges, backtesting, strategy optimization and control through Telegram or a web UI
+  - name: Open-Trader/opentrader
+    url: https://github.com/Open-Trader/opentrader
+    category: crypto
+    note: 自托管加密货币交易机器人，内置策略(GRID、DCA、RSI)、纸盘交易、回测
+    note_en: A self-hosted crypto trading bot with built-in strategies (GRID, DCA, RSI), paper trading and backtesting
+  - name: Allora_HyperLiquid_AutoTradeBot
+    url: https://github.com/HarbhagwanDhaliwal/Allora_HyperLiquid_AutoTradeBot
+    category: crypto
+    note: AI驱动的交易机器人(AlloraNetwork + HyperLiquid DEX)
+    note_en: An AI-driven trading bot (Allora Network + HyperLiquid DEX)
+  - name: vnpy/vnpy
+    url: https://github.com/vnpy/vnpy
+    category: platforms
+    note: 基于Python的开源量化交易系统框架(VeighNa)，活跃社区，多功能，已用于金融机构
+    note_en: An open-source quant trading system framework in Python (VeighNa), with an active community and many features, already used by financial institutions
+  - name: leoncuhk/awesome-quant-ai
+    url: https://github.com/leoncuhk/awesome-quant-ai
+    category: platforms
+    note: 量化投资AI/ML资源精选列表，策略、工具平台、学习资源、研究论文、社区
+    note_en: "A curated list of AI/ML resources for quantitative investing: strategies, tools and platforms, learning material, research papers and communities"
+  - name: barter-rs/barter-rs
+    url: https://github.com/barter-rs/barter-rs
+    category: platforms
+    note: Rust算法交易生态，高性能、多线程、模块化(策略、风险管理)，支持实盘/纸盘/回测
+    note_en: "An algorithmic trading ecosystem in Rust: fast, multithreaded and modular (strategy, risk management), supporting live trading, paper trading and backtesting"
+  - name: iskakovs/GARCH-models
+    url: https://github.com/iskakovs/GARCH-models
+    category: volatility
+    note: GARCH模型股票波动率预测，GARCH(1,1)、GARCH-M、EGARCH等
+    note_en: "Stock volatility forecasting with GARCH models: GARCH(1,1), GARCH-M, EGARCH and others"
+  - name: tommasograndi/market-vol-forecasting
+    url: https://github.com/tommasograndi/market-vol-forecasting-with-GARCH-models
+    category: volatility
+    note: FTSE MIB 100指数波动率预测，GARCH、EGARCH、TGARCH、GJR-GARCH对比
+    note_en: Volatility forecasting for the FTSE MIB index, comparing GARCH, EGARCH, TGARCH and GJR-GARCH
+  - name: SarmadTanveer/F-Score-Calculator
+    url: https://github.com/SarmadTanveer/F-Score-Calculator
+    category: stock-selection
+    note: Piotroski F-Score计算工具，财务报表分析、价值投资
+    note_en: A Piotroski F-Score calculator for financial statement analysis and value investing
+  - name: brodyu/predicting-earnings-surprises
+    url: https://github.com/brodyu/predicting-earnings-surprises
+    category: stock-selection
+    note: 收益惊喜预测，多数据源集成、机器学习预测
+    note_en: Predicts earnings surprises with machine learning on several combined data sources
+  - name: pchernic/Stocks_Quant_Analysis
+    url: https://github.com/pchernic/Stocks_Quant_Analysis
+    category: stock-selection
+    note: 股票定量分析(yfinance、pandas、matplotlib)，时间序列、相关性、收益等
+    note_en: "Quantitative stock analysis (yfinance, pandas, matplotlib): time series, correlations, returns and more"
+  - name: pranjal-joshi/Screeni-py
+    url: https://github.com/pranjal-joshi/Screeni-py
+    category: stock-selection
+    note: 印度NSE股票筛选器，基于突破概率的技术筛选
+    note_en: A stock screener for India's NSE, with technical screens based on breakout probability
+  - name: JerBouma/FinanceToolkit
+    url: https://github.com/JerBouma/FinanceToolkit
+    category: valuation
+    note: 财务工具包，计算130+财务指标，效率、流动性、盈利能力、偿债能力、估值指标
+    note_en: "A finance toolkit that computes 130+ financial ratios: efficiency, liquidity, profitability, solvency and valuation"
+  - name: l33tquant/candlestick
+    url: https://github.com/l33tquant/candlestick
+    category: candlestick
+    note: Rust实现的K线图案识别库，无依赖、no_std兼容、30+传统日本K线图案
+    note_en: "A candlestick pattern recognition library in Rust: no dependencies, no_std compatible, 30+ traditional Japanese candlestick patterns"
+  - name: ruejo2013/ML-Candlestick-Recognition
+    url: https://github.com/ruejo2013/Machine-Learning-Candlestick-Recognition-Trading-Strategy
+    category: candlestick
+    note: 机器学习K线图案识别，Naive Bayes、神经网络预测市场走势
+    note_en: Candlestick pattern recognition with machine learning, using Naive Bayes and neural networks to predict market moves
+  - name: Narfinsel/Candlestick-Pattern-Scanner
+    url: https://github.com/Narfinsel/Candlestick-Pattern-Scanner
+    category: candlestick
+    note: K线图案扫描工具(MQL5)，智能交易系统的反转信号检测
+    note_en: A candlestick pattern scanner (MQL5) that detects reversal signals for expert advisors
+  - name: JZ-LIANG/Monte-Carlo-VaR
+    url: https://github.com/JZ-LIANG/Stocks-Risk-Analysis-using-Monte-Carlo-Simulation
+    category: risk
+    note: 蒙特卡洛模拟和多元回归的投资组合风险分析，VaR(风险价值)估计
+    note_en: Portfolio risk analysis with Monte Carlo simulation and multiple regression, estimating VaR (value at risk)
+  - name: jameshopham/Monte-Carlo-VaR
+    url: https://github.com/jameshopham/Application-of-Monte-Carlo-Simulations-in-VaR
+    category: risk
+    note: 蒙特卡洛模拟在VaR中的应用，时间序列特征工程、风险度量可视化
+    note_en: Monte Carlo simulation applied to VaR, with time series feature engineering and charts of risk measures
+  - name: akashdeepo/ML-Finance-Monte-Carlo-RRR
+    url: https://github.com/akashdeepo/ML-Finance-Monte-Carlo-RRR
+    category: risk
+    note: 集成蒙特卡洛和集成机器学习的市场预测，风险-收益比分析
+    note_en: Market forecasting that combines Monte Carlo simulation with ensemble machine learning, with risk-reward ratio analysis
+guides:
+  - zh: 推荐使用组合方案
+    en: Suggested combinations
+    parts:
+      - zh: 初学者量化框架
+        en: A quant setup for beginners
+        items:
+          - zh: "**数据获取**: yfinance"
+            en: "**Data**: yfinance"
+          - zh: "**技术指标**: techindicators 或 indicator-calculator"
+            en: "**Technical indicators**: techindicators or indicator-calculator"
+          - zh: "**回测**: backtesting.py 或 vectorbt"
+            en: "**Backtesting**: backtesting.py or vectorbt"
+          - zh: "**投资组合**: Riskfolio-Lib 或 PyPortfolioOpt"
+            en: "**Portfolio**: Riskfolio-Lib or PyPortfolioOpt"
+      - zh: 专业研究者
+        en: For experienced researchers
+        items:
+          - zh: "**多因子框架**: microsoft/qlib 或 etccapital/MultiFactor"
+            en: "**Multi-factor framework**: microsoft/qlib or etccapital/MultiFactor"
+          - zh: "**因子挖掘**: RndmVariableQ/AlphaAgent (LLM) 或 nshen7/alpha-gfn (RL)"
+            en: "**Factor mining**: RndmVariableQ/AlphaAgent (LLM) or nshen7/alpha-gfn (RL)"
+          - zh: "**回测系统**: vectorbt (向量化) 或 zipline-reloaded (事件驱动)"
+            en: "**Backtesting system**: vectorbt (vectorized) or zipline-reloaded (event-driven)"
+          - zh: "**深度学习**: FinRL 或 xlstm-ts"
+            en: "**Deep learning**: FinRL or xlstm-ts"
+      - zh: 高频交易研发
+        en: High-frequency trading development
+        items:
+          - zh: "**回测**: hftbacktest 或 High-Frequency-Trading-Simulator"
+            en: "**Backtesting**: hftbacktest or High-Frequency-Trading-Simulator"
+          - zh: "**市场微观结构**: VisualHFT"
+            en: "**Market microstructure**: VisualHFT"
+          - zh: "**分析**: 定制化C++/Rust引擎"
+            en: "**Analysis**: a custom C++/Rust engine"
+      - zh: 加密货币交易
+        en: Cryptocurrency trading
+        items:
+          - zh: "**机器人框架**: freqtrade 或 opentrader"
+            en: "**Bot framework**: freqtrade or opentrader"
+          - zh: "**数据源**: ccxt库集成"
+            en: "**Data source**: the ccxt library"
+          - zh: "**策略**: 网格、DCA、技术分析"
+            en: "**Strategies**: grid, DCA, technical analysis"
+  - zh: 学习路径建议
+    en: Suggested learning path
+    parts:
+      - zh: 第一阶段：基础工具 (1-2周)
+        en: "Stage 1: basic tools (1-2 weeks)"
+        items:
+          - zh: 学习yfinance获取数据
+            en: Learn to get data with yfinance
+          - zh: 理解基本技术指标
+            en: Understand the basic technical indicators
+          - zh: 完成第一个简单回测
+            en: Finish your first simple backtest
+      - zh: 第二阶段：多因子框架 (2-3周)
+        en: "Stage 2: multi-factor frameworks (2-3 weeks)"
+        items:
+          - zh: 理解多因子模型概念
+            en: Understand the idea of a multi-factor model
+          - zh: 学习MultiFactor或Qlib
+            en: Learn MultiFactor or Qlib
+          - zh: 自行构建单因子并测试
+            en: Build and test a single factor yourself
+      - zh: 第三阶段：高级技术 (3-4周)
+        en: "Stage 3: advanced techniques (3-4 weeks)"
+        items:
+          - zh: 学习投资组合优化理论
+            en: Learn portfolio optimization theory
+          - zh: 尝试机器学习预测(LSTM/RandomForest)
+            en: Try machine-learning prediction (LSTM/RandomForest)
+          - zh: 理解风险管理框架
+            en: Understand risk management frameworks
+      - zh: 第四阶段：生产部署 (4-6周)
+        en: "Stage 4: going to production (4-6 weeks)"
+        items:
+          - zh: 选择合适的回测框架(向量化 vs 事件驱动)
+            en: Choose a suitable backtesting framework (vectorized vs event-driven)
+          - zh: 构建完整的交易系统
+            en: Build a complete trading system
+          - zh: 实盘前的充分回测和纸盘交易
+            en: Backtest and paper trade thoroughly before trading live

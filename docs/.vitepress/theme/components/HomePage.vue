@@ -63,7 +63,7 @@ watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { 
 <a class="mc-btn" :href="link('/news/')">{{ cover ? t('home.coverRead', { n: cover.count }) : t('home.coverReadNone') }}</a>
 <a class="mc-more" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a>
 </div>
-<div class="mc-ribbon"><a :href="link('/arxiv/papers')"><b class="num">{{ count }}</b><span>{{ t('home.coverPapers') }}</span></a><a :href="link('/library/')"><b class="num">{{ siteMeta.reports.count }}</b><span>{{ t('home.coverReports') }}</span></a><a :href="link('/resources/')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.coverResources') }}</span></a></div>
+<div class="mc-ribbon"><a :href="link('/arxiv/papers')"><b class="num">{{ count }}</b><span>{{ t('home.coverPapers') }}</span></a><a :href="link('/library/')"><b class="num">{{ siteMeta.reports.count }}</b><span>{{ t('home.coverReports') }}</span></a><a :href="link('/library/opensource')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.coverResources') }}</span></a></div>
 </div>
 <div class="d-cover"><div class="d-cover-in page">
 <div class="d-intro">
@@ -86,7 +86,7 @@ watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { 
 <a v-if="lib.journals" :href="link('/library/papers')"><b class="num">{{ num(lib.journals) }}</b><span>{{ t('home.ribbonJournals') }}</span></a>
 <a v-if="lib.reports" :href="link('/library/')"><b class="num">{{ num(lib.reports) }}</b><span>{{ t('home.ribbonReports') }}</span></a>
 <a v-if="lib.overseas" :href="link('/library/overseas')"><b class="num">{{ num(lib.overseas) }}</b><span>{{ t('home.ribbonOverseas') }}</span></a>
-<a :href="link('/resources/')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.ribbonResources') }}</span></a>
+<a :href="link('/library/opensource')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.ribbonResources') }}</span></a>
 </div></div>
 </div>
 <div class="d-grid page">
@@ -130,7 +130,7 @@ watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { 
 <ul class="d-lects"><li v-for="(l,i) in tutorials" :key="l.slug"><a :href="lectureUrl(l)" :hreflang="zhLang"><span class="d-lect-img"><img v-if="lectureCardImages[l.slug]" :src="lectureCardImages[l.slug]" alt="" width="1600" height="1024" loading="lazy"></span><span class="d-lect-n">{{ pickNumber(l,i) }}<template v-if="!isZh">{{ ' ' + t('home.inChinese') }}</template><template v-if="l.slug===tutorials.at(-1)?.slug"> · {{ t('home.latest') }}</template></span><span class="d-lect-t" :lang="view(l).titleLang">{{ view(l).shortTitle }}</span></a></li></ul>
 </section>
 <section class="d-panel d-res" aria-labelledby="h-res">
-<header class="d-head"><div><h2 id="h-res">{{ t('home.resTitle') }}</h2><p class="d-sub">{{ t('home.resSub', { n: siteMeta.resources, categories: siteMeta.categories, methods: siteMeta.methods }) }}</p></div><a class="d-more" :href="link('/resources/')">{{ t('home.resMore') }} →</a></header>
+<header class="d-head"><div><h2 id="h-res">{{ t('home.resTitle') }}</h2><p class="d-sub">{{ t('home.resSub', { n: siteMeta.resources, categories: siteMeta.categories, methods: siteMeta.methods }) }}</p></div><a class="d-more" :href="link('/library/opensource')">{{ t('home.resMore') }} →</a></header>
 <ul class="d-chips"><li v-for="name in resourceNames.slice(0, 10)" :key="name">{{ name }}</li><li class="d-chip-etc">{{ t('home.resEtc', { n: siteMeta.categories }) }}</li></ul>
 </section>
 </div>

@@ -46,10 +46,10 @@ const TEXT: Record<string, Record<string, any>> = {
     description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
     ogAlt: 'AI+金融与量化研究资源站：量化研究资源与 AI × 金融论文雷达',
     org: '湖南大学金融科技协会 Quant Group',
-    sections: { tutorials: '教程', wiki: '知识库', library: '研报库', arxiv: '论文雷达', resources: '开源资源清单', contact: '投稿与联系', about: '关于', careers: '求职' },
-    all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '研报库', radar: 'FinPaperRadar 论文雷达', resources: '资源', aboutCite: '关于与引用',
-    reports: '国内券商研报', papers: '学术论文', overseas: '海外机构研究', conferences: '金融学会议', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
-    resourcesGroup: '开源资源', resourcesList: '开源资源清单', credits: '致谢与来源',
+    sections: { tutorials: '教程', wiki: '知识库', library: '资料库', arxiv: '论文雷达', resources: '研究方法', contact: '投稿与联系', about: '关于', careers: '求职' },
+    all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '资料库', radar: 'FinPaperRadar 论文雷达', aboutCite: '关于与引用',
+    reports: '国内券商研报', papers: '学术论文', overseas: '海外机构研究', conferences: '金融学会议', opensource: '开源项目', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    credits: '致谢与来源',
     search: { button: '搜索', details: '显示详情', reset: '清除', back: '关闭', none: '没有找到相关结果', select: '选择', navigate: '切换', close: '关闭' },
     labels: { sidebarMenuLabel: '菜单', returnToTopLabel: '回到顶部', darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色模式', darkModeSwitchTitle: '切换到深色模式', langMenuLabel: '语言' },
     lastUpdated: '最后更新', prev: '上一页', next: '下一页', outline: '目录',
@@ -60,10 +60,10 @@ const TEXT: Record<string, Record<string, any>> = {
     description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
     ogAlt: 'Introduction to Quantitative Finance: quant research resources and the AI × finance paper radar',
     org: 'Hunan University FinTech Association, Quant Group',
-    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Open-source resources', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
-    all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', resources: 'Resources', aboutCite: 'About & citation',
-    reports: 'Chinese broker reports', papers: 'Academic papers', overseas: 'Overseas research', conferences: 'Finance conferences', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
-    resourcesGroup: 'Open-source resources', resourcesList: 'Resource list', credits: 'Credits & sources',
+    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Research methods', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
+    all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', aboutCite: 'About & citation',
+    reports: 'Chinese broker reports', papers: 'Academic papers', overseas: 'Overseas research', conferences: 'Finance conferences', opensource: 'Open-source projects', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    credits: 'Credits & sources',
     search: { button: 'Search', details: 'Show details', reset: 'Clear', back: 'Close', none: 'No results for', select: 'to select', navigate: 'to navigate', close: 'to close' },
     labels: { sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top', darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light mode', darkModeSwitchTitle: 'Switch to dark mode', langMenuLabel: 'Language' },
     lastUpdated: 'Last updated', prev: 'Previous', next: 'Next', outline: 'On this page',
@@ -175,8 +175,20 @@ function sidebarFor(code: string) {
       { text: x.methods, link: L('/resources/method-framework') },
       { text: x.library, link: L('/library/') },
       { text: x.radar, link: L('/arxiv/') },
-      { text: x.resources, link: L('/resources/') },
       { text: x.aboutCite, link: L('/about') }
+    ]
+  }
+  // The library (资料库) and its parts; the open-source list joined it on 2026-12-18 (was /resources/).
+  const library = {
+    text: x.library,
+    link: L('/library/'),
+    collapsed: false,
+    items: [
+      { text: x.reports, link: L('/library/') },
+      { text: x.overseas, link: L('/library/overseas') },
+      { text: x.papers, link: L('/library/papers') },
+      { text: x.conferences, link: L('/library/conferences') },
+      { text: x.opensource, link: L('/library/opensource') }
     ]
   }
   return {
@@ -193,20 +205,7 @@ function sidebarFor(code: string) {
       },
       quickNav
     ],
-    [L('/library/')]: [
-      {
-        text: x.library,
-        link: L('/library/'),
-        collapsed: false,
-        items: [
-          { text: x.reports, link: L('/library/') },
-          { text: x.overseas, link: L('/library/overseas') },
-          { text: x.papers, link: L('/library/papers') },
-          { text: x.conferences, link: L('/library/conferences') }
-        ]
-      },
-      quickNav
-    ],
+    [L('/library/')]: [library, quickNav],
     [L('/arxiv/')]: [
       {
         text: 'FinPaperRadar',
@@ -221,17 +220,18 @@ function sidebarFor(code: string) {
       },
       quickNav
     ],
+    // /resources/ now holds the research-method notes (and any registry pages); /resources/ itself
+    // redirects to /library/opensource (scripts/site/routes.mjs).
     [L('/resources/')]: [
+      { text: x.methods, collapsed: false, items: methodNav(code, prefix) },
       {
-        text: x.resourcesGroup, link: L('/resources/'), collapsed: false,
+        ...library,
         items: [
-          { text: x.resourcesList, link: L('/resources/') },
-          { text: x.library, link: L('/library/') },
+          ...library.items,
           ...RESOURCE_PAGES.map((p) => ({ text: p.title, link: L(`/resources/${p.key}`) })),
           ...(RESOURCE_PAGES.length && REGISTRY.options.credits_page ? [{ text: x.credits, link: L('/resources/credits') }] : [])
         ]
-      },
-      { text: x.methods, collapsed: false, items: methodNav(code, prefix) }
+      }
     ],
     [L('/about')]: [quickNav]
   }
@@ -581,7 +581,8 @@ export default defineConfig({
     // Breadcrumb: home > section > page (section pages stop at the section).
     const section = inside.split('/')[0]
     if (!isHome && x.sections[section]) {
-      const sectionUrl = `${home}${section}${section === 'about' ? '' : '/'}`
+      // /resources/ is a redirect now: its section (研究方法) starts at the first method note.
+      const sectionUrl = section === 'resources' ? `${home}resources/method-framework` : `${home}${section}${section === 'about' ? '' : '/'}`
       const crumbs = [{ name: x.siteName, url: home }, { name: x.sections[section], url: sectionUrl }]
       if (inside !== section && inside !== `${section}/`) crumbs.push({ name: pageData.title || title, url })
       graph.push({

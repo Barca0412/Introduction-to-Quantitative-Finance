@@ -10,7 +10,7 @@ root = Path(sys.argv[1])
 origin = sys.argv[2].rstrip('/')
 expected = (root / 'arxiv-data/manifest.json').read_bytes()
 digest = hashlib.sha256(expected).hexdigest()
-paths = ['/', '/tutorials/', '/resources/', '/library/', '/contact', '/arxiv/',
+paths = ['/', '/tutorials/', '/library/', '/library/opensource', '/contact', '/arxiv/',
          '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about',
          # One sample of each language other than Chinese (docs/.vitepress/locales.mjs).
          '/en/', '/en/arxiv/', '/en/arxiv/papers', '/en/about']

@@ -1,9 +1,12 @@
 <script setup>
-// The library (研报库): one page in three parts, switched by the row of tabs under the title.
-//   kind="reports"  (/library/)          sell-side reports, date and broker read from the file
-//                                         name (reportMeta.mjs); filters by series and broker
-//   kind="papers"   (/library/papers)    academic papers, by topic folder
-//   kind="overseas" (/library/overseas)  overseas research sources: links only (overseas.yaml)
+// The library (资料库): one page in parts, switched by the row of tabs under the title.
+//   kind="reports"     (/library/)             sell-side reports, date and broker read from the file
+//                                               name (reportMeta.mjs); filters by series and broker
+//   kind="papers"      (/library/papers)       academic papers, by topic folder
+//   kind="overseas"    (/library/overseas)     overseas research sources: links only (overseas.yaml)
+//   kind="conferences" (/library/conferences)  finance conference papers (ConferenceView)
+//   kind="opensource"  (/library/opensource)   open-source projects: links only (opensource.yaml),
+//                                               with two guides under the list; was /resources/
 // Left: filters. Right: search, the list. The full list is rendered at build time (grouped,
 // with the old #anchors), so search engines and readers without scripts see it all.
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
@@ -26,6 +29,11 @@ const { frontmatter } = useData()
 const isReports = props.kind === 'reports'
 const isPapers = props.kind === 'papers'
 const isOverseas = props.kind === 'overseas'
+const isOpen = props.kind === 'opensource'
+// Overseas sources and open-source projects are both link lists: { categories, items: [{ n, ne, u, k, x, xe }] }.
+const isLinks = isOverseas || isOpen
+const osd = lib.opensource
+const links = isOpen ? osd : lib.overseas
 // 金融学会议: a dashboard (AFA, scripts/conferences/) and the list of conference papers.
 const isConf = props.kind === 'conferences'
 const conf = lib.conferences
@@ -42,14 +50,16 @@ const hasLatest = (isOverseas || isPapers) && research.items.length > 0
 const M = (key, vars) => t(`resources.${isPapers ? 'jc' : 'oc'}${key}`, vars)
 const mode = ref(hasLatest ? 'latest' : 'links')
 const showLatest = computed(() => hasLatest && mode.value === 'latest')
-const groups = isOverseas ? ovs.categories.map((c) => ({ name: c.zh, id: c.id, url: '', count: ovs.items.filter((it) => it.k === c.id).length })) : cat.groups
-const items = isOverseas ? ovs.items.map((it) => ({ ...it, g: ovs.categories.findIndex((c) => c.id === it.k) })) : cat.items
+// An open-source category's section keeps the old page's anchor (c.a: /resources/#回测框架与系统).
+const groups = isLinks ? links.categories.map((c) => ({ name: c.zh, id: c.id, a: c.a, url: '', count: links.items.filter((it) => it.k === c.id).length })) : cat.groups
+const items = isLinks ? links.items.map((it) => ({ ...it, g: links.categories.findIndex((c) => c.id === it.k) })) : cat.items
 
 const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.catalog.items.length },
   { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.overseas.research.items.length || lib.overseas.items.length },
   { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.journals.items.length || lib.paperCatalog.items.length },
   { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count },
+  { kind: 'opensource', href: '/library/opensource', label: 'typeOpensource', n: osd.items.length },
 ]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
@@ -57,10 +67,15 @@ const tabs = [
 const codeHref = (dir) => (lib.hosting ? link('/library/code') : `${lib.siteOrigin}/library/code`) + codeQuery(dir)
 const open = (it) => (it.h ? { href: link('/library/read') + readerQuery(it.p) } : { href: it.u, target: '_blank', rel: 'noopener' })
 const zhLang = (text) => (!isZh.value && /[㐀-鿿]/.test(text) ? 'zh' : undefined)
-// Group names in this page's language; overseas categories carry their own English name.
-const gname = (g) => (isOverseas ? (isZh.value ? g.name : ovs.categories.find((c) => c.id === g.id).en) : groupName(g.name, code.value).name)
+// Group names in this page's language; link categories carry their own English name.
+const gname = (g) => (isLinks ? (isZh.value ? g.name : links.categories.find((c) => c.id === g.id).en) : groupName(g.name, code.value).name)
 const oname = (it) => (isZh.value ? it.n : it.ne)
 const onote = (it) => (isZh.value ? it.x : it.xe)
+// Open-source projects: the button names GitHub when the project lives there.
+const visit = (it) => (isOpen ? (/^https:\/\/github\.com\//.test(it.u) ? 'GitHub' : t('resources.osVisit')) : t('resources.ocVisit'))
+// Guide lines mark a label with **bold**: split into [plain, bold, plain, …].
+const boldParts = (text) => String(text).split('**')
+const pick = (x) => (isZh.value ? x.zh : x.en)
 // Rail: a folder with subfolders ("研报复现 / 择时") shows its last part, under the folder's name.
 const label = (g) => (g.name.includes(' / ') ? gname(g).split(' / ').at(-1) : gname(g))
 const railGroups = computed(() => {
@@ -85,10 +100,10 @@ const brokers = (() => {
 const BROKERS_SHOWN = 8
 const allBrokers = ref(false)
 const years = isReports ? items.map((it) => it.d.slice(0, 4)).filter(Boolean).sort() : []
-const withCode = isOverseas ? 0 : items.filter((it) => it.c.length).length
+const withCode = isLinks ? 0 : items.filter((it) => it.c.length).length
 
 // Text that differs by part: lead, numbers, search, counts.
-const T = (key, vars) => t(`resources.${{ reports: 'rc', papers: 'pc', overseas: 'oc' }[props.kind]}${key}`, vars)
+const T = (key, vars) => t(`resources.${{ reports: 'rc', papers: 'pc', overseas: 'oc', opensource: 'os' }[props.kind]}${key}`, vars)
 const stats = computed(() => {
   if (isReports) return [
     { k: t('resources.rcStatReports'), v: items.length },
@@ -111,6 +126,10 @@ const stats = computed(() => {
     { k: t('resources.jcStatJournals'), v: research.sources.length },
     { k: t('resources.jcStatLibrary'), v: items.length },
   ]
+  if (isOpen) return [
+    { k: t('resources.osStatProjects'), v: items.length },
+    { k: t('resources.osStatKinds'), v: groups.length },
+  ]
   if (isPapers) return [
     { k: t('resources.pcStatPapers'), v: items.length },
     { k: t('resources.pcStatTopics'), v: groups.length },
@@ -131,7 +150,7 @@ const view = ref('series')
 const query = ref('')
 
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
-const haystack = (it) => (isOverseas ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${it.sr || ''} ${groups[it.g].name}`)
+const haystack = (it) => (isLinks ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${it.sr || ''} ${groups[it.g].name}`)
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
@@ -159,7 +178,7 @@ function bySeries(rows) {
 const sections = computed(() => {
   if (view.value === 'series') {
     return groups
-      .map((g, i) => ({ key: g.id, id: g.id, g, url: g.url, total: g.count, rows: shown.value.filter((it) => it.g === i) }))
+      .map((g, i) => ({ key: g.id, id: g.a || g.id, g, url: g.url, total: g.count, rows: shown.value.filter((it) => it.g === i) }))
       .filter((s) => s.rows.length)
       .map((s) => ({ ...s, subs: s.rows.some((it) => it.sr) ? bySeries(s.rows) : null }))
   }
@@ -185,6 +204,13 @@ function pickBroker(b) {
 const reproduced = tutorials.reduce((n, lec) => n + lec.reports.length, 0)
 
 const ready = ref(false)
+// On a phone the five tabs scroll sideways: bring the current one into view (开源项目 is last).
+const typesNav = ref(null)
+onMounted(() => {
+  const nav = typesNav.value, cur = nav?.querySelector('[aria-current="page"]')
+  const past = cur ? cur.getBoundingClientRect().right - nav.getBoundingClientRect().right : 0
+  if (past > 0) nav.scrollLeft += past
+})
 onMounted(() => {
   const p = new URLSearchParams(location.search)
   const s = groups.findIndex((g) => g.id === p.get('series'))
@@ -217,7 +243,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
     <main class="page rc-page" id="main">
       <header class="rc-head">
         <h1>{{ t('site.navLibrary') }}</h1>
-        <nav class="rc-types" :aria-label="t('resources.typesLabel')">
+        <nav ref="typesNav" class="rc-types" :aria-label="t('resources.typesLabel')">
           <a v-for="tab in tabs" :key="tab.kind" :href="link(tab.href)" :aria-current="tab.kind === kind ? 'page' : undefined">
             {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
           </a>
@@ -299,13 +325,13 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
               <span class="rc-group-n num">{{ s.rows.length }}<template v-if="s.total && s.total !== s.rows.length"> / {{ s.total }}</template></span>
               <a v-if="s.url" class="rc-folder" :href="s.url" target="_blank" rel="noopener">{{ t('resources.rcFolder') }}</a>
             </header>
-            <ol v-if="isOverseas" class="rc-list">
+            <ol v-if="isLinks" class="rc-list">
               <li v-for="it in s.rows" :key="it.u" class="rc-row rc-row-link">
                 <div class="rc-body">
-                  <a class="rc-title" :href="it.u" target="_blank" rel="noopener">{{ oname(it) }}</a>
+                  <a class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="isOpen ? 'en' : undefined">{{ oname(it) }}</a>
                   <span class="rc-note">{{ onote(it) }}</span>
                 </div>
-                <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.ocVisit')}: ${oname(it)}`">{{ t('resources.ocVisit') }} ↗</a></span>
+                <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${visit(it)}: ${oname(it)}`">{{ visit(it) }} ↗</a></span>
               </li>
             </ol>
             <template v-else-if="s.subs">
@@ -350,9 +376,23 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
         <div class="prose wide"><TutorialList mode="reports" /></div>
       </section>
 
+      <section v-for="g in isOpen ? osd.guides : []" :key="g.zh" class="rc-extra rc-guide">
+        <header class="rc-group-head"><h2>{{ pick(g) }}</h2></header>
+        <div class="rc-guide-parts">
+          <section v-for="p in g.parts" :key="p.zh" class="rc-guide-part">
+            <h3>{{ pick(p) }}</h3>
+            <ol>
+              <li v-for="x in p.items" :key="x.zh"><template v-for="(seg, k) in boldParts(pick(x))" :key="k"><b v-if="k % 2">{{ seg }}</b><template v-else>{{ seg }}</template></template></li>
+            </ol>
+          </section>
+        </div>
+      </section>
+
+      <p v-if="isOpen && pick(osd.updated)" class="fine">{{ pick(osd.updated) }}</p>
       <p v-if="isPapers" class="fine">{{ t('resources.libNotesBefore') }}<a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%AE%BA%E6%96%87/AI%E9%87%91%E8%9E%8D%E8%AE%BA%E6%96%87%E6%95%B4%E7%90%86" target="_blank" rel="noopener" :lang="zhLang('论文')">论文/AI金融论文整理</a>{{ t('resources.libNotesAfter') }}</p>
       <p v-if="isConf" class="fine">{{ t('resources.cfFine') }}</p>
       <p v-else-if="isOverseas" class="fine">{{ t('resources.ocFine') }}</p>
+      <p v-else-if="isOpen" class="fine">{{ t('resources.osFineBefore') }}<a :href="link('/contact')">{{ t('site.navContact') }}</a>{{ t('resources.osFineAfter') }}</p>
       <p v-else class="fine">{{ t('resources.libFineBefore') }}<a :href="link('/contact')">{{ t('site.navContact') }}</a>{{ t('resources.libFineAfter') }}</p>
     </main>
   </div>

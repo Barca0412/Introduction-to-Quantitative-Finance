@@ -3,14 +3,14 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融与量化研究资源站 · Introduction to Quantitative Finance：量化课程讲义、研报库，和每天更新的 AI × 金融论文雷达"></a>
+  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融与量化研究资源站 · Introduction to Quantitative Finance：量化课程讲义、资料库，和每天更新的 AI × 金融论文雷达"></a>
 </p>
 
 <p align="center">
   <a href="https://quant.hfthnu.com/"><strong>网站 quant.hfthnu.com</strong></a> ·
   <a href="https://quant.hfthnu.com/tutorials/"><strong>教程</strong></a> ·
   <a href="https://quant.hfthnu.com/arxiv/"><strong>论文雷达</strong></a> ·
-  <a href="https://quant.hfthnu.com/library/"><strong>研报库</strong></a> ·
+  <a href="https://quant.hfthnu.com/library/"><strong>资料库</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>参与讨论</strong></a>
 </p>
 
@@ -30,9 +30,8 @@
 | --- | --- |
 | [教程](https://quant.hfthnu.com/tutorials/) | 每一讲是一个完整小项目，附代码、样例数据和练习 |
 | [知识库](https://quant.hfthnu.com/wiki/) | 多因子框架、数据源、因子、回测、组合优化的概念页 |
-| [研报库](https://quant.hfthnu.com/library/) | 国内券商金工研报（可按系列、券商、时间筛选）、海外机构量化研究入口和学术论文，都能在线阅读 |
+| [资料库](https://quant.hfthnu.com/library/) | 国内券商金工研报（可按系列、券商、时间筛选）、海外机构量化研究、学术论文、金融学会议论文，以及精选开源项目 |
 | [论文雷达](https://quant.hfthnu.com/arxiv/) | 每天抓取 arXiv 新论文，打标签、写中文摘要，支持语义检索 |
-| [资源](https://quant.hfthnu.com/resources/) | 精选开源项目、数据接口、论坛和课程 |
 
 ### 从哪里开始
 
@@ -155,7 +154,7 @@
 ### 基金研究
 
 - [FundCombination](https://github.com/MrDujing/FundCombination)
-- 基金研究相关的卖方研报见 [研报库 · 基金研究](https://quant.hfthnu.com/library/#基金研究)
+- 基金研究相关的卖方研报见 [资料库 · 基金研究](https://quant.hfthnu.com/library/#基金研究)
 - ...
 
 ### 量化论坛

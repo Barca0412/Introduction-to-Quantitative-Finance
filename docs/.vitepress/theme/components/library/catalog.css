@@ -105,6 +105,15 @@
 .content-view .rc-extra { margin-block-start: 72px; }
 .content-view .rc-extra-lead { margin-block: 12px 8px; color: var(--muted); font-size: var(--step-small); }
 
+/* 开源项目：列表下面的组合方案和学习路径，几小块并排 */
+.content-view .rc-guide + .rc-guide { margin-block-start: 56px; }
+.content-view .rc-guide-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 28px 36px; margin-block-start: 20px; }
+.content-view .rc-guide-part h3 { font-size: 1rem; font-weight: 600; }
+.content-view .rc-guide-part ol { margin-block-start: 10px; padding-inline-start: 1.25em; list-style: decimal; color: var(--ink); font-size: 0.9375rem; line-height: 1.6; }
+.content-view .rc-guide-part li + li { margin-block-start: 6px; }
+.content-view .rc-guide-part li::marker { color: var(--muted); }
+.content-view .rc-guide-part b { font-weight: 600; }
+
 @media (max-width: 960px) {
   .content-view .rc-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   /* 窄屏：左栏变成两行横向滚动的选项 */

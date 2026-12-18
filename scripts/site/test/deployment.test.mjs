@@ -50,7 +50,7 @@ test('server verification compares the exact public manifest', () => {
 })
 test('deployment verification rejects old UI even with the correct data manifest', async () => {
   const root = await mkdtemp(join(tmpdir(), 'quant-deploy-test-'))
-  const pages = ['/', '/tutorials/', '/resources/', '/library/', '/contact', '/arxiv/', '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about',
+  const pages = ['/', '/tutorials/', '/library/', '/library/opensource', '/contact', '/arxiv/', '/arxiv/papers', '/arxiv/trends', '/arxiv/people', '/arxiv/about',
     '/en/', '/en/arxiv/', '/en/arxiv/papers', '/en/about']
   const files = new Map(pages.map(path => [path, `<html><body>${path}: new UI</body></html>`]))
   files.set('/arxiv-data/manifest.json', JSON.stringify({ latest_published_date: '2026-11-14' }))
