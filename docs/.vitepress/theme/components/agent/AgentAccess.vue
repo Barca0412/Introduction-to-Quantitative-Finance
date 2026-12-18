@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/index.js'
 import { data as initial } from '../../agent.data.js'
 import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './access.mjs'
 import { recordDate } from './research.mjs'
+import AgentConnect from './AgentConnect.vue'
 import { ArrowUpRight, Check, Copy, Search } from 'lucide-vue-next'
 
 const { t, code, fmt, link } = useI18n()
@@ -12,7 +13,7 @@ const collections = ['reports', 'news', 'papers', 'meetings']
 const pages = { reports: '/library/', news: '/news/', papers: '/arxiv/papers', meetings: '/library/conferences' }
 const client = ref(clients[0]), setup = ref(false), local = ref(false)
 const catalog = ref('https://quant.hfthnu.com/data/v1/catalog.json')
-const text = ref(null), full = ref(null), address = ref(null), copied = ref(''), input = ref(initial.q), topic = ref(initial.q)
+const text = ref(null), full = ref(null), copied = ref(''), input = ref(initial.q), topic = ref(initial.q)
 const groups = shallowRef(initial.groups), selected = ref('reports')
 const busy = ref(false), failed = ref(false)
 const active = computed(() => groups.value[selected.value])
@@ -27,7 +28,7 @@ onMounted(() => {
   if (local.value || location.protocol === 'https:') catalog.value = new URL(withBase('/data/v1/catalog.json'), location.origin).href
 })
 watch([client, prompt], () => { copied.value = '' })
-// Copies the address or the instructions. Where the clipboard is refused, the text is
+// Copies the instructions. Where the clipboard is refused, the text is
 // selected instead so the reader can copy it by hand.
 async function copy(key, value, element) {
   try {
@@ -67,23 +68,13 @@ async function run(value) {
 
 <template>
   <div class="page agent-access">
-    <header>
+    <template v-if="HOSTED.live">
+      <AgentConnect :stats="initial.stats" />
+    </template>
+    <header v-else>
       <h1>{{ t('agent.title') }}</h1>
-      <p>{{ t(HOSTED.live ? 'agent.introHosted' : 'agent.intro') }}</p>
+      <p>{{ t('agent.intro') }}</p>
     </header>
-    <section v-if="HOSTED.live" class="connect">
-      <div class="address">
-        <code ref="address">{{ HOSTED.mcp }}</code>
-        <button class="btn btn-accent" @click="copy('address', HOSTED.mcp, address)">
-          <component :is="copied === 'address' ? Check : Copy" :size="17" aria-hidden="true" />
-          {{ t(copied === 'address' ? 'agent.copied' : 'agent.copyAddress') }}
-        </button>
-      </div>
-      <p v-if="copied === 'address-manual'" class="note" role="status">{{ t('agent.manual') }}</p>
-      <p class="note">Claude Code: <code>{{ HOSTED.claudeCode }}</code></p>
-      <p class="note">{{ t('agent.hostedOtherHow') }}</p>
-      <p class="note">{{ t('agent.recordLine') }}<code>{{ HOSTED.quiet }}</code></p>
-    </section>
     <component :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client">
       <summary v-if="HOSTED.live">{{ t('agent.localTitle') }}</summary>
         <h2 id="client">{{ t('agent.clients') }}</h2>
@@ -184,12 +175,9 @@ h1, h2 { font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
 h1 { font-size: clamp(2rem,4vw,3.5rem); }
 h2 { font-size: 1.3rem; }
 header p { font-size: var(--step-body); color: var(--muted); margin-top: 12px; }
-.connect { margin-top: 26px; }
-.address { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--surface); padding: 14px 16px 14px 20px; border-radius: var(--box); }
-.address code { flex: 1; min-width: 0; font-size: 1.08rem; overflow-wrap: anywhere; user-select: all; }
-.connect .note code, .fold .note code, dd code { font-size: .92em; background: var(--surface); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
+.fold .note code, dd code { font-size: .92em; background: var(--surface); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; user-select: all; }
 section.instructions { margin-top: 30px; padding-bottom: 30px; }
-.connect + .fold, section.instructions + .fold { margin-top: 34px; }
+.asks + .fold, section.instructions + .fold { margin-top: 34px; }
 .fold { border-top: 1px solid var(--rule); }
 .fold:last-child { border-bottom: 1px solid var(--rule); }
 .fold > summary { padding: 15px 0; font-size: 1.05rem; font-weight: 600; }
@@ -212,7 +200,7 @@ button { cursor: pointer; }
 .record dd { margin: 4px 0 0; line-height: 1.65; overflow-wrap: anywhere; }
 .record dd p + p { margin-top: 6px; }
 .actions { margin-top: 18px; gap: 15px; flex-wrap: wrap; }
-.actions button, .address button { gap: 8px; }
+.actions button { gap: 8px; }
 .guide { display: inline-block; font-size: .95rem; }
 form { padding: 4px 4px 4px 16px; margin-top: 4px; border: 1px solid var(--control); border-radius: var(--radius); }
 form:focus-within { border-color: var(--ink); }
@@ -240,9 +228,6 @@ pre { background: var(--surface); margin-top: 8px; padding: 14px; border-radius:
   .collections { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 540px) {
-  .address { flex-direction: column; align-items: stretch; padding: 16px; }
-  .address code { flex: none; font-size: 1rem; }
-  .address button { justify-content: center; }
   .choices { gap: 5px; }
   .choices button { padding: 6px 10px; font-size: .88rem; gap: 4px; }
   .prompt { padding: 16px; font-size: .94rem; }
