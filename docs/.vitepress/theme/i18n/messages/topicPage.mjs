@@ -1,6 +1,8 @@
 // Text for the direction pages (/arxiv/topic/<id>/), the question pages
 // (/arxiv/question/<id>/) and their list (/arxiv/topic/): RadarTopic.vue and
 // scripts/site/topic_pages.mjs. Keys are used as 'topicPage.<key>'; see ../core.mjs.
+// 'Asset pricing & factors' -> 'asset pricing & factors'; 'LLM agents' stays.
+const inSentence = (name) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name)
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`
 
 export default {
@@ -14,8 +16,9 @@ export default {
     count: ({ n, code }) => `${n} 篇${code ? `，${code} 篇有代码` : ''}`,
     title: '{name}：AI × 金融论文梳理',
     questionTitle: '{name}',
-    description: ({ name, n, code, to }) => `论文雷达收录的 ${n} 篇「${name}」方向 AI × 金融论文：每周篇数、高频关键词、代表论文、${code} 篇公开代码的论文、相关研报和会议报告。更新到 ${to}。`,
-    questionDescription: ({ name, n, code }) => `${name} 论文雷达按这个问题汇总了 ${n} 篇相关论文：方法怎么演进、各自报告了什么结果和局限、${code} 篇有代码。`,
+    otherMethods: '其他方法',
+    description: ({ name, n, code, to }) => `论文雷达收录的 ${n} 篇「${name}」方向 AI × 金融论文：每周篇数、高频关键词、代表论文${code ? `、${code} 篇公开代码的论文` : ''}、相关研报和会议报告。更新到 ${to}。`,
+    questionDescription: ({ name, n, code }) => `${name} 论文雷达按这个问题汇总了 ${n} 篇相关论文：方法怎么演进、各自报告了什么结果和局限${code ? `、${code} 篇有代码` : ''}。`,
     lead: ({ papers, from, to, withCode, accepted }) => `论文雷达在这个方向收录了 ${papers} 篇论文（${from} 至 ${to}），其中 ${accepted} 篇已被会议或期刊录用或发表，${withCode} 篇的作者写了代码或模型链接。`,
     questionLead: ({ papers, from, to, withCode }) => `按这个问题在论文雷达里找到 ${papers} 篇最相关的论文（${from} 至 ${to}），其中 ${withCode} 篇的作者写了代码或模型链接。下面依次是代表论文、方法演进、各自报告的结果和局限。`,
     note: '本页由程序根据论文雷达的数据生成，随数据每天更新。只包含本站收录的 AI × 金融论文，不是这个方向的全部研究。一句话总结和要点由模型根据摘要生成，引用前请核对原文。',
@@ -62,8 +65,9 @@ export default {
     count: ({ n, code }) => `${plural(n, 'paper')}${code ? `, ${code} with code` : ''}`,
     title: '{name}: AI in Finance Papers',
     questionTitle: '{name}',
-    description: ({ name, n, code, to }) => `${plural(n, 'AI-in-finance paper')} on ${name} in FinPaperRadar: weekly counts, frequent keywords, representative papers, ${code} with public code, related reports and talks. Updated through ${to}.`,
-    questionDescription: ({ name, n, code }) => `${name} FinPaperRadar gathers ${plural(n, 'paper')} on this question: how the methods evolved, the results and limitations each reports, and ${code} with code.`,
+    otherMethods: 'Other methods',
+    description: ({ name, n, code }) => `${plural(n, 'AI-in-finance paper')} on ${inSentence(name)}${code ? `, ${code} with public code` : ''}: representative and latest papers, weekly counts, and top institutions.`,
+    questionDescription: ({ name, n, code }) => `${name}${/[?]$/.test(name) ? '' : ':'} ${plural(n, 'paper')} side by side${code ? ` (${code} with code)` : ''}, with methods, reported results and limitations.`,
     lead: ({ papers, from, to, withCode, accepted }) => `FinPaperRadar has ${plural(papers, 'paper')} in this direction (${from} to ${to}); ${accepted} accepted or published at a conference or journal, and ${withCode} whose authors gave a code or model link.`,
     questionLead: ({ papers, from, to, withCode }) => `The ${plural(papers, 'paper')} in FinPaperRadar closest to this question (${from} to ${to}); ${withCode} of them give a code or model link. Below: the papers, how the methods evolved, and the results and limitations each reports.`,
     note: 'This page is generated from FinPaperRadar data and updated daily. It covers only the AI-in-finance papers this site collects, not all research in the direction. Summaries and notes are written by a model from abstracts: check the paper before citing.',

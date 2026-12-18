@@ -144,8 +144,23 @@ export const topicSummaries = code => topicViews(code).map(({ kind, id, view }) 
 
 export const topicPath = (code, kind, id) => `${prefix(code)}/arxiv/${kind === 'question' ? 'question' : 'topic'}/${id}/`
 export const topicTitle = (code, view) => translate(code, view.kind === 'question' ? 'topicPage.questionTitle' : 'topicPage.title', { name: view.name })
-export const topicDescription = (code, view) => translate(code, view.kind === 'question' ? 'topicPage.questionDescription' : 'topicPage.description',
-  { name: view.name, n: view.papers, code: view.withCode, to: view.to })
+
+/**
+ * Title and description for search results (config.ts); the heading on the page stays
+ * topicTitle. They have to fit: 60 characters for the title, so the site's name is added only
+ * where there is room (`suffix`) and a long question has a shorter form (seo_en in
+ * questions.json), and 155 for an English description.
+ */
+export function topicSeo(code, view) {
+  const question = view.kind === 'question'
+  const name = question ? loadQuestions().find(q => q.id === view.id)?.['seo_' + code] || view.name
+    : view.id === 'other' ? translate(code, 'topicPage.otherMethods') : view.name
+  const title = topicTitle(code, { ...view, name })
+  return {
+    title, suffix: `${title} | FinPaperRadar`.length <= 60,
+    description: translate(code, question ? 'topicPage.questionDescription' : 'topicPage.description', { name, n: view.papers, code: view.withCode, to: view.to }),
+  }
+}
 
 /** What each page shows, for its "last changed" date (scripts/site/page_dates.mjs). */
 export function topicPageContents(codes) {

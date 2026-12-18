@@ -1,10 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
+import { parse } from 'yaml'
 import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { validate, loadExperiments, FIELDS, CODE_STATUS } from '../experiments.mjs'
-import { loadQuestions, topicMarkdown, topicTitle, topicDescription, topicPath, stated } from '../topic_pages.mjs'
+import { loadQuestions, topicMarkdown, topicTitle, topicSeo, topicPath, stated } from '../topic_pages.mjs'
 import { writeSnapshot, EXTRAS, sha256 } from '../public_data.mjs'
 import { HOSTED } from '../../../docs/.vitepress/theme/components/agent/access.mjs'
 import { llmsText } from '../seo.mjs'
@@ -64,7 +65,29 @@ test('a direction page as Markdown lists counts, papers and code, and says it is
   assert.equal(topicPath('en', 'direction', 'rl'), '/en/arxiv/topic/rl/')
   assert.match(topicMarkdown('en', view), /This page: https:\/\/quant\.hfthnu\.com\/en\/arxiv\/topic\/rl\//)
   assert.equal(topicTitle('en', view), '强化学习: AI in Finance Papers')
-  assert.ok(topicDescription('zh', view).length < 160)
+  assert.ok(topicSeo('zh', view).description.length < 160)
+})
+
+test('search titles and descriptions of every English direction and question page fit', () => {
+  const tx = parse(readFileSync(new URL('../../arxiv_radar/vocab/taxonomy.yaml', import.meta.url), 'utf8'))
+  const views = [
+    ...[...tx.finance_domains, ...tx.methods].filter(t => t.id !== 'none').map(t => ({ kind: 'direction', id: t.id, name: t.label_en })),
+    ...loadQuestions().map(q => ({ kind: 'question', id: q.id, name: q.en })),
+  ]
+  assert.ok(views.length >= 26 && views.every(v => v.name))
+  for (const view of views) {
+    const seo = topicSeo('en', { ...view, papers: 1234, withCode: 567, to: '2026-12-16' })
+    const title = seo.title + (seo.suffix ? ' | FinPaperRadar' : '')
+    assert.ok(title.length <= 60, `${title.length}: ${title}`)
+    assert.ok(seo.description.length <= 155, `${seo.description.length}: ${seo.description}`)
+  }
+  const list = readFileSync(new URL('../../../docs/en/arxiv/topic/index.md', import.meta.url), 'utf8')
+  assert.ok(list.match(/^seoTitle: "(.*)"$/m)[1].length <= 60 && list.match(/^description: "(.*)"$/m)[1].length <= 155)
+  // Nothing is said about code when no paper has any.
+  for (const code of ['zh', 'en']) for (const kind of ['direction', 'question']) {
+    assert.doesNotMatch(topicSeo(code, { kind, id: 'x', name: 'X', papers: 3, withCode: 0, to: '2026-12-16' }).description, /code|代码/)
+  }
+  assert.match(topicSeo('en', { kind: 'direction', id: 'asset-pricing', name: 'Asset pricing & factors', papers: 113, withCode: 13 }).description, /^113 AI-in-finance papers on asset pricing & factors, 13 with public code: /)
 })
 
 test('a question page never fills in experiment conditions nobody has read', () => {
