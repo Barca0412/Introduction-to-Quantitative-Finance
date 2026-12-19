@@ -5,11 +5,17 @@
 @media (max-width: 760px) {
   .content-view.home main { padding-block-start: 0; }
   .content-view .m-cover { display: block; background: var(--ink); color: var(--bg); }
+  /* 深色模式下 --ink 和 --bg 会对调，封面会变成浅底浅字；在封面里把这两个变量固定成电脑封面深色时用的那组颜色 */
+  .dark .content-view .m-cover { --ink: #07160f; --bg: #f7f7f7; }
   .content-view .mc-in { padding: 22px var(--margin) 26px; }
   .content-view .mc-kicker { display: flex; justify-content: space-between; gap: 12px; padding-block-end: 10px; border-block-end: 1px solid rgba(247, 247, 247, 0.16); color: rgba(247, 247, 247, 0.68); font-size: 0.8125rem; }
   .content-view .mc-title { margin-block-start: 20px; font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; }
   .content-view .mc-title em { font-style: normal; color: var(--accent); }
-  .content-view .mc-lead { margin-block-start: 12px; font-size: 0.9375rem; line-height: 1.65; color: rgba(247, 247, 247, 0.85); }
+  /* 标题下面是愿景句。说"这里现在有什么"的那行小字放在封面最下面、数字带的上面，免得把头条和按钮挤出第一屏 */
+  .content-view .mc-lead { margin-block-start: 14px; font-size: 1rem; line-height: 1.6; color: var(--bg); }
+  html[lang="zh-CN"] .content-view .mc-lead span { display: inline-block; white-space: pre; }
+  html:not([lang="zh-CN"]) .content-view .mc-lead { text-wrap: balance; }
+  .content-view .mc-now { margin-block-start: 6px; font-size: 0.8125rem; line-height: 1.6; color: rgba(247, 247, 247, 0.68); text-wrap: pretty; }
   .content-view .mc-top { display: grid; gap: 8px; margin-block-start: 22px; padding: 16px; border-radius: var(--box); background: rgba(247, 247, 247, 0.07); transition: background-color 120ms ease-out; }
   .content-view .mc-top:active { background: rgba(247, 247, 247, 0.12); }
   .content-view .mc-top-l { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-size: 0.75rem; font-weight: 600; }

@@ -16,6 +16,8 @@ import RadarNotice from './radar/RadarNotice.vue'
 import { useI18n } from '../i18n/index.js'
 import { lectureView } from '../paths.js'
 const { t, link, fmt, code, isZh } = useI18n()
+// The vision sentence, in the parts between which a line may end (see home.mjs).
+const vision = computed(() => t('home.vision').split('|'))
 // Phone widths: a cover instead of the hero (home-cover.css): today's top story and the numbers.
 const cover = computed(() => homeNews[code.value] || null)
 // Desktop cover and dashboard (home-dash.css): today's news, the numbers and the panels below.
@@ -75,10 +77,11 @@ watch(code, async c => {
 <div class="m-cover"><div class="mc-in">
 <p class="mc-kicker"><span>{{ t('home.coverKicker') }}</span><span v-if="cover" class="num">{{ cover.label }}</span></p>
 <p class="mc-title" role="heading" aria-level="1"><template v-if="t('home.coverLine1')">{{ t('home.coverLine1') }}<br></template><em>{{ t('home.coverAccent') }}</em><template v-for="k in ['coverLine3', 'coverLine4']" :key="k"><template v-if="t(`home.${k}`)"><br>{{ t(`home.${k}`) }}</template></template></p>
-<p class="mc-lead">{{ t('home.coverLead') }}</p>
+<p class="mc-lead"><span v-for="(s, i) in vision" :key="i">{{ s }}</span></p>
 <a v-if="cover" class="mc-top" :href="link('/news/')"><span class="mc-top-l"><i aria-hidden="true"></i>{{ t('home.coverTop') }}<template v-if="cover.top.kind"> · {{ cover.top.kind }}</template></span><span class="mc-top-t">{{ cover.top.text }}</span></a>
 <a class="mc-btn" :href="link('/news/')">{{ cover ? t('home.coverRead', { n: cover.count }) : t('home.coverReadNone') }}</a>
 <a class="mc-more" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a>
+<p class="mc-now">{{ t('home.coverLead') }}</p>
 </div>
 <div class="mc-ribbon"><a :href="link('/arxiv/papers')"><b class="num">{{ count }}</b><span>{{ t('home.coverPapers') }}</span></a><a :href="link('/library/')"><b class="num">{{ siteMeta.reports.count }}</b><span>{{ t('home.coverReports') }}</span></a><a :href="link('/library/opensource')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.coverResources') }}</span></a></div>
 </div>
@@ -86,9 +89,9 @@ watch(code, async c => {
 <div class="d-intro">
 <p class="d-kicker"><span>{{ t('home.coverKicker') }}</span><span v-if="cover" class="num">{{ cover.label }}</span></p>
 <h1 id="home-title" class="d-title"><span v-if="t('home.coverLine1')">{{ t('home.coverLine1') }} </span><span><em>{{ t('home.coverAccent') }}</em>{{ t('home.coverLine3') }}</span><span v-if="t('home.coverLine4')">{{ t('home.coverLine4') }}</span></h1>
-<p class="d-lead">{{ t('home.heroSentence') }}</p>
+<p class="d-lead"><span v-for="(s, i) in vision" :key="i">{{ s }}</span></p>
 <p class="d-actions"><a class="btn btn-accent" :href="link('/news/')">{{ news ? t('home.dashNewsAll', { n: news.count }) : t('home.coverReadNone') }}</a><a class="d-link" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a></p>
-<p v-if="t('home.heroBy')" class="d-by">{{ t('home.heroBy') }}</p>
+<p class="d-by">{{ t('home.coverLead') }}</p>
 <SiteLiveStats />
 </div>
 <section v-if="news" class="d-news" aria-labelledby="h-news">
