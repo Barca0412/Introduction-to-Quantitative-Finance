@@ -6,16 +6,40 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ATLAS_DIR, loadAtlas } from '../../../scripts/site/atlas.mjs'
 import { ROOT } from '../../../scripts/site/lib.mjs'
+import { paperSlug } from './components/radar/paperLinks.mjs'
+
+// The radar papers that have a page in this build. The map may be newer than the radar data
+// a build starts from; a paper without a page here links to arXiv instead.
+function radarPages() {
+  const base = join(ROOT, 'docs', 'public', 'arxiv-data')
+  const file = join(base, 'manifest.json')
+  if (!existsSync(file)) return null
+  const manifest = JSON.parse(readFileSync(file, 'utf8'))
+  const slugs = new Set()
+  for (const group of [manifest.recent, ...(manifest.archive || [])]) {
+    for (const part of group?.papers || []) {
+      const path = join(base, part.file)
+      if (existsSync(path)) for (const paper of JSON.parse(readFileSync(path, 'utf8')).papers) slugs.add(paperSlug(paper.id))
+    }
+  }
+  return slugs
+}
 
 function loadMap(ids) {
   const file = join(ATLAS_DIR, 'map.json')
   if (!existsSync(file)) return null
   const map = JSON.parse(readFileSync(file, 'utf8'))
   // Milestones removed since the map was computed are left out; their lines go with them.
-  const points = [...map.papers, ...map.milestones]
+  const pages = radarPages()
+  const papers = map.papers.map((p) => {
+    const slug = p.h?.match(/^\/arxiv\/paper\/([^/]+)\/$/)?.[1]
+    if (!slug || !pages || pages.has(slug)) return p
+    return { ...p, h: /^\d{4}\.\d{4,5}(v\d+)?$/.test(slug) ? `https://arxiv.org/abs/${slug}` : '' }
+  })
+  const points = [...papers, ...map.milestones]
   const keep = points.map((p) => !p.m || ids.has(p.m))
   return {
-    w: map.w, h: map.h, built: map.built, sources: map.sources, papers: map.papers.length, points,
+    w: map.w, h: map.h, built: map.built, updated: map.updated || '', added: map.added || 0, sources: map.sources, papers: papers.length, points,
     edges: map.edges.filter(([a, b]) => keep[a] && keep[b]),
     regions: map.regions.filter((r) => r.zh && r.en),
   }
