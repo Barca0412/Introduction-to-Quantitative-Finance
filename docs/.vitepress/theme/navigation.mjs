@@ -8,6 +8,8 @@ export function sectionPath(href, base, origin) {
   return splitLocale('/' + url.pathname.slice(base.length)).rest.replace(/\.html$/, '')
 }
 
+export const IDLE_WARM = ['/library/', '/arxiv/', '/news/', '/agent/', '/tutorials/', '/contact']
+
 export function canWarm(connection) {
   return !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType)
 }
@@ -51,11 +53,17 @@ export function installNavigation(router, base, loaders, setPending, win = windo
 
   // Start the view alongside the route module, not after the old page unmounts.
   // Do not await here: the router owns cancellation and browser history.
-  router.onBeforePageLoad = href => {
+  // Keep a hook another module set before this one; it may still cancel the load.
+  function start(href) {
     if (!router.route.component) return
     clearTimeout(intent)
     pending = { href, ready: warm(section(href)) }
     setPending(true)
+  }
+  const before = router.onBeforePageLoad
+  router.onBeforePageLoad = href => {
+    if (!before) return start(href)
+    return Promise.resolve(before(href)).then(result => result === false ? false : start(href))
   }
   const after = router.onAfterRouteChanged
   router.onAfterRouteChanged = href => {
@@ -72,7 +80,8 @@ export function installNavigation(router, base, loaders, setPending, win = windo
 
   // Only the homepage's main destinations, one at a time after window.load.
   // Do not pull in the reader, full paper search, other library tabs or models.
-  const queue = ['/library/', '/arxiv/', '/news/', '/agent/', '/tutorials/', '/contact']
+  // The atlas view (about 150 KB) is warmed on intent only, not for every homepage visit.
+  const queue = IDLE_WARM.slice()
   function schedule() {
     if (!queue.length || !win.requestIdleCallback) return
     win.requestIdleCallback(async () => {

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sectionPath, canWarm, sharedLoader, installNavigation } from '../../../docs/.vitepress/theme/navigation.mjs'
+import { sectionPath, canWarm, sharedLoader, installNavigation, IDLE_WARM } from '../../../docs/.vitepress/theme/navigation.mjs'
 import summary, { browserCatalog, reportCatalog, paperCatalog, journalPapers, overseasCatalog, opensourceCatalog } from '../../../docs/.vitepress/theme/library.data.js'
 import reports from '../../../docs/.vitepress/theme/libraryReports.data.js'
 import papers from '../../../docs/.vitepress/theme/libraryPapers.data.js'
@@ -105,4 +105,30 @@ test('warm only main views on idle and keep the latest navigation pending during
   await Promise.resolve()
   assert.equal(pending.at(-1), false)
   assert.deepEqual(tracked, ['/library/', '/agent/'])
+})
+
+test('the atlas view warms on intent only, and an earlier page hook can still cancel', async () => {
+  const listeners = {}, queue = [], calls = []
+  const win = {
+    location: { origin, href: origin + '/' },
+    document: { readyState: 'complete', addEventListener(type, fn) { listeners[type] = fn } },
+    navigator: {},
+    requestIdleCallback(fn) { queue.push(fn) },
+  }
+  const seen = []
+  const router = { route: { component: {} }, onBeforePageLoad: href => { seen.push(href); return href !== '/blocked/' } }
+  const loaders = Object.fromEntries([...IDLE_WARM, '/atlas/'].map(path => [path, async () => { calls.push(path) }]))
+  const pending = []
+  installNavigation(router, '/', loaders, value => pending.push(value), win)
+  while (queue.length) await queue.shift()()
+  assert.deepEqual(calls, IDLE_WARM)
+  assert.ok(!calls.includes('/atlas/'))
+  const anchor = { href: origin + '/atlas/', contains: () => false, hasAttribute: () => false }
+  listeners.pointerdown({ target: { closest: () => anchor }, type: 'pointerdown' })
+  assert.equal(calls.at(-1), '/atlas/')
+  assert.equal(await router.onBeforePageLoad('/blocked/'), false)
+  assert.deepEqual(pending, [])
+  await router.onBeforePageLoad('/atlas/')
+  assert.deepEqual(seen, ['/blocked/', '/atlas/'])
+  assert.deepEqual(pending, [true])
 })

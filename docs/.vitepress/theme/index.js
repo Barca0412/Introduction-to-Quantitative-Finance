@@ -41,7 +41,7 @@ const RadarTopic = asyncComponent(() => import('./components/radar/RadarTopic.vu
 const RadarWeekly = asyncComponent(() => import('./components/radar/RadarWeekly.vue'))
 const RadarFaq = asyncComponent(() => import('./components/radar/RadarFaq.vue'))
 const AgentAccess = view('/agent/')
-const AtlasPage = asyncComponent(() => import('./components/atlas/AtlasPage.vue'))
+const AtlasPage = view('/atlas/')
 const NewsPage = view('/news/')
 const WeeklyDigest = asyncComponent(() => import('./components/weekly/WeeklyDigest.vue'))
 const SubscribeTopics = asyncComponent(() => import('./components/SubscribeTopics.vue'))

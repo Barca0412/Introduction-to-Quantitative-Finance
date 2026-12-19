@@ -22,6 +22,7 @@ const destinations = {
   '/library/opensource': catalog('opensource', () => import('./libraryOpensource.data.js')),
   '/library/conferences': catalog('conferences'),
   '/arxiv/': () => import('./components/radar/RadarOverview.vue'),
+  '/atlas/': () => import('./components/atlas/AtlasPage.vue'),
   '/news/': () => import('./components/news/NewsPage.vue'),
   '/agent/': () => import('./components/agent/AgentAccess.vue'),
   '/contact': () => import('./components/SiteArticle.vue'),
