@@ -178,7 +178,7 @@ export default {
 
     useTitle: 'Citation and reuse',
     useLead: 'The figures and data on this page are licensed under CC BY 4.0 and may be used in papers, teaching materials and reports with attribution:',
-    citeText: 'Introduction to Quantitative Finance. AI × Finance Atlas ({version}). https://quant.hfthnu.com/en/atlas/',
+    citeText: 'AI + Finance & Quant Research Resources. AI × Finance Atlas ({version}). https://quant.hfthnu.com/en/atlas/',
     versions: 'A new edition is released every six months with a version number, and earlier editions are retained; stars and citation counts are refreshed more frequently.',
     criteria4: 'It is a survey or monograph that systematically reviews a line of research and is widely cited by later work.',
     chainTitle: 'Business map: which parts of the financial business AI has reached',

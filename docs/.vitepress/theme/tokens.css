@@ -180,6 +180,8 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-nav.open .site-menu .menu-icon i:nth-child(2) { opacity: 0; }
   .site-nav .site-tools summary { padding-inline: 4px; }
   #site-header.on-home { background: var(--ink); color: var(--bg); border-block-end-color: rgba(247, 247, 247, 0.12); }
+  /* 深色模式下 --ink 和 --bg 对调，这里固定成和首页封面一样的深底浅字 */
+  .dark #site-header.on-home { --ink: #07160f; --bg: #f7f7f7; }
   #site-header.on-home .site-name, #site-header.on-home .site-menu, #site-header.on-home .site-tools summary { color: var(--bg); }
   #site-header.on-home .site-name i { border-color: var(--accent); }
   /* 深绿顶栏上的「EN / 中文」：浅色字和浅色边框，不用半透明灰（英文首页上「中文」看不清） */

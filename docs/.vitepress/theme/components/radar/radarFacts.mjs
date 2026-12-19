@@ -85,7 +85,7 @@ export function faqEn(f) {
     },
     {
       q: 'Who maintains FinPaperRadar?',
-      a: 'The Hunan University FinTech Association, Quant Group, as part of the open-source site Introduction to Quantitative Finance. The code and the data pipeline are on GitHub.',
+      a: 'The Hunan University FinTech Association, Quant Group, as part of the open-source site AI + Finance & Quant Research Resources. The code and the data pipeline are on GitHub.',
       links: [['GitHub repository', 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance']],
     },
   ]

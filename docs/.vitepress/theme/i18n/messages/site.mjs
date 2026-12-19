@@ -59,8 +59,8 @@ export default {
     fullData: '完整数据：',
   },
   en: {
-    siteName: 'Introduction to Quantitative Finance',
-    siteShort: 'Intro to Quant Finance',
+    siteName: 'AI + Finance & Quant Research Resources',
+    siteShort: 'AI + Finance & Quant',
     navHome: 'Home',
     loadingPage: 'Loading page…',
     pageLoadFailed: 'Could not load this page. Check your connection and try again.',

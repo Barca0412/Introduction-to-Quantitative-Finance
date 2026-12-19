@@ -4,12 +4,12 @@ sidebar: false
 title: About and citation
 seoTitle: "About & Citation | Hunan University FinTech Association"
 description: "Who maintains this open-source quant finance site, licenses (MIT, CC BY 4.0), how to cite the project and the FinPaperRadar dataset, and how to reach us."
-lead: "Introduction to Quantitative Finance is maintained by the Hunan University FinTech Association, Quant Group. This page explains authorship, licenses, how to cite the project and the FinPaperRadar dataset, and how to contact us."
+lead: "AI + Finance & Quant Research Resources is maintained by the Hunan University FinTech Association, Quant Group. This page explains authorship, licenses, how to cite the project and the FinPaperRadar dataset, and how to contact us."
 ---
 
 <SiteArticle>
 
-**Introduction to Quantitative Finance** is an open-source resource site for quantitative research, written first in Chinese and maintained by the Hunan University FinTech Association, Quant Group. It includes quant research tutorials, a list of open-source resources with notes on research methods, a catalog of research reports and papers, and FinPaperRadar (the AI × Finance Paper Radar), which is updated every day.
+**AI + Finance & Quant Research Resources** (named Introduction to Quantitative Finance until December 2026; the GitHub repository keeps that name) is an open-source resource site for quantitative research, written first in Chinese and maintained by the Hunan University FinTech Association, Quant Group. It includes quant research tutorials, a list of open-source resources with notes on research methods, a catalog of research reports and papers, and FinPaperRadar (the AI × Finance Paper Radar), which is updated every day.
 
 ## Authorship
 
@@ -18,7 +18,7 @@ Different parts of the site have different authors: some come from individuals, 
 ## Licenses
 
 - Code: [MIT](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/LICENSE).
-- Knowledge-base pages and resource notes (the text this project writes itself): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en). You may republish, adapt, and use them in courses or for commercial purposes, as long as you credit "Introduction to Quantitative Finance" and link to the original page.
+- Knowledge-base pages and resource notes (the text this project writes itself): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en). You may republish, adapt, and use them in courses or for commercial purposes, as long as you credit "AI + Finance & Quant Research Resources" and link to the original page.
 - Lectures: each lecture states its license at the top.
 - FinPaperRadar dataset: the labels, summaries, scores and embeddings we generate are licensed under CC BY 4.0; the arXiv metadata itself is CC0.
 - Research reports and papers: copyright stays with the original authors and institutions. This project only indexes them for study and research.

@@ -58,9 +58,12 @@ const TEXT: Record<string, Record<string, any>> = {
     notFound: { title: '页面不存在', quote: '这个地址没有对应的页面，可能已经改名或删除。', linkText: '回到首页', linkLabel: '回到首页' }
   },
   en: {
-    siteName: 'Introduction to Quantitative Finance',
+    siteName: 'AI + Finance & Quant Research Resources',
+    // The English name until 2026-12-19, and still the name of the GitHub repository: alternateName
+    // in the structured data, as for the Chinese former names above.
+    formerNames: ['Introduction to Quantitative Finance'],
     description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
-    ogAlt: 'Introduction to Quantitative Finance: quant research resources and the AI × finance paper radar',
+    ogAlt: 'AI + Finance & Quant Research Resources: quant research resources and the AI × finance paper radar',
     org: 'Hunan University FinTech Association, Quant Group',
     sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Research methods', contact: 'Contribute & contact', about: 'About', careers: 'Careers' },
     all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', aboutCite: 'About & citation',

@@ -5,14 +5,19 @@ const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`
 
 export default {
   zh: {
-    heroSentence: '做量化研究、做 AI + 金融要用到的资源，都整理在这里：开源项目和研报论文，全网 AI × 金融研究的一站式阅读，还有和 AI 一起动手的量化研究教程。',
-    // Mobile cover (phone widths only)
+    // The vision: the sentence under the title on both covers. Wording fixed by the owner on 2026-12-19.
+    // "|" marks where a line may end on a wide desktop cover (HomePage.vue splits on it and the bars are
+    // not shown), so that the three lines there end between phrases. On phones and narrow windows the
+    // sentence wraps like any paragraph; the no-break spaces keep "AI × 金融" and "AI Agent" whole.
+    vision: '致力于成为 |AI\u00a0×\u00a0金融领域的|开放研究基础设施，|让人类研究者和 |AI\u00a0Agent |都能够|发现、理解、验证已有研究，|并拓展研究前沿。',
+    // The covers (the phone's, and the desktop's intro)
     coverKicker: 'AI × 金融 · 每日更新',
     // Cover title lines; coverAccent is set in yellow. An empty line is left out.
     coverLine1: '',
     coverAccent: 'AI+金融',
     coverLine3: '与量化研究',
     coverLine4: '资源站',
+    // What is here today: a small line after the vision.
     coverLead: '全网 AI × 金融论文和要闻每天更新；研报、开源工具和教程也都在这里。',
     coverTop: '今日头条',
     coverRead: ({ n }) => `读今天的 ${n} 条要闻`,
@@ -21,7 +26,6 @@ export default {
     coverPapers: '篇论文',
     coverReports: '份研报',
     coverResources: '个开源项目',
-    heroBy: '湖南大学金融科技协会 Quant Group 开源维护',
 
     // Chinese pages show the lecture's own title prefix ('实战一') instead.
     lectureNumber: '第 {n} 讲',
@@ -87,13 +91,16 @@ export default {
     liveSince: '（自 2026 年 11 月 17 日起）',
   },
   en: {
-    heroSentence: 'Open-source tools, research notes, an index of Chinese quant research reports and a daily AI-in-finance paper radar, for quant students and researchers, plus hands-on lectures to work through with AI.',
+    // No-break spaces keep "AI × finance" on one line.
+    vision: 'We aim to be the open research infrastructure for AI\u00a0×\u00a0finance, where human researchers and AI agents can discover, understand and verify existing research, and extend the research frontier.',
     coverKicker: 'AI × finance · updated daily',
-    coverLine1: 'Introduction to',
-    coverAccent: 'Quantitative Finance',
-    coverLine3: '',
-    coverLine4: '',
-    coverLead: 'AI-in-finance papers and news from around the world, sorted every day; plus reports, open-source tools and lectures.',
+    // The title, as in Chinese: the accent, the rest of the name, then "Resources". The no-break spaces
+    // leave one place to break inside the first two parts: before "&".
+    coverLine1: '',
+    coverAccent: 'AI\u00a0+\u00a0Finance',
+    coverLine3: ' &\u00a0Quant\u00a0Research',
+    coverLine4: 'Resources',
+    coverLead: 'AI × finance papers and news from around the world, updated daily; plus research reports, open-source tools and tutorials.',
     coverTop: 'Top story',
     coverRead: ({ n }) => `Read today's ${n} stories`,
     coverReadNone: 'AI × finance news',
@@ -101,8 +108,6 @@ export default {
     coverPapers: 'papers',
     coverReports: 'reports',
     coverResources: 'open-source projects',
-    // Empty: the English home page shows no maintainer line under the button.
-    heroBy: '',
 
     lectureNumber: 'Lecture {n}',
     inChinese: '(in Chinese)',
@@ -120,8 +125,8 @@ export default {
     ribbonAccepted: 'accepted at top CS conferences',
     ribbonConferences: 'finance conference papers',
     ribbonJournals: 'new papers in top finance journals',
-    ribbonReports: 'broker quant reports',
-    ribbonOverseas: 'overseas research notes',
+    ribbonReports: 'Chinese broker quant reports',
+    ribbonOverseas: 'research notes from global firms',
     ribbonResources: 'open-source projects',
     papersTitle: 'New AI × finance papers',
     papersSub: ({ n }) => `${n} papers so far, each classified and summarized in one line`,
@@ -129,16 +134,16 @@ export default {
     domainsTitle: 'What these papers study',
     domainsSub: 'By finance domain; a paper can belong to more than one',
     domainsMore: 'See the trends',
-    weekTitle: 'This week',
+    weekTitle: 'Weekly digest',
     weekIssue: 'No. {n}',
     weekEvents: ({ n }) => plural(n, 'story', 'stories'),
     weekPapers: ({ n }) => plural(n, 'paper', 'papers'),
-    weekMore: "Read this week's news",
+    weekMore: "Read this week's digest",
     libTitle: 'Library',
-    libSub: 'Broker reports, overseas research, journal and conference papers and open-source projects, searchable in one place',
+    libSub: 'Chinese broker reports, research from global firms, journal and conference papers and open-source projects, searchable in one place',
     libReports: 'Chinese broker reports',
     libReportsNote: '{brokers} brokers; {code} reports come with reproduction code; readable on the site',
-    libOverseas: 'Overseas research',
+    libOverseas: 'Research from global firms',
     libOverseasNote: 'Quant research from {n} firms over the past year',
     libJournals: 'Academic papers',
     libJournalsNote: 'New papers from {n} top finance and economics journals over the past year',
@@ -155,7 +160,7 @@ export default {
     tutSub: 'Each lecture reproduces a classic paper from scratch with Chinese market data, with prompts for AI coding tools at every step (in Chinese for now)',
     resTitle: 'Open-source projects',
     resSub: ({ n, categories, methods }) => `${n} open-source projects in ${categories} categories, each with a one-line note; plus ${methods} notes on research methods`,
-    resEtc: 'and {n} categories in all',
+    resEtc: '{n} categories in all',
     resMore: 'See the projects',
     liveNow: '',
     liveNowAfter: ({ n }) => (Number(n) === 1 ? ' person reading now · ' : ' people reading now · '),
