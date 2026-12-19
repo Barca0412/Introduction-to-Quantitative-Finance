@@ -20,9 +20,16 @@ map a reader saw last week stays recognisable. Run from the repository root:
 4. Label them (`scripts/atlas/labels.py export DIR`, a language model applies
    `scripts/atlas/label_rules.md` to `DIR/batch.jsonl` and writes `DIR/out.jsonl`,
    then `scripts/atlas/labels.py import DIR`). Keep `DIR` outside the repository.
-5. `node scripts/site/atlas_map.mjs --add` again: it places the new papers next to the papers
+5. Summaries for the site's own paper pages (papers not on the radar):
+   `scripts/atlas/labels.py export-summaries DIR2`, a language model applies
+   `scripts/atlas/summary_rules.md` to each `DIR2/batch-K.jsonl` and writes `DIR2/out-K.jsonl`,
+   then `scripts/atlas/labels.py import-summaries DIR2` (adds to `data/papers/notes.json`).
+6. `node scripts/site/paper_library.mjs` writes `data/papers/papers.json`: one page per paper
+   not on the radar (/paper/<slug>/), slugs kept from before, with similar papers.
+7. `node scripts/site/atlas_map.mjs --add` again: it places the new papers next to the papers
    most like them, and marks them `nw: 1` so the page can show "latest additions".
-6. `npm run test:site`, then commit `data/atlas/map.json`.
+8. `npm run test:site`, then commit `data/atlas/map.json`, `data/papers/papers.json` and
+   `data/papers/notes.json`.
 
 With each new atlas version (about twice a year), run `node scripts/site/atlas_map.mjs`
 without `--add` to lay out the whole map again, and rename the areas in

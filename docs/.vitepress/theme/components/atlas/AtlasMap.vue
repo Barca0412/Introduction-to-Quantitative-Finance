@@ -5,7 +5,7 @@
 // 区域名称由编者阅读区内论文后拟定。悬停一点高亮近邻；点论文打开论文页，点代表性工作看详情。
 // 可缩放与拖动：Ctrl/⌘ 加滚轮或触控板双指捏合缩放，右上角按钮也可缩放；放大后文字保持原大小，
 // 并显示更多代表性工作的名称，放得足够大时显示论文标题。
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LANES, clampView, mapMilestones, mapRegions, milestoneDots, textWidth, zoomView } from './layout.mjs'
 import { useI18n } from '../../i18n/index.js'
 
@@ -105,6 +105,20 @@ function onUp(e) {
 }
 function onClickCapture(e) { if (moved >= 4) { e.preventDefault(); e.stopPropagation(); moved = 0 } }
 onBeforeUnmount(() => pointers.clear())
+
+// /atlas/?focus=<key>#map (the link on a paper's page): zoom to that paper and show its name.
+onMounted(() => {
+  const key = new URLSearchParams(window.location.search).get('focus')
+  if (!key) return
+  const i = props.map.points.findIndex((p) => p.k === key)
+  if (i < 0 || i >= props.map.papers) return
+  const p = props.map.points[i]
+  view.value = zoomView({ x: 0, y: 0, w: props.map.w, h: props.map.h }, props.map, 4, p.x, p.y)
+  view.value = clampView({ ...view.value, x: p.x - view.value.w / 2, y: p.y - view.value.h / 2 }, props.map)
+  paperOn.value = i
+  // The page scrolled to #map before this map existed: scroll again now that it does.
+  requestAnimationFrame(() => document.getElementById(window.location.hash.slice(1) || 'map')?.scrollIntoView())
+})
 
 // Names that fit once zoomed in: every milestone from 2×, and from 4× the titles of the
 // papers in view (when not too many).

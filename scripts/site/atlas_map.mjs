@@ -215,7 +215,7 @@ const RADAR_VENUES = [['ICAIF', 'ICAIF'], ['KDD', 'KDD'], ['ACL', 'ACL'], ['AAAI
   ['IJCAI', 'IJCAI'], ['WWW', 'WWW'], ['NeurIPS', 'NeurIPS'], ['Review of Financial Studies', 'Review of Financial Studies'], ['ACM MM', 'ACM MM'],
   ['SIGIR', 'SIGIR'], ['WSDM', 'WSDM'], ['Journal of Finance', 'Journal of Finance'], ['Journal of Financial Economics', 'Journal of Financial Economics'],
   ['ICML', 'ICML'], ['ICLR', 'ICLR']]
-function venueName(row) {
+export function venueName(row) {
   if (VENUES[row.venue]) return VENUES[row.venue]
   if (row.src !== 'radar') return row.venue || ''
   const found = RADAR_VENUES.find(([needle]) => (row.venue || '').length < 40 && (row.venue || '').includes(needle))
@@ -225,7 +225,7 @@ function venueName(row) {
 const CACHE = join(ATLAS_DIR, '.cache')
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
-async function embedder() {
+export async function embedder() {
   const { env, pipeline } = await import('@xenova/transformers')
   const MODEL = 'Xenova/all-MiniLM-L6-v2'
   const models = join(ROOT, 'docs', 'public', 'models')
@@ -244,9 +244,34 @@ async function embedder() {
       used[h] = kept[h]
       return Float32Array.from(kept[h])
     },
-    save() { writeFileSync(file, JSON.stringify(used)) },
+    // Keeps what this run used plus what other runs (the map, the paper pages) cached.
+    save() { writeFileSync(file, JSON.stringify({ ...kept, ...used })) },
   }
 }
+
+/**
+ * Relatedness beyond the text: bibliographic coupling (shared references, cosine of the two
+ * reference sets) and direct citation, both from OpenAlex. `items` carry `refs` (a Set of
+ * OpenAlex ids) and `oa` (their own id). Returns `bonus(i, j)` and the pair `key(i, j)`.
+ */
+export function relatedness(items) {
+  const byRef = new Map()
+  items.forEach((item, i) => { for (const ref of item.refs) byRef.set(ref, [...(byRef.get(ref) || []), i]) })
+  const coupling = new Map()
+  const key = (i, j) => (i < j ? i * 100000 + j : j * 100000 + i)
+  for (const list of byRef.values()) {
+    if (list.length > 200) continue // a reference everyone cites says little
+    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) coupling.set(key(list[a], list[b]), (coupling.get(key(list[a], list[b])) || 0) + 1)
+  }
+  for (const [k, shared] of coupling) { const i = Math.floor(k / 100000), j = k % 100000; coupling.set(k, shared / Math.sqrt(items[i].refs.size * items[j].refs.size)) }
+  const byOa = new Map(items.map((item, i) => [item.oa, i]).filter(([oa]) => oa))
+  const cites = new Set()
+  items.forEach((item, i) => { for (const ref of item.refs) if (byOa.has(ref)) cites.add(key(i, byOa.get(ref))) })
+  return { key, bonus: (i, j) => 0.8 * (coupling.get(key(i, j)) || 0) + (cites.has(key(i, j)) ? 0.25 : 0) }
+}
+
+/** The text a paper is embedded by: its title and abstract (the same in every script, so the cache hits). */
+export const paperText = (row, work, extra = '') => [row.t, work?.ab || extra || row.e || ''].join('\n')
 
 const unit = (v) => { const len = Math.hypot(...v) || 1; return Float32Array.from(v, (x) => x / len) }
 
@@ -262,6 +287,9 @@ async function gather() {
   const work = (id) => (id ? works[`openalex:${id}`] : null)
   const { embed, save } = await embedder()
 
+  // The site's own pages of the papers not on the radar (scripts/site/paper_library.mjs).
+  const pagesFile = join(ROOT, 'data', 'papers', 'papers.json')
+  const slugs = new Map(existsSync(pagesFile) ? readJson(pagesFile).papers.map((p) => [p.k, p.s]) : [])
   const items = [] // papers, then milestones
   const unlabelled = []
   for (const row of rows) {
@@ -270,12 +298,15 @@ async function gather() {
     if (!label) { unlabelled.push(row); continue }
     if (label.fin !== 1) continue
     const w = work(row.work)
-    const text = [row.t, w?.ab || row.e || ''].join('\n')
+    const text = paperText(row, w)
+    // Every paper links to its page on this site: the radar's, or its own (paper_library.mjs).
+    const slug = row.radar ? '' : slugs.get(row.key)
     let href = row.url || (row.doi ? `https://doi.org/${row.doi}` : '')
     if (row.radar) href = `/arxiv/paper/${paperSlug(row.radar)}/`
+    else if (slug) href = `/paper/${slug}/`
     else if (!href && w) href = `https://openalex.org/${w.oa}`
     items.push({
-      paper: { t: row.t, yr: row.year, v: venueName(row), s: label.stage, g: label.segment, a: label.assets?.length ? label.assets : undefined, h: href, r: row.radar ? 1 : undefined },
+      paper: { k: row.radar || slug || undefined, t: row.t, yr: row.year, v: venueName(row), s: label.stage, g: label.segment, a: label.assets?.length ? label.assets : undefined, h: href, r: row.radar ? 1 : undefined },
       text, oa: w?.oa || null, refs: new Set(w?.refs || []),
     })
   }
@@ -292,21 +323,7 @@ async function gather() {
   for (const item of items) vectors.push(unit(await embed(item.text)))
   save()
 
-  // Bibliographic coupling (shared references, cosine of the two reference sets) and direct
-  // citation, both from OpenAlex; only pairs that share something are stored.
-  const byRef = new Map()
-  items.forEach((item, i) => { for (const ref of item.refs) byRef.set(ref, [...(byRef.get(ref) || []), i]) })
-  const coupling = new Map()
-  const key = (i, j) => (i < j ? i * 100000 + j : j * 100000 + i)
-  for (const list of byRef.values()) {
-    if (list.length > 200) continue // a reference everyone cites says little
-    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) coupling.set(key(list[a], list[b]), (coupling.get(key(list[a], list[b])) || 0) + 1)
-  }
-  for (const [k, shared] of coupling) { const i = Math.floor(k / 100000), j = k % 100000; coupling.set(k, shared / Math.sqrt(items[i].refs.size * items[j].refs.size)) }
-  const byOa = new Map(items.map((item, i) => [item.oa, i]).filter(([oa]) => oa))
-  const cites = new Set()
-  items.forEach((item, i) => { for (const ref of item.refs) if (byOa.has(ref)) cites.add(key(i, byOa.get(ref))) })
-  const bonus = (i, j) => 0.8 * (coupling.get(key(i, j)) || 0) + (cites.has(key(i, j)) ? 0.25 : 0)
+  const { bonus, key } = relatedness(items)
   return { items, papers, vectors, bonus, key, unlabelled }
 }
 
@@ -397,7 +414,11 @@ export async function buildMap() {
 
 // A paper's identity across rebuilds: its title (letters and digits in any script), year,
 // venue and link, so that two papers that share a short title stay apart.
-const paperId = (p) => `${p.t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}|${p.yr}|${p.v}|${p.h || ''}`
+// A paper's identity across rebuilds: its key `k` (radar id or page slug); papers placed before
+// keys existed are matched by title (letters and digits in any script), year, venue and link,
+// else by title, year and venue when that is unique.
+const looseId = (p) => `${p.t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}|${p.yr}|${p.v}`
+const paperIds = (p) => [p.k ? `k:${p.k}` : '', `${looseId(p)}|${p.h || ''}`, looseId(p)].filter(Boolean)
 
 /**
  * Adds the papers (and milestones) that are not yet on data/atlas/map.json, keeping every old
@@ -413,10 +434,22 @@ export async function addToMap() {
     writeFileSync(join(CACHE, 'unlabelled.jsonl'), `${unlabelled.map((row) => JSON.stringify({ key: row.key, t: row.t, e: row.e || '' })).join('\n')}\n`)
     console.warn(`${unlabelled.length} papers have no label yet: data/atlas/.cache/unlabelled.jsonl. Label them (data/atlas/.cache/labels.json) and run again to add them.`)
   }
-  const oldAt = new Map(old.papers.map((p, i) => [paperId(p), [p.x, p.y, i]]))
+  const oldAt = new Map()
+  const loose = new Map()
+  old.papers.forEach((p) => loose.set(looseId(p), (loose.get(looseId(p)) || 0) + 1))
+  old.papers.forEach((p, i) => { for (const id of paperIds(p)) if (id !== looseId(p) || loose.get(id) === 1) oldAt.set(id, [p.x, p.y, i]) })
   old.milestones.forEach((m, i) => oldAt.set(`m:${m.m}`, [m.x, m.y, old.papers.length + i]))
-  const idOf = (item) => (item.m ? `m:${item.m}` : paperId(item.paper))
-  const xy = items.map((item) => { const at = oldAt.get(idOf(item)); return at ? [at[0], at[1]] : null })
+  // Each old point is used once, by the first new item that claims it.
+  const claimed = new Set()
+  const findOld = (item) => {
+    for (const id of item.m ? [`m:${item.m}`] : paperIds(item.paper)) {
+      const at = oldAt.get(id)
+      if (at && !claimed.has(at[2])) { claimed.add(at[2]); return at }
+    }
+    return null
+  }
+  const found = items.map(findOld)
+  const xy = found.map((at) => (at ? [at[0], at[1]] : null))
   const fresh = items.map((_, i) => i).filter((i) => !xy[i])
   const gone = old.papers.length + old.milestones.length - (items.length - fresh.length)
 
@@ -445,7 +478,7 @@ export async function addToMap() {
   if (counted) console.log(`neighbours kept (new papers): ${(kept / counted).toFixed(3)}`)
 
   // Old lines are kept (renumbered); each new point gets lines to its two closest papers.
-  const index = new Map(items.map((item, i) => [oldAt.get(idOf(item))?.[2], i]).filter(([o]) => o !== undefined))
+  const index = new Map(found.map((at, i) => [at?.[2], i]).filter(([o]) => o !== undefined))
   const drawn = new Set()
   for (const [a, b] of old.edges) if (index.has(a) && index.has(b)) drawn.add(key(index.get(a), index.get(b)))
   for (const i of fresh) near[i].slice(0, 2).forEach(([j]) => drawn.add(key(i, j)))

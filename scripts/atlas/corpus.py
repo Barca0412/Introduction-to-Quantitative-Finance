@@ -18,6 +18,8 @@ Then scripts/site/atlas_map.mjs turns the cache into data/atlas/map.json (--add 
 """
 import argparse
 import glob
+import re
+import xml.etree.ElementTree as ET
 import json
 import os
 import sys
@@ -50,14 +52,18 @@ def collect(venue_dir, conferences, radar_dir=None):
                 continue
             url = r.get('url') or ''
             rows.append({'key': 'v:' + (r.get('doi') or r.get('arxiv_id') or r.get('title_key')).lower(), 'src': 'venue',
-                         'venue': r['venue_id'], 'year': int(r['year']), 't': r['title'], 'doi': (r.get('doi') or '').lower() or None,
+                         'venue': r['venue_id'], 'year': int(r['year']), 't': r['title'], 'a': authors(r.get('authors')),
+                         'doi': (r.get('doi') or '').lower() or None,
                          'arxiv': r.get('arxiv_id') or None, 'oa': url.rsplit('/', 1)[-1] if 'openalex.org/W' in url else None,
                          'url': url if url and 'openalex.org' not in url else None})
     for x in json.load(open(conferences))['items']:
         if not x.get('ai'):
             continue
-        rows.append({'key': 'm:' + x['s'] + ':' + str(x['si']) + ':' + str(x['y']), 'src': 'meeting', 'venue': x['s'],
-                     'year': int(str(x['y'])[:4]), 't': x['t'], 'e': x.get('e'), 'url': x.get('u')})
+        # A session holds several papers, so the title is part of the key.
+        rows.append({'key': 'm:' + x['s'] + ':' + str(x['si']) + ':' + str(x['y']) + ':' + title_key(x['t']), 'src': 'meeting',
+                     'venue': x['s'], 'year': int(str(x['y'])[:4]), 'my': str(x['y']), 't': x['t'], 'tz': x.get('tz'), 'z': x.get('z'),
+                     'a': [n.strip() for n in (x.get('a') or '').split(',') if n.strip()], 'se': x.get('se'), 'si': str(x.get('si') or ''),
+                     'e': x.get('e'), 'url': x.get('u')})
     for p in radar_papers(radar_dir):
         pid = str(p['id'])
         doi = pid[4:].lower() if pid.startswith('doi:') else None
@@ -74,6 +80,69 @@ def collect(venue_dir, conferences, radar_dir=None):
         seen |= ids
         out.append(row)
     return out
+
+
+def title_key(title):
+    return re.sub(r'[\W_]+', '', (title or '').lower())
+
+
+def authors(value):
+    if isinstance(value, list):
+        return value
+    text = str(value or '').strip()
+    if text.startswith('['):
+        try:
+            import ast
+            return [str(a) for a in ast.literal_eval(text)]
+        except (ValueError, SyntaxError):
+            pass
+    return [a.strip() for a in text.split(',') if a.strip()]
+
+
+def extra_abstracts(rows):
+    """Abstracts for venue papers OpenAlex has none for: OpenReview for papers linked there, else
+    the arXiv entry with exactly the same title. Cached by paper key; never published."""
+    path = os.path.join(CACHE, 'extra_abs.json')
+    done = json.load(open(path)) if os.path.exists(path) else {}
+    ns = {'a': 'http://www.w3.org/2005/Atom'}
+    arxiv_failures = 0
+    for n, row in enumerate(r for r in rows if r['key'] not in done):
+        text = ''
+        forum = re.search(r'openreview\.net/(?:forum|pdf)\?id=([\w-]+)', row.get('url') or '')
+        if forum:
+            for api in ('https://api2.openreview.net', 'https://api.openreview.net'):
+                data = get(f'{api}/notes?' + urllib.parse.urlencode({'id': forum.group(1)}), tries=2)
+                note = ((data or {}).get('notes') or [None])[0]
+                value = ((note or {}).get('content') or {}).get('abstract')
+                text = (value.get('value') if isinstance(value, dict) else value) or ''
+                if text:
+                    break
+        if not text and arxiv_failures < 3:
+            query = 'ti:"' + re.sub(r'[^\w\s-]', ' ', row['t']).strip() + '"'
+            url = 'https://export.arxiv.org/api/query?' + urllib.parse.urlencode({'search_query': query, 'max_results': 5})
+            try:
+                req = urllib.request.Request(url, headers={'User-Agent': UA})
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    feed = ET.fromstring(resp.read())
+                arxiv_failures = 0
+                for entry in feed.findall('a:entry', ns):
+                    if title_key(entry.findtext('a:title', '', ns)) == title_key(row['t']):
+                        text = entry.findtext('a:summary', '', ns) or ''
+                        break
+            except Exception as error:  # noqa: BLE001 - wait, then leave it for the next run
+                arxiv_failures += 1
+                print(f'  arXiv failed ({arxiv_failures}):', error, file=sys.stderr)
+                time.sleep(30 * arxiv_failures)
+                continue
+            time.sleep(3.5)
+        elif not text:
+            continue  # arXiv refused three times in a row: try again next run
+        done[row['key']] = ' '.join(text.split())
+        json.dump(done, open(path, 'w'))
+        if n % 20 == 19:
+            print(f'  abstracts {n + 1}', flush=True)
+    json.dump(done, open(path, 'w'))
+    return done
 
 
 def get(url, tries=3):
@@ -164,6 +233,10 @@ def main():
     with open(os.path.join(CACHE, 'corpus.jsonl'), 'w') as out:
         for row in rows:
             out.write(json.dumps(row, ensure_ascii=False) + '\n')
+    missing = [r for r in rows if r['src'] == 'venue' and not (r['work'] and works['openalex:' + r['work']].get('ab'))]
+    if missing:
+        found = extra_abstracts(missing)
+        print(f'other abstracts (OpenReview, arXiv): {sum(bool(found.get(r["key"])) for r in missing)}/{len(missing)}')
     hit = sum(bool(r['work']) for r in rows)
     with_ab = sum(bool(r['work'] and works['openalex:' + r['work']]['ab']) for r in rows)
     print(f'OpenAlex matched {hit}/{len(rows)}, {with_ab} with an abstract')

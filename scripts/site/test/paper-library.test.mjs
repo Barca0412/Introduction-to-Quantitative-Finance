@@ -1,0 +1,50 @@
+// The site's own pages of the AI × finance papers that are not on the radar (scripts/site/paper_library.mjs).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { PAPERS_FILE, libraryRoutes, librarySlugOfPath, libraryView, slugFor } from '../paper_library.mjs'
+import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
+
+test('a paper page address is readable, short and never given twice', () => {
+  const taken = new Set()
+  const row = { key: 'v:10.1/x', venue: 'aaai', year: 2020, t: 'Energy and Policy Considerations for Modern Deep Learning Research' }
+  const a = slugFor(row, taken); taken.add(a)
+  assert.equal(a, 'aaai-2020-energy-and-policy-considerations-for-modern-deep-learning')
+  const b = slugFor({ ...row, key: 'v:10.1/y' }, taken)
+  assert.equal(b, `${a}-2`)
+  const zh = slugFor({ key: 'm:cicf:12:2024:x', venue: 'cicf', year: 2024, t: '数字金融与企业创新' }, taken)
+  assert.match(zh, /^cicf-2024-[0-9a-f]{8}$/)
+  assert.equal(librarySlugOfPath('/paper/aaai-2020-x/'), 'aaai-2020-x')
+  assert.equal(librarySlugOfPath('paper/aaai-2020-x/index.md'), 'aaai-2020-x')
+  assert.equal(librarySlugOfPath('/arxiv/paper/2612.1/'), '')
+})
+
+test('similar papers on the radar link to arXiv when this build has no page for them', () => {
+  const paper = { s: 'icml-2024-x', k: 'v:x', src: 'venue', v: 'icml', vn: 'ICML', y: 2024, t: 'X', a: [], zh: '概括', near: ['r:2612.00001', 'r:2612.00002', 'kdd-2023-y', 'gone'] }
+  const known = { 'r:2612.00001': ['On the radar', 'arXiv', 2026], 'r:2612.00002': ['Not built here', 'arXiv', 2026], 'kdd-2023-y': { t: 'Library', vn: 'KDD', y: 2023 } }
+  const view = libraryView(paper, 'en', new Set(['2612.00001']), '', (id) => known[id] || null)
+  assert.deepEqual(view.similar.map((s) => s.href), ['/en/arxiv/paper/2612.00001/', 'https://arxiv.org/abs/2612.00002', '/en/paper/kdd-2023-y/'])
+  assert.equal(view.summary, '', 'no English summary: the English page has none')
+  assert.equal(libraryView(paper, 'zh').summary, '概括')
+})
+
+test('every message of the paper pages exists in both languages', () => {
+  const keys = (code) => Object.keys(MESSAGES[code]).filter((k) => k.startsWith('libPaper.')).sort()
+  assert.ok(keys('zh').length > 20)
+  assert.deepEqual(keys('zh'), keys('en'))
+})
+
+test('the paper pages data: unique slugs, required fields, links that resolve', { skip: !existsSync(PAPERS_FILE) }, () => {
+  const { papers, radar } = JSON.parse(readFileSync(PAPERS_FILE, 'utf8'))
+  const slugs = new Set(papers.map((p) => p.s))
+  assert.equal(slugs.size, papers.length, 'slugs are unique')
+  assert.equal(new Set(papers.map((p) => p.k)).size, papers.length, 'keys are unique (a meeting session no longer shares one)')
+  for (const p of papers) {
+    assert.ok(p.t && p.vn && p.y, `${p.s}: title, venue and year`)
+    assert.match(p.s, /^[a-z0-9-]+$/, `${p.s}: a plain address`)
+    for (const id of p.near || []) assert.ok(id.startsWith('r:') ? radar[id.slice(2)] : slugs.has(id), `${p.s}: similar paper ${id} is known`)
+    assert.ok(!('ab' in p) && !('abstract' in p), `${p.s}: no abstract is published`)
+  }
+  const routes = libraryRoutes('zh')
+  assert.equal(routes.length, papers.length)
+})
