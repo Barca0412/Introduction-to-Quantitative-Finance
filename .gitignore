@@ -25,6 +25,8 @@ data/nber_seen.json
 docs/public/arxiv-data/
 docs/public/arxiv-charts/
 docs/public/models/
+# Built from data/atlas/ by scripts/site/atlas.mjs during docs:gen
+docs/public/atlas-data/
 .site-build/
 
 # Library index pages, generated from the PDFs by scripts/site/gen_library.mjs
@@ -95,3 +97,5 @@ data/overseas/
 data/journals/
 # 金融学会议的抓取数据：存在 GitHub Release conferences-data，不进仓库（scripts/conferences/）
 data/conferences/
+# 全景图关系图的中间数据（含论文摘要，只用于计算，不公开）：scripts/atlas/corpus.py
+data/atlas/.cache/

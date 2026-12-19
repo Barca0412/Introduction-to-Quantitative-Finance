@@ -1,0 +1,4346 @@
+# AI × 金融全景图的里程碑库：/atlas/ 页面四张图共用的数据。
+# 每个条目都对照论文、官方代码仓库或官方页面核实过，source 是核实时打开的页面，note 记录核实
+# 过程中的细节和存疑之处。date 取最早可核实的公开版本（预印本、工作论文或期刊在线发表）的年月，
+# 正式发表的期刊或会议写在 venue。based_on 的 to 指向本库条目的 id，或库外基础模型、框架的通用名称；
+# evidence 为 explicit（论文或官方页面明确写明）或 lineage（同一团队的后续工作，或有引文依据的方法延续）。
+# stage、segment、assets 是条目在金融业务中的位置：服务的业务环节、业务板块、实际使用过数据的资产类别，
+# 取值见 scripts/site/atlas.mjs 的 STAGES、SEGMENTS、ASSETS；横跨多个环节的工作按其最终服务的环节归类。
+# 字段检查见 scripts/site/atlas.mjs；改动后运行 node scripts/site/atlas.mjs。
+version: v2026.12
+updated: '2026-12-18'
+entries:
+  - id: fama-french-1993
+    name: Fama-French
+    title: Common risk factors in the returns on stocks and bonds
+    date: 1993-02
+    venue: Journal of Financial Economics 33(1), 1993
+    lane: pricing
+    kind: paper
+    org: [芝加哥大学]
+    org_en: [University of Chicago]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1016/0304-405X(93)90023-5
+    doi: 10.1016/0304-405X(93)90023-5
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity, bond]
+    zh: 提出以市场、规模与账面市值比三个因子解释股票平均收益，并以期限与违约因子解释债券收益，成为实证资产定价研究的标准基准模型之一。
+    en: Proposed explaining average stock returns with market, size and book-to-market factors, and bond returns
+      with term and default factors; it became one of the standard benchmark factor models in empirical asset pricing.
+    source: https://api.openalex.org/works/doi:10.1016/0304-405x(93)90023-5
+    confidence: high
+    note: 原题 Common risk factors in the returns on stocks and bonds，JFE 33(1)，1993-02，OpenAlex 与 Crossref 一致。作者机构取自
+      OpenAlex 收录的署名（University of Chicago）。正式刊出前的工作论文版本没有核实到，date 取期刊刊期。OpenAlex 被引 31706 次（2026-12 读取）。OpenAlex
+      没有收录摘要，zh/en 按论文题目和通行介绍写。因子数据由 French 在 Tuck 商学院的 Kenneth R. French Data Library 持续公开更新（核实时页面可访问，列有 Fama/French
+      3 Factors），所以 open 记为 true；没有 GitHub 官方仓库。清单外补充，作为 2018 年以前的奠基工作。
+  - id: hutchinson-lo-poggio
+    name: Hutchinson-Lo-Poggio
+    title: A Nonparametric Approach to Pricing and Hedging Derivative Securities Via Learning Networks
+    date: 1994-04
+    venue: Journal of Finance 49(3), 1994
+    lane: quant
+    kind: paper
+    org: [麻省理工学院]
+    org_en: [Massachusetts Institute of Technology]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/j.1540-6261.1994.tb00081.x
+    doi: 10.1111/j.1540-6261.1994.tb00081.x
+    fd: [derivatives]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [derivative]
+    zh: 以学习网络从价格数据中非参数地估计衍生品定价公式，能够复现 Black-Scholes 公式，并用于标普 500 期货期权的样本外定价与 Delta 对冲，是神经网络期权定价的早期代表作。
+    en: Estimated derivative pricing formulas nonparametrically with learning networks, recovering the Black-Scholes
+      formula and pricing and delta-hedging S&P 500 futures options out of sample; an early landmark of neural-network
+      option pricing.
+    source: https://api.openalex.org/works/doi:10.1111/j.1540-6261.1994.tb00081.x
+    confidence: high
+    note: 原题 A Nonparametric Approach to Pricing and Hedging Derivative Securities Via Learning Networks。最早公开版本为
+      NBER 工作论文 w4718（Crossref 记录 1994-04，doi 10.3386/w4718），date 按此；Journal of Finance 49(3) 于 1994-07 刊出，页 851
+      起。期刊脚注写明研究在 MIT 人工智能实验室与斯隆管理学院完成，Lo 属斯隆管理学院、Poggio 属人工智能实验室，Hutchinson 当时在 PHZ Partners（剑桥市的公司），org 只列 MIT。OpenAlex
+      被引 931（2026-12 读取）。没有官方代码。
+  - id: altman-marco-varetto
+    name: Altman-Marco-Varetto
+    title: 'Corporate distress diagnosis: Comparisons using linear discriminant analysis and neural networks (the
+      Italian experience)'
+    date: 1994-05
+    venue: Journal of Banking & Finance 18(3), 1994
+    lane: credit
+    kind: paper
+    org: [纽约大学, Centrale dei Bilanci]
+    org_en: [New York University, Centrale dei Bilanci]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1016/0378-4266(94)90007-8
+    doi: 10.1016/0378-4266(94)90007-8
+    fd: [credit-banking, corporate-finance]
+    tt: [risk-assessment]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 利用意大利企业财务报表数据，系统比较线性判别分析与神经网络对企业财务困境的诊断效果，是神经网络用于企业信用风险评估的早期代表性实证。
+    en: Compared linear discriminant analysis with neural networks for diagnosing corporate financial distress on
+      Italian firm accounts, an early representative empirical study of neural networks in corporate credit risk
+      assessment.
+    source: https://api.openalex.org/works/doi:10.1016/0378-4266(94)90007-8
+    confidence: high
+    note: 原题 Corporate distress diagnosis - Comparisons using linear discriminant analysis and neural networks (the
+      Italian experience)，JBF 18(3)，505–529 页，OpenAlex 记录 1994-05 刊出；未找到更早的公开工作论文版本，date 取刊期。作者机构取自 OpenAlex 原始署名：Altman
+      在纽约大学斯特恩商学院，Marco、Varetto 在都灵的 Centrale dei Bilanci（意大利企业财务报表数据中心，同时也是 Altman 的合作单位），所以 sector 记 mixed。OpenAlex
+      被引 1353 次（2026-12 读取），RePEc 显示被引 274 次。候选中另有 Odom-Sharda 1990（IJCNN，被引 1092）和 Tam-Kiang 1992（Management Science，银行倒闭预测，被引
+      1373），按“挑一篇”的要求取本篇：期刊为银行金融主流期刊、作者为 Z 值模型作者、数据来自真实业务机构。RePEc 与 OpenAlex 均未提供摘要，zh 只写比较对象，未写结论。
+  - id: german-credit
+    name: German Credit
+    title: Statlog (German Credit Data)
+    date: 1994-11
+    venue: UCI Machine Learning Repository
+    lane: credit
+    kind: data
+    org: [汉堡大学]
+    org_en: [University of Hamburg]
+    sector: academia
+    open: true
+    paper: https://archive.ics.uci.edu/dataset/144/statlog+german+credit+data
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 包含 1,000 名借款人、20 个属性及好坏信用标签的德国消费信贷数据集，长期被信用评分研究用作比较分类算法的公开基准。
+    en: A German consumer-credit dataset of 1,000 applicants with 20 attributes and good/bad credit labels, long
+      used as a public benchmark for comparing classifiers in credit-scoring research.
+    source: https://archive.ics.uci.edu/ml/machine-learning-databases/statlog/german/german.doc
+    confidence: medium
+    note: UCI 数据集接口（archive.ics.uci.edu/api/dataset?id=144）记录名称 Statlog (German Credit Data)、提供者 Hans Hofmann、建立年份
+      1994、1000 条样本、20 个属性；german.doc 写明来源为汉堡大学统计与计量经济研究所 Hofmann 教授，数值化版本由斯特拉斯克莱德大学为 StatLog 项目制作。月份取自 UCI 目录 Index
+      文件中 german.data 等文件的日期 17 Nov 1994（https://archive.ics.uci.edu/ml/machine-learning-databases/statlog/german/Index）。基准用途的依据：Lessmann
+      等 2015 的基准研究明确使用 UCI 的 German credit（见 lessmann-credit-benchmark），并说明 Baesens 等 2003 也用过 UCI 数据。存疑点：UCI 页面不提供引用统计，没有逐篇统计使用次数；数据本身不是机器学习方法，收录理由是基准数据。
+  - id: moody-saffell
+    name: Moody-Saffell
+    title: Learning to trade via direct reinforcement
+    date: 2001-07
+    venue: IEEE Transactions on Neural Networks 12(4), 2001
+    lane: quant
+    kind: paper
+    org: [俄勒冈科学与技术研究生院]
+    org_en: [Oregon Graduate Institute of Science and Technology]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1109/72.935097
+    doi: 10.1109/72.935097
+    fd: [trading, portfolio-risk]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [fx, equity, bond]
+    zh: 提出直接强化学习方法，不经价格预测环节，直接以风险调整后收益为目标优化交易策略，是强化学习用于交易的早期代表性工作。
+    en: Introduced direct reinforcement learning, which optimises trading strategies against risk-adjusted returns
+      without an intermediate price forecast; an early landmark of reinforcement learning for trading.
+    source: https://api.crossref.org/works/10.1109/72.935097
+    confidence: high
+    note: 清单外补充。IEEE Transactions on Neural Networks 12(4)，2001-07。机构来自 OpenAlex 收录的论文署名（Oregon Graduate Institute
+      of Science and Technology）。
+  - id: bolton-hand
+    name: Bolton-Hand
+    title: 'Statistical Fraud Detection: A Review'
+    date: 2002-08
+    venue: Statistical Science 17(3), 2002
+    lane: credit
+    kind: paper
+    org: [帝国理工学院]
+    org_en: [Imperial College London]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1214/ss/1042727940
+    doi: 10.1214/ss/1042727940
+    fd: [credit-banking, general]
+    tt: [risk-assessment]
+    stage: compliance
+    segment: cross
+    assets: []
+    zh: 系统综述统计与机器学习方法在信用卡、电信、洗钱等领域欺诈检测中的应用，梳理监督与无监督两类思路，是欺诈检测领域引用广泛的代表性综述。
+    en: Reviewed statistical and machine-learning methods for fraud detection in credit cards, telecommunications,
+      money laundering and related areas, organising supervised and unsupervised approaches; a widely cited reference
+      review in fraud-detection research.
+    source: https://api.crossref.org/works/10.1214/ss/1042727940
+    confidence: medium
+    note: 题目 Statistical Fraud Detection - A Review，Statistical Science 17(3)，235–255 页，Crossref 记录 2002-08 刊出；本刊同期附
+      Breiman 等人的评论。OpenAlex 被引 2270 次、Semantic Scholar 1708 次（2026-12 读取）。存疑点：Crossref、OpenAlex 和 Semantic Scholar
+      都没有作者机构；帝国理工学院数学系来自论文作者简介（经搜索引擎摘录 Project Euclid PDF 中的作者介绍），Project Euclid 页面本身未能直接打开。zh 未使用“被引最多”等无法逐一比较的说法。
+  - id: welch-goyal
+    name: Welch-Goyal
+    title: A Comprehensive Look at the Empirical Performance of Equity Premium Prediction
+    date: 2004-05
+    venue: Review of Financial Studies 21(4), 2008
+    lane: pricing
+    kind: paper
+    org: [布朗大学, 埃默里大学]
+    org_en: [Brown University, Emory University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1093/rfs/hhm014
+    doi: 10.1093/rfs/hhm014
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 系统检验文献中提出的股权溢价预测变量，发现其样本内外的预测表现普遍较差且不稳定，样本外难以优于历史均值，成为收益可预测性研究的基准检验。
+    en: Re-examined the variables proposed in the literature as equity premium predictors and found that they perform
+      poorly and unstably both in and out of sample, rarely beating the historical mean; a benchmark test for return
+      predictability research.
+    source: https://api.crossref.org/works/10.3386/w10483
+    confidence: high
+    note: 最早可核实版本是 NBER Working Paper w10483，Crossref 记为 2004-05，题目相同，作者顺序为 Goyal、Welch。RFS 线上 2007-03-17，纸刊 21(4)，2008-07（Crossref）。作者机构取自
+      OpenAlex 收录的期刊版署名（Welch 为 Brown University 与 NBER，Goyal 为 Emory University Goizueta Business School）。OpenAlex
+      被引 4300 次（2026-12 读取）。Goyal 个人主页（sites.google.com/view/agoyal145）公开原始数据（至 2005 年）和更新到 2025 年的预测变量数据，所以 open
+      记为 true；作者另有 2024 年 RFS 37(11) 的更新版论文，未单列。“样本外难以优于历史均值”的概括依据 Campbell-Thompson 摘要对本文的转述。 本库日期取最早可核实的公开版本（2004-05），核实时记录的正式刊出日期为
+      2008-07。
+  - id: antweiler-frank
+    name: Antweiler-Frank
+    title: Is All That Talk Just Noise? The Information Content of Internet Stock Message Boards
+    date: 2004-06
+    venue: Journal of Finance 59(3), 2004
+    lane: text
+    kind: paper
+    org: [不列颠哥伦比亚大学]
+    org_en: [University of British Columbia]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/j.1540-6261.2004.00662.x
+    doi: 10.1111/j.1540-6261.2004.00662.x
+    fd: [fin-nlp, asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以计算语言学方法度量雅虎财经等股票留言板逾 150 万条帖子的看涨程度，发现帖子有助于预测市场波动率，且意见分歧与成交量上升相关。
+    en: Measured bullishness in more than 1.5 million Yahoo! Finance and Raging Bull message-board posts with computational-linguistics
+      methods, finding that posts help predict volatility and that disagreement among posts is associated with higher
+      trading volume.
+    source: https://api.openalex.org/works/doi:10.1111/j.1540-6261.2004.00662.x
+    confidence: high
+    note: 原题 Is All That Talk Just Noise? The Information Content of Internet Stock Message Boards。Crossref 记录纸刊
+      2004-06（JF 59(3)，1259–1294 页），线上 2005-11 为回溯上线，date 取刊期。SSRN 工作论文（abstract_id 282320）Crossref 只记 2001 年、无月份，SSRN
+      页面对脚本返回 403，所以 date 未取 2001。机构取自 OpenAlex 署名（两位作者均在 UBC Sauder 商学院）。摘要内容取自 OpenAlex。OpenAlex 被引 2844（2026-12
+      读取）。
+  - id: campbell-thompson
+    name: Campbell-Thompson
+    title: 'Predicting Excess Stock Returns Out of Sample: Can Anything Beat the Historical Average?'
+    date: 2005-07
+    venue: Review of Financial Studies 21(4), 2008
+    lane: pricing
+    kind: paper
+    org: [哈佛大学, Arrowstreet 资本]
+    org_en: [Harvard University, Arrowstreet Capital]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhm055
+    doi: 10.1093/rfs/hhm055
+    based_on:
+      - to: welch-goyal
+        evidence: explicit
+        note: 摘要开篇即以 Goyal 和 Welch 的结论为出发点并对其作出回应
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 回应 Welch 与 Goyal 的质疑，指出对回归系数和预测值的符号施加弱约束后，许多预测回归的样本外表现可以优于历史均值。
+    en: Responding to Welch and Goyal, showed that once weak sign restrictions are imposed on coefficients and forecasts,
+      many predictive regressions beat the historical mean out of sample.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhm055
+    confidence: high
+    note: 最早可核实版本是 NBER Working Paper w11468，Crossref 记为 2005-07，当时题目为 Predicting the Equity Premium Out of Sample
+      - Can Anything Beat the Historical Average?。RFS 线上 2007-11-20，纸刊 21(4)，2008-07（Crossref）。作者机构取自 OpenAlex 收录的期刊版署名（Campbell
+      为 Harvard University 经济系与 NBER，Thompson 为 Arrowstreet Capital, LP），所以 sector 记为 mixed。OpenAlex 被引 3271 次（2026-12
+      读取）。没有核实到官方代码或数据。清单外补充。 本库日期取最早可核实的公开版本（2005-07），核实时记录的正式刊出日期为 2008-07。
+  - id: nevmyvaka-feng-kearns
+    name: Nevmyvaka-Feng-Kearns
+    title: Reinforcement Learning for Optimized Trade Execution
+    date: 2006-06
+    venue: ICML 2006
+    lane: quant
+    kind: paper
+    org: [雷曼兄弟, 宾夕法尼亚大学]
+    org_en: [Lehman Brothers, University of Pennsylvania]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1145/1143844.1143929
+    doi: 10.1145/1143844.1143929
+    fd: [market-structure, trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 以纳斯达克一年半的毫秒级限价订单数据训练强化学习策略，求解在给定时限内完成大额委托的最优执行问题，是强化学习用于市场微观结构问题的早期大规模实证研究。
+    en: Trained reinforcement learning policies on eighteen months of millisecond-level NASDAQ limit order data
+      to solve the optimal execution of large orders within a time horizon; an early large-scale empirical study
+      of reinforcement learning for market microstructure.
+    source: https://api.openalex.org/works/doi:10.1145/1143844.1143929
+    confidence: high
+    note: 原题 Reinforcement learning for optimized trade execution，ICML 2006（匹兹堡，2006-06-25 至 06-29，Crossref 会议记录），页
+      673 起。摘要自称 first large-scale empirical application，zh 未采用“首个”说法。作者机构取自 OpenAlex 原始署名，Nevmyvaka 为 Lehman Brothers（纽约），另两位为宾夕法尼亚大学。OpenAlex
+      被引 425（2026-12 读取）。没有官方代码。
+  - id: tetlock-media-sentiment
+    name: Tetlock
+    title: 'Giving Content to Investor Sentiment: The Role of Media in the Stock Market'
+    date: 2007-05
+    venue: Journal of Finance 62(3), 2007
+    lane: text
+    kind: paper
+    org: [德克萨斯大学奥斯汀分校]
+    org_en: [University of Texas at Austin]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/j.1540-6261.2007.01232.x
+    doi: 10.1111/j.1540-6261.2007.01232.x
+    based_on:
+      - to: General Inquirer (Harvard IV-4)
+        evidence: explicit
+        note: 期刊版致谢写明使用 Philip Stone 提供的 General Inquirer 软件（OpenAlex 原始署名字段核对）
+    fd: [fin-nlp, asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以《华尔街日报》专栏的每日文本度量媒体悲观情绪，发现其预示股价短期下行压力并随后向基本面回归，是以媒体文本度量投资者情绪的代表性研究。
+    en: Measured media pessimism from the daily text of a Wall Street Journal column and found that it predicts
+      downward pressure on prices followed by reversion to fundamentals; a landmark study in measuring investor
+      sentiment from media text.
+    source: https://api.openalex.org/works/doi:10.1111/j.1540-6261.2007.01232.x
+    confidence: high
+    note: '原题 Giving Content to Investor Sentiment: The Role of Media in the Stock Market，JF 62(3)，1139–1168 页。Crossref
+      记录线上 2007-05-08、纸刊 2007-06，date 取线上。SSRN 工作论文（abstract_id 685145）Crossref 只记 2005 年、无月份，SSRN 页面返回 403，未取。机构按期刊版署名（UT
+      Austin McCombs）。OpenAlex 被引 6127（2026-12 读取）。'
+  - id: das-chen
+    name: Das-Chen
+    title: 'Yahoo! for Amazon: Sentiment Extraction from Small Talk on the Web'
+    date: 2007-09
+    venue: Management Science 53(9), 2007
+    lane: text
+    kind: paper
+    org: [圣塔克拉拉大学, Ludic Labs]
+    org_en: [Santa Clara University, Ludic Labs]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1287/mnsc.1070.0704
+    doi: 10.1287/mnsc.1070.0704
+    fd: [fin-nlp]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: [equity]
+    zh: 提出以多种分类器投票的方法从股票留言板提取散户情绪并构建情绪指数，检验其与科技股指数、成交量和波动率的关系，是金融文本情绪分类的早期方法。
+    en: Proposed extracting small-investor sentiment from stock message boards by combining several classifiers
+      through a voting scheme and related the resulting sentiment index to technology-stock index levels, volume
+      and volatility; an early method for financial sentiment classification.
+    source: https://api.openalex.org/works/doi:10.1287/mnsc.1070.0704
+    confidence: medium
+    note: '原题 Yahoo! for Amazon: Sentiment Extraction from Small Talk on the Web，Management Science 53(9)，2007-09，1375–1388
+      页（Crossref）。SSRN 工作论文（abstract_id 276189，当时题为 Sentiment Parsing from Small Talk on the Web）Crossref 只记 2001
+      年、无月份，SSRN 页面返回 403，所以 date 取期刊刊期，图上会排在 Tetlock 之后，实际工作早于 Tetlock，因此 confidence 记 medium。机构取自 OpenAlex 原始署名：Das
+      在 Santa Clara University，Chen 署 Ludic Labs（公司），sector 记 mixed。OpenAlex 被引 1665（2026-12 读取）。'
+  - id: kogan-10k-risk
+    name: Kogan et al.
+    title: Predicting Risk from Financial Reports with Regression
+    date: 2009-06
+    venue: NAACL-HLT 2009
+    lane: text
+    kind: paper
+    org: [德克萨斯大学奥斯汀分校, 卡内基梅隆大学, 范德堡大学]
+    org_en: [University of Texas at Austin, Carnegie Mellon University, Vanderbilt University]
+    sector: academia
+    open: true
+    paper: https://aclanthology.org/N09-1031/
+    doi: 10.3115/1620754.1620794
+    based_on:
+      - to: SVR
+        evidence: explicit
+        note: 论文写明用 SVMlight 训练支持向量回归（PDF 核对）
+    fd: [fin-nlp, portfolio-risk]
+    tt: [forecasting]
+    stage: risk
+    segment: securities
+    assets: [equity]
+    zh: 以美国上市公司年报（10-K）文本回归预测报告发布后的股票收益波动率，并公开 10-K 语料与波动率数据，将文本回归方法引入金融风险预测。
+    en: Framed the prediction of post-filing stock-return volatility from 10-K text as a text regression problem
+      and released the 10-K corpus with volatility data, bringing text regression to financial risk prediction.
+    source: https://aclanthology.org/N09-1031/
+    confidence: high
+    note: 原题 Predicting Risk from Financial Reports with Regression，NAACL-HLT 2009，272–280 页；ACL Anthology 元数据 publication_date
+      为 2009/6。作者与机构从论文 PDF 首页核对（Kogan 在 UT Austin McCombs，Levin、Routledge、Smith 在 CMU，Sagi 在 Vanderbilt Owen）。论文写明数据公开于
+      ark.cs.cmu.edu/10K，该地址现已 404，现址 https://www.cs.cmu.edu/~ark/10K/ 可访问，页面写明 10-K Corpus version 1.0 于 2009-03-31
+      发布（早于会议，但那是语料发布，date 仍取论文）。OpenAlex 被引 398（2026-12 读取）；收录理由是自然语言处理领域以年报预测波动率的奠基工作，Qin & Yang（2019）等后续论文称其为
+      pioneer work。
+  - id: khandani-kim-lo
+    name: Khandani-Kim-Lo
+    title: Consumer credit-risk models via machine-learning algorithms
+    date: 2010-03
+    venue: Journal of Banking & Finance 34(11), 2010
+    lane: credit
+    kind: paper
+    org: [麻省理工学院]
+    org_en: [Massachusetts Institute of Technology]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.jbankfin.2010.06.001
+    doi: 10.1016/j.jbankfin.2010.06.001
+    fd: [credit-banking]
+    tt: [risk-assessment, forecasting]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 结合某大型商业银行的客户交易与征信数据，用机器学习预测信用卡持卡人的拖欠与违约，并估算据此调整授信额度可减少 6% 至 25% 的损失。
+    en: Combined customer transactions and credit-bureau data from a major commercial bank to forecast credit-card
+      delinquency and default with machine learning, estimating that cutting credit lines on these forecasts would
+      save 6% to 25% of total losses.
+    source: https://web.mit.edu/Alo/www/Papers/crisk.html
+    confidence: high
+    note: 原题 Consumer credit-risk models via machine-learning algorithms。最早公开版本为 Lo 个人主页所列 Working Paper, March
+      2010（摘要写明数据为 2005-01 至 2009-04、模型为非线性非参数的机器学习预测、成本节约 6%–25%）；SSRN 1568864 年份为 2010（Crossref 无月份）。JBF 34(11)，2767–2787
+      页，线上 2010-06-11。机构取自 OpenAlex（MIT Sloan 与金融工程实验室）。OpenAlex 被引 1466 次（2026-12 读取）。
+  - id: bollen-twitter-mood
+    name: Bollen-Mao-Zeng
+    title: Twitter mood predicts the stock market
+    date: 2010-10
+    venue: Journal of Computational Science 2(1), 2011
+    lane: text
+    kind: paper
+    org: [印第安纳大学伯明顿分校, 曼彻斯特大学]
+    org_en: [Indiana University Bloomington, University of Manchester]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/1010.3003
+    doi: 10.1016/j.jocs.2010.12.007
+    arxiv: '1010.3003'
+    based_on:
+      - to: OpinionFinder
+        evidence: explicit
+        note: arXiv 摘要写明用 OpinionFinder 度量正负情绪
+    fd: [fin-nlp]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以 OpinionFinder 与 GPOMS 工具从大规模推特文本中度量公众情绪，发现部分情绪维度可改进道琼斯工业平均指数日涨跌预测，带动了社交媒体情绪与市场关系的大量研究。
+    en: Measured public mood from large-scale Twitter feeds with OpinionFinder and GPOMS and found that certain
+      mood dimensions improve predictions of daily DJIA movements, prompting extensive research on social-media
+      sentiment and markets.
+    source: https://export.arxiv.org/api/query?id_list=1010.3003
+    confidence: high
+    note: 原题 Twitter mood predicts the stock market。arXiv v1 为 2010-10-14，date 按 arXiv；期刊 Journal of Computational
+      Science 2(1)，2011-03（Crossref 纸刊，OpenAlex 线上 2011-02）。机构取自 OpenAlex 原始署名（Bollen、Mao 在 Indiana University 信息学院，Zeng
+      在 University of Manchester）。摘要报告的 DJIA 日涨跌方向预测准确率 87.6% 未写入 zh。OpenAlex 被引 6658（2026-12 读取），是该方向被引最高的论文之一。
+  - id: loughran-mcdonald
+    name: Loughran-McDonald
+    title: When Is a Liability Not a Liability? Textual Analysis, Dictionaries, and 10-Ks
+    date: 2011-01
+    venue: Journal of Finance 66(1), 2011
+    lane: text
+    kind: paper
+    org: [圣母大学]
+    org_en: [University of Notre Dame]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1111/j.1540-6261.2010.01625.x
+    doi: 10.1111/j.1540-6261.2010.01625.x
+    fd: [fin-nlp, corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: [equity]
+    zh: 指出通用情感词典用于年报（10-K）文本时存在系统性误判，并构建了金融领域专用情感词表，成为金融文本分析的基础工具。
+    en: Showed that general-purpose sentiment dictionaries systematically misclassify words in 10-K filings and
+      built finance-specific word lists, which became a foundational tool of financial text analysis.
+    source: https://api.crossref.org/works/10.1111/j.1540-6261.2010.01625.x
+    confidence: high
+    note: 题目 When Is a Liability Not a Liability? Textual Analysis, Dictionaries, and 10-Ks，Journal of Finance。Crossref
+      记录线上发表 2011-01-06、纸刊 2011-02，date 取刊期。作者机构取自 OpenAlex。词表在 https://sraf.nd.edu/loughranmcdonald-master-dictionary/
+      公开下载，所以 open 记为 true；没有 GitHub 和 HF 官方仓库。 本库日期取最早可核实的公开版本（2011-01），核实时记录的正式刊出日期为 2011-02。
+  - id: lobster
+    name: LOBSTER
+    title: 'LOBSTER: Limit Order Book Reconstruction System'
+    date: 2012-01
+    venue: SSRN Working Paper 1977207
+    lane: quant
+    kind: data
+    org: [柏林洪堡大学]
+    org_en: [Humboldt University of Berlin]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.2139/ssrn.1977207
+    doi: 10.2139/ssrn.1977207
+    fd: [market-structure]
+    tt: [forecasting]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 基于纳斯达克 TotalView-ITCH 历史消息数据重建限价订单簿，提供逐笔委托事件与多档订单簿快照，被大量市场微观结构与深度学习研究用作数据来源。
+    en: Reconstructs limit order books from NASDAQ TotalView-ITCH historical message data, providing event-level
+      order messages and multi-level book snapshots; widely used as a data source in market microstructure and deep
+      learning research.
+    source: https://api.crossref.org/works/10.2139/ssrn.1977207
+    confidence: medium
+    note: 原题 LOBSTER - Limit Order Book Reconstruction System，作者 Ruihong Huang、Tomas Polak，常被引作 Huang and Polak
+      (2011)。Crossref 记录 posted 2011（无月份），DOI 登记于 2012-01-05；SSRN 页面返回 403 未能打开，月份无法核实，date 按能核实的 DOI 登记月份 2012-01，实际挂出时间可能在
+      2011 年末。机构按 OpenAlex（Huang 属柏林洪堡大学，Polak 机构未记录）。维也纳大学数据中心页面说明 LOBSTER 数据来自纳斯达克 TotalView-ITCH、覆盖全部纳斯达克股票、2013
+      年起向学界提供；数据需付费订阅（官网另有免费样例），open 记 false。OpenAlex 被引 127（2026-12 读取），实际使用该数据的论文远多于引用该工作论文的数量。
+  - id: mclean-pontiff
+    name: McLean-Pontiff
+    title: Does Academic Research Destroy Stock Return Predictability?
+    date: 2012-10
+    venue: Journal of Finance 71(1), 2016
+    lane: pricing
+    kind: paper
+    org: [德保罗大学, 波士顿学院]
+    org_en: [DePaul University, Boston College]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/jofi.12365
+    doi: 10.1111/jofi.12365
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 考察 97 个截面收益预测变量在样本外和论文发表后的表现，发现组合收益分别下降约 26% 与 58%，表明学术发表会削弱异象收益。
+    en: Examined 97 cross-sectional return predictors out of sample and after publication, finding portfolio returns
+      about 26% and 58% lower respectively, evidence that academic publication erodes anomaly returns.
+    source: https://api.openalex.org/works/doi:10.1111/jofi.12365
+    confidence: high
+    note: 原题 Does Academic Research Destroy Stock Return Predictability?。最早可核实版本是 SSRN 2156623：Wayback Machine 2012-10-27
+      存档的 SSRN 页面写明 Date posted 为 2012-10-04（SSRN 的 DOI 10.2139/ssrn.2156623 于 2012-10-24 在 Crossref 登记）。致谢提到 2011
+      年 Financial Research Association 会议，但更早的公开版本没有核实到。JF 线上 2016-01-14，纸刊 71(1)，2016-02（Crossref）。作者机构取自期刊版首页脚注（OpenAlex
+      收录）：McLean 在 DePaul University，Pontiff 在 Boston College；OpenAlex 机构字段把 McLean 标成 Georgetown，是后来的单位。数字 97、26%、58%
+      取自摘要。OpenAlex 被引 1852 次（2026-12 读取）。 本库日期取最早可核实的公开版本（2012-10），核实时记录的正式刊出日期为 2016-02。
+  - id: green-hand-zhang
+    name: Green-Hand-Zhang
+    title: The Characteristics that Provide Independent Information about Average U.S. Monthly Stock Returns
+    date: 2013-05
+    venue: Review of Financial Studies 30(12), 2017
+    lane: pricing
+    kind: paper
+    org: [宾夕法尼亚州立大学, 北卡罗来纳大学教堂山分校, 耶鲁大学]
+    org_en: [Pennsylvania State University, University of North Carolina at Chapel Hill, Yale University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhx019
+    doi: 10.1093/rfs/hhx019
+    based_on:
+      - to: Fama-MacBeth regression
+        evidence: explicit
+        note: 摘要写明以 Fama-MacBeth 回归同时纳入 94 个特征
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 在 Fama-MacBeth 回归中同时纳入 94 个公司特征，检验哪些特征对美国股票月度收益具有独立解释力，发现 2003 年后可预测性大幅下降。
+    en: Included 94 firm characteristics simultaneously in Fama-MacBeth regressions to identify those with independent
+      information about US monthly stock returns, finding that predictability fell sharply after 2003.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhx019
+    confidence: high
+    note: 最早可核实版本是 SSRN 2262374：Wayback Machine 2015-11-05 存档的 SSRN 页面写明 Date posted 为 2013-05-09（Crossref 登记的 SSRN
+      DOI 创建于 2013-05-15）。RFS 线上 2017-03-27，纸刊 30(12)，2017-12（Crossref）。作者机构取自 OpenAlex 收录的期刊版署名。94 个特征、12 个和 2
+      个独立特征、2003 年断点均取自摘要。OpenAlex 被引 783 次（2026-12 读取）。第一作者曾公开构造这些特征的 SAS 程序，被后续研究广泛使用，但核实时没有找到官方页面，open 记为 false。清单外补充。
+      本库日期取最早可核实的公开版本（2013-05），核实时记录的正式刊出日期为 2017-12。
+  - id: financial-phrasebank
+    name: Financial PhraseBank
+    title: 'Good Debt or Bad Debt: Detecting Semantic Orientations in Economic Texts'
+    date: 2013-07
+    venue: JASIST, 2014
+    lane: text
+    kind: data
+    org: [阿尔托大学]
+    org_en: [Aalto University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1307.5336
+    doi: 10.1002/asi.23062
+    arxiv: '1307.5336'
+    hf: datasets/takala/financial_phrasebank
+    fd: [fin-nlp]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 包含 4,845 条经人工标注情感极性的金融新闻句子，是金融情感分析最常用的训练与评测数据集之一。
+    en: A set of 4,845 financial news sentences with human-annotated sentiment polarity; one of the most widely
+      used training and evaluation datasets for financial sentiment analysis.
+    source: https://arxiv.org/abs/1307.5336
+    confidence: high
+    note: 全名 Financial PhraseBank，论文题目 Good Debt or Bad Debt - Detecting Semantic Orientations in Economic Texts。arXiv
+      v1 是 2013-07-19，期刊 JASIST 线上 2013-11、纸刊 2014-04，所以常被引作 Malo 等 2014；date 按 arXiv v1。句数 4845 取自 FLANG 仓库的 FLUE
+      数据表。HF 账号名 takala 和论文作者 Pyry Takala 同名，推断是作者上传，没进一步核实。
+  - id: jegadeesh-wu
+    name: Jegadeesh-Wu
+    title: 'Word Power: A New Approach for Content Analysis'
+    date: 2013-09
+    venue: Journal of Financial Economics 110(3), 2013
+    lane: text
+    kind: paper
+    org: [埃默里大学, 宾夕法尼亚大学]
+    org_en: [Emory University, University of Pennsylvania]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.jfineco.2013.08.018
+    doi: 10.1016/j.jfineco.2013.08.018
+    based_on:
+      - to: loughran-mcdonald
+        evidence: lineage
+        note: Crossref 参考文献含 Loughran–McDonald（2011）；摘要称词语权重比词表完整性同样或更重要，是对词典法的延续与修正
+    fd: [fin-nlp, corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: [equity]
+    zh: 提出以市场对年报（10-K）发布的反应估计词语权重的文本语调度量方法，指出权重设定的重要性不亚于词表本身，并将方法推广到招股说明书。
+    en: Proposed measuring document tone by estimating term weights from the market reaction to 10-K filings, showing
+      that term weighting matters at least as much as the word list itself, and extended the approach to IPO prospectuses.
+    source: https://api.semanticscholar.org/graph/v1/paper/DOI:10.1016/j.jfineco.2013.08.018
+    confidence: high
+    note: '原题 Word Power: A New Approach for Content Analysis，JFE 110(3)，712–729 页；OpenAlex 记录发表日期 2013-09-07（线上），Crossref
+      纸刊 2013-12，date 取线上。SSRN 工作论文（abstract_id 1787273）Crossref 只记 2011 年、无月份，未取。题目、作者、机构来自 OpenAlex（Jegadeesh
+      在 Emory Goizueta，Wu 在 Wharton）；OpenAlex 无摘要，摘要取自 Semantic Scholar 接口。OpenAlex 被引 641（2026-12 读取）。'
+  - id: harvey-liu-zhu
+    name: Harvey-Liu-Zhu
+    title: … and the Cross-Section of Expected Returns
+    date: 2014-10
+    venue: Review of Financial Studies 29(1), 2016
+    lane: pricing
+    kind: paper
+    org: [杜克大学, 德州农工大学, 俄克拉荷马大学]
+    org_en: [Duke University, Texas A&M University, University of Oklahoma]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhv059
+    doi: 10.1093/rfs/hhv059
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 系统梳理已发表的数百个因子，指出在多重检验下新因子的 t 统计量应超过 3.0，推动了学界对“因子动物园”问题的反思。
+    en: Catalogued hundreds of published factors and argued that, under multiple testing, a new factor should clear
+      a t-statistic of 3.0, intensifying the debate over the "factor zoo".
+    source: https://api.crossref.org/works/10.1093/rfs/hhv059
+    confidence: high
+    note: RFS 29(1)，2016-01 刊出，线上 2015-10。SSRN 工作论文 2013 年起流传，NBER w20592 为 2014-10。 本库日期取最早可核实的公开版本（2014-10），核实时记录的正式刊出日期为
+      2016-01。
+  - id: lewellen-cross-section
+    name: Lewellen
+    title: The Cross-section of Expected Stock Returns
+    date: 2014-10
+    venue: Critical Finance Review 4(1), 2015
+    lane: pricing
+    kind: paper
+    org: [达特茅斯学院]
+    org_en: [Dartmouth College]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1561/104.00000024
+    doi: 10.1561/104.00000024
+    based_on:
+      - to: Fama-MacBeth regression
+        evidence: explicit
+        note: 摘要写明研究对象是 Fama-MacBeth 回归得到的收益预测
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以滚动 Fama-MacBeth 回归组合多个公司特征，构造个股期望收益的实时估计，证明多特征线性模型对截面收益具有较强的预测能力。
+    en: Combined many firm characteristics through rolling Fama-MacBeth regressions into real-time estimates of
+      individual stocks' expected returns, showing that multi-characteristic linear models strongly predict cross-sectional
+      returns.
+    source: https://api.openalex.org/works/doi:10.1561/104.00000024
+    confidence: high
+    note: 最早可核实版本是 SSRN 2511246：Wayback Machine 存档的 SSRN 页面写明 Posted 2014-10-18、Date Written 2014-08-22（Crossref
+      登记的 SSRN DOI 创建于 2014-10-22）。Critical Finance Review 4(1)，2015-06-29（Crossref）。作者机构为 Dartmouth College（Tuck
+      商学院）与 NBER，取自 OpenAlex。OpenAlex 被引 420 次（2026-12 读取）。没有核实到官方代码。这是机器学习方法普及前以线性模型组合大量特征的常用基准。清单外补充。 本库日期取最早可核实的公开版本（2014-10），核实时记录的正式刊出日期为
+      2015-06。
+  - id: lessmann-credit-benchmark
+    name: Lessmann et al.
+    title: 'Benchmarking state-of-the-art classification algorithms for credit scoring: An update of research'
+    date: 2015-05
+    venue: European Journal of Operational Research 247(1), 2015
+    lane: credit
+    kind: paper
+    org: [柏林洪堡大学, 鲁汶大学, 南安普敦大学, 诺丁汉大学马来西亚分校]
+    org_en: [Humboldt University of Berlin, KU Leuven, University of Southampton, University of Nottingham Malaysia]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.ejor.2015.05.030
+    doi: 10.1016/j.ejor.2015.05.030
+    based_on:
+      - to: Baesens et al. 2003 credit-scoring benchmark
+        evidence: explicit
+        note: 摘要写明是对 Baesens 等 2003 年 JORS 基准研究的更新
+      - to: german-credit
+        evidence: explicit
+        note: 正文数据部分写明使用 UCI 的 German credit 数据集
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 在八个零售信用评分数据集上比较 41 种分类方法，涵盖集成学习等新方法与多种评价指标，成为信用评分模型比较研究的常用参照基准。
+    en: Benchmarked 41 classification methods on eight retail credit-scoring datasets, including ensembles and several
+      performance measures, and became a common reference baseline for comparing credit-scoring models.
+    source: https://api.openalex.org/works/doi:10.1016/j.ejor.2015.05.030
+    confidence: high
+    note: 原题 Benchmarking state-of-the-art classification algorithms for credit scoring - An update of research，EJOR
+      247(1)，起始页 124，线上 2015-05-14；未找到更早的公开工作论文，date 取线上日期。41 种方法、八个数据集取自鲁汶大学机构库全文（lirias，稿件标题为 A ten-year update）。机构取自
+      OpenAlex 与全文署名。OpenAlex 被引 2121 次（2026-12 读取）；其前身 Baesens 等 2003（JORS 54(6)，被引 1192）未单独收录。
+  - id: butaru-credit-card
+    name: Butaru et al.
+    title: Risk and Risk Management in the Credit Card Industry
+    date: 2015-06
+    venue: Journal of Banking & Finance 72, 2016
+    lane: credit
+    kind: paper
+    org: [美国货币监理署, 伦斯勒理工学院, 圣路易斯华盛顿大学, 麻省理工学院]
+    org_en: [Office of the Comptroller of the Currency, Rensselaer Polytechnic Institute, Washington University
+        in St. Louis, Massachusetts Institute of Technology]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1016/j.jbankfin.2016.07.015
+    doi: 10.1016/j.jbankfin.2016.07.015
+    based_on:
+      - to: khandani-kim-lo
+        evidence: lineage
+        note: 同有作者 Andrew Lo，延续用机器学习预测信用卡拖欠的思路；参考文献含 Khandani-Kim-Lo（OpenAlex 核对）
+    fd: [credit-banking]
+    tt: [risk-assessment, forecasting]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 利用六家大型商业银行 2009 至 2013 年的账户级信用卡数据，以机器学习预测拖欠，并据此比较各银行风险因素与风险管理成效的差异。
+    en: Used account-level credit-card data from six large commercial banks over 2009–2013 to predict delinquency
+      with machine learning, and compared risk drivers and risk-management efficacy across the banks.
+    source: https://api.crossref.org/works/10.3386/w21305
+    confidence: high
+    note: 最早公开版本为 NBER 工作论文 w21305，Crossref 记录 2015-06；JBF 72 卷，起始页 218，线上 2016-08-09。摘要（OpenAlex）写明数据为六家主要商业银行
+      2009-01 至 2013-12 的账户级数据。作者机构取自 OpenAlex：Butaru、Chen、Siddique 在美国财政部货币监理署（OCC），Clark 兼伦斯勒理工学院，Das 在圣路易斯华盛顿大学，Lo
+      在 MIT；监管机构与高校合作，sector 记 mixed。OpenAlex 被引 360 次（2026-12 读取）。
+  - id: ding-event-driven
+    name: Ding et al.
+    title: Deep Learning for Event-Driven Stock Prediction
+    date: 2015-07
+    venue: IJCAI 2015
+    lane: text
+    kind: model
+    org: [哈尔滨工业大学, 新加坡科技设计大学]
+    org_en: [Harbin Institute of Technology, Singapore University of Technology and Design]
+    sector: academia
+    open: false
+    paper: https://www.ijcai.org/Abstract/15/329
+    based_on:
+      - to: Ding et al. 2014 structured events (EMNLP)
+        evidence: lineage
+        note: 同一团队前作；论文第 1 页明确以 Ding et al. 2014 的结构化事件表示为出发点，并指出其稀疏性问题（PDF 核对）
+    fd: [fin-nlp, trading]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以神经张量网络从新闻抽取的结构化事件中学习事件向量，再以深度卷积网络刻画事件对股价的短期与长期影响，是新闻驱动股价预测的代表性深度学习方法。
+    en: Learned dense embeddings of structured events extracted from news with a neural tensor network and modelled
+      their short- and long-term effects on stock prices with a deep convolutional network; a representative deep-learning
+      approach to news-driven stock prediction.
+    source: https://www.ijcai.org/Abstract/15/329
+    confidence: high
+    note: 原题 Deep Learning for Event-Driven Stock Prediction，IJCAI 2015 论文集 2327–2332 页（官方摘要页核对），会议 2015-07-25 起于布宜诺斯艾利斯，date
+      取 2015-07。机构从论文 PDF 首页核对（哈工大社会计算与信息检索研究中心；Yue Zhang 在 SUTD）。没有核实到官方代码或数据仓库，open 记 false。OpenAlex 被引 1142（2026-12
+      读取）。
+  - id: baker-bloom-davis
+    name: Baker-Bloom-Davis
+    title: Measuring Economic Policy Uncertainty
+    date: 2015-10
+    venue: Quarterly Journal of Economics 131(4), 2016
+    lane: text
+    kind: paper
+    org: [西北大学, 斯坦福大学, 芝加哥大学]
+    org_en: [Northwestern University, Stanford University, University of Chicago]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1093/qje/qjw024
+    doi: 10.1093/qje/qjw024
+    fd: [macro-policy, fin-nlp]
+    tt: [understanding]
+    stage: research
+    segment: cross
+    assets: []
+    zh: 以报纸报道中相关词语的出现频率构建经济政策不确定性（EPU）指数并经人工阅读验证，发现其与股价波动加剧及投资、就业下降相关，指数已扩展至多国并持续公开发布。
+    en: Constructed an economic policy uncertainty (EPU) index from newspaper coverage frequency, validated it against
+      human readings, and linked it to higher stock volatility and lower investment and employment; the index has
+      been extended to many countries and is published regularly.
+    source: https://api.crossref.org/works/10.3386/w21633
+    confidence: high
+    note: 原题 Measuring Economic Policy Uncertainty。date 按 NBER 工作论文 w21633（Crossref 记 2015-10）；更早的流传稿（2012 年前后）没有核实到可引用的版本。QJE
+      131(4)，线上 2016-07-11、纸刊 2016-11（Crossref）。机构取自 NBER 版 OpenAlex 原始署名（Baker 在 Northwestern Kellogg，Bloom 在 Stanford，Davis
+      在 Chicago Booth）。指数数据在官方站点 https://www.policyuncertainty.com/ 公开下载，open 记 true。OpenAlex 被引 14544（期刊版，2026-12
+      读取）。属宏观经济学文献，因方法是报纸文本计数而归入 text 路线。
+  - id: numerai
+    name: Numerai
+    title: Numerai Tournament
+    date: 2015-12
+    lane: quant
+    kind: data
+    org: [Numerai]
+    org_en: [Numerai]
+    sector: industry
+    open: true
+    paper: https://blog.numer.ai/encrypted-data-for-efficient-markets
+    github: numerai/example-scripts
+    fd: [trading]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 2015 年起运营的众包预测对冲基金，向参赛者免费发放经加密处理的股票市场数据，按预测表现发放奖励，并将参赛模型集成用于基金的实际交易。
+    en: A crowdsourced hedge fund operating since 2015 that distributes encrypted stock market data free of charge,
+      rewards participants by the performance of their predictions and combines their models for the fund's own
+      trading.
+    source: https://blog.numer.ai/encrypted-data-for-efficient-markets
+    confidence: high
+    note: Numerai 官方博客 Encrypted Data For Efficient Markets（2016-01-06）原文写明 2015-12-01 上线，date 按此。TechCrunch 2016-12-12
+      报道创始人 Richard Craib、参赛者下载加密历史数据、公司把提交的算法合并进自有模型。NMR 代币白皮书为 2017-02-20，Numerai Signals 等后续产品未单列。github 填官方示例脚本仓库（2017-01
+      建，MIT）。title 为赛事通用名，非论文题目。
+  - id: ulb-credit-card-fraud
+    name: ULB Credit Card Fraud
+    title: Calibrating Probability with Undersampling for Unbalanced Classification
+    date: 2015-12
+    venue: IEEE SSCI (CIDM), 2015
+    lane: credit
+    kind: data
+    org: [布鲁塞尔自由大学, Worldline, 圣母大学]
+    org_en: [Université libre de Bruxelles, Worldline, University of Notre Dame]
+    sector: mixed
+    open: true
+    paper: https://doi.org/10.1109/SSCI.2015.33
+    doi: 10.1109/SSCI.2015.33
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: compliance
+    segment: banking
+    assets: []
+    zh: 研究欠采样对不平衡分类概率校准的影响，配套公开的欧洲持卡人信用卡交易数据含 284,807 笔交易、492 笔欺诈，成为欺诈检测最常用的公开数据集之一。
+    en: Studied how undersampling distorts probability calibration in unbalanced classification; its companion dataset
+      of 284,807 European card transactions with 492 frauds became one of the most widely used public fraud-detection
+      datasets.
+    source: https://www.kaggle.com/api/v1/datasets/view/mlg-ulb/creditcardfraud
+    confidence: high
+    note: 论文 Calibrating Probability with Undersampling for Unbalanced Classification，IEEE SSCI 2015（其中的 CIDM 研讨会），起始页
+      159，OpenAlex 记 2015-12；被引 1204 次（2026-12 读取）。数据集在 Kaggle mlg-ulb/creditcardfraud，第 1 版 2016-11-03，说明页写明数据来自
+      Worldline 与 ULB 机器学习组合作，交易发生在 2013-09 的两天内，特征为 PCA 变换后的 V1–V28，并要求引用本文；Kaggle 接口显示下载约 124 万次、投票 13,691（2026-12
+      读取）。date 取论文时间，数据集上线时间晚约一年。作者机构取自 OpenAlex：Dal Pozzolo、Bontempi 在 ULB，Caelen 在 Worldline，Johnson 在圣母大学。
+  - id: alphas-101
+    name: 101 Alphas
+    title: 101 Formulaic Alphas
+    date: 2016-01
+    venue: Wilmott 2016(84)
+    lane: quant
+    kind: paper
+    org: [Quantigic Solutions, 第比利斯自由大学, WorldQuant]
+    org_en: [Quantigic Solutions, Free University of Tbilisi, WorldQuant]
+    sector: mixed
+    open: false
+    paper: https://arxiv.org/abs/1601.00991
+    doi: 10.1002/wilm.10525
+    arxiv: '1601.00991'
+    fd: [trading]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 公开了 101 个实际使用的量价因子表达式，成为公式化因子挖掘研究的通用参照。
+    en: Published explicit formulas for 101 real-world price-volume alphas, which became a common reference for
+      research on formulaic alpha mining.
+    source: https://arxiv.org/pdf/1601.00991v1
+    confidence: high
+    note: arXiv v1 是 2016-01-05，Wilmott 2016(84) 于 2016-07 刊出。arXiv 版三位作者（Kakushadze、Lauprete、Tulchinsky，后两位在 WorldQuant），Crossref
+      上的期刊记录只列了 Kakushadze。公式都写在论文里，没有官方代码仓库，所以 open 写 false。
+  - id: deep-direct-rl
+    name: Deep Direct RL
+    title: Deep Direct Reinforcement Learning for Financial Signal Representation and Trading
+    date: 2016-02
+    venue: IEEE TNNLS 28(3), 2017
+    lane: quant
+    kind: paper
+    org: [清华大学]
+    org_en: [Tsinghua University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1109/TNNLS.2016.2522401
+    doi: 10.1109/TNNLS.2016.2522401
+    based_on:
+      - to: moody-saffell
+        evidence: lineage
+        note: 题目沿用 direct reinforcement 这个提法，参考文献含 Moody–Saffell（OpenAlex 核对）
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [derivative, equity, commodity]
+    zh: 将深度神经网络的特征学习与强化学习的交易决策相结合，并在股票与商品期货市场上进行了验证。
+    en: Combines deep feature learning with reinforcement-learning trading decisions, validated on stock and commodity
+      futures markets.
+    source: https://api.crossref.org/works/10.1109/TNNLS.2016.2522401
+    confidence: high
+    note: IEEE TNNLS 28(3)，2017-03 刊出；OpenAlex 记录的线上发表日期是 2016-02。第一作者同时署加州大学旧金山分校。没有官方代码。 本库日期取最早可核实的公开版本（2016-02），核实时记录的正式刊出日期为
+      2017-03。
+  - id: deep-portfolios
+    name: Deep Portfolios
+    title: 'Deep learning for finance: deep portfolios'
+    date: 2016-02
+    venue: Applied Stochastic Models in Business and Industry 33(1), 2017
+    lane: quant
+    kind: paper
+    org: [芝加哥大学, 牛津大学, GreyMaths]
+    org_en: [University of Chicago, University of Oxford, GreyMaths Inc.]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1002/asmb.2209
+    doi: 10.1002/asmb.2209
+    arxiv: '1602.06561'
+    fd: [portfolio-risk, general]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: []
+    zh: 系统论证深度学习分层模型可用于证券定价、组合构建与风险管理中的预测与分类问题，并以“深度组合”展示其在组合构建中的用法，是深度学习进入金融领域的早期纲领性文献。
+    en: Argued that deep hierarchical models can address prediction and classification problems in security pricing,
+      portfolio construction and risk management, illustrating the idea with "deep portfolios"; an early programmatic
+      paper on deep learning in finance.
+    source: https://api.openalex.org/works/doi:10.1002/asmb.2209
+    confidence: high
+    note: 期刊版题为 Deep learning for finance - deep portfolios，ASMB 33(1)，线上 2016-10-07。arXiv 1602.06561（2016-02-21，题为
+      Deep Learning in Finance）与期刊版摘要逐字相同，判定为同一工作的预印本，date 按 arXiv；同组另有 arXiv 1605.07230 Deep Portfolio Theory，未单列。机构取自期刊署名：Heaton
+      署 Bartlit Beck 律师事务所与 GreyMaths Inc.，Polson 署芝加哥大学布斯商学院，Witte 署牛津大学数学研究所，三人均署 GreyMaths。“深度组合”的具体构造（自编码器等）摘要未写，zh
+      只写到用法层面。OpenAlex 被引 1295（2026-12 读取）。没有官方代码。
+  - id: xgboost
+    name: XGBoost
+    title: 'XGBoost: A Scalable Tree Boosting System'
+    date: 2016-03
+    venue: KDD 2016
+    lane: quant
+    kind: model
+    org: [华盛顿大学]
+    org_en: [University of Washington]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1603.02754
+    doi: 10.1145/2939672.2939785
+    arxiv: '1603.02754'
+    github: dmlc/xgboost
+    fd: [general]
+    tt: [forecasting]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 提出稀疏感知分裂算法与加权分位数草图的可扩展梯度提升树系统，属通用机器学习方法，在 Qlib 等量化平台中被列为标准基线模型，也广泛用于金融预测任务。
+    en: A scalable gradient tree boosting system with a sparsity-aware split algorithm and a weighted quantile sketch;
+      a general-purpose method listed as a standard baseline in quantitative platforms such as Qlib and widely applied
+      to financial prediction.
+    source: https://api.openalex.org/works/doi:10.1145/2939672.2939785
+    confidence: high
+    note: 通用机器学习方法，并非金融专用，作为金融预测与量化平台广泛使用的基座收录。arXiv v1 是 2016-03-09，KDD 2016（2016-08）。仓库 dmlc/xgboost 建于 2014-02，Apache-2.0，核实时约
+      2.9 万星。Qlib README 的基准模型列表含 GBDT based on XGBoost (KDD 2016)。OpenAlex 被引 80624（KDD 版，2026-12 读取）。
+  - id: sirignano-mortgage
+    name: Sirignano-Sadhwani-Giesecke
+    title: Deep Learning for Mortgage Risk
+    date: 2016-07
+    venue: Journal of Financial Econometrics 19(2), 2021
+    lane: credit
+    kind: paper
+    org: [伊利诺伊大学厄巴纳-香槟分校, 斯坦福大学]
+    org_en: [University of Illinois Urbana-Champaign, Stanford University]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/1607.02470
+    doi: 10.1093/jjfinec/nbaa025
+    arxiv: '1607.02470'
+    based_on:
+      - to: khandani-kim-lo
+        evidence: lineage
+        note: 参考文献含 Khandani-Kim-Lo（OpenAlex 核对），同为用机器学习做零售信贷风险预测
+    fd: [credit-banking]
+    tt: [risk-assessment, forecasting]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 基于 1995 至 2014 年美国逾 1.2 亿笔住房抵押贷款的逐月记录，用深度神经网络估计提前还款、拖欠与止赎的多期转移概率。
+    en: Used monthly records of more than 120 million US mortgages originated between 1995 and 2014 to estimate
+      multi-period probabilities of prepayment, delinquency and foreclosure with deep neural networks.
+    source: https://arxiv.org/abs/1607.02470
+    confidence: high
+    note: arXiv v1 为 2016-07-08，v1 首页注明初稿日期 2015-09-15，但能核实的最早公开版本是 arXiv v1；SSRN 2799443 的 Crossref 记录建于 2018-04。期刊版
+      Journal of Financial Econometrics 19(2)，线上 2020-07-28、纸刊 2021。机构取自 arXiv v1 首页脚注：Sirignano 在伊利诺伊大学厄巴纳-香槟分校，Sadhwani、Giesecke
+      在斯坦福大学（OpenAlex 记录的 Google Brain 是后来的机构）。OpenAlex 被引 274 次（2026-12 读取）。
+  - id: paysim
+    name: PaySim
+    title: 'PaySim: A financial mobile money simulator for fraud detection'
+    date: 2016-09
+    venue: European Modeling and Simulation Symposium (EMSS), 2016
+    lane: credit
+    kind: data
+    org: [布莱金厄理工学院, 挪威科技大学]
+    org_en: [Blekinge Institute of Technology, Norwegian University of Science and Technology]
+    sector: academia
+    open: true
+    paper: https://www.msc-les.org/proceedings/emss/2016/EMSS2016_249.pdf
+    github: EdgarLopezPhD/PaySim
+    fd: [credit-banking]
+    tt: [simulation]
+    stage: compliance
+    segment: banking
+    assets: []
+    zh: 以某移动支付服务的真实交易日志为基础，用多智能体仿真生成合成移动支付交易与欺诈数据，缓解该领域缺乏公开数据的问题，被广泛用于欺诈检测研究。
+    en: An agent-based simulator that generates synthetic mobile-money transactions and fraud from aggregated real
+      transaction logs, addressing the lack of public data and widely used in fraud-detection research.
+    source: https://api.openalex.org/works/W2785726556
+    confidence: high
+    note: 论文 PaySim - A financial mobile money simulator for fraud detection，第 28 届 EMSS（塞浦路斯拉纳卡），249–255 页，OpenAlex
+      记 2016-09；被引 337 次（2026-12 读取）。机构取自 OpenAlex 原始署名：Lopez-Rojas 在布莱金厄理工学院（瑞典），Axelsson 在挪威科技大学；Elmir 无机构信息（其同年硕士论文在布莱金厄理工学院）。官方仓库
+      EdgarLopezPhD/PaySim 建于 2017-08，README 写明模拟基于一家移动支付公司的真实交易日志；Kaggle 数据集 ealaxi/paysim1 首版 2017-03-31，下载约 17
+      万次（2026-12 读取）。
+  - id: krauss-do-huck
+    name: Krauss-Do-Huck
+    title: 'Deep neural networks, gradient-boosted trees, random forests: Statistical arbitrage on the S&P 500'
+    date: 2016-10
+    venue: European Journal of Operational Research 259(2), 2017
+    lane: quant
+    kind: paper
+    org: [埃尔朗根-纽伦堡大学, ICN 商学院]
+    org_en: [Friedrich-Alexander-Universität Erlangen-Nürnberg, ICN Business School]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.ejor.2016.10.031
+    doi: 10.1016/j.ejor.2016.10.031
+    fd: [trading, asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以深度神经网络、梯度提升树、随机森林及其集成预测标普 500 成分股的相对收益并构建多空统计套利组合，系统比较了多种机器学习模型的股票收益预测能力。
+    en: Used deep neural networks, gradient-boosted trees, random forests and their ensemble to forecast relative
+      returns of S&P 500 constituents and build long-short statistical arbitrage portfolios, systematically comparing
+      machine learning models for stock return prediction.
+    source: https://api.openalex.org/works/doi:10.1016/j.ejor.2016.10.031
+    confidence: high
+    note: EJOR 259(2)，页 689-702，OpenAlex 记录线上发表 2016-10-22。更早有 FAU Discussion Papers in Economics No. 03/2016（RePEc
+      zbw:iwqwdp:032016，EconStor handle 10419/130166），只能核实到年份，按文件路径推测为 2016-03 但未作为依据，date 取能核实的 2016-10。IDEAS 摘要称
+      k=10 时集成模型扣费前日收益超过 0.45%，近年收益下降。机构取自 OpenAlex：Krauss、Do 属埃尔朗根-纽伦堡大学，Huck 属 ICN 商学院（南锡）。OpenAlex 被引 1072（2026-12
+      读取）。没有官方代码。
+  - id: two-sigma-kaggle
+    name: Two Sigma Kaggle
+    title: Two Sigma Financial Modeling Challenge
+    date: 2016-12
+    venue: Kaggle
+    lane: quant
+    kind: data
+    org: [Two Sigma]
+    org_en: [Two Sigma]
+    sector: industry
+    open: false
+    paper: https://www.kaggle.com/competitions/two-sigma-financial-modeling
+    fd: [trading]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: []
+    zh: Two Sigma 在 Kaggle 举办的公开金融建模竞赛，要求参赛者提交代码在平台上运行，以金融时间序列数据预测收益并按近实时排行榜评分。
+    en: A public financial modelling competition hosted by Two Sigma on Kaggle, in which participants submitted
+      code that ran on the platform to forecast returns from financial time-series data, scored on a near-real-time
+      leaderboard.
+    source: https://www.twosigma.com/articles/two-sigma-partners-with-kaggle/
+    confidence: high
+    note: Two Sigma 官方文章 Two Sigma Partners with Kaggle（2016-12-02）写明 2016-12-01 开赛，是该公司首个公开编程竞赛，date 按此；Bloomberg
+      2016-12-01 报道奖金 10 万美元；获奖者访谈称赛期至 2017-03。Kaggle 页面需脚本渲染，未能读出详情。数据只能在 Kaggle 平台的代码环境内使用，open 记 false。标的是否匿名化官方文章未写，assets
+      留空。
+  - id: freyberger-neuhierl-weber
+    name: Freyberger-Neuhierl-Weber
+    title: Dissecting Characteristics Nonparametrically
+    date: 2017-03
+    venue: Review of Financial Studies 33(5), 2020
+    lane: pricing
+    kind: paper
+    org: [威斯康星大学麦迪逊分校, 圣路易斯华盛顿大学, 芝加哥大学]
+    org_en: [University of Wisconsin-Madison, Washington University in St. Louis, University of Chicago]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhz123
+    doi: 10.1093/rfs/hhz123
+    based_on:
+      - to: LASSO
+        evidence: explicit
+        note: 摘要写明使用 adaptive group LASSO 选择特征
+      - to: green-hand-zhang
+        evidence: lineage
+        note: 研究同一问题（哪些特征提供增量信息），参考文献含 GHZ 与 Lewellen（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [signal-mining, forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以自适应组 LASSO 对大量公司特征进行非参数筛选与估计，发现许多已知预测变量不提供增量信息，且特征与收益间的非线性关系不可忽略。
+    en: Used the adaptive group LASSO to select and nonparametrically estimate the effects of many firm characteristics,
+      finding that many known predictors add no incremental information and that nonlinearities matter.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhz123
+    confidence: high
+    note: 最早可核实版本是 NBER Working Paper w23227，Crossref 记为 2017-03。RFS 纸刊 33(5)，2020-05；Crossref 记线上 2020-04-17（DOI
+      于 2019-10 创建）。作者机构取自 OpenAlex 收录的期刊版署名（Neuhierl 署 Olin Business School，即圣路易斯华盛顿大学）。OpenAlex 被引 811 次（2026-12
+      读取）。没有核实到官方代码。 本库日期取最早可核实的公开版本（2017-03），核实时记录的正式刊出日期为 2020-05。
+  - id: gentzkow-kelly-taddy
+    name: Gentzkow-Kelly-Taddy
+    title: Text as Data
+    date: 2017-03
+    venue: Journal of Economic Literature 57(3), 2019
+    lane: text
+    kind: paper
+    org: [斯坦福大学, 耶鲁大学, 芝加哥大学]
+    org_en: [Stanford University, Yale University, University of Chicago]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1257/jel.20181020
+    doi: 10.1257/jel.20181020
+    fd: [fin-nlp, general]
+    tt: [understanding]
+    stage: research
+    segment: cross
+    assets: []
+    zh: 面向经济学研究系统介绍文本数据的特点、统计方法与应用，涵盖词典方法、文本回归和主题模型等，是经济金融领域文本分析的常用入门综述。
+    en: Introduces text as an input to economic research, covering its distinctive features, statistical methods
+      such as dictionary methods, text regression and topic models, and applications; a widely used introductory
+      survey for text analysis in economics and finance.
+    source: https://api.openalex.org/works/doi:10.1257/jel.20181020
+    confidence: high
+    note: 原题 Text as Data。date 按 NBER 工作论文 w23276（Crossref 记 2017-03）；JEL 57(3)，2019-09，535–574 页。机构按期刊版 OpenAlex
+      署名（Gentzkow 在 Stanford，Kelly 在 Yale，Taddy 在 Chicago Booth）；NBER 版时 Kelly 在 Chicago Booth、Taddy 同时署 Microsoft
+      Research。zh 中列举的方法类别按论文通行介绍概括，摘要本身只写 statistical methods。OpenAlex 被引 1891（2026-12 读取）。
+  - id: fi-2010
+    name: FI-2010
+    title: Benchmark Dataset for Mid-Price Forecasting of Limit Order Book Data with Machine Learning Methods
+    date: 2017-05
+    venue: Journal of Forecasting 37(8), 2018
+    lane: quant
+    kind: data
+    org: [坦佩雷理工大学, 奥胡斯大学]
+    org_en: [Tampere University of Technology, Aarhus University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1705.03233
+    doi: 10.1002/for.2543
+    arxiv: '1705.03233'
+    fd: [market-structure]
+    tt: [forecasting]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 公开纳斯达克北欧市场五只股票连续十个交易日、约四百万条样本的限价订单簿数据，并给出按日锚定的交叉验证协议与基线结果，成为订单簿中间价预测的常用基准。
+    en: Released limit order book data for five NASDAQ Nordic stocks over ten consecutive trading days, about four
+      million samples, with a day-based anchored cross-validation protocol and baselines; a standard benchmark for
+      mid-price forecasting.
+    source: https://export.arxiv.org/api/query?id_list=1705.03233
+    confidence: high
+    note: arXiv v1 是 2017-05-09，Journal of Forecasting 37(8) 于 2018-08 线上刊出，页 852 起。摘要自称 first publicly available
+      benchmark dataset，zh 未采用。机构取自 OpenAlex 原始署名（四位作者属坦佩雷理工大学，Iosifidis 属奥胡斯大学）。数据经论文所列 URN 链接公开下载（后续论文另指向芬兰 Fairdata/Etsin
+      记录），数据页本身未逐一打开。本库 DeepLOB 等条目使用该数据。OpenAlex 被引 238（2026-12 读取）。
+  - id: hou-xue-zhang
+    name: Hou-Xue-Zhang
+    title: Replicating Anomalies
+    date: 2017-05
+    venue: Review of Financial Studies 33(5), 2020
+    lane: pricing
+    kind: paper
+    org: [俄亥俄州立大学, 辛辛那提大学]
+    org_en: [The Ohio State University, University of Cincinnati]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1093/rfs/hhy131
+    doi: 10.1093/rfs/hhy131
+    based_on:
+      - to: harvey-liu-zhu
+        evidence: lineage
+        note: 摘要采用的多重检验门槛 t=2.78 属 HLZ 提出的多重检验框架，参考文献含 HLZ（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 按统一标准复现 452 个异象，控制微型股影响后约 65% 的异象 t 值未超过 1.96，并公开了相应的因子与检验组合数据。
+    en: Replicated 452 anomalies under common standards and found that, with microcaps mitigated, about 65% fail
+      to clear a t-value of 1.96; the authors also publish the resulting factor and testing-portfolio data.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhy131
+    confidence: high
+    note: 最早可核实版本是 NBER Working Paper w23394，Crossref 记为 2017-05。RFS 线上 2018-12-10，纸刊 33(5)，2020-05（Crossref）；期刊摘要注明
+      2017-06-12 投稿。作者机构取自 OpenAlex（Hou 与 Zhang 在 The Ohio State University，Xue 在 University of Cincinnati；OpenAlex
+      把第二作者姓名顺序记成 Xue Chen，实为 Chen Xue）。452 个异象、65%、82%（t=2.78）取自摘要。OpenAlex 被引 1463 次（2026-12 读取）。作者的数据站 global-q.org
+      写明 2020-06-18 起发布本文的大部分数据，并持续更新 q 因子和检验组合，所以 open 记为 true。 本库日期取最早可核实的公开版本（2017-05），核实时记录的正式刊出日期为 2020-05。
+  - id: pgportfolio
+    name: PGPortfolio
+    title: A Deep Reinforcement Learning Framework for the Financial Portfolio Management Problem
+    date: 2017-06
+    lane: quant
+    kind: model
+    org: [西交利物浦大学]
+    org_en: [Xi'an Jiaotong-Liverpool University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1706.10059
+    arxiv: '1706.10059'
+    github: ZhengyaoJiang/PGPortfolio
+    fd: [portfolio-risk]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: [crypto]
+    zh: 不依赖金融模型假设的深度强化学习投资组合管理框架，由网络直接输出组合权重；代码开源，是后续研究常用的对比基线。
+    en: A model-free deep reinforcement learning framework for portfolio management whose network outputs portfolio
+      weights directly; its open code is a frequent baseline.
+    source: https://export.arxiv.org/api/query?id_list=1706.10059v1
+    confidence: high
+    note: arXiv v1 是 2017-06-30，只有预印本，没有核实到期刊版。仓库建于 2017-11。机构来自 OpenAlex 收录的论文署名。
+  - id: fsb-ai-ml-2017
+    name: FSB AI/ML Report
+    title: Artificial intelligence and machine learning in financial services
+    date: 2017-11
+    lane: credit
+    kind: paper
+    org: [金融稳定理事会]
+    org_en: [Financial Stability Board]
+    sector: mixed
+    open: false
+    paper: https://www.fsb.org/2017/11/artificial-intelligence-and-machine-learning-in-financial-service/
+    fd: [macro-policy, general]
+    tt: [risk-assessment]
+    stage: risk
+    segment: regulation
+    assets: []
+    zh: 金融稳定理事会评估人工智能与机器学习在信贷、保险、交易和合规等环节的应用，分析其对金融稳定的潜在收益与风险，是国际监管层面的代表性报告。
+    en: A Financial Stability Board assessment of AI and machine-learning uses in credit, insurance, trading and
+      compliance, analysing potential benefits and risks for financial stability; a representative report at the
+      international regulatory level.
+    source: https://www.fsb.org/2017/11/artificial-intelligence-and-machine-learning-in-financial-service/
+    confidence: high
+    note: FSB 官网发布页日期 1 November 2017，附全文 PDF（P011117.pdf）；title 取官网发布页标题。页面摘要写明涉及信用评估、保险定价、交易执行、监管合规与欺诈检测等应用及金融稳定影响。sector
+      词表没有政府或监管机构选项，暂记 mixed，请统一口径时复核。OpenAlex 未收录该报告，被引次数未知；收录理由是负责监管方向的代表作。
+  - id: fuster-predictably-unequal
+    name: Fuster et al.
+    title: Predictably Unequal? The Effects of Machine Learning on Credit Markets
+    date: 2017-11
+    venue: Journal of Finance 77(1), 2022
+    lane: credit
+    kind: paper
+    org: [洛桑联邦理工学院, 耶鲁大学, 帝国理工学院]
+    org_en: [EPFL, Yale University, Imperial College London]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/jofi.13090
+    doi: 10.1111/jofi.13090
+    based_on:
+      - to: khandani-kim-lo
+        evidence: lineage
+        note: 参考文献含 Khandani-Kim-Lo（OpenAlex 核对），沿用机器学习违约预测作为分析对象
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 用美国住房抵押贷款数据比较传统模型与机器学习的违约预测，发现机器学习带来的收益在不同族裔借款人之间分布不均，推动了信贷算法公平性研究。
+    en: Compared traditional and machine-learning default models on US mortgage data and found that the gains from
+      machine learning are unevenly distributed across racial and ethnic groups, stimulating research on fairness
+      in credit algorithms.
+    source: https://api.crossref.org/works/10.2139/ssrn.3072038
+    confidence: high
+    note: 最早公开版本为 SSRN 3072038，Crossref 记录创建于 2017-11-29；Journal of Finance 77(1)，起始页 5，线上 2021-12-16。摘要（OpenAlex）写明黑人和西班牙裔借款人从机器学习中获益的可能性更低。机构按期刊版署名（OpenAlex）：Fuster
+      为洛桑联邦理工学院与瑞士金融研究所，Goldsmith-Pinkham 为耶鲁大学，Ramadorai、Walther 为帝国理工学院；早期版本的机构未核对。JF 有配套数据代码记录（doi 10.37214/jofdata.4），内容未打开核对，open
+      暂记 false。OpenAlex 被引 1180 次（2026-12 读取）。zh 中“推动了公平性研究”为依据被引量的概括。
+  - id: hassan-political-risk
+    name: Hassan et al.
+    title: 'Firm-Level Political Risk: Measurement and Effects'
+    date: 2017-11
+    venue: Quarterly Journal of Economics 134(4), 2019
+    lane: text
+    kind: paper
+    org: [波士顿大学, 蒂尔堡大学, 法兰克福金融管理学院, 伦敦商学院]
+    org_en: [Boston University, Tilburg University, Frankfurt School of Finance & Management, London Business School]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1093/qje/qjz021
+    doi: 10.1093/qje/qjz021
+    fd: [fin-nlp, corporate-finance, macro-policy]
+    tt: [risk-assessment]
+    stage: risk
+    segment: cross
+    assets: [equity]
+    zh: 以上市公司财报电话会中讨论政治风险的篇幅占比构建企业层面政治风险指标，发现风险较高的企业收缩招聘与投资并加强游说，相关度量数据已公开。
+    en: Constructed a firm-level political risk measure from the share of quarterly earnings conference calls devoted
+      to political risks, finding that exposed firms cut hiring and investment and lobby more; the measures are
+      publicly available.
+    source: https://api.openalex.org/works/doi:10.1093/qje/qjz021
+    confidence: high
+    note: '原题 Firm-Level Political Risk: Measurement and Effects。date 按 NBER 工作论文 w24029（Crossref 记 2017-11）；QJE
+      134(4)，线上 2019-08-26、纸刊 2019-11。机构取自 OpenAlex 署名。官方站点 https://www.firmlevelrisk.com/ 提供 QJE 论文历史数据（2002–2021）下载，open
+      记 true。OpenAlex 被引 1788（2026-12 读取）。清单外补充，作为电话会文本度量的代表性经济金融学文献。'
+  - id: kozak-nagel-santosh
+    name: Kozak-Nagel-Santosh
+    title: Shrinking the cross-section
+    date: 2017-11
+    venue: Journal of Financial Economics 135(2), 2020
+    lane: pricing
+    kind: paper
+    org: [马里兰大学, 芝加哥大学, 科罗拉多大学博尔德分校]
+    org_en: [University of Maryland, University of Chicago, University of Colorado Boulder]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.jfineco.2019.06.008
+    doi: 10.1016/j.jfineco.2019.06.008
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 在具有经济学含义的先验约束下以收缩方法估计随机贴现因子，从大量特征组合中构建稳健的定价模型。
+    en: Estimates the stochastic discount factor from a large set of characteristic-based portfolios by shrinkage
+      under an economically motivated prior.
+    source: https://api.crossref.org/works/10.1016/j.jfineco.2019.06.008
+    confidence: high
+    note: JFE 135(2)，2020-02 刊出，线上 2019-06。SSRN 工作论文 2017 年，NBER w24070 为 2017-11。机构按期刊版署名。摘要没能打开（出版社和 OpenAlex
+      都没给），zh/en 只按题目和通行介绍写了方法，没有写结论。作者是否公开了官方代码没有核实到，open 先写 false。 本库日期取最早可核实的公开版本（2017-11），核实时记录的正式刊出日期为 2020-02。
+  - id: fischer-krauss
+    name: Fischer-Krauss
+    title: Deep learning with long short-term memory networks for financial market predictions
+    date: 2017-12
+    venue: European Journal of Operational Research 270(2), 2018
+    lane: quant
+    kind: paper
+    org: [埃尔朗根-纽伦堡大学]
+    org_en: [Friedrich-Alexander-Universität Erlangen-Nürnberg]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.ejor.2017.11.054
+    doi: 10.1016/j.ejor.2017.11.054
+    based_on:
+      - to: krauss-do-huck
+        evidence: lineage
+        note: 同一团队（Krauss）的后续工作，沿用标普 500 成分股、次日方向预测与多空组合的实验框架
+      - to: LSTM
+        evidence: explicit
+        note: 题目与摘要明确以 LSTM 网络为模型
+    fd: [trading]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以长短期记忆网络（LSTM）预测 1992 至 2015 年标普 500 成分股的涨跌方向，样本外表现优于随机森林、深度前馈网络与逻辑回归，是被广泛引用的深度学习选股研究。
+    en: Applied long short-term memory (LSTM) networks to forecast the direction of S&P 500 constituents from 1992
+      to 2015, outperforming random forests, deep feed-forward networks and logistic regression out of sample; a
+      widely cited study of deep learning for stock selection.
+    source: https://www.econstor.eu/handle/10419/157808
+    confidence: high
+    note: EJOR 270(2)，页 654 起，OpenAlex 记录线上发表 2017-12-05。更早有 FAU Discussion Papers in Economics No. 11/2017（EconStor
+      handle 10419/157808），只核实到年份，date 取能核实的 2017-12。EconStor 摘要称 LSTM 策略扣费前日收益约 0.46%、夏普比率 5.8，并以短期反转解释部分收益。机构取自
+      OpenAlex。OpenAlex 被引 4144（2026-12 读取），zh 据此写“被广泛引用”。没有官方代码。
+  - id: han-chaotic-whispers
+    name: HAN
+    title: 'Listening to Chaotic Whispers: A Deep Learning Framework for News-oriented Stock Trend Prediction'
+    date: 2017-12
+    venue: WSDM 2018
+    lane: text
+    kind: model
+    org: [北京大学, 微软亚洲研究院]
+    org_en: [Peking University, Microsoft Research Asia]
+    sector: mixed
+    open: false
+    paper: https://arxiv.org/abs/1712.02136
+    doi: 10.1145/3159652.3159690
+    arxiv: '1712.02136'
+    fd: [fin-nlp, trading]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 提出混合注意力网络（HAN），依据近期相关新闻序列预测股价趋势，并以自步学习应对网络新闻质量参差的问题，在新闻驱动股价预测研究中被广泛引用。
+    en: Proposed Hybrid Attention Networks that predict stock trends from sequences of recent related news, using
+      self-paced learning to cope with the uneven quality of online news; widely cited in news-driven stock prediction.
+    source: https://export.arxiv.org/api/query?id_list=1712.02136
+    confidence: high
+    note: '原题 Listening to Chaotic Whispers: A Deep Learning Framework for News-oriented Stock Trend Prediction。arXiv
+      v1 为 2017-12-06，date 按 arXiv；WSDM 2018 论文集 261–269 页（OpenAlex 记 2018-02-02）。机构取自 OpenAlex 原始署名：第一作者 Ziniu
+      Hu 署北京大学与微软研究院，Weiqing Liu、Jiang Bian、Tie-Yan Liu 署微软研究院（北京），Xuanzhe Liu 署北京大学；sector 记 mixed。没有核实到官方代码，open
+      记 false。OpenAlex 被引 460（2026-12 读取）。'
+  - id: lightgbm
+    name: LightGBM
+    title: 'LightGBM: A Highly Efficient Gradient Boosting Decision Tree'
+    date: 2017-12
+    venue: NeurIPS 2017
+    lane: quant
+    kind: model
+    org: [微软研究院, 北京大学]
+    org_en: [Microsoft Research, Peking University]
+    sector: mixed
+    open: true
+    paper: https://papers.nips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html
+    openalex: W2768348081
+    github: lightgbm-org/LightGBM
+    fd: [general]
+    tt: [forecasting]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 以基于梯度的单边采样与互斥特征捆绑加速梯度提升决策树训练，属通用机器学习方法；Qlib 以其作为入门示例与基准模型，在量化选股研究中使用广泛。
+    en: Accelerates gradient boosting decision trees through gradient-based one-side sampling and exclusive feature
+      bundling; a general-purpose method that Qlib uses as its introductory example and benchmark model, widely
+      applied in quantitative stock selection.
+    source: https://papers.nips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html
+    confidence: high
+    note: 通用机器学习方法，并非金融专用，作为金融预测与量化平台广泛使用的基座收录。NIPS 2017（Advances in Neural Information Processing Systems 30），OpenAlex
+      记录 2017-12-04，没有 arXiv 版，date 按会议论文。论文首页署名为 Microsoft Research、Peking University（Qi Meng）、Microsoft Redmond（Finley）。代码
+      2016-08 即已建库，现迁至 lightgbm-org/LightGBM（原 microsoft/LightGBM），MIT 许可，约 1.9 万星；date 未取建库时间，与本库 Qlib 条目按论文定日期的做法一致。Qlib
+      README 的 demo 与基准模型列表均含 LightGBM。OpenAlex 被引 25035（2026-12 读取）。
+  - id: afml
+    name: AFML
+    title: Advances in Financial Machine Learning
+    date: 2018-02
+    venue: Wiley, 2018
+    lane: quant
+    kind: paper
+    org: [Marcos López de Prado（个人专著）]
+    org_en: [Marcos López de Prado (sole author)]
+    sector: industry
+    open: false
+    paper: https://www.wiley.com/en-us/Advances+in+Financial+Machine+Learning-p-9781119482086
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: securities
+    assets: []
+    zh: 面向从业者的专著，系统阐述机器学习应用于金融数据时的特有问题与处理方法。
+    en: A practitioner-oriented monograph that systematically treats the problems specific to applying machine learning
+      to financial data and the methods for handling them.
+    source: https://www.wiley.com/en-us/Advances+in+Financial+Machine+Learning-p-9781119482086
+    confidence: medium
+    note: Wiley，2018-02 出版，ISBN 978-1-119-48208-6。机构照 Wiley 页面现在的作者简介写（AQR 机器学习负责人、伯克利实验室研究员）；成书时作者的任职单位没有核实，所以标
+      medium。书没有官方代码仓库。
+  - id: deep-hedging
+    name: Deep Hedging
+    title: Deep Hedging
+    date: 2018-02
+    venue: Quantitative Finance 19(8), 2019
+    lane: quant
+    kind: paper
+    org: [摩根大通, 苏黎世联邦理工学院]
+    org_en: [J.P. Morgan, ETH Zurich]
+    sector: mixed
+    open: false
+    paper: https://arxiv.org/abs/1802.03042
+    doi: 10.1080/14697688.2019.1571683
+    arxiv: '1802.03042'
+    fd: [derivatives]
+    tt: [decision, pricing]
+    stage: risk
+    segment: securities
+    assets: [derivative]
+    zh: 以深度强化学习直接求解存在交易成本与流动性约束时的衍生品对冲策略，不依赖特定的市场动态模型。
+    en: Uses deep reinforcement learning to learn derivative hedging strategies under transaction costs and liquidity
+      constraints, without relying on a specific model of market dynamics.
+    source: https://api.crossref.org/works/10.1080/14697688.2019.1571683
+    confidence: high
+    note: arXiv v1 是 2018-02-08，Quantitative Finance 19(8) 于 2019-08 刊出（线上 2019-02）。没有官方代码。
+  - id: robo-advising
+    name: D'Acunto-Prabhala-Rossi
+    title: The Promises and Pitfalls of Robo-Advising
+    date: 2018-02
+    venue: Review of Financial Studies 32(5), 2019
+    lane: quant
+    kind: paper
+    org: [波士顿学院, 约翰斯·霍普金斯大学, 乔治城大学]
+    org_en: [Boston College, Johns Hopkins University, Georgetown University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhz014
+    doi: 10.1093/rfs/hhz014
+    fd: [portfolio-risk, insurance-household]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: [equity]
+    zh: 研究券商推出的智能投顾组合工具，发现原本分散不足的投资者采用后组合波动降低、收益改善，已充分分散者交易增多，采用者的处置效应等行为偏差有所减弱。
+    en: Studied a brokerage's robo-advising tool and found that previously undiversified adopters gained lower volatility
+      and better returns, already diversified adopters traded more, and adopters showed weaker behavioural biases
+      such as the disposition effect.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhz014
+    confidence: high
+    note: 最早可核实版本为 CESifo Working Paper No. 6907，封面印 February 2018（CESifo PDF 核对），date 按此；SSRN 3122577 的 DOI 登记于
+      2018-03-07。RFS 32(5)，线上 2019-04-04，页 1983-2020，期刊注明 2017-05-31 收稿。机构按期刊署名（波士顿学院卡罗尔管理学院、约翰斯·霍普金斯大学凯里商学院、乔治城大学麦克多诺商学院），2018
+      年工作论文时的机构未核实。OpenAlex 被引 757（2026-12 读取）。没有官方代码或公开数据。
+  - id: sirignano-cont
+    name: Sirignano-Cont
+    title: 'Universal features of price formation in financial markets: perspectives from deep learning'
+    date: 2018-03
+    venue: Quantitative Finance 19(9), 2019
+    lane: quant
+    kind: paper
+    org: [伊利诺伊大学厄巴纳-香槟分校, 牛津大学]
+    org_en: [University of Illinois Urbana-Champaign, University of Oxford]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/1803.06917
+    doi: 10.1080/14697688.2019.1622295
+    arxiv: '1803.06917'
+    fd: [market-structure]
+    tt: [forecasting]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 以大规模美股限价订单簿数据训练深度模型，发现跨股票共用的通用模型优于针对单只股票训练的模型，表明价格形成机制具有普适特征。
+    en: Trains a deep model on large-scale US limit order book data and finds that a single universal model outperforms
+      stock-specific ones, evidence of universal features in price formation.
+    source: https://api.crossref.org/works/10.1080/14697688.2019.1622295
+    confidence: high
+    note: arXiv v1 是 2018-03-19，Quantitative Finance 19(9) 于 2019-09 刊出（线上 2019-07）。机构按期刊版署名。没有官方代码。
+  - id: berg-digital-footprints
+    name: Berg et al.
+    title: 'On the Rise of FinTechs: Credit Scoring Using Digital Footprints'
+    date: 2018-04
+    venue: Review of Financial Studies 33(7), 2020
+    lane: credit
+    kind: paper
+    org: [法兰克福金融管理学院, 柏林洪堡大学, 达姆施塔特工业大学, 杜克大学]
+    org_en: [Frankfurt School of Finance & Management, Humboldt University of Berlin, Technical University of Darmstadt,
+      Duke University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhz099
+    doi: 10.1093/rfs/hhz099
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 基于逾 25 万条电商订单观测，证明用户访问或注册网站时留下的数字足迹对消费者违约的预测力可达到或超过征信评分，为另类数据信用评估提供了实证依据。
+    en: Using more than 250,000 e-commerce observations, showed that simple digital-footprint variables left when
+      accessing a website match or exceed the information content of credit-bureau scores for predicting consumer
+      default.
+    source: https://www.nber.org/papers/w24551
+    confidence: high
+    note: 最早公开版本为 NBER 工作论文 w24551，Issue Date April 2018（Crossref 同为 2018-04）；RFS 33(7)，起始页 2845，线上 2019-09-12。NBER
+      摘要写明 more than 250,000 observations 及“equal or exceed”的结论。机构取自 OpenAlex。OpenAlex 被引 1541 次（2026-12 读取）。
+  - id: fiqa-2018
+    name: FiQA
+    date: 2018-04
+    venue: WWW 2018 Open Challenge
+    lane: text
+    kind: data
+    org: [帕绍大学]
+    org_en: [University of Passau]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1145/3184558.3192301
+    doi: 10.1145/3184558.3192301
+    hf: datasets/BeIR/fiqa
+    fd: [fin-nlp]
+    tt: [understanding]
+    stage: research
+    segment: cross
+    assets: []
+    zh: WWW 2018 公开评测任务，发布了方面级金融情感分析与金融观点问答两套数据集，至今仍被广泛采用。
+    en: An open challenge at WWW 2018 that released two datasets, for aspect-based financial sentiment analysis
+      and financial opinion question answering; both remain in wide use.
+    source: https://sites.google.com/view/fiqa/home
+    confidence: high
+    note: 全名 WWW'18 Open Challenge - Financial Opinion Mining and Question Answering，第一作者 Macedo Maia（University
+      of Passau），其他组织者来自 University of Manchester、欧盟联合研究中心等。date 取会议时间 2018-04（里昂，4 月 23–27 日）；训练数据 2017-12-05 就已放出。hf
+      填的是第三方 BEIR 整理的问答检索版，不是官方上传。
+  - id: ipca
+    name: IPCA
+    title: 'Characteristics are covariances: A unified model of risk and return'
+    date: 2018-04
+    venue: Journal of Financial Economics 134(3), 2019
+    lane: pricing
+    kind: paper
+    org: [耶鲁大学, 亚利桑那州立大学, 约翰斯·霍普金斯大学]
+    org_en: [Yale University, Arizona State University, Johns Hopkins University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1016/j.jfineco.2019.05.001
+    doi: 10.1016/j.jfineco.2019.05.001
+    github: bkelly-lab/ipca
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 提出工具变量主成分分析（IPCA），令个股对潜在因子的暴露随公司特征变化，成为条件因子模型的常用基准。
+    en: Introduced instrumented principal component analysis (IPCA), in which loadings on latent factors vary with
+      firm characteristics; a standard benchmark for conditional factor models.
+    source: https://api.crossref.org/works/10.1016/j.jfineco.2019.05.001
+    confidence: high
+    note: JFE 134(3)，2019-12 刊出，线上 2019-05。NBER 工作论文 w24540 为 2018-04；更早的流传年份没有核实到（官方仓库把方法记作 Kelly, Pruitt, Su 2017）。bkelly-lab/ipca
+      是 Python 实现，仓库建于 2019-03，MIT 许可。zh 后半句的依据是 AE、CPZ 等后续论文都引用并对比它。 本库日期取最早可核实的公开版本（2018-04），核实时记录的正式刊出日期为 2019-12。
+  - id: noll-french-mtpl
+    name: Noll-Salzmann-Wüthrich
+    title: 'Case Study: French Motor Third-Party Liability Claims'
+    date: 2018-04
+    lane: credit
+    kind: paper
+    org: [PartnerRe, SIGNAL IDUNA 再保险, 苏黎世联邦理工学院]
+    org_en: [PartnerRe, SIGNAL IDUNA Reinsurance, ETH Zurich]
+    sector: mixed
+    open: true
+    paper: https://doi.org/10.2139/ssrn.3164764
+    doi: 10.2139/ssrn.3164764
+    github: actuarial-data-science/Tutorials
+    fd: [insurance-household]
+    tt: [forecasting, pricing]
+    stage: risk
+    segment: insurance
+    assets: []
+    zh: 以法国机动车第三者责任险索赔频率数据为例，系统比较广义线性模型、回归树、提升树与神经网络，并公开代码，成为精算机器学习的常用入门案例。
+    en: Used French motor third-party liability claim-frequency data to compare generalised linear models, regression
+      trees, boosting and neural networks with published code, becoming a standard introductory case in actuarial
+      machine learning.
+    source: https://api.crossref.org/works/10.2139/ssrn.3164764
+    confidence: medium
+    note: SSRN 3164764，Crossref 记录创建于 2018-04-20。作者机构取自 OpenAlex 原始署名：Noll 在 PartnerRe Holdings Europe（都柏林），Salzmann
+      在 SIGNAL IDUNA Reinsurance（楚格），Wüthrich 在苏黎世联邦理工学院 RiskLab。SSRN 页面拒绝访问，没读到摘要；方法内容依据瑞士精算师协会数据科学工作组的官方教程仓库 actuarial-data-science/Tutorials
+      （README 第 1 篇即指向本文，目录含 GLM、回归树、提升机、神经网络脚本，数据为 CASdatasets 中的 freMTPL2freq）。OpenAlex 被引 107 次（2026-12 读取，SSRN
+      论文被引可能偏低）。同作者组的 Wüthrich-Merz 专著见文末未收说明。
+  - id: spooner-market-making
+    name: Spooner et al.
+    title: Market Making via Reinforcement Learning
+    date: 2018-04
+    venue: AAMAS 2018
+    lane: quant
+    kind: paper
+    org: [利物浦大学, Stratagem Technologies, 伦敦大学学院]
+    org_en: [University of Liverpool, Stratagem Technologies, University College London]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/1804.04216
+    arxiv: '1804.04216'
+    github: tspooner/rl_markets
+    fd: [market-structure, trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: []
+    zh: 构建限价订单簿的高保真模拟环境，以时序差分强化学习训练做市智能体，并设计控制库存风险的奖励函数，成为强化学习做市研究的常用参照。
+    en: Built a high-fidelity limit order book simulator and trained a market-making agent with temporal-difference
+      reinforcement learning and a reward function that controls inventory risk; a common reference for reinforcement
+      learning market making.
+    source: https://export.arxiv.org/api/query?id_list=1804.04216
+    confidence: high
+    note: arXiv v1 是 2018-04-11，备注 AAMAS2018 Conference Proceedings；AAMAS 2018（斯德哥尔摩，2018-07），Crossref 记录页 434-442。机构取自
+      OpenAlex 原始署名：前三位作者属利物浦大学，Koukorinis 署 Stratagem Technologies Ltd. 与伦敦大学学院。仓库 tspooner/rl_markets 为第一作者所建（2018-04-06，BSD-3-Clause，约
+      350 星）。实验标的的资产类别摘要未写，assets 留空。OpenAlex 被引 202（2026-12 读取）。
+  - id: home-credit-default-risk
+    name: Home Credit Default Risk
+    title: Home Credit Default Risk
+    date: 2018-05
+    venue: Kaggle 竞赛，2018-05 至 2018-08
+    lane: credit
+    kind: data
+    org: [捷信集团]
+    org_en: [Home Credit Group]
+    sector: industry
+    open: true
+    paper: https://www.kaggle.com/competitions/home-credit-default-risk
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 消费金融机构捷信在 Kaggle 发起的违约预测竞赛，提供含电信与交易等另类数据的贷款申请记录，吸引七千余支队伍参赛，是信用评分研究常用的公开竞赛数据。
+    en: A Kaggle default-prediction competition hosted by consumer lender Home Credit, releasing loan-application
+      records with alternative data such as telco and transaction information; it drew over 7,000 teams and became
+      a commonly used public credit-scoring dataset.
+    source: https://web.archive.org/web/20181014060942/https://www.kaggle.com/c/home-credit-default-risk
+    confidence: high
+    note: Kaggle 现行页面由前端渲染，抓取不到日期；改从互联网档案馆保存的官方竞赛页（2018-06-03、2018-10-14 两个快照）读取页面内嵌数据：organizationName Home Credit
+      Group，dateEnabled 2018-05-17，deadline 2018-08-29，奖金 70,000 美元，2018-10 快照 totalTeams 7198。页面说明写明 Home Credit
+      使用包括电信与交易信息在内的另类数据评估还款能力。中文名“捷信”为 Home Credit 在中国使用的名称。
+  - id: lettau-pelger
+    name: Lettau-Pelger
+    title: Factors That Fit the Time Series and Cross-Section of Stock Returns
+    date: 2018-07
+    venue: Review of Financial Studies 33(5), 2020
+    lane: pricing
+    kind: paper
+    org: [加州大学伯克利分校, 斯坦福大学]
+    org_en: ['University of California, Berkeley', Stanford University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1093/rfs/hhaa020
+    doi: 10.1093/rfs/hhaa020
+    based_on:
+      - to: PCA
+        evidence: explicit
+        note: 摘要写明估计量是在 PCA 基础上加入期望收益定价误差惩罚的推广
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 提出风险溢价主成分分析（RP-PCA），在主成分目标中加入定价误差惩罚，可识别高夏普比率的弱因子，样本外最大夏普比率约为 PCA 的两倍。
+    en: Proposed risk-premium PCA (RP-PCA), which adds a pricing-error penalty to the principal component objective
+      to detect weak factors with high Sharpe ratios, roughly doubling the out-of-sample maximum Sharpe ratio of
+      PCA.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhaa020
+    confidence: high
+    note: 两篇 RP-PCA 论文择一：RFS 这篇 OpenAlex 被引 407 次，方法论文 Estimating latent asset-pricing factors（J. Econometrics 218(1)，2020，NBER
+      w24618，2018-05）被引 198 次（均 2026-12 读取），按影响收 RFS 篇。最早可核实版本是 NBER Working Paper w24858，Crossref 记为 2018-07。RFS
+      线上 2020-03-17，纸刊 33(5)，2020-05（Crossref）。作者机构取自 OpenAlex（Lettau 在 UC Berkeley Haas 商学院，同署 NBER 与 CEPR；Pelger
+      在 Stanford 管理科学与工程系）。Pelger 个人主页 Data and Code 页提供 RP-PCA 因子数据与 Matlab 代码（Dropbox 链接），所以 open 记为 true；没有 GitHub
+      仓库。 本库日期取最早可核实的公开版本（2018-07），核实时记录的正式刊出日期为 2020-05。
+  - id: stocknet
+    name: StockNet
+    title: Stock Movement Prediction from Tweets and Historical Prices
+    date: 2018-07
+    venue: ACL 2018
+    lane: text
+    kind: model
+    org: [爱丁堡大学]
+    org_en: [University of Edinburgh]
+    sector: academia
+    open: true
+    paper: https://aclanthology.org/P18-1183/
+    doi: 10.18653/v1/P18-1183
+    github: yumoxu/stocknet-code
+    fd: [fin-nlp]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以深度生成模型联合社交媒体文本与历史价格预测股价涨跌；其配套数据集成为后续研究的常用基准。
+    en: A deep generative model that combines tweets and historical prices to predict stock movements; its accompanying
+      dataset became a common benchmark.
+    source: https://aclanthology.org/P18-1183/
+    confidence: high
+    note: ACL 2018（2018-07，墨尔本）。代码仓库 yumoxu/stocknet-code 已归档；数据集另在 yumoxu/stocknet-dataset，用得更多。机构从论文 PDF 首页核对。
+  - id: bianchi-buchner-tamoni
+    name: Bianchi-Büchner-Tamoni
+    title: Bond Risk Premiums with Machine Learning
+    date: 2018-08
+    venue: Review of Financial Studies 34(2), 2021
+    lane: pricing
+    kind: paper
+    org: [伦敦玛丽女王大学, 华威大学, 罗格斯大学]
+    org_en: [Queen Mary University of London, University of Warwick, Rutgers University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1093/rfs/hhaa062
+    doi: 10.1093/rfs/hhaa062
+    fd: [asset-pricing, macro-policy]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [bond]
+    zh: 将极端随机树与神经网络用于国债超额收益预测，发现机器学习方法为债券收益可预测性提供了较强证据，是机器学习用于固定收益定价的代表性研究。
+    en: Applied extremely randomised trees and neural networks to forecast Treasury bond excess returns, finding
+      strong evidence of bond return predictability; a representative study of machine learning in fixed-income
+      pricing.
+    source: https://api.openalex.org/works/doi:10.1093/rfs/hhaa062
+    confidence: high
+    note: 最早可核实版本是 SSRN 3232721，当时题目为 Bond Risk Premia with Machine Learning：Wayback Machine 2019-07-19 存档的 SSRN
+      页面写明 Posted 2018-08-26、Last revised 2019-02-28（Crossref 登记的 SSRN DOI 创建于 2018-10-23）。RFS 线上 2020-05-25，纸刊
+      34(2)，2021-01（Crossref）。机构按期刊版署名（OpenAlex）：Bianchi 在 Queen Mary University of London，Büchner 在 University
+      of Warwick，Tamoni 在 Rutgers Business School；SSRN 版时 Bianchi 在 Warwick。“极端随机树与神经网络”取自摘要；“国债”指美国国债收益率曲线数据，按通行介绍写，摘要只写
+      yield curve。OpenAlex 被引 547 次（2026-12 读取）。没有核实到官方代码。 本库日期取最早可核实的公开版本（2018-08），核实时记录的正式刊出日期为 2021-01。
+  - id: deeplob
+    name: DeepLOB
+    title: 'DeepLOB: Deep Convolutional Neural Networks for Limit Order Books'
+    date: 2018-08
+    venue: IEEE Transactions on Signal Processing 67(11), 2019
+    lane: quant
+    kind: model
+    org: [牛津大学]
+    org_en: [University of Oxford]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1808.03668
+    doi: 10.1109/TSP.2019.2907260
+    arxiv: '1808.03668'
+    github: zcakhaa/DeepLOB-Deep-Convolutional-Neural-Networks-for-Limit-Order-Books
+    based_on:
+      - to: sirignano-cont
+        evidence: lineage
+        note: 参考文献含 Sirignano–Cont（OpenAlex 核对），摘要也强调模型能提取跨股票通用的特征
+    fd: [market-structure, trading]
+    tt: [forecasting]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 以卷积神经网络与 LSTM 直接从限价订单簿数据预测价格变动方向，对未参与训练的标的同样有效，是高频预测的常用基线。
+    en: Predicts price movements directly from limit order book data with a convolutional network and an LSTM, generalising
+      to instruments unseen in training; a standard baseline for high-frequency prediction.
+    source: https://api.crossref.org/works/10.1109/TSP.2019.2907260
+    confidence: high
+    note: arXiv v1 是 2018-08-10，IEEE Transactions on Signal Processing 67(11) 于 2019-06 刊出。仓库是第一作者的演示笔记本（用公开的 FI-2010
+      数据），建于 2020-01。
+  - id: rsr
+    name: RSR
+    title: Temporal Relational Ranking for Stock Prediction
+    date: 2018-09
+    venue: ACM TOIS 37(2), 2019
+    lane: quant
+    kind: model
+    org: [新加坡国立大学, 中国科学技术大学, 清华大学]
+    org_en: [National University of Singapore, University of Science and Technology of China, Tsinghua University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1809.09441
+    doi: 10.1145/3309547
+    arxiv: '1809.09441'
+    github: fulifeng/Temporal_Relational_Stock_Ranking
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 将选股建模为排序问题，并以时序图卷积刻画股票之间的行业与关联关系，带动了基于图神经网络的选股研究。
+    en: Frames stock selection as a ranking problem and models sector and other inter-stock relations with temporal
+      graph convolution, stimulating graph-neural-network approaches to stock selection.
+    source: https://api.crossref.org/works/10.1145/3309547
+    confidence: high
+    note: arXiv v1 是 2018-09-25，ACM TOIS 37(2) 于 2019-04 刊出（线上 2019-03）。仓库建于 2018-11。
+  - id: gem-alipay
+    name: GEM
+    title: Heterogeneous Graph Neural Networks for Malicious Account Detection
+    date: 2018-10
+    venue: CIKM 2018
+    lane: credit
+    kind: model
+    org: [蚂蚁集团, 佐治亚理工学院]
+    org_en: [Ant Group, Georgia Institute of Technology]
+    sector: mixed
+    open: false
+    paper: https://doi.org/10.1145/3269206.3272010
+    doi: 10.1145/3269206.3272010
+    arxiv: '2002.12307'
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: compliance
+    segment: banking
+    assets: []
+    zh: 在支付宝的账户与设备异构关系图上，利用图神经网络学习设备聚集与行为聚集特征以识别恶意账户，是图神经网络在支付风控中落地应用的代表性工作。
+    en: Applied heterogeneous graph neural networks to Alipay's account-device graphs, learning device- and activity-aggregation
+      patterns to detect malicious accounts; a representative industrial application of graph neural networks in
+      payment risk control.
+    source: https://api.openalex.org/works/doi:10.1145/3269206.3272010
+    confidence: high
+    note: CIKM 2018 论文，OpenAlex 记录 2018-10-17，起始页 2077；arXiv 2002.12307 于 2020-02 才上传，date 按会议。摘要写明是在支付宝检测恶意账户的异构图神经网络方法（摘要自称
+      the first，zh 未采用该说法）。作者机构取自 OpenAlex：前五位在蚂蚁金服，Le Song 署佐治亚理工学院与蚂蚁金服。未见官方代码。OpenAlex 被引 514 次（2026-12 读取）。
+  - id: gu-kelly-xiu
+    name: Gu-Kelly-Xiu
+    title: Empirical Asset Pricing via Machine Learning
+    date: 2018-12
+    venue: Review of Financial Studies 33(5), 2020
+    lane: pricing
+    kind: paper
+    org: [芝加哥大学, 耶鲁大学]
+    org_en: [University of Chicago, Yale University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1093/rfs/hhaa009
+    doi: 10.1093/rfs/hhaa009
+    github: xiubooth/ML_Codes
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 在统一的美国股票样本上系统比较多种机器学习方法的收益预测能力，发现树模型与神经网络表现最优，是机器学习资产定价的奠基性研究。
+    en: A systematic comparison of machine learning methods for return prediction on a common US equity panel, finding
+      tree-based models and neural networks the best performers; a foundational study of machine learning in asset
+      pricing.
+    source: https://dachxiu.chicagobooth.edu/
+    confidence: high
+    note: RFS 33(5)，2020-05 刊出，线上 2020-02。SSRN 工作论文 2018 年，NBER w25398 为 2018-12。修大成主页提供数据包（datashare.zip）并链接到 xiubooth/ML_Codes（仓库自述为“数据和部分模拟代码”，不是全文复现代码）。Kelly
+      同时署 AQR。 本库日期取最早可核实的公开版本（2018-12），核实时记录的正式刊出日期为 2020-05。
+  - id: deep-learning-volatility
+    name: Deep Learning Volatility
+    title: 'Deep learning volatility: a deep neural network perspective on pricing and calibration in (rough) volatility
+      models'
+    date: 2019-01
+    venue: Quantitative Finance 21(1), 2021
+    lane: quant
+    kind: paper
+    org: [伦敦国王学院, 帝国理工学院, 法国外贸银行, 巴黎综合理工学院]
+    org_en: [King's College London, Imperial College London, Natixis, École Polytechnique]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/1901.09647
+    doi: 10.1080/14697688.2020.1817974
+    arxiv: '1901.09647'
+    github: amuguruza/NN-StochVol-Calibrations
+    fd: [derivatives]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [derivative]
+    zh: 以神经网络离线逼近随机波动率与粗糙波动率模型的定价函数，使整个隐含波动率曲面的校准可在毫秒级完成，推动了深度学习在衍生品模型校准中的应用。
+    en: Used neural networks as offline approximations of pricing functions in stochastic and rough volatility models,
+      enabling calibration of the full implied volatility surface within milliseconds and advancing deep learning
+      for derivative model calibration.
+    source: https://export.arxiv.org/api/query?id_list=1901.09647
+    confidence: high
+    note: arXiv v1 题为 Deep Learning Volatility，2019-01-28；期刊版题目加副标题，Quantitative Finance 21(1)，线上 2020-10-26。机构取自期刊署名：Horvath
+      属伦敦国王学院与艾伦·图灵研究所，Muguruza 署帝国理工学院与 Natixis，Tomas 属巴黎综合理工学院。仓库 amuguruza/NN-StochVol-Calibrations 由第二作者建于 2019-01-09，MIT
+      许可，约 210 星。OpenAlex 被引 303（2026-12 读取）。
+  - id: feng-giglio-xiu
+    name: Feng-Giglio-Xiu
+    title: 'Taming the Factor Zoo: A Test of New Factors'
+    date: 2019-01
+    venue: Journal of Finance 75(3), 2020
+    lane: pricing
+    kind: paper
+    org: [香港城市大学, 耶鲁大学, 芝加哥大学]
+    org_en: [City University of Hong Kong, Yale University, University of Chicago]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/jofi.12883
+    doi: 10.1111/jofi.12883
+    based_on:
+      - to: harvey-liu-zhu
+        evidence: lineage
+        note: 参考文献含 HLZ（OpenAlex 核对），处理的正是因子过多之后如何筛选的问题
+    fd: [asset-pricing]
+    tt: [signal-mining, pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 提出检验新因子相对于大量已有因子是否具有增量解释力的方法；结果显示多数新因子是冗余的。
+    en: Proposes a test of whether a new factor adds explanatory power beyond a large set of existing ones; most
+      recently proposed factors turn out to be redundant.
+    source: https://api.crossref.org/works/10.1111/jofi.12883
+    confidence: high
+    note: JF 75(3)，2020-06 刊出，线上 2020-02。SSRN 工作论文 2017 年，NBER w25481 为 2019-01。修大成主页在本文下链接了构造特征数据的代码 Feng-CityUHK/EquityCharacteristics，但那是通用数据代码，不是本文方法的代码，所以
+      open 写 false。 本库日期取最早可核实的公开版本（2019-01），核实时记录的正式刊出日期为 2020-06。
+  - id: chen-pelger-zhu
+    name: Chen-Pelger-Zhu
+    title: Deep Learning in Asset Pricing
+    date: 2019-03
+    venue: Management Science 70(2), 2024
+    lane: pricing
+    kind: paper
+    org: [斯坦福大学]
+    org_en: [Stanford University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1287/mnsc.2023.4695
+    doi: 10.1287/mnsc.2023.4695
+    arxiv: '1904.00745'
+    github: LouisChen1992/Deep_Learning_in_Asset_Pricing
+    based_on:
+      - to: gu-kelly-xiu
+        evidence: lineage
+        note: 参考文献含 GKX 和 IPCA（OpenAlex 核对），文中以单纯做预测的前馈网络作对照
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 将无套利条件作为训练目标，以对抗式神经网络估计随机贴现因子，样本外夏普比率显著提高。
+    en: Uses the no-arbitrage condition as the training objective and estimates the stochastic discount factor with
+      adversarial neural networks, markedly raising out-of-sample Sharpe ratios.
+    source: https://api.crossref.org/works/10.1287/mnsc.2023.4695
+    confidence: high
+    note: Management Science 70(2)，2024-02 刊出。arXiv v1 是 2019-03-11，SSRN 同年。按期刊口径写 2024-02，但它实际影响从 2019 年开始，画图时可考虑用
+      2019-03。仓库是第一作者的，含 GAN、前馈网络、线性模型的笔记本。 本库日期取最早可核实的公开版本（2019-03），核实时记录的正式刊出日期为 2024-02。
+  - id: abides
+    name: ABIDES
+    title: 'ABIDES: Towards High-Fidelity Market Simulation for AI Research'
+    date: 2019-04
+    venue: ACM SIGSIM-PADS 2020
+    lane: quant
+    kind: model
+    org: [佐治亚理工学院, 佐治亚大学]
+    org_en: [Georgia Institute of Technology, University of Georgia]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/1904.12066
+    doi: 10.1145/3384441.3395986
+    arxiv: '1904.12066'
+    github: abides-sim/abides
+    fd: [market-structure]
+    tt: [simulation]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 开源的多智能体交易所仿真平台，按纳斯达克报文协议设计，用于在仿真市场中测试交易智能体。
+    en: An open-source multi-agent exchange simulator designed around NASDAQ message protocols, for testing trading
+      agents in a simulated market.
+    source: https://api.github.com/repos/abides-sim/abides
+    confidence: high
+    note: arXiv v1 是 2019-04-26，仓库建于 2019-03。正式版发表在 ACM SIGSIM-PADS 2020（2020-06，doi 一栏填的是这一版，标题改为 Multi-Agent Market
+      Simulation）。摩根大通后来另发了 jpmorganchase/abides-jpmc-public（已归档）。
+  - id: deep-momentum
+    name: Deep Momentum Net
+    title: Enhancing Time Series Momentum Strategies Using Deep Neural Networks
+    date: 2019-04
+    venue: Journal of Financial Data Science 1(4), 2019
+    lane: quant
+    kind: paper
+    org: [牛津大学]
+    org_en: [University of Oxford]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/1904.04912
+    doi: 10.3905/jfds.2019.1.015
+    arxiv: '1904.04912'
+    fd: [trading, portfolio-risk]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [commodity, equity, bond, fx, derivative]
+    zh: 以夏普比率为训练目标，由神经网络直接输出仓位，将趋势判断与头寸规模的确定纳入同一模型。
+    en: Trains neural networks on the Sharpe ratio to output positions directly, learning trend estimation and position
+      sizing within a single model.
+    source: https://api.crossref.org/works/10.3905/jfds.2019.1.015
+    confidence: high
+    note: arXiv v1 是 2019-04-09，Journal of Financial Data Science 1(4) 刊出（线上 2019-09，期刊版题目写作 Time-Series）。没有核实到官方代码。
+  - id: elliptic-dataset
+    name: Elliptic Data Set
+    title: 'Anti-Money Laundering in Bitcoin: Experimenting with Graph Convolutional Networks for Financial Forensics'
+    date: 2019-07
+    venue: KDD 2019 Workshop on Anomaly Detection in Finance
+    lane: credit
+    kind: data
+    org: [麻省理工学院, IBM, Elliptic]
+    org_en: [Massachusetts Institute of Technology, IBM, Elliptic]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/1908.02591
+    arxiv: '1908.02591'
+    based_on:
+      - to: GCN
+        evidence: explicit
+        note: 题目与摘要写明实验采用图卷积网络
+    fd: [crypto-defi]
+    tt: [risk-assessment]
+    stage: compliance
+    segment: cross
+    assets: [crypto]
+    zh: 公开含 20 余万笔比特币交易、23.4 万条资金流向及合法与非法标签的交易图数据集，并比较随机森林与图卷积网络的识别效果，成为反洗钱图学习的常用基准。
+    en: Released a labelled Bitcoin transaction graph of over 200,000 transactions and 234,000 payment flows, comparing
+      random forests with graph convolutional networks; it became a standard benchmark for graph learning in anti-money
+      laundering.
+    source: https://arxiv.org/abs/1908.02591
+    confidence: high
+    note: arXiv v1 2019-07-31，评论栏写明为 KDD 2019 金融异常检测研讨会的教程论文。机构取自 arXiv v1 首页：MIT-IBM Watson AI Lab、IBM Research、Elliptic、MIT
+      CSAIL。数据集在 Kaggle ellipticco/elliptic-data-set（2019-07-31 上传，CC BY-NC-ND 4.0，下载约 3.5 万次，2026-12 读取），说明页要求引用本文。OpenAlex
+      被引 1187 次（2026-12 读取）。摘要称“据作者所知是加密货币领域最大的公开标注交易数据集”，zh 未采用。
+  - id: ieee-cis-fraud
+    name: IEEE-CIS Fraud Detection
+    title: IEEE-CIS Fraud Detection
+    date: 2019-07
+    venue: Kaggle 竞赛，2019-07 至 2019-10
+    lane: credit
+    kind: data
+    org: [IEEE 计算智能学会, Vesta]
+    org_en: [IEEE Computational Intelligence Society, Vesta Corporation]
+    sector: mixed
+    open: true
+    paper: https://www.kaggle.com/competitions/ieee-fraud-detection
+    fd: [credit-banking]
+    tt: [risk-assessment]
+    stage: compliance
+    segment: banking
+    assets: []
+    zh: IEEE 计算智能学会在 Kaggle 发起的交易欺诈检测竞赛，使用支付服务商 Vesta 提供的真实电商交易数据，是卡不在场交易欺诈检测的常用公开基准。
+    en: A Kaggle transaction-fraud competition hosted by the IEEE Computational Intelligence Society on real e-commerce
+      transactions supplied by payment provider Vesta, now a common public benchmark for card-not-present fraud
+      detection.
+    source: https://web.archive.org/web/20190822231309/https://www.kaggle.com/c/ieee-fraud-detection/
+    confidence: high
+    note: Kaggle 现行页面抓取不到日期，改从互联网档案馆 2019-08-22 保存的官方竞赛页读取内嵌数据：organizationName IEEE Computational Intelligence
+      Society，dateEnabled 2019-07-15，deadline 2019-10-01，奖金 20,000 美元；页面致谢写明数据由 Vesta Corporation 提供，来自其真实电商交易。快照时
+      totalTeams 3348（比赛尚未结束），最终队伍数未在官方页面核实，zh 不写。
+  - id: qin-yang-earnings-call
+    name: Qin-Yang
+    title: 'What You Say and How You Say It Matters: Predicting Stock Volatility Using Verbal and Vocal Cues'
+    date: 2019-07
+    venue: ACL 2019
+    lane: text
+    kind: model
+    org: [中国人民大学, 香港科技大学]
+    org_en: [Renmin University of China, Hong Kong University of Science and Technology]
+    sector: academia
+    open: true
+    paper: https://aclanthology.org/P19-1038/
+    doi: 10.18653/v1/P19-1038
+    github: GeminiLn/EarningsCall_Dataset
+    based_on:
+      - to: kogan-10k-risk
+        evidence: lineage
+        note: 论文相关工作称 Kogan et al.（2009）为以年报文本预测波动率的 pioneer work，本文沿用以文本预测发布后波动率的任务设定，并扩展到语音模态（PDF 核对）
+    fd: [fin-nlp, portfolio-risk]
+    tt: [forecasting]
+    stage: risk
+    segment: securities
+    assets: [equity]
+    zh: 提出多模态深度回归模型，联合财报电话会的文字内容与高管语音特征预测股价波动率，并公开标普 500 公司电话会文本与音频数据集。
+    en: Proposed a multimodal deep regression model that combines the transcripts and executives' vocal features
+      from earnings conference calls to predict stock volatility, and released a dataset of S&P 500 earnings-call
+      text and audio.
+    source: https://aclanthology.org/P19-1038/
+    confidence: high
+    note: '原题 What You Say and How You Say It Matters: Predicting Stock Volatility Using Verbal and Vocal Cues（ACL
+      Anthology 题名；论文 PDF 首页副标题写作 Predicting Financial Risk Using Verbal and Vocal Cues）。ACL 2019，390–401 页，Anthology
+      元数据 2019/7。机构从 PDF 首页核对。GitHub 仓库 GeminiLn/EarningsCall_Dataset README 以论文题目为标题、说明是 2017 年标普 500 电话会分段数据（完整数据放在
+      Google Drive），仓库建于 2019-05-30；账号名与第一作者邮箱前缀一致，推断为作者仓库，未进一步核实。OpenAlex 被引 168（2026-12 读取），收录理由是电话会文本与音频多模态数据集被后续研究沿用。'
+  - id: quant-gans
+    name: Quant GANs
+    title: 'Quant GANs: Deep Generation of Financial Time Series'
+    date: 2019-07
+    venue: Quantitative Finance 20(9), 2020
+    lane: quant
+    kind: paper
+    org: [凯泽斯劳滕工业大学, 弗劳恩霍夫工业数学研究所]
+    org_en: [TU Kaiserslautern, Fraunhofer ITWM]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/1907.06673
+    doi: 10.1080/14697688.2020.1730426
+    arxiv: '1907.06673'
+    fd: [general]
+    tt: [generation, simulation]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 基于时序卷积网络的生成对抗网络，生成的金融时间序列能够再现波动聚集、杠杆效应等典型事实。
+    en: A generative adversarial network built on temporal convolutional networks; the generated financial time
+      series reproduce stylised facts such as volatility clustering and the leverage effect.
+    source: https://api.crossref.org/works/10.1080/14697688.2020.1730426
+    confidence: high
+    note: arXiv v1 是 2019-07-15，Quantitative Finance 20(9) 于 2020-09 刊出（线上 2020-04）。没有官方代码。
+  - id: finbert-araci
+    name: FinBERT (Prosus)
+    date: 2019-08
+    lane: text
+    kind: model
+    org: [Prosus, 阿姆斯特丹大学]
+    org_en: [Prosus, University of Amsterdam]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/1908.10063
+    arxiv: '1908.10063'
+    github: ProsusAI/finBERT
+    hf: ProsusAI/finbert
+    based_on:
+      - to: BERT
+        evidence: explicit
+        note: 仓库 README 写明 built by further training the BERT language model
+      - to: financial-phrasebank
+        evidence: explicit
+        note: 仓库 README 写明用 Financial PhraseBank 训练
+    fd: [fin-nlp]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 在 BERT 基础上以金融语料继续预训练，并在 Financial PhraseBank 上微调用于情感分析，是下载量最高的金融语言模型之一。
+    en: BERT further pre-trained on financial text and fine-tuned on Financial PhraseBank for sentiment analysis;
+      among the most downloaded financial language models.
+    source: https://arxiv.org/abs/1908.10063
+    confidence: high
+    note: 论文是 Dogu Araci 在阿姆斯特丹大学的硕士论文，校外导师来自 Naspers Group，代码和权重挂在 GitHub 和 HF 的 ProsusAI 账号下（仓库许可方写的是 MIH AI B.V.，并注明不是
+      Prosus 官方产品），所以机构写了两家、sector 记为 mixed。核实时 HF 接口显示月下载量约 296 万。
+  - id: ke-kelly-xiu
+    name: Ke-Kelly-Xiu
+    title: Predicting Returns with Text Data
+    date: 2019-08
+    venue: NBER Working Paper 26186, 2019
+    lane: pricing
+    kind: paper
+    org: [哈佛大学, 耶鲁大学, 芝加哥大学]
+    org_en: [Harvard University, Yale University, University of Chicago]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.3386/w26186
+    doi: 10.3386/w26186
+    fd: [fin-nlp, asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 提出有监督的文本情感提取方法，不依赖既有词典，直接以收益信息筛选情感词，从新闻文本中构建收益预测信号。
+    en: Proposes a supervised method of sentiment extraction that, instead of relying on existing dictionaries,
+      selects sentiment terms using return information to build return-predictive signals from news text.
+    source: https://api.crossref.org/works/10.3386/w26186
+    confidence: medium
+    note: 日期按 NBER 工作论文 w26186（2019-08），SSRN 版同年。NBER 页面打不开（403），题目、作者、日期来自 Crossref。有没有期刊正式版没有核实到（修大成主页的检索结果里没找到这篇），所以标
+      medium。
+  - id: avramov-cheng-metzker
+    name: Avramov-Cheng-Metzker
+    title: 'Machine Learning vs. Economic Restrictions: Evidence from Stock Return Predictability'
+    date: 2019-09
+    venue: Management Science 69(5), 2023
+    lane: pricing
+    kind: paper
+    org: [赖赫曼大学, 雪城大学, 耶路撒冷希伯来大学]
+    org_en: [Reichman University, Syracuse University, Hebrew University of Jerusalem]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1287/mnsc.2022.4449
+    doi: 10.1287/mnsc.2022.4449
+    based_on:
+      - to: gu-kelly-xiu
+        evidence: lineage
+        note: 检验对象是 GKX 一类的机器学习收益预测信号，参考文献含 GKX、IPCA 等（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 检验深度学习收益预测信号在经济约束下的表现，发现其收益主要来自难以套利的股票与市场高波动时期，计入交易成本后明显减弱。
+    en: Tested deep learning return signals under economic restrictions, finding that their profits come mainly
+      from hard-to-arbitrage stocks and high-volatility periods and shrink markedly after trading costs.
+    source: https://api.openalex.org/works/doi:10.1287/mnsc.2022.4449
+    confidence: high
+    note: 最早可核实版本是 SSRN 3450322，当时题目为 Machine Learning versus Economic Restrictions - Evidence from Stock Return
+      Predictability：Wayback Machine 2019-10-20 存档的 SSRN 页面写明 Posted 2019-09-18、Date Written 2019-09-24。Management
+      Science 线上 2022-06-29（OpenAlex 与 Crossref 创建日期），纸刊 69(5)，2023-05（Crossref）。机构按期刊版署名（OpenAlex 收录的原始单位：Reichman
+      University 即原 IDC Herzliya、Syracuse University Whitman 商学院、Hebrew University of Jerusalem）；SSRN 版时 Cheng 在香港中文大学。期刊摘要写明数据文件和在线附录在期刊页提供，据此
+      open 记为 true，文件内容未打开核对。OpenAlex 被引 329 次（2026-12 读取）。 本库日期取最早可核实的公开版本（2019-09），核实时记录的正式刊出日期为 2023-05。
+  - id: bryzgalova-pelger-zhu
+    name: AP-Trees
+    title: 'Forest Through the Trees: Building Cross-Sections of Stock Returns'
+    date: 2019-12
+    venue: Journal of Finance 80(5), 2025
+    lane: pricing
+    kind: paper
+    org: [伦敦商学院, 斯坦福大学]
+    org_en: [London Business School, Stanford University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1111/jofi.13477
+    doi: 10.1111/jofi.13477
+    based_on:
+      - to: lettau-pelger
+        evidence: lineage
+        note: Pelger 的后续工作，参考文献含 Lettau-Pelger 与 Kozak-Nagel-Santosh（OpenAlex 核对），同样以随机贴现因子张成为目标
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以决策树按公司特征逐层划分股票，并以张成随机贴现因子为标准剪枝，构建低维且可解释的检验资产，样本外夏普比率明显高于传统排序组合。
+    en: Builds low-dimensional, interpretable test assets by splitting stocks on characteristics with decision trees
+      pruned to span the stochastic discount factor, achieving markedly higher out-of-sample Sharpe ratios than
+      conventional sorted portfolios.
+    source: https://api.openalex.org/works/doi:10.1111/jofi.13477
+    confidence: high
+    note: 最早可核实版本是 SSRN 3493458：Wayback Machine 2020-12-30 存档的 SSRN 页面写明 Posted 2019-12-19、Last revised 2020-09-28（Crossref
+      登记的 SSRN DOI 创建于 2019-12-19）。JF 线上 2025-09-02，纸刊 80(5)，2025-10（Crossref）。机构取自 SSRN 页面（Bryzgalova 在 London
+      Business School；Pelger 与 Zhu 在 Stanford 管理科学与工程系）；OpenAlex 对期刊版后两位作者的机构解析混入了致谢中的报告单位，没有采用。“最高三倍”的夏普比率与 alpha
+      提升取自期刊摘要，zh/en 只写“明显高于”。OpenAlex 被引 188 次（2026-12 读取）。Pelger 个人主页 Data and Code 页提供本文代码与 AP-Tree 组合数据（Dropbox
+      链接），所以 open 记为 true。name 用文中方法名 AP-Trees。 本库日期取最早可核实的公开版本（2019-12），核实时记录的正式刊出日期为 2025-10。
+  - id: bybee-business-news
+    name: Bybee-Kelly-Manela-Xiu
+    title: Business News and Business Cycles
+    date: 2020-01
+    venue: Journal of Finance 79(5), 2024
+    lane: text
+    kind: paper
+    org: [耶鲁大学, 华盛顿大学圣路易斯分校, 芝加哥大学]
+    org_en: [Yale University, Washington University in St. Louis, University of Chicago]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1111/jofi.13377
+    doi: 10.1111/jofi.13377
+    fd: [fin-nlp, macro-policy]
+    tt: [forecasting]
+    stage: research
+    segment: cross
+    assets: [equity]
+    zh: 以主题模型将 1984–2017 年约 80 万篇《华尔街日报》文章归纳为可解释主题并度量新闻关注度，发现其能跟踪经济活动并预测股票市场整体收益。
+    en: Applied a topic model to about 800,000 Wall Street Journal articles from 1984 to 2017 to measure news attention
+      across interpretable themes, showing that it tracks economic activity and forecasts aggregate stock market
+      returns.
+    source: https://api.openalex.org/works/doi:10.1111/jofi.13377
+    confidence: high
+    note: 期刊版题为 Business News and Business Cycles，致谢写明原题 The Structure of Economic News（OpenAlex 原始署名字段核对）。date
+      按 NBER 工作论文 w26648 The Structure of Economic News（Crossref 记 2020-01）；JF 79(5)，线上 2024-08-09、纸刊 2024-10。机构按期刊版署名（Manela
+      同时署 Reichman University，Kelly 同时署 AQR，未列入 org）。官方站点 https://structureofnews.com/ 提供 Downloadable Data，open
+      记 true。OpenAlex 被引 272（期刊版，2026-12 读取）。
+  - id: deep-portfolio-optimisation
+    name: Zhang-Zohren-Roberts
+    title: Deep Learning for Portfolio Optimization
+    date: 2020-05
+    venue: Journal of Financial Data Science 2(4), 2020
+    lane: quant
+    kind: paper
+    org: [牛津大学]
+    org_en: [University of Oxford]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/2005.13665
+    doi: 10.3905/jfds.2020.1.042
+    arxiv: '2005.13665'
+    based_on:
+      - to: deep-momentum
+        evidence: lineage
+        note: 同属牛津-曼量化金融研究所 Zohren、Roberts 团队，参考文献 [19] 为 Lim–Zohren–Roberts 的深度动量网络（论文 PDF 核对），均以夏普比率为直接优化目标
+    fd: [portfolio-risk]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: [equity, bond, commodity]
+    zh: 以深度学习模型直接最大化组合夏普比率，绕开预期收益估计环节，直接输出股票、债券、商品与波动率指数 ETF 的配置权重，是端到端组合优化的代表性工作。
+    en: Used deep learning to maximise the portfolio Sharpe ratio directly, bypassing expected-return estimation
+      and outputting allocation weights across stock, bond, commodity and volatility index ETFs; a representative
+      work on end-to-end portfolio optimisation.
+    source: https://arxiv.org/abs/2005.13665v3
+    confidence: high
+    note: arXiv v1 是 2020-05-27；Journal of Financial Data Science 2(4)，Crossref 记录线上 2020-08-26、纸刊 2020-10。论文 PDF
+      写明使用 VTI、AGG、DBC 与 VIX 四个指数。机构为牛津-曼量化金融研究所（牛津大学）。没有核实到官方代码。OpenAlex 被引 301（2026-12 读取）。
+  - id: open-source-ap
+    name: Open Source AP
+    title: Open Source Cross-Sectional Asset Pricing
+    date: 2020-05
+    venue: Critical Finance Review 11(2), 2022
+    lane: pricing
+    kind: data
+    org: [美联储理事会, 科隆大学]
+    org_en: [Federal Reserve Board, University of Cologne]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1561/104.00000112
+    doi: 10.1561/104.00000112
+    github: OpenSourceAP/CrossSection
+    hf: OpenSourceAP/CrossSection
+    based_on:
+      - to: harvey-liu-zhu
+        evidence: lineage
+        note: 摘要说特征清单取自此前的汇总研究，参考文献含 HLZ（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 复现文献中的三百余个截面收益预测变量并公开全部代码与数据，绝大多数原始结果可以复现。
+    en: Reproduces more than 300 cross-sectional return predictors from the literature with fully open code and
+      data; nearly all the original results are replicated.
+    source: https://api.github.com/repos/OpenSourceAP/CrossSection
+    confidence: medium
+    note: Critical Finance Review 11(2)，2022 年刊出；月份取 Crossref 登记 DOI 的日期（2022-05-03），出版社页面打不开（403），所以月份存疑。SSRN 工作论文
+      2020 年，美联储 FEDS 2021-037。仓库建于 2020-05；hf 一栏是数据集，不是模型。数据站 openassetpricing.com。 本库日期取最早可核实的公开版本（2020-05），核实时记录的正式刊出日期为
+      2022-05。
+  - id: finbert-yang
+    name: FinBERT (HKUST)
+    date: 2020-06
+    lane: text
+    kind: model
+    org: [香港科技大学]
+    org_en: [Hong Kong University of Science and Technology]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2006.08097
+    arxiv: '2006.08097'
+    github: yya518/FinBERT
+    hf: yiyanghkust/finbert-tone
+    based_on:
+      - to: BERT
+        evidence: explicit
+        note: 论文写明 BaseVocab 版从 BERT-Base 初始化后继续预训练，FinVocab 版用 BERT 代码从头训练
+    fd: [fin-nlp, corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 以年报、业绩电话会议纪要和分析师报告共约 49 亿词元的语料预训练的金融领域 BERT。
+    en: A finance-domain BERT pre-trained on about 4.9 billion tokens of annual reports, earnings call transcripts
+      and analyst reports.
+    source: https://arxiv.org/abs/2006.08097
+    confidence: high
+    note: 题目 FinBERT - A Pretrained Language Model for Financial Communications，作者 Yi Yang、Mark Christopher Siy
+      UY、Allen Huang。语料构成取自仓库 README：10-K 和 10-Q 报告 25 亿、业绩电话会 13 亿、分析师报告 11 亿 token。hf 填的 finbert-tone 是在分析师报告上微调的情感版；纯预训练权重是
+      yiyanghkust/finbert-pretrain。
+  - id: autoencoder-ap
+    name: Autoencoder AP
+    title: Autoencoder asset pricing models
+    date: 2020-07
+    venue: Journal of Econometrics 222(1), 2021
+    lane: pricing
+    kind: paper
+    org: [芝加哥大学, 耶鲁大学]
+    org_en: [University of Chicago, Yale University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.jeconom.2020.07.009
+    doi: 10.1016/j.jeconom.2020.07.009
+    based_on:
+      - to: ipca
+        evidence: explicit
+        note: 摘要写明模型与 Kelly–Pruitt–Su 一样让因子暴露依赖特征，区别是放开了线性假设
+    fd: [asset-pricing]
+    tt: [pricing]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以自编码器神经网络刻画公司特征与因子暴露之间的非线性关系，是 IPCA 的非线性推广，样本外定价误差更低。
+    en: Models the nonlinear relation between firm characteristics and factor loadings with an autoencoder, generalising
+      IPCA and lowering out-of-sample pricing errors.
+    source: https://econpapers.repec.org/article/eeeeconom/v_3a222_3ay_3a2021_3ai_3a1_3ap_3a429-450.htm
+    confidence: high
+    note: J. Econometrics 222(1)，2021-05 刊出，线上 2020-07。SSRN 工作论文 2019 年。没有核实到官方代码。 本库日期取最早可核实的公开版本（2020-07），核实时记录的正式刊出日期为
+      2021-05。
+  - id: qlib
+    name: Qlib
+    title: 'Qlib: An AI-oriented Quantitative Investment Platform'
+    date: 2020-09
+    lane: quant
+    kind: model
+    org: [微软研究院]
+    org_en: [Microsoft Research]
+    sector: industry
+    open: true
+    paper: https://arxiv.org/abs/2009.11189
+    arxiv: '2009.11189'
+    github: microsoft/qlib
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: securities
+    assets: [equity]
+    zh: 微软开源的量化投资研究平台，覆盖数据处理、模型训练与回测评估全流程，被大量选股与因子挖掘研究用作实验平台。
+    en: The open-source quantitative investment research platform from Microsoft, covering data processing, model
+      training and backtesting; widely used as the experimental platform in stock prediction and alpha mining studies.
+    source: https://api.github.com/repos/microsoft/qlib
+    confidence: high
+    note: arXiv v1 是 2020-09-22，仓库建于 2020-08-14，MIT 许可，核实时约 5.1 万星。论文署名 Microsoft Research，没有细分到亚洲研究院。
+  - id: finrl
+    name: FinRL
+    title: 'FinRL: A Deep Reinforcement Learning Library for Automated Stock Trading in Quantitative Finance'
+    date: 2020-11
+    venue: NeurIPS 2020 Deep RL Workshop
+    lane: quant
+    kind: model
+    org: [哥伦比亚大学]
+    org_en: [Columbia University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2011.09607
+    arxiv: '2011.09607'
+    github: AI4Finance-Foundation/FinRL
+    fd: [trading, portfolio-risk]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 将市场环境、强化学习智能体与回测流程封装为开源库，是金融强化学习领域常用的工具与教学平台。
+    en: An open-source library packaging market environments, reinforcement learning agents and backtesting; a widely
+      used tool and teaching platform for financial reinforcement learning.
+    source: https://api.github.com/repos/AI4Finance-Foundation/FinRL
+    confidence: high
+    note: arXiv v1 是 2020-11-19，发表于 NeurIPS 2020 Deep RL Workshop；仓库建于 2020-07，MIT 许可。后续有 ICAIF 2021 版论文（doi 10.1145/3490354.3494366）和
+      FinRL-Meta（NeurIPS 2022），没有单列。
+  - id: jane-street-kaggle
+    name: Jane Street Kaggle
+    title: Jane Street Market Prediction
+    date: 2020-11
+    venue: Kaggle
+    lane: quant
+    kind: data
+    org: [Jane Street]
+    org_en: [Jane Street]
+    sector: industry
+    open: false
+    paper: https://www.kaggle.com/competitions/jane-street-market-prediction
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: []
+    zh: Jane Street 在 Kaggle 举办的市场预测竞赛，以公司实际面临的交易问题和真实金融数据命题，要求参赛者以机器学习判断是否执行每一笔交易机会。
+    en: A market prediction competition hosted by Jane Street on Kaggle, built on a real trading problem and real
+      financial data, in which participants used machine learning to decide whether to act on each trading opportunity.
+    source: https://blog.janestreet.com/announcing-our-market-prediction-kaggle-competition-index/
+    confidence: medium
+    note: Jane Street 官方博客 Announcing Our Market Prediction Kaggle Competition（2020-11-24，Craig Falls）宣布开赛，写明以真实问题和真实金融数据命题、总奖金
+      10 万美元，date 按此。博客未写赛题细节，Kaggle 页面需脚本渲染未能读出；“逐笔判断是否交易、特征匿名化”取自参赛者公开的赛题整理，未经官方页面核实，故标 medium。数据公开状态未核实，open
+      记 false。2024 年的 Jane Street Real-Time Market Data Forecasting 是另一场比赛，未单列。
+  - id: leippold-wang-zhou
+    name: Leippold-Wang-Zhou
+    title: Machine learning in the Chinese stock market
+    date: 2020-12
+    venue: Journal of Financial Economics 145(2), 2022
+    lane: pricing
+    kind: paper
+    org: [苏黎世大学, 浙江大学]
+    org_en: [University of Zurich, Zhejiang University]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1016/j.jfineco.2021.08.017
+    doi: 10.1016/j.jfineco.2021.08.017
+    based_on:
+      - to: gu-kelly-xiu
+        evidence: lineage
+        note: 在中国市场沿用 GKX 的多方法比较框架，参考文献含 GKX、Chen-Pelger-Zhu、IPCA（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 在中国 A 股市场以多种机器学习方法构建并检验大规模收益预测因子，发现流动性是最重要的预测变量，并分析了散户与国有企业对可预测性的影响。
+    en: Built and tested a large set of return-prediction signals in China's A-share market with a range of machine
+      learning methods, finding liquidity the most important predictor and analysing how retail investors and state-owned
+      firms shape predictability.
+    source: https://api.openalex.org/works/doi:10.1016/j.jfineco.2021.08.017
+    confidence: high
+    note: 最早可核实版本是 SSRN 3754339，当时题目为 Machine-Learning in the Chinese Factor Zoo：Wayback Machine 2020-12-23 存档的
+      SSRN 页面写明 Date Written 2020-12-23，摘要提到 1,160 个信号；Crossref 登记的 SSRN DOI 题为 Machine-Learning in the Chinese
+      Stock Market。JFE 线上 2021-08-27，纸刊 145(2)，2022-08（Crossref）。机构取自 OpenAlex 收录的期刊版署名（Leippold 在 University of
+      Zurich 并署 Swiss Finance Institute，Wang 在 University of Zurich，Zhou 在浙江大学金融研究院与国际联合商学院）。OpenAlex 被引 677 次（2026-12
+      读取）。没有核实到官方代码。清单外补充，作为中国市场的代表性研究。 本库日期取最早可核实的公开版本（2020-12），核实时记录的正式刊出日期为 2022-08。
+  - id: jiang-kelly-xiu
+    name: Jiang-Kelly-Xiu
+    title: (Re-)Imag(in)ing Price Trends
+    date: 2021-01
+    venue: Journal of Finance 78(6), 2023
+    lane: pricing
+    kind: paper
+    org: [芝加哥大学, 耶鲁大学]
+    org_en: [University of Chicago, Yale University]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1111/jofi.13268
+    doi: 10.1111/jofi.13268
+    based_on:
+      - to: gu-kelly-xiu
+        evidence: lineage
+        note: 同一作者群的后续工作，参考文献含 GKX（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 将股价走势绘制为图像并以卷积神经网络提取预测信号，所得信号的预测能力优于动量、反转等传统价格趋势指标。
+    en: Renders price histories as images and extracts predictive signals with convolutional neural networks; the
+      signals outperform traditional trend indicators such as momentum and reversal.
+    source: https://dachxiu.chicagobooth.edu/
+    confidence: high
+    note: JF 78(6)，2023-12 刊出，线上 2023-08。SSRN 工作论文的 DOI 登记于 2021-01。修大成主页提供图像数据包（img_data.zip）和示例笔记本，没有 GitHub 仓库。
+      本库日期取最早可核实的公开版本（2021-01），核实时记录的正式刊出日期为 2023-12。
+  - id: jensen-kelly-pedersen
+    name: Jensen-Kelly-Pedersen
+    title: Is There a Replication Crisis in Finance?
+    date: 2021-02
+    venue: Journal of Finance 78(5), 2023
+    lane: pricing
+    kind: paper
+    org: [哥本哈根商学院, 耶鲁大学, AQR 资本]
+    org_en: [Copenhagen Business School, Yale University, AQR Capital Management]
+    sector: mixed
+    open: true
+    paper: https://doi.org/10.1111/jofi.13249
+    doi: 10.1111/jofi.13249
+    github: bkelly-lab/ReplicationCrisis
+    based_on:
+      - to: harvey-liu-zhu
+        evidence: lineage
+        note: 摘要开头就是回应“多重检验导致复现危机”的说法，参考文献含 HLZ（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以贝叶斯模型和 93 个国家的数据重新检验资产定价因子，结论是多数因子可以复现。
+    en: Re-examines asset pricing factors with a Bayesian model and data from 93 countries, concluding that most
+      factors replicate.
+    source: https://api.crossref.org/works/10.1111/jofi.13249
+    confidence: high
+    note: JF 78(5)，2023-10 刊出，线上 2023-06。NBER w28432 为 2021-02，SSRN 2021 年。原仓库（SAS）已注明停止维护，现行 Python 版在 bkelly-lab/jkp-data；数据经
+      WRDS 的 Global Factor Data 提供。 本库日期取最早可核实的公开版本（2021-02），核实时记录的正式刊出日期为 2023-10。
+  - id: tat-qa
+    name: TAT-QA
+    date: 2021-05
+    venue: ACL 2021
+    lane: text
+    kind: data
+    org: [新加坡国立大学, 6Estates]
+    org_en: [National University of Singapore, 6Estates]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2105.07624
+    arxiv: '2105.07624'
+    github: NExTplusplus/TAT-QA
+    hf: datasets/next-tat/TAT-QA
+    fd: [corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 基于真实财务报告构建的表格与文本混合问答数据集，多数问题需要进行加减、比较、排序等数值推理。
+    en: A question answering dataset over hybrid tabular and textual content from real financial reports; most questions
+      require numerical reasoning such as arithmetic, comparison and sorting.
+    source: https://arxiv.org/abs/2105.07624
+    confidence: high
+    note: ACL 2021。第一作者 Fengbin Zhu 同时挂新加坡国立大学和 6Estates。
+  - id: optiver-volatility-kaggle
+    name: Optiver Kaggle
+    title: Optiver Realized Volatility Prediction
+    date: 2021-07
+    venue: Kaggle
+    lane: quant
+    kind: data
+    org: [Optiver]
+    org_en: [Optiver]
+    sector: industry
+    open: false
+    paper: https://www.kaggle.com/competitions/optiver-realized-volatility-prediction
+    fd: [market-structure, derivatives]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: Optiver 在 Kaggle 举办的已实现波动率预测竞赛，提供数百只股票的高频订单簿与成交数据，要求预测短期波动率，并以赛后三个月的真实市场数据评分。
+    en: A realised volatility prediction competition hosted by Optiver on Kaggle, providing high-frequency order
+      book and trade data for hundreds of stocks and scoring short-term volatility forecasts against three months
+      of subsequent live market data.
+    source: https://aithority.com/technology/big-data/optiver-launches-first-data-science-competition-on-realized-volatility-with-100k-prize-money-for-best-models/
+    confidence: medium
+    note: Optiver 新闻稿 Optiver Launches First Data Science Competition on Realized Volatility（Business Wire 2021-07-07，原页
+      403，经 AiThority 2021-07-08 转载核对）宣布开赛，写明与 Kaggle 合作、数百只股票、数百万行高频数据、赛期三个月后以真实市场数据评估、奖金 10 万美元，date 按新闻稿月份。Kaggle
+      页面需脚本渲染，实际开赛日可能略早于新闻稿，未能核实，故标 medium。数据公开状态未核实，open 记 false。2023 年的 Optiver Trading at the Close 未单列。
+  - id: edgar-corpus
+    name: EDGAR-CORPUS
+    title: 'EDGAR-CORPUS: Billions of Tokens Make The World Go Round'
+    date: 2021-09
+    venue: ECONLP 2021 (EMNLP Workshop)
+    lane: text
+    kind: data
+    org: [雅典经济与商业大学, 希腊国家科学研究中心“德谟克利特”]
+    org_en: [Athens University of Economics and Business, National Centre for Scientific Research "Demokritos"]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2109.14394
+    doi: 10.18653/v1/2021.econlp-1.2
+    arxiv: '2109.14394'
+    github: lefterisloukas/edgar-crawler
+    hf: datasets/eloukas/edgar-corpus
+    based_on:
+      - to: word2vec
+        evidence: explicit
+        note: 摘要写明用该语料训练 WORD2VEC 词向量 EDGAR-W2V
+    fd: [fin-nlp, corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 发布覆盖美国全部上市公司 25 年以上年报并按章节切分的金融文本语料，同时公开金融领域词向量 EDGAR-W2V 和年报下载抽取工具 EDGAR-CRAWLER。
+    en: Released a corpus of annual reports from all US public companies over more than 25 years, split into item
+      sections, together with the EDGAR-W2V financial word embeddings and the open-source EDGAR-CRAWLER toolkit
+      for downloading and extracting filings.
+    source: https://export.arxiv.org/api/query?id_list=2109.14394
+    confidence: high
+    note: '原题 EDGAR-CORPUS: Billions of Tokens Make The World Go Round，ECONLP 2021 短文（EMNLP 2021 研讨会）。arXiv v1 为
+      2021-09-29，Zenodo 数据记录 2021-09-26，date 取 2021-09。机构取自 OpenAlex 署名。GitHub 查询 nlpaueb/edgar-crawler 被重定向到 lefterisloukas/edgar-crawler（第一作者
+      Lefteris Loukas 的账号，建于 2021-09-24，GPL-3.0，2026-12 读取 556 星）；HF 数据集 eloukas/edgar-corpus 建于 2022-12，账号与第一作者对应，HF
+      接口显示下载量约 1.4 万。OpenAlex 被引 78（2026-12 读取），被引不高，收录理由是语料与工具被大量下游金融 NLP 工作直接使用。'
+  - id: finqa
+    name: FinQA
+    date: 2021-09
+    venue: EMNLP 2021
+    lane: text
+    kind: data
+    org: [加州大学圣塔芭芭拉分校, 摩根大通]
+    org_en: ['University of California, Santa Barbara', J.P. Morgan]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2109.00122
+    arxiv: '2109.00122'
+    github: czyssrs/FinQA
+    hf: datasets/ibm-research/finqa
+    fd: [corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 由金融专业人员基于上市公司财务报告编写的数值推理问答数据集，每道题附有可执行的推理程序。
+    en: A numerical reasoning question answering dataset written by finance professionals over corporate financial
+      reports, each question annotated with an executable reasoning program.
+    source: https://arxiv.org/abs/2109.00122
+    confidence: high
+    note: EMNLP 2021。官方数据在 GitHub 仓库里；hf 填的是 IBM Research 上传的镜像，不是作者本人上传。
+  - id: hist
+    name: HIST
+    title: 'HIST: A Graph-based Framework for Stock Trend Forecasting via Mining Concept-Oriented Shared Information'
+    date: 2021-10
+    lane: quant
+    kind: model
+    org: [中山大学, 微软研究院]
+    org_en: [Sun Yat-sen University, Microsoft Research]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2110.13716
+    arxiv: '2110.13716'
+    github: Wentao-Xu/HIST
+    based_on:
+      - to: qlib
+        evidence: explicit
+        note: 官方仓库写明用 Qlib 的 Alpha360 数据，Qlib 也在 2022-04 把 HIST 收进了模型库
+      - to: rsr
+        evidence: lineage
+        note: 同为利用股票间关系的图模型，参考文献含 RSR（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 基于图的股票趋势预测框架，利用预定义概念与隐含概念挖掘股票之间的共享信息，后被纳入 Qlib 模型库。
+    en: A graph-based framework for stock trend forecasting that mines shared information among stocks through predefined
+      and hidden concepts; later included in the Qlib model zoo.
+    source: https://api.github.com/repos/Wentao-Xu/HIST
+    confidence: high
+    note: arXiv v1 是 2021-10-26，只核实到预印本，没有核实到正式发表的会议或期刊。仓库建于同日，未标许可证。
+  - id: finrl-meta
+    name: FinRL-Meta
+    title: 'FinRL-Meta: Market Environments and Benchmarks for Data-Driven Financial Reinforcement Learning'
+    date: 2021-12
+    venue: NeurIPS 2022 Datasets and Benchmarks Track
+    lane: quant
+    kind: data
+    org: [哥伦比亚大学, 香港大学, 弗吉尼亚大学, 中国科学院深圳先进技术研究院, 上海纽约大学, 西北大学, 粤港澳大湾区数字经济研究院]
+    org_en: [Columbia University, University of Hong Kong, University of Virginia, Shenzhen Institutes of Advanced
+        Technology (CAS), NYU Shanghai, Northwestern University, International Digital Economy Academy]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2211.03107
+    doi: 10.52202/068431-0134
+    arxiv: '2211.03107'
+    github: AI4Finance-Foundation/FinRL-Meta
+    based_on:
+      - to: finrl
+        evidence: explicit
+        note: 仓库描述为 Dynamic datasets and market environments for FinRL，同一 AI4Finance 团队
+    fd: [trading, portfolio-risk]
+    tt: [decision, simulation]
+    stage: trading
+    segment: securities
+    assets: []
+    zh: 以自动化流水线从真实市场采集数据并处理为数百个 Gym 风格的市场环境，同时复现经典论文并提供基准与教程，为金融强化学习提供数据与环境层。
+    en: Provides hundreds of gym-style market environments built from real-market data by an automated pipeline,
+      together with reproduced papers, benchmarks and tutorials, serving as the data and environment layer for financial
+      reinforcement learning.
+    source: https://export.arxiv.org/api/query?id_list=2211.03107
+    confidence: high
+    note: 最早公开版本为 arXiv 2112.06753（2021-12-13，题为 FinRL-Meta - A Universe of Near-Real Market Environments for Data-Driven
+      Deep Reinforcement Learning in Quantitative Finance，NeurIPS 2021 Data-Centric AI Workshop），date 按此；title、arxiv
+      与 doi 取 NeurIPS 2022 数据集与基准赛道版（arXiv 2211.03107，2022-11-06）。机构取自 OpenAlex 的 NeurIPS 2022 版署名。仓库建于 2021-02，MIT
+      许可，约 2000 星。OpenAlex 被引 178（NeurIPS 版，2026-12 读取）。
+  - id: virtue-of-complexity
+    name: Virtue of Complexity
+    title: The Virtue of Complexity in Return Prediction
+    date: 2021-12
+    venue: Journal of Finance 79(1), 2024
+    lane: pricing
+    kind: paper
+    org: [耶鲁大学, 洛桑联邦理工学院]
+    org_en: [Yale University, EPFL]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1111/jofi.13298
+    doi: 10.1111/jofi.13298
+    based_on:
+      - to: gu-kelly-xiu
+        evidence: lineage
+        note: Kelly 团队的后续工作，参考文献含 GKX（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 从理论与实证两方面论证，参数个数超过样本量的高复杂度模型能够提升市场收益预测效果；该结论引发了后续商榷。
+    en: Argues, theoretically and empirically, that highly parameterised models with more parameters than observations
+      improve market return prediction; the claim has drawn subsequent debate.
+    source: https://api.crossref.org/works/10.1111/jofi.13298
+    confidence: high
+    note: JF 79(1)，2024-02 刊出，线上 2023-12。SSRN 工作论文 2021-12，NBER w30217 为 2022-07。Kelly 同时署 AQR，Malamud 署瑞士金融研究所。没有核实到官方代码。
+      本库日期取最早可核实的公开版本（2021-12），核实时记录的正式刊出日期为 2024-02。
+  - id: m6-competition
+    name: M6
+    title: 'The M6 forecasting competition: Bridging the gap between forecasting and investment decisions'
+    date: 2022-02
+    venue: International Journal of Forecasting 41(4), 2025
+    lane: quant
+    kind: data
+    org: [尼科西亚大学]
+    org_en: [University of Nicosia]
+    sector: academia
+    open: true
+    paper: https://doi.org/10.1016/j.ijforecast.2024.11.002
+    doi: 10.1016/j.ijforecast.2024.11.002
+    arxiv: '2310.13357'
+    fd: [portfolio-risk, asset-pricing]
+    tt: [forecasting, decision]
+    stage: portfolio
+    segment: securities
+    assets: [equity]
+    zh: 以 50 只美国股票和 50 只国际 ETF 为对象、历时约一年的实时金融预测竞赛，同时评估收益排名预测准确度与组合投资表现，检验预测能力能否转化为投资收益。
+    en: A year-long live financial forecasting competition on 50 US stocks and 50 international ETFs that jointly
+      evaluated the accuracy of return-rank forecasts and portfolio performance, testing whether forecasting skill
+      translates into investment returns.
+    source: https://arxiv.org/abs/2310.13357
+    confidence: high
+    note: 由尼科西亚大学 Makridakis 开放预测中心（MOFC）组织，Google、Meta、摩根大通等赞助，奖金 30 万美元。论文第 2.3 节写明比赛始于 2022 年 2 月（一个月试运行），首个正式提交点
+      2022-03-06，共 12 个四周期，至 2023 年初结束，date 按 2022-02。原文“试运行截止 February 6, 2023”与上下文矛盾，应为 2022 的笔误。论文 arXiv v1 2023-10-20，IJF
+      41(4) 线上 2024-11-29。论文称资产代码与价格完全公开，参赛者自行取数，open 记 true。官网 m6competition.com 已易主，未作为来源。OpenAlex 被引 68（2026-12
+      读取）。
+  - id: finer-139
+    name: FiNER-139
+    title: 'FiNER: Financial Numeric Entity Recognition for XBRL Tagging'
+    date: 2022-03
+    venue: ACL 2022
+    lane: text
+    kind: data
+    org: [雅典经济与商业大学, 希腊国家科学研究中心“德谟克利特”, 哥本哈根大学]
+    org_en: [Athens University of Economics and Business, National Centre for Scientific Research "Demokritos",
+      University of Copenhagen]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2203.06482
+    doi: 10.18653/v1/2022.acl-long.303
+    arxiv: '2203.06482'
+    github: nlpaueb/finer
+    hf: datasets/nlpaueb/finer-139
+    based_on:
+      - to: BERT
+        evidence: explicit
+        note: 摘要写明发布在财报上预训练的 BERT 模型 SEC-BERT
+      - to: edgar-corpus
+        evidence: lineage
+        note: 同一团队（雅典经济与商业大学 NLP 组与 Demokritos）在 EDGAR 年报语料工作之后的后续工作；FiNER 论文本身未写明用 EDGAR-CORPUS 预训练
+    fd: [fin-nlp, corporate-finance]
+    tt: [understanding]
+    stage: compliance
+    segment: regulation
+    assets: []
+    zh: 将上市公司报告的 XBRL 标注定义为金融数值实体识别任务，发布含 110 万句、139 类实体的 FiNER-139 数据集及以财报预训练的 SEC-BERT 模型。
+    en: Formulated XBRL tagging of company filings as financial numeric entity recognition and released FiNER-139,
+      with 1.1 million sentences and 139 entity types, together with SEC-BERT models pre-trained on financial filings.
+    source: https://export.arxiv.org/api/query?id_list=2203.06482
+    confidence: high
+    note: '原题 FiNER: Financial Numeric Entity Recognition for XBRL Tagging，ACL 2022 长文。arXiv v1 为 2022-03-12，date
+      按 arXiv（HF 数据集仓库建于 2022-03-04，同月）。机构取自 OpenAlex 署名（Chalkidis 署哥本哈根大学）。GitHub nlpaueb/finer 建于 2022-03-08，MIT
+      许可。stage 记 compliance、segment 记 regulation，因 XBRL 标注服务于监管报送。OpenAlex 被引 156（2026-12 读取）。'
+  - id: amex-default-prediction
+    name: AmEx Default Prediction
+    title: American Express - Default Prediction
+    date: 2022-05
+    venue: Kaggle 竞赛，2022-05 至 2022-08
+    lane: credit
+    kind: data
+    org: [美国运通]
+    org_en: [American Express]
+    sector: industry
+    open: true
+    paper: https://www.kaggle.com/competitions/amex-default-prediction
+    fd: [credit-banking]
+    tt: [risk-assessment, forecasting]
+    stage: risk
+    segment: banking
+    assets: []
+    zh: 美国运通在 Kaggle 发起的信用卡违约预测竞赛，提供工业规模的匿名客户月度账单行为时序数据，要求参赛模型挑战其生产环境中的现有模型。
+    en: A Kaggle credit-card default-prediction competition hosted by American Express, releasing industrial-scale
+      anonymised monthly statement-level behavioural time series and inviting models to challenge its production
+      model.
+    source: https://web.archive.org/web/20220617141907/https://www.kaggle.com/c/amex-default-prediction
+    confidence: high
+    note: 从互联网档案馆 2022-06-17 保存的官方竞赛页读取内嵌数据：organizationName American Express，dateEnabled 2022-05-25，deadline 2022-08-24，奖金
+      100,000 美元；数据说明写明违约定义为最近账单日后 120 天未还款、观察期 18 个月，页面写明 industrial scale data set 与 challenges the current model
+      in production。快照时 totalTeams 1332（比赛进行中），最终队伍数未核实。
+  - id: convfinqa
+    name: ConvFinQA
+    date: 2022-10
+    venue: EMNLP 2022
+    lane: text
+    kind: data
+    org: [加州大学圣塔芭芭拉分校, 摩根大通]
+    org_en: ['University of California, Santa Barbara', J.P. Morgan]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2210.03849
+    arxiv: '2210.03849'
+    github: czyssrs/ConvFinQA
+    hf: datasets/AdaptLLM/ConvFinQA
+    based_on:
+      - to: finqa
+        evidence: explicit
+        note: 论文写明对话由 FinQA 的多跳问题分解、拼接而来，推理程序沿用 FinQA 的 DSL
+    fd: [corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 将 FinQA 的多步数值推理问题改写为多轮对话，考察模型在对话中进行链式数值推理的能力。
+    en: Recasts the multi-step numerical reasoning questions of FinQA as multi-turn conversations to test chained
+      numerical reasoning in dialogue.
+    source: https://arxiv.org/abs/2210.03849
+    confidence: high
+    note: EMNLP 2022，和 FinQA 同一第一作者 Zhiyu Chen。hf 填的是第三方镜像，官方数据在 GitHub 仓库里。
+  - id: flang-flue
+    name: FLANG / FLUE
+    date: 2022-10
+    venue: EMNLP 2022
+    lane: text
+    kind: model
+    org: [佐治亚理工学院, 摩根大通, 斯坦福大学]
+    org_en: [Georgia Institute of Technology, J.P. Morgan, Stanford University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2211.00083
+    arxiv: '2211.00083'
+    github: SALT-NLP/FLANG
+    hf: SALT-NLP/FLANG-ELECTRA
+    based_on:
+      - to: ELECTRA
+        evidence: explicit
+        note: 论文写明 FLANG-ELECTRA 基于 ELECTRA，并从 Hugging Face 的预训练版本初始化
+      - to: financial-phrasebank
+        evidence: explicit
+        note: FLUE 的情感分类任务直接采用 Financial PhraseBank
+      - to: fiqa-2018
+        evidence: explicit
+        note: FLUE 的 FiQA SA 和 FiQA QA 两项任务来自 FiQA 2018
+    fd: [fin-nlp]
+    tt: [understanding, multi-task]
+    stage: research
+    segment: cross
+    assets: []
+    zh: 针对金融术语与短语设计掩码策略的预训练语言模型，同时发布涵盖五类任务的金融语言理解评测基准 FLUE。
+    en: A pre-trained language model with masking strategies targeted at financial terms and phrases, released together
+      with FLUE, a financial language understanding benchmark of five tasks.
+    source: https://arxiv.org/abs/2211.00083
+    confidence: high
+    note: 题目 WHEN FLUE MEETS FLANG - Benchmarks and Large Pre-trained Language Model for Financial Domain，EMNLP
+      2022（ACL Anthology 2022.emnlp-main.148）。HF 上还有 SALT-NLP/FLANG-BERT 等变体，下载量比 ELECTRA 版高。
+  - id: bbt-fint5
+    name: BBT-FinT5
+    date: 2023-02
+    lane: text
+    kind: model
+    org: [复旦大学, SuperSymmetry Technologies]
+    org_en: [Fudan University, SuperSymmetry Technologies]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2302.09432
+    arxiv: '2302.09432'
+    github: supersymmetry-technologies/BBT-FinCUGE-Applications
+    based_on:
+      - to: T5
+        evidence: explicit
+        note: 摘要写明 based on the T5 model，仓库写明沿用 T5-v1.1 的架构和预训练任务
+    fd: [fin-nlp]
+    tt: [understanding, generation]
+    stage: research
+    segment: cross
+    assets: []
+    zh: 基于 T5 架构的中文金融预训练语言模型，同时发布大规模中文金融语料 BBT-FinCorpus 与评测基准 CFLEB。
+    en: A Chinese financial pre-trained language model on the T5 architecture, released with the large-scale corpus
+      BBT-FinCorpus and the CFLEB benchmark.
+    source: https://arxiv.org/abs/2302.09432
+    confidence: high
+    note: 题目 BBT-Fin - Comprehensive Construction of Chinese Financial Domain Pre-trained Language Model, Corpus
+      and Benchmark。论文里的仓库地址 ssymmetry/BBT-FinCUGE-Applications 现在会跳转到 supersymmetry-technologies 名下。权重在仓库的 model
+      文件夹，语料要发邮件申请；HF 上没找到官方仓库。公司中文名未核实，保留英文。
+  - id: bloomberggpt
+    name: BloombergGPT
+    date: 2023-03
+    lane: text
+    kind: model
+    org: [彭博]
+    org_en: [Bloomberg]
+    sector: industry
+    open: false
+    paper: https://arxiv.org/abs/2303.17564
+    arxiv: '2303.17564'
+    based_on:
+      - to: BLOOM
+        evidence: explicit
+        note: 论文写明是 decoder-only causal language model based on BLOOM；只沿用架构，权重从头训练
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 彭博以金融数据约占一半的语料从头训练的约 500 亿参数大语言模型，论文报告其在金融任务上明显优于同等规模的通用模型；权重未公开。
+    en: A roughly 50-billion-parameter LLM trained from scratch by Bloomberg on a corpus about half of which is
+      financial data; the paper reports clear gains over general models of similar size on financial tasks. Its
+      weights were not released.
+    source: https://arxiv.org/abs/2303.17564
+    confidence: high
+    note: 训练语料 3630 亿 token 金融数据加 3450 亿 token 通用数据。作者里 Mark Dredze 同时挂 Johns Hopkins University。
+  - id: morgan-stanley-assistant
+    name: AI @ Morgan Stanley Assistant
+    title: Key Milestone in Innovation Journey with OpenAI
+    date: 2023-03
+    lane: text
+    kind: model
+    org: [摩根士丹利]
+    org_en: [Morgan Stanley]
+    sector: industry
+    open: false
+    paper: https://www.morganstanley.com/press-releases/key-milestone-in-innovation-journey-with-openai
+    based_on:
+      - to: GPT-4
+        evidence: explicit
+        note: 2023-03-14 新闻稿写明该部门是 GPT-4 首批发布合作机构，并基于 OpenAI 技术构建
+    fd: [fin-nlp]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 摩根士丹利财富管理部门基于 GPT-4 构建的内部问答助手，供财务顾问检索并综合公司研究与知识库内容，并附原始文档链接，2023 年 9 月全面上线。
+    en: An internal GPT-4-based assistant built by Morgan Stanley Wealth Management that lets financial advisors
+      query and synthesise the firm's research and knowledge content with links to source documents; fully rolled
+      out in September 2023.
+    source: https://web.archive.org/web/20231003011757/https://www.morganstanley.com/press-releases/key-milestone-in-innovation-journey-with-openai
+    confidence: medium
+    note: 能力描述来自机构公告，未经独立评测。摩根士丹利官网（morganstanley.com）在核实时多次连接超时，改读互联网档案馆保存的两份官方新闻稿：2023-03-14《Key Milestone in
+      Innovation Journey with OpenAI》写明财富管理部门与 OpenAI 合作打造内部能力，财务顾问可就大量内部内容提问，答案只从 MSWM 内容生成并附源文件链接；2024-06-26《Morgan
+      Stanley Wealth Management Announces Latest Game-Changing Addition to Suite of GenAI Tools》写明 AI @ Morgan Stanley
+      Assistant 于 2023-09 全面上线、98% 的顾问团队已采用。date 取首次官方公告 2023-03。lane 记 text：功能是对内部文档的检索问答，公告未描述自主执行多步任务。媒体报道的“约
+      10 万份文档”未在官方新闻稿中找到，zh 不写。
+  - id: trademaster
+    name: TradeMaster
+    title: 'TradeMaster: A Holistic Quantitative Trading Platform Empowered by Reinforcement Learning'
+    date: 2023-03
+    venue: NeurIPS 2023 Datasets and Benchmarks Track
+    lane: quant
+    kind: model
+    org: [南洋理工大学]
+    org_en: [Nanyang Technological University]
+    sector: academia
+    open: true
+    paper: https://openreview.net/forum?id=l7Ggnzaws5
+    doi: 10.52202/075280-2576
+    github: TradeMaster-NTU/TradeMaster
+    fd: [trading, portfolio-risk]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: []
+    zh: 南洋理工大学开源的强化学习量化交易平台，覆盖数据采集、特征工程、市场环境构建、算法训练与评测全流程，用于在统一框架下比较强化学习交易方法。
+    en: An open-source reinforcement learning platform for quantitative trading from Nanyang Technological University,
+      covering data collection, feature engineering, market environments, training and evaluation for comparing
+      trading methods in one framework.
+    source: https://api2.openreview.net/notes/search?term=TradeMaster%20Holistic%20Quantitative%20Trading
+    confidence: medium
+    note: 仓库建于 2022-08-23，2022-09 已有提交，首个正式发布 v1.0.0 为 2023-03-05，date 按该发布；论文为 NeurIPS 2023 数据集与基准赛道海报，OpenReview
+      记录接收 2023-09-26、公开 2023-11-02，没有 arXiv 版。org 按 OpenAlex 与 OpenReview 署名（十位作者均署南洋理工大学）。Apache-2.0，核实时约 3200
+      星；OpenAlex 被引 55（2026-12 读取）。仓库何时转为公开没有核实，故标 medium。
+  - id: chen-kelly-xiu-llm
+    name: Chen-Kelly-Xiu
+    title: Expected Returns and Large Language Models
+    date: 2023-04
+    venue: SSRN Working Paper 4416687, 2023
+    lane: pricing
+    kind: paper
+    org: [芝加哥大学, 耶鲁大学]
+    org_en: [University of Chicago, Yale University]
+    sector: academia
+    open: false
+    paper: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4416687
+    doi: 10.2139/ssrn.4416687
+    based_on:
+      - to: ke-kelly-xiu
+        evidence: lineage
+        note: Kelly 与修大成新闻文本收益预测的后续工作，参考文献含 Ke-Kelly-Xiu 与 GKX（OpenAlex 核对）
+    fd: [fin-nlp, asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以大语言模型提取新闻文本的上下文表示来预测股票收益，样本覆盖 16 个国际股票市场与 13 种语言，表明其较词袋等传统方法更能把握语义。
+    en: Uses contextualised representations of news text from large language models to predict stock returns across
+      16 international equity markets and 13 languages, showing that they capture meaning better than traditional
+      word-based methods such as bag-of-words.
+    source: https://web.archive.org/web/20230927165157/https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4416687
+    confidence: medium
+    note: 上一版因查不到 2026 年以前的公开日期删去，本次用 Wayback Machine 核实：2023-09-27 存档的 SSRN 4416687 页面显示题目 Expected Returns and
+      Large Language Models、69 页、Posted 2023-04-21、Last revised 2023-09-13、Date Written 2022-11-22，三位作者署 Chicago
+      Booth、Yale SOM（Kelly 同署 AQR 与 NBER）；修大成主页 2023-09-22 存档已列出本文（Jul. 2023 版）。date 取 SSRN 公开日 2023-04；Date Written
+      2022-11 是作者自填的写作日期，没有公开记录，不采用。存疑处：SSRN 的 DOI 到 2026-12-04 才在 Crossref 登记，OpenAlex 因此把发表日记为 2026-12-11、被引仅
+      13 次（2026-12 读取），被引数不能反映实际影响；截至核实时修大成主页列为 2026-02 版工作论文，没有期刊正式版。主页写明获 2023 年 GSU-RFS FinTech 会议最佳论文奖，会议方页面没有找到，未独立核实。SSRN
+      当前页面需要人机验证，只能读存档。没有官方代码。16 个市场、13 种语言取自 SSRN 摘要。本条也可归入 text 线，与 Ke-Kelly-Xiu、Lopez-Lira-Tang 一样暂按 pricing
+      记。
+  - id: lopez-lira-tang
+    name: Lopez-Lira-Tang
+    title: Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models
+    date: 2023-04
+    venue: Journal of Financial Economics 184, 2026
+    lane: text
+    kind: paper
+    org: [佛罗里达大学]
+    org_en: [University of Florida]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/2304.07619
+    doi: 10.1016/j.jfineco.2026.104335
+    arxiv: '2304.07619'
+    fd: [fin-nlp, asset-pricing]
+    tt: [forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以 ChatGPT 判断新闻标题对股价的影响方向，所得评分对随后的股票收益具有预测能力，带动了大模型收益预测研究。
+    en: Uses ChatGPT to judge whether news headlines are good or bad news for stock prices; the resulting scores
+      predict subsequent stock returns, spurring research on LLM-based return prediction.
+    source: https://arxiv.org/abs/2304.07619
+    confidence: medium
+    note: 这篇更适合放“金融大模型”线，这里按要求先记在 pricing。日期没有按期刊口径：论文首页写初稿 2023-04-06，SSRN 2023-04，arXiv v1 是 2023-04-15；正式发表在
+      JFE 第 184 卷（2026-10，文章号 104335）。如果严格按期刊口径应写 2026-10，请整合时决定。
+  - id: trillion-dollar-words
+    name: Trillion Dollar Words
+    title: 'Trillion Dollar Words: A New Financial Dataset, Task & Market Analysis'
+    date: 2023-05
+    venue: ACL 2023
+    lane: text
+    kind: data
+    org: [佐治亚理工学院]
+    org_en: [Georgia Institute of Technology]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2305.07972
+    doi: 10.18653/v1/2023.acl-long.368
+    arxiv: '2305.07972'
+    github: gtfintechlab/fomc-hawkish-dovish
+    hf: datasets/gtfintechlab/fomc_communication
+    based_on:
+      - to: RoBERTa
+        evidence: explicit
+        note: 摘要写明以表现最好的 RoBERTa-large 构建货币政策立场度量
+    fd: [fin-nlp, macro-policy]
+    tt: [understanding]
+    stage: research
+    segment: cross
+    assets: [bond, equity]
+    zh: 构建美联储公开市场委员会（FOMC）讲话、会议纪要与新闻发布会文本的鹰鸽立场标注数据集，并据此度量货币政策立场，检验其对国债和股票市场的影响。
+    en: Built an annotated dataset of FOMC speeches, meeting minutes and press-conference transcripts for hawkish-dovish
+      classification, and used it to measure monetary policy stance and its effects on the Treasury and stock markets.
+    source: https://export.arxiv.org/api/query?id_list=2305.07972
+    confidence: high
+    note: '原题 Trillion Dollar Words: A New Financial Dataset, Task & Market Analysis，ACL 2023 主会。arXiv v1 为 2023-05-13，date
+      按 arXiv。机构取自 OpenAlex 署名（Georgia Tech Financial Services Innovation Lab）。GitHub gtfintechlab/fomc-hawkish-dovish
+      建于 2022-02，README 对应本文，许可字段为 NOASSERTION；HF 数据集 gtfintechlab/fomc_communication 建于 2023-09，另有官方模型 gtfintechlab/FOMC-RoBERTa（2023-05）。OpenAlex
+      被引 148（2026-12 读取）。'
+  - id: xuanyuan-2
+    name: 轩辕 2.0
+    name_en: XuanYuan 2.0
+    date: 2023-05
+    lane: text
+    kind: model
+    org: [度小满]
+    org_en: [Du Xiaoman]
+    sector: industry
+    open: true
+    paper: https://arxiv.org/abs/2305.12002
+    arxiv: '2305.12002'
+    github: Duxiaoman-DI/XuanYuan
+    hf: xyz-nlp/XuanYuan2.0
+    based_on:
+      - to: BLOOM
+        evidence: explicit
+        note: 摘要写明 built upon the BLOOM-176B architecture，仓库写明在 BLOOM-176B 基础上预训练与微调
+    fd: [general]
+    tt: [generation, understanding]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 度小满基于 BLOOM-176B 架构训练的千亿参数中文金融对话大模型，模型权重可申请获取。
+    en: A Chinese financial chat model with more than 100 billion parameters, trained by Du Xiaoman on the BLOOM-176B
+      architecture; weights are available on request.
+    source: https://github.com/Duxiaoman-DI/XuanYuan
+    confidence: high
+    note: 仓库更新记录写 2023-05-21 开源轩辕-176B；HF 上是需人工审批的申请制下载。同一仓库后续还有 XuanYuan-70B（2023-09-22，HF 为 Duxiaoman-DI/XuanYuan-70B）、XuanYuan3-70B（2024-09-06）和推理模型
+      XuanYuan-FinX1-Preview（2024-12-27）。
+  - id: alphagen
+    name: AlphaGen
+    title: Generating Synergistic Formulaic Alpha Collections via Reinforcement Learning
+    date: 2023-06
+    venue: KDD 2023
+    lane: quant
+    kind: model
+    org: [中国科学院计算技术研究所, 华为]
+    org_en: ['Institute of Computing Technology, Chinese Academy of Sciences', Huawei]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2306.12964
+    doi: 10.1145/3580305.3599831
+    arxiv: '2306.12964'
+    github: ICT-FinD-Lab/alphagen
+    based_on:
+      - to: qlib
+        evidence: explicit
+        note: 官方仓库自带 alphagen_qlib 模块，依赖 Qlib 的数据接口，回测策略也基于 Qlib
+      - to: alphas-101
+        evidence: lineage
+        note: 论文把 101 Alphas 当作人工公式因子的代表来引用
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 以强化学习挖掘公式化因子，以因子对组合整体表现的贡献而非单因子表现作为奖励，从而得到协同性更好的因子集合。
+    en: Mines formulaic alphas with reinforcement learning, rewarding the contribution of each factor to the combined
+      set rather than its standalone performance, to obtain more synergistic alpha collections.
+    source: https://api.github.com/repos/ICT-FinD-Lab/alphagen
+    confidence: high
+    note: KDD 2023 应用数据科学赛道（2023-08）。arXiv 记录的 v1 提交日期是 2023-05-25，但编号是 2306 开头，实际公开可能在 6 月。清单里的 RL-MLDM/alphagen
+      现在会跳转到 ICT-FinD-Lab/alphagen（仓库建于 2022-07，未标许可证）。 本库日期取最早可核实的公开版本（2023-06），核实时记录的正式刊出日期为 2023-05。
+  - id: amlworld
+    name: AMLworld
+    title: Realistic Synthetic Financial Transactions for Anti-Money Laundering Models
+    date: 2023-06
+    venue: NeurIPS 2023 Datasets and Benchmarks Track
+    lane: credit
+    kind: data
+    org: [IBM 研究院, 苏黎世联邦理工学院]
+    org_en: [IBM Research, ETH Zurich]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2306.16424
+    arxiv: '2306.16424'
+    based_on:
+      - to: AMLSim
+        evidence: explicit
+        note: 正文写明在 AMLSim 的基础上改进，并逐项对比
+    fd: [credit-banking]
+    tt: [simulation, risk-assessment]
+    stage: compliance
+    segment: banking
+    assets: []
+    zh: 构建按真实交易校准的多智能体反洗钱交易生成器并公开多套合成数据集，标签完整覆盖所有洗钱交易，为反洗钱模型提供标准化比较基准。
+    en: Built an agent-based generator of anti-money-laundering transactions calibrated to real data and released
+      several synthetic datasets with complete laundering labels, providing a standardised benchmark for comparing
+      AML models.
+    source: https://arxiv.org/abs/2306.16424
+    confidence: high
+    note: arXiv v1 2023-06-22（v3 2024-01）；OpenAlex 记录的 NeurIPS 论文集链接位于 Datasets_and_Benchmarks 栏目，卷 36。机构取自 OpenAlex：Altman
+      在 IBM 沃森研究中心，Blanuša、von Niederhäusern、Anghel、Atasu 在 IBM 苏黎世研究院，Egressy 在苏黎世联邦理工学院。数据集发布在 Kaggle ealtman2019/ibm-transactions-for-anti-money-laundering-aml（CDLA-Sharing-1.0，下载约
+      7.1 万次，2026-12 读取），说明页同时指向配套 GNN 代码 IBM/Multi-GNN（现重定向到 IBM-Labs/Multi-GNN），该代码对应另一篇论文，github 字段未填。OpenAlex
+      被引 256 次（2026-12 读取）。
+  - id: fingpt
+    name: FinGPT
+    date: 2023-06
+    lane: text
+    kind: model
+    org: [AI4Finance Foundation, 哥伦比亚大学, 上海纽约大学]
+    org_en: [AI4Finance Foundation, Columbia University, NYU Shanghai]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2306.06031
+    arxiv: '2306.06031'
+    github: AI4Finance-Foundation/FinGPT
+    hf: FinGPT/fingpt-forecaster_dow30_llama2-7b_lora
+    based_on:
+      - to: Llama 2
+        evidence: explicit
+        note: HF 上最常用的官方权重 fingpt-forecaster_dow30_llama2-7b_lora 是 Llama-2-7B 的 LoRA；框架本身也支持其他基座
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 开源金融大模型框架，提供自动化的金融数据采集与整理流程，并通过 LoRA 对通用大模型进行低成本微调。
+    en: An open-source framework for financial LLMs, providing automated pipelines for collecting and curating financial
+      data and low-cost LoRA fine-tuning of general-purpose models.
+    source: https://arxiv.org/abs/2306.06031
+    confidence: high
+    note: 题目 FinGPT - Open-Source Financial Large Language Models，第一作者 Hongyang Yang 署 AI4Finance Foundation。论文把自己定位成
+      BloombergGPT 这类闭源模型的开源替代，但两者没有继承关系。
+  - id: lightgpt
+    name: LightGPT
+    date: 2023-06
+    lane: text
+    kind: model
+    org: [恒生电子]
+    org_en: [Hundsun Technologies]
+    sector: industry
+    open: false
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 恒生电子发布的金融行业大模型，支持私有化部署；同期发布智能助手“光子”与投研平台 WarrenQ。
+    en: A large model for the financial industry from Hundsun Technologies that supports on-premises deployment,
+      launched alongside the assistant Guangzi and the WarrenQ research platform.
+    source: https://www.stcn.com/article/detail/904075.html
+    confidence: medium
+    note: 没有论文。依据是证券时报网 2023-06-28 的报道（当天发布会上 LightGPT 首次亮相，称用超过 4000 亿 token 金融数据二次预训练）和科技日报 2023-11 的报道（“今年 6
+      月首次对外亮相”）。存疑点：没找到恒生电子官网的发布页；训练数据量是公司口径，后续报道里数字不一致；2023-10-19 证券时报称 LightGPT-7B“面向金融机构开源”，但我没找到公开仓库，open 记为
+      false。
+  - id: pixiu-finma
+    name: PIXIU / FinMA
+    date: 2023-06
+    lane: text
+    kind: model
+    org: [武汉大学, ChanceFocus]
+    org_en: [Wuhan University, ChanceFocus]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2306.05443
+    arxiv: '2306.05443'
+    github: The-FinAI/PIXIU
+    hf: TheFinAI/finma-7b-full
+    based_on:
+      - to: LLaMA
+        evidence: explicit
+        note: 摘要写明 FinMA 由 fine-tuning LLaMA 得到
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 同时发布金融指令微调数据集、基于 LLaMA 微调的金融大模型 FinMA 以及评测基准；其评测部分后续发展为 FinBen。
+    en: Released a financial instruction-tuning dataset, the LLaMA-based model FinMA and an evaluation benchmark
+      together; the benchmark later developed into FinBen.
+    source: https://arxiv.org/abs/2306.05443
+    confidence: high
+    note: 题目 PIXIU - A Large Language Model, Instruction Data and Evaluation Benchmark for Finance。第一作者 Qianqian
+      Xie 署武汉大学，其他作者来自中山大学、西南交通大学、University of Florida 和 ChanceFocus。指令数据 13.6 万条。仓库原在 chancefocus/PIXIU，现跳转到 The-FinAI/PIXIU；HF
+      权重需同意条款后下载，原始上传是 ChanceFocus/finma-7b-full（2023-06-13）。
+  - id: alpha-gpt
+    name: Alpha-GPT
+    date: 2023-07
+    venue: EMNLP 2025 System Demonstrations
+    lane: agent
+    kind: model
+    org: [香港科技大学, 粤港澳大湾区数字经济研究院（IDEA）]
+    org_en: [Hong Kong University of Science and Technology, International Digital Economy Academy (IDEA)]
+    sector: mixed
+    open: false
+    paper: https://arxiv.org/abs/2308.00016
+    arxiv: '2308.00016'
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 提出人机交互式因子挖掘范式：研究员以自然语言描述投资思路，大模型据此生成因子表达式、组织回测并解释结果。
+    en: 'Introduced an interactive human-AI paradigm for alpha mining: the researcher describes a trading idea in
+      natural language, and the LLM generates factor expressions, runs backtests and explains the results.'
+    source: https://arxiv.org/abs/2308.00016
+    confidence: high
+    note: arXiv 编号是 2308，但 v1 提交日是 2023-07-31，所以写 2023-07（初稿写的是 2023-08）。arXiv 备注：EMNLP 2025 System Demonstration
+      Track。论文里没有官方代码仓库。同团队后续有 QuantAgent（2402.03755）和 Alpha-GPT 2.0（2402.09746），未单列。
+  - id: kelly-xiu-survey
+    name: Kelly-Xiu 综述
+    name_en: Kelly-Xiu Survey
+    title: Financial Machine Learning
+    date: 2023-07
+    venue: Foundations and Trends in Finance 13(3-4), 2023
+    lane: pricing
+    kind: paper
+    org: [耶鲁大学, 芝加哥大学]
+    org_en: [Yale University, University of Chicago]
+    sector: academia
+    open: false
+    paper: https://doi.org/10.1561/0500000064
+    doi: 10.1561/0500000064
+    based_on:
+      - to: gu-kelly-xiu
+        evidence: lineage
+        note: 同一作者对这条线的总结，参考文献含 GKX 等本表多篇条目（OpenAlex 核对）
+    fd: [asset-pricing]
+    tt: [multi-task]
+    stage: signal
+    segment: securities
+    assets: []
+    zh: 系统综述机器学习在收益预测、因子模型与投资组合构建中的方法与实证证据。
+    en: A comprehensive survey of machine learning methods and empirical evidence in return prediction, factor models
+      and portfolio construction.
+    source: https://api.crossref.org/works/10.1561/0500000064
+    confidence: medium
+    note: Foundations and Trends in Finance 13(3-4)，2023 年刊出；月份取 Crossref 登记 DOI 的日期（2023-11-08），出版社页面打不开（403），所以月份存疑。NBER
+      w31502 和 SSRN 版为 2023-07。 本库日期取最早可核实的公开版本（2023-07），核实时记录的正式刊出日期为 2023-11。
+  - id: fineval
+    name: FinEval
+    date: 2023-08
+    lane: text
+    kind: data
+    org: [上海财经大学, 加州大学尔湾分校]
+    org_en: [Shanghai University of Finance and Economics, 'University of California, Irvine']
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2308.09975
+    arxiv: '2308.09975'
+    github: SUFE-AIFLM-Lab/FinEval
+    hf: datasets/SUFE-AIFLM-Lab/FinEval
+    fd: [general]
+    tt: [understanding]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 中文金融领域知识评测基准，共 8,351 道题，涵盖金融学术知识、行业知识、安全知识与智能体四个部分。
+    en: A Chinese financial knowledge benchmark of 8,351 questions covering academic knowledge, industry knowledge,
+      security knowledge and agent capabilities.
+    source: https://arxiv.org/abs/2308.09975
+    confidence: high
+    note: 题目 FinEval - A Chinese Financial Domain Knowledge Evaluation Benchmark for Large Language Models。zh 里的题量是
+      arXiv v2 摘要的口径，其中学术知识部分是 4661 道选择题。作者里还有复旦大学、平安科技、腾讯优图、汇丰的人。不要和蚂蚁 2023-09 开放的同名评测集 Fin-Eval 混淆。
+  - id: ant-fin-llm
+    name: 蚂蚁金融大模型
+    name_en: Ant Financial LLM
+    date: 2023-09
+    lane: text
+    kind: model
+    org: [蚂蚁集团]
+    org_en: [Ant Group]
+    sector: industry
+    open: false
+    fd: [insurance-household, general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 蚂蚁集团在 2023 年外滩大会上发布的金融大模型，同期推出面向个人用户的“支小宝 2.0”与面向金融从业人员的“支小助”。
+    en: The financial large model announced by Ant Group at the 2023 Inclusion Conference on the Bund, alongside
+      Zhixiaobao 2.0 for consumers and Zhixiaozhu for finance professionals.
+    source: https://www.yicai.com/news/101854910.html
+    confidence: medium
+    note: 没有论文。依据是第一财经 2023-09-09 的报道：9 月 8 日下午在外滩大会发布，基于蚂蚁自研基础大模型，同时开放评测集 Fin-Eval；发布时两款产品还在内测、等备案。存疑点：没打开蚂蚁官方发布页，只有媒体报道；训练规模等数字是公司口径。蚂蚁在
+      2025-07 另发了推理模型 Agentar-Fin-R1（见 dropped 里的说明）。
+  - id: cfgpt
+    name: CFGPT
+    date: 2023-09
+    lane: text
+    kind: model
+    org: [同济大学]
+    org_en: [Tongji University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2309.10654
+    arxiv: '2309.10654'
+    github: TongjiFinLab/CFGPT
+    hf: TongjiFinLab/CFGPT1-sft-7B-Full
+    based_on:
+      - to: InternLM
+        evidence: explicit
+        note: 摘要写明 based on InternLM-7B
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 在 InternLM-7B 基础上经继续预训练与指令微调得到的中文金融大模型，同时发布配套数据集与应用框架。
+    en: A Chinese financial LLM obtained from InternLM-7B through continued pre-training and instruction tuning,
+      released with its datasets and an application framework.
+    source: https://arxiv.org/abs/2309.10654
+    confidence: high
+    note: 题目 CFGPT - Chinese Financial Assistant with Large Language Model。部分作者同时挂上海人工智能实验室。仓库写明 CFGPT1 只开源了部分权重；2024-08
+      又放出基于 InternLM2 的 CFGPT2。
+  - id: investlm
+    name: InvestLM
+    date: 2023-09
+    lane: text
+    kind: model
+    org: [香港科技大学]
+    org_en: [Hong Kong University of Science and Technology]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2309.13064
+    arxiv: '2309.13064'
+    github: AbaciNLP/InvestLM
+    hf: yixuantt/InvestLM-mistral-AWQ
+    based_on:
+      - to: LLaMA
+        evidence: explicit
+        note: 摘要写明 tuned on LLaMA-65B，用 LoRA
+      - to: finbert-yang
+        evidence: lineage
+        note: 同一位作者 Yi Yang 在港科大的后续工作，不是权重继承
+    fd: [general]
+    tt: [understanding, generation]
+    stage: base
+    segment: securities
+    assets: []
+    zh: 以精选的投资领域指令数据对 LLaMA-65B 进行 LoRA 微调，并由基金经理、分析师等专业人士评价其回答质量。
+    en: LLaMA-65B fine-tuned with LoRA on a curated set of investment-related instructions, with its answers assessed
+      by professionals such as fund managers and analysts.
+    source: https://arxiv.org/abs/2309.13064
+    confidence: high
+    note: 论文版的 LoRA 权重通过 GitHub 仓库里的下载链接发放，许可同 LLaMA，仅限研究。hf 填的是作者后来上传的 Mistral 版量化权重（需审批），不是论文里的 LLaMA-65B 版。
+  - id: disc-finllm
+    name: DISC-FinLLM
+    date: 2023-10
+    lane: text
+    kind: model
+    org: [复旦大学, 华中科技大学]
+    org_en: [Fudan University, Huazhong University of Science and Technology]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2310.15205
+    arxiv: '2310.15205'
+    github: FudanDISC/DISC-FinLLM
+    hf: Go4miii/DISC-FinLLM
+    based_on:
+      - to: Baichuan-13B
+        evidence: explicit
+        note: 论文和仓库都写明以 Baichuan-13B-Chat 为基座做 LoRA 微调
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 以 Baichuan-13B 为基座训练四个 LoRA 模块，分别面向金融咨询、金融文本任务、金融计算与检索增强问答。
+    en: Four LoRA modules trained on Baichuan-13B for financial consulting, financial NLP tasks, financial computing
+      and retrieval-augmented question answering.
+    source: https://arxiv.org/abs/2310.15205
+    confidence: high
+    note: 第一作者 Wei Chen 同时挂复旦大学数据科学学院和华中科技大学软件学院。配套指令数据 DISC-Fin-SFT 约 25 万条。
+  - id: timesfm
+    name: TimesFM
+    title: A decoder-only foundation model for time-series forecasting
+    date: 2023-10
+    venue: ICML 2024
+    lane: quant
+    kind: model
+    org: [谷歌研究院]
+    org_en: [Google Research]
+    sector: industry
+    open: true
+    paper: https://arxiv.org/abs/2310.10688
+    arxiv: '2310.10688'
+    github: google-research/timesfm
+    hf: google/timesfm-1.0-200m
+    fd: [general]
+    tt: [forecasting]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 谷歌提出的仅解码器架构时间序列基础模型，具备零样本预测能力；虽非金融专用，但常被金融时序研究用作基线。
+    en: A decoder-only foundation model for time-series forecasting from Google with zero-shot capability; not finance-specific,
+      but a frequent baseline in financial time-series research.
+    source: https://api.github.com/repos/google-research/timesfm
+    confidence: high
+    note: 不是金融专用模型。arXiv v1 是 2023-10-14，ICML 2024 发表；代码仓库建于 2024-04-29，首个权重 2024-05-03 上传 Hugging Face。清单里写的 2024
+      年对应的是开源和发表时间，画图时如果想按“能用上”的时间可改 2024-05。
+  - id: financebench
+    name: FinanceBench
+    date: 2023-11
+    lane: text
+    kind: data
+    org: [Patronus AI, Contextual AI]
+    org_en: [Patronus AI, Contextual AI]
+    sector: industry
+    open: true
+    paper: https://arxiv.org/abs/2311.11944
+    arxiv: '2311.11944'
+    github: patronus-ai/financebench
+    hf: datasets/PatronusAI/financebench
+    fd: [corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 基于上市公司公开披露文件构建的问答基准；论文报告，接入检索的 GPT-4 Turbo 对 81% 的问题回答错误或拒绝作答。
+    en: A question answering benchmark built on public-company filings; the paper reports that GPT-4 Turbo with
+      retrieval answered incorrectly or refused to answer 81% of the questions.
+    source: https://arxiv.org/abs/2311.11944
+    confidence: high
+    note: 全量 10231 题，公开的只是 150 题的样本，完整题库没放出。作者 Douwe Kiela 同时挂 Stanford University。
+  - id: finmem
+    name: FinMem
+    date: 2023-11
+    lane: agent
+    kind: model
+    org: [史蒂文斯理工学院]
+    org_en: [Stevens Institute of Technology]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2311.13743
+    doi: 10.1109/TBDATA.2025.3593370
+    arxiv: '2311.13743'
+    github: pipiku915/FinMem-LLM-StockTrading
+    based_on:
+      - to: GPT-4
+        evidence: explicit
+        note: 论文写明用 GPT-4-Turbo 作底座
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 为大模型交易智能体引入分层记忆与角色设定模块，是后续金融智能体研究常用的基线。
+    en: Equips an LLM trading agent with layered memory and a character profile; a common baseline in subsequent
+      research on financial agents.
+    source: https://arxiv.org/html/2311.13743
+    confidence: high
+    note: DOI 是后来的期刊版（IEEE Transactions on Big Data，来自 Semantic Scholar）。同团队更早的 TradingGPT（2309.03736，2023-09）是它的前身，未单列。977
+      星，MIT。
+  - id: hithinkgpt
+    name: 问财 HithinkGPT
+    name_en: HithinkGPT
+    date: 2024-01
+    lane: text
+    kind: model
+    org: [同花顺]
+    org_en: [Hithink RoyalFlush]
+    sector: industry
+    open: false
+    fd: [general]
+    tt: [understanding, generation]
+    stage: base
+    segment: securities
+    assets: []
+    zh: 同花顺自主研发的金融对话大模型，于 2024 年 1 月正式发布；公司称该模型已完成国家网信办的生成式人工智能服务备案。
+    en: A financial chat model developed in-house by Hithink RoyalFlush and launched in January 2024; the company
+      states that it has completed generative AI service filing with the Cyberspace Administration of China.
+    source: https://stock.10jqka.com.cn/20240112/c654051288.shtml
+    confidence: medium
+    note: 没有论文。依据是同花顺自家网站 2024-01-12 的稿件（来源标“财闻”）：当天在杭州 2024 基金生态大会正式发布。存疑点：“业内首个”和备案情况都是公司自己的说法，备案编号没核实；参数规模（搜索结果里有
+      7B 到 130B 五档的说法）在打开的页面上没有出现，所以没写。
+  - id: finagent
+    name: FinAgent
+    date: 2024-02
+    venue: KDD 2024
+    lane: agent
+    kind: model
+    org: [南洋理工大学]
+    org_en: [Nanyang Technological University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2402.18485
+    doi: 10.1145/3637528.3671801
+    arxiv: '2402.18485'
+    github: DVampire/FinAgent
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity, crypto]
+    zh: 面向金融交易的多模态智能体，可综合处理新闻文本、数值行情与 K 线图，并具备工具调用能力。
+    en: A multimodal agent for financial trading that jointly processes news text, numerical market data and candlestick
+      charts, with tool-use capability.
+    source: https://arxiv.org/html/2402.18485
+    confidence: high
+    note: 'KDD 2024。“第一个”是论文摘要自己的说法。论文标题不含 FinAgent，正式标题是 A Multimodal Foundation Agent for Financial Trading: Tool-Augmented,
+      Diversified, and Generalist。仓库属于第一作者 Wentao Zhang（GitHub 账号 DVampire），78 星，MIT。论文把 FinMem、FinGPT 当对比基线，没有写基于它们。'
+  - id: finben
+    name: FinBen
+    date: 2024-02
+    venue: NeurIPS 2024 Datasets and Benchmarks
+    lane: text
+    kind: data
+    org: [The Fin AI, 武汉大学, 曼彻斯特大学]
+    org_en: [The Fin AI, Wuhan University, University of Manchester]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2402.12659
+    arxiv: '2402.12659'
+    github: The-FinAI/FinBen
+    based_on:
+      - to: pixiu-finma
+        evidence: explicit
+        note: 论文写明直接并入 PIXIU 已转成指令格式的数据集；同一团队，同一第一作者
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 涵盖 36 个数据集、24 项任务的开源金融大模型评测基准，评测范围由文本理解扩展至股票交易等决策任务。
+    en: An open benchmark for financial LLMs spanning 36 datasets and 24 tasks, extending evaluation from text understanding
+      to decision-making tasks such as stock trading.
+    source: https://arxiv.org/abs/2402.12659
+    confidence: high
+    note: 题目 FinBen - A Holistic Financial Benchmark for Large Language Models，NeurIPS 2024 数据集与基准专题。数字取自 arXiv
+      v2 摘要。数据散在 HF 的 TheFinAI 账号下、以合集形式组织，没有单一数据集 id，所以 hf 留空。GitHub 仓库 The-FinAI/FinBen 建于 2025-01，更早的代码在 The-FinAI/PIXIU。
+  - id: chronos
+    name: Chronos
+    title: 'Chronos: Learning the Language of Time Series'
+    date: 2024-03
+    venue: TMLR, 2024
+    lane: quant
+    kind: model
+    org: [亚马逊云科技]
+    org_en: [Amazon Web Services]
+    sector: industry
+    open: true
+    paper: https://arxiv.org/abs/2403.07815
+    arxiv: '2403.07815'
+    github: amazon-science/chronos-forecasting
+    hf: amazon/chronos-t5-large
+    fd: [general]
+    tt: [forecasting]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 将时间序列数值离散化为词元并按语言模型方式训练的通用时序基础模型，开源后被广泛用于零样本预测。
+    en: A general time-series foundation model that tokenises numerical values and trains on them as a language
+      model does; widely used for zero-shot forecasting since its open release.
+    source: https://api.github.com/repos/amazon-science/chronos-forecasting
+    confidence: high
+    note: 不是金融专用模型。arXiv v1 是 2024-03-12，后发表于 TMLR（2024）。仓库建于 2024-02，Apache-2.0；hf 一栏填的是首批权重之一，系列后来出了 Chronos-2（2025-10）和
+      Chronos-3（2026-12）。
+  - id: cflue
+    name: CFLUE
+    date: 2024-05
+    venue: ACL 2024
+    lane: text
+    kind: data
+    org: [阿里巴巴, 苏州大学]
+    org_en: [Alibaba Group, Soochow University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2405.10542
+    arxiv: '2405.10542'
+    github: aliyun/cflue
+    fd: [general]
+    tt: [understanding, multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 中文金融语言理解评测基准，包含约 3.8 万道金融资格考试试题与 1.6 万条应用任务样本；论文发布时仅 GPT-4 系列模型的准确率超过 60%。
+    en: A Chinese financial language understanding benchmark with about 38,000 questions from finance qualification
+      exams and 16,000 application-task instances; at publication only GPT-4 models exceeded 60% accuracy.
+    source: https://arxiv.org/abs/2405.10542
+    confidence: high
+    note: 题目 Benchmarking Large Language Models on CFLUE - A Chinese Financial Language Understanding Evaluation
+      Dataset，ACL 2024。数据放在 ModelScope 的 tongyi_dianjin/CFLUE，HF 上没找到官方仓库。
+  - id: finrobot
+    name: FinRobot
+    date: 2024-05
+    lane: agent
+    kind: model
+    org: [AI4Finance Foundation, 哥伦比亚大学]
+    org_en: [AI4Finance Foundation, Columbia University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2405.14767
+    arxiv: '2405.14767'
+    github: AI4Finance-Foundation/FinRobot
+    based_on:
+      - to: fingpt
+        evidence: explicit
+        note: 论文的金融大模型算法层写明使用 FinGPT；同属 AI4Finance
+      - to: AutoGen
+        evidence: explicit
+        note: 仓库 README 写明白皮书对应的 V0 代码基于 AutoGen
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: securities
+    assets: []
+    zh: AI4Finance 的开源金融智能体平台，将研究报告撰写、估值分析与市场预测等任务组织为多智能体工作流。
+    en: The open-source financial agent platform of AI4Finance, organising tasks such as report writing, valuation
+      and market forecasting into multi-agent workflows.
+    source: https://arxiv.org/html/2405.14767
+    confidence: high
+    note: arXiv 备注 FinRobot Whitepaper V1.0。仓库创建于 2024-02-27，早于论文；8606 星，Apache-2.0。
+  - id: fincon
+    name: FinCon
+    date: 2024-07
+    venue: NeurIPS 2024
+    lane: agent
+    kind: model
+    org: [史蒂文斯理工学院]
+    org_en: [Stevens Institute of Technology]
+    sector: academia
+    open: false
+    paper: https://arxiv.org/abs/2407.06567
+    arxiv: '2407.06567'
+    github: The-FinAI/FinCon
+    based_on:
+      - to: finmem
+        evidence: lineage
+        note: 同一第一作者（Yangyang Yu）和团队；论文把 FinMem 列为被改进的前作并作基线
+      - to: GPT-4
+        evidence: explicit
+        note: 论文写明所有智能体用 GPT-4-Turbo
+    fd: [trading, portfolio-risk]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: [equity]
+    zh: 参照投资机构“经理—分析师”的组织架构构建多智能体系统，并通过语言化的自我反思机制更新投资信念。
+    en: A multi-agent system modelled on the manager-analyst hierarchy of investment firms, which updates its investment
+      beliefs through verbal self-reflection.
+    source: https://proceedings.neurips.cc/paper/2024/hash/f7ae4fe91d96f50abc2211f09b6a7e49-Abstract-Conference.html
+    confidence: high
+    note: NeurIPS 2024 主会。仓库存在但只有 README 和 LICENSE，README 写代码尚未放出，所以 open 记为 false。
+  - id: stockagent
+    name: StockAgent
+    date: 2024-07
+    lane: agent
+    kind: model
+    org: [利物浦大学, 罗格斯大学]
+    org_en: [University of Liverpool, Rutgers University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2407.18957
+    arxiv: '2407.18957'
+    github: MingyuJ666/Stockagent
+    fd: [market-structure]
+    tt: [simulation]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 以大模型驱动的投资者智能体构建模拟股票市场，用于研究外部事件对交易行为的影响。
+    en: A simulated stock market populated by LLM-driven investor agents, used to study how external events affect
+      trading behaviour.
+    source: https://arxiv.org/html/2407.18957
+    confidence: high
+    note: 第一作者单位是利物浦大学，代码仓库在罗格斯大学作者名下。arXiv 备注写已发表于 ACM TIST，期刊 DOI 没查到，留空。723 星，仓库没有许可证文件。影响力中等（Semantic Scholar
+      引用 44）。
+  - id: open-finllms
+    name: Open-FinLLMs
+    date: 2024-08
+    lane: text
+    kind: model
+    org: [The Fin AI, 武汉大学]
+    org_en: [The Fin AI, Wuhan University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2408.11878
+    arxiv: '2408.11878'
+    hf: TheFinAI/FinLLaVA
+    based_on:
+      - to: Llama 3
+        evidence: explicit
+        note: 论文写明 FinLLaMA 是 Specializing LLaMA3 for Finance，HF 卡片 base_model 为 Meta-Llama-3-8B
+      - to: pixiu-finma
+        evidence: lineage
+        note: 同一团队（The Fin AI）继 FinMA 之后的模型
+    fd: [general]
+    tt: [multi-task]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 以 520 亿词元的金融语料对 LLaMA3-8B 继续预训练得到 FinLLaMA，并扩展出可处理图表的多模态模型 FinLLaVA。
+    en: FinLLaMA, obtained by continued pre-training of LLaMA3-8B on a 52-billion-token financial corpus, and its
+      multimodal extension FinLLaVA for charts and tables.
+    source: https://arxiv.org/abs/2408.11878
+    confidence: high
+    note: 题目 Open-FinLLMs - Open Multimodal Large Language Models for Financial Applications，包含 FinLLaMA、FinLLaMA-instruct、FinLLaVA
+      三个模型，HF 上都要申请或同意条款才能下载。论文里的代码链接是匿名评审地址，没找到专门的 GitHub 仓库，所以 github 留空。
+  - id: ai-hedge-fund
+    name: ai-hedge-fund
+    date: 2024-11
+    lane: agent
+    kind: model
+    org: [Virat Singh（个人开发者）]
+    org_en: [Virat Singh (independent developer)]
+    sector: industry
+    open: true
+    github: virattt/ai-hedge-fund
+    fd: [trading, portfolio-risk]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 个人开发者发布的开源教学项目，由一组模拟知名投资人风格的智能体协同给出选股意见；项目声明仅用于教学与研究，不执行实际交易。
+    en: An open-source educational project by an independent developer in which agents modelled on well-known investors
+      jointly form stock-selection views; it is intended for education and research only and places no real trades.
+    source: https://github.com/virattt/ai-hedge-fund
+    confidence: high
+    note: 仓库创建于 2024-11-29，6.5 万星，MIT。README 写明只做教学和研究，不实际下单。没有论文。sector 三选一里没有个人这一项，记为 industry。
+  - id: investorbench
+    name: InvestorBench
+    date: 2024-12
+    venue: ACL 2025
+    lane: agent
+    kind: data
+    org: [史蒂文斯理工学院]
+    org_en: [Stevens Institute of Technology]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2412.18174
+    doi: 10.18653/v1/2025.acl-long.126
+    arxiv: '2412.18174'
+    github: felis33/INVESTOR-BENCH
+    based_on:
+      - to: finmem
+        evidence: explicit
+        note: 论文写明在 FinMem 框架基础上进一步开发，沿用分层记忆
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity, crypto]
+    zh: 面向大模型智能体投资决策能力的评测基准，覆盖股票、加密货币与 ETF 三类资产。
+    en: A benchmark for the investment decision-making of LLM agents, covering stocks, cryptocurrencies and ETFs.
+    source: https://aclanthology.org/2025.acl-long.126/
+    confidence: high
+    note: ACL 2025 长文。“第一个”是论文自己的说法。初稿写的 The-FinAI/InvestorBench 不存在（404）；带 ACL 引用信息的代码仓库是 felis33/INVESTOR-BENCH，36
+      星，MIT。
+  - id: tradingagents
+    name: TradingAgents
+    date: 2024-12
+    lane: agent
+    kind: model
+    org: [加州大学洛杉矶分校, Tauric Research]
+    org_en: ['University of California, Los Angeles', Tauric Research]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2412.20138
+    arxiv: '2412.20138'
+    github: TauricResearch/TradingAgents
+    based_on:
+      - to: GPT-4o
+        evidence: explicit
+        note: 论文写明快思考用 gpt-4o / gpt-4o-mini，深思考用 o1-preview
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 模拟交易机构分工的多智能体框架，由分析师、多空研究员、交易员与风控角色经辩论后形成交易决策。
+    en: 'A multi-agent framework mirroring the division of labour in a trading firm: analysts, bullish and bearish
+      researchers, a trader and risk managers debate before reaching a trading decision.'
+    source: https://arxiv.org/html/2412.20138
+    confidence: high
+    note: 仓库名核实无误：TauricResearch/TradingAgents，创建于 2024-12-28，12.7 万星，Apache-2.0，是这条线星数最高的项目。论文只在相关工作里提到 FinMem、FinAgent、TradingGPT，没有写基于它们，所以不记继承关系。arXiv
+      备注：Multi-Agent AI in the Real World 研讨会 Oral。
+  - id: alphaagent
+    name: AlphaAgent
+    date: 2025-02
+    venue: KDD 2025
+    lane: agent
+    kind: model
+    org: [中山大学]
+    org_en: [Sun Yat-sen University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2502.16789
+    doi: 10.1145/3711896.3736838
+    arxiv: '2502.16789'
+    github: RndmVariableQ/AlphaAgent
+    based_on:
+      - to: qlib
+        evidence: explicit
+        note: 论文写明回测用 Qlib 框架
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 在大模型因子挖掘中引入正则化约束，抑制与已有因子高度相似的因子生成，以缓解因子衰减问题。
+    en: Adds regularisation to LLM-based alpha mining to discourage factors that closely resemble existing ones,
+      mitigating alpha decay.
+    source: https://arxiv.org/html/2502.16789
+    confidence: high
+    note: KDD 2025。论文把 RD-Agent 当对比基线，没有写基于它。451 星，仓库没有许可证文件。
+  - id: fin-o1
+    name: Fin-o1
+    date: 2025-02
+    lane: text
+    kind: model
+    org: [The Fin AI]
+    org_en: [The Fin AI]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2502.08127
+    arxiv: '2502.08127'
+    github: The-FinAI/Fino1
+    hf: TheFinAI/Fino1-8B
+    based_on:
+      - to: Llama 3.1
+        evidence: explicit
+        note: HF 卡片 TheFinAI/Fino1-8B 的 base_model 是 Llama-3.1-8B-Instruct
+      - to: finqa
+        evidence: explicit
+        note: 官方放出的训练数据集名为 Fino1_Reasoning_Path_FinQA，由 FinQA 生成推理路径
+      - to: open-finllms
+        evidence: lineage
+        note: 同一团队（The Fin AI）的后续模型
+    fd: [general]
+    tt: [understanding]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 以带有推理路径的金融问答数据对开源大模型进行监督微调并结合强化学习训练的金融推理模型，模型权重公开发布。
+    en: An open-weight financial reasoning model obtained by supervised fine-tuning of open LLMs on financial question
+      answering data with reasoning paths, followed by reinforcement learning.
+    source: https://arxiv.org/abs/2502.08127
+    confidence: high
+    note: 清单外补充。arXiv v1（2025-02-12）时叫 Fino1，v3 起改名 Fin-o1，现题目 Fin-o1 - On the Transferability of Reasoning-Enhanced
+      LLMs and Reinforcement Learning to Finance，并加了思维链语料 FinCoT 和基准 FinReason。第一作者 Lingfei Qian 署 The FinAI，其他作者来自
+      Georgia Tech、Yale、University of Montreal。后来的新权重 TheFinAI/Fin-o1-8B（2025-05）基座换成了 Qwen3-8B。HF 权重需同意条款后下载。
+  - id: deepfund
+    name: DeepFund
+    date: 2025-03
+    venue: NeurIPS 2025
+    lane: agent
+    kind: data
+    org: [香港科技大学（广州）]
+    org_en: [Hong Kong University of Science and Technology (Guangzhou)]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2503.18313
+    arxiv: '2503.18313'
+    github: HKUSTDial/DeepFund
+    based_on:
+      - to: ai-hedge-fund
+        evidence: explicit
+        note: 仓库 README 的 Acknowledgements 列出 AI Hedge Fund
+    fd: [portfolio-risk]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: [equity]
+    zh: 指出历史回测存在信息泄露问题，改以实时行情评测大模型的基金管理能力。
+    en: Argues that historical backtests suffer from information leakage and instead evaluates LLMs on fund management
+      with live market data.
+    source: https://github.com/HKUSTDial/DeepFund
+    confidence: high
+    note: 清单外补充。日期和 arxiv 取最早的观点论文（2025-03-24）；完整版 Time Travel is Cheating（arXiv 2505.11065，2025-05）被 NeurIPS 2025
+      接收，实盘评测期为 2025-03-17 至 04-17。305 星，MIT。
+  - id: fin-r1
+    name: Fin-R1
+    date: 2025-03
+    lane: text
+    kind: model
+    org: [上海财经大学, 财跃星辰]
+    org_en: [Shanghai University of Finance and Economics, Caiyue Xingchen]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2503.16252
+    arxiv: '2503.16252'
+    github: SUFE-AIFLM-Lab/Fin-R1
+    hf: SUFE-AIFLM-Lab/Fin-R1
+    based_on:
+      - to: Qwen2.5
+        evidence: explicit
+        note: 仓库写明以 Qwen2.5-7B-Instruct 为基座，先监督微调再用 GRPO 强化学习
+      - to: finqa
+        evidence: explicit
+        note: 仓库写明第一阶段用 ConvFinQA 和 FinQA 做监督微调
+      - to: convfinqa
+        evidence: explicit
+        note: 同上
+      - to: fineval
+        evidence: lineage
+        note: 同一课题组（上海财经大学 SUFE-AIFLM-Lab，张立文团队）继 FinEval 之后的工作
+    fd: [general]
+    tt: [understanding]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 参数规模约 70 亿的金融推理大模型，以由 DeepSeek-R1 蒸馏得到的约 6 万条思维链数据进行监督微调与强化学习训练。
+    en: A 7-billion-parameter financial reasoning model trained by supervised fine-tuning and reinforcement learning
+      on about 60,000 chain-of-thought samples distilled from DeepSeek-R1.
+    source: https://github.com/SUFE-AIFLM-Lab/Fin-R1
+    confidence: high
+    note: 题目 Fin-R1 - A Large Language Model for Financial Reasoning through Reinforcement Learning。仓库写明由上海财经大学统计与数据科学学院张立文课题组联合财跃星辰研发；论文署名里还有复旦大学、QuantaAlpha
+      等。训练数据 Fin-R1-Data 共 60091 条。
+  - id: dianjin-r1
+    name: DianJin-R1
+    date: 2025-04
+    lane: text
+    kind: model
+    org: [阿里云, 苏州大学]
+    org_en: [Alibaba Cloud, Soochow University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2504.15716
+    arxiv: '2504.15716'
+    github: aliyun/qwen-dianjin
+    hf: DianJin/DianJin-R1-7B
+    based_on:
+      - to: Qwen2.5
+        evidence: explicit
+        note: 摘要写明由 Qwen2.5-7B-Instruct 和 Qwen2.5-32B-Instruct 微调
+      - to: cflue
+        evidence: explicit
+        note: 摘要写明训练数据 DianJin-R1-Data 由 CFLUE、FinQA 和自有合规语料 CCC 构建；同一第一作者 Jie Zhu
+      - to: finqa
+        evidence: explicit
+        note: 同上
+    fd: [general]
+    tt: [understanding, risk-assessment]
+    stage: base
+    segment: cross
+    assets: []
+    zh: 阿里云通义点金团队开源的金融推理大模型，基于 Qwen2.5 微调，提供 7B 与 32B 两种参数规模。
+    en: Open financial reasoning models from the Qwen DianJin team at Alibaba Cloud, fine-tuned from Qwen2.5 in
+      7B and 32B sizes.
+    source: https://arxiv.org/abs/2504.15716
+    confidence: high
+    note: 清单外补充，属于 2025 年国内业界的开源金融推理模型。摘要称在自有合规数据 CCC 上单次调用能赶上多智能体方案。题目 DianJin-R1 - Evaluating and Enhancing Financial
+      Reasoning in Large Language Models，署名 Qwen DianJin Team, Alibaba Cloud Computing。这是作者自报结果。
+  - id: finsaber
+    name: FINSABER
+    date: 2025-05
+    venue: KDD 2026 Datasets and Benchmarks
+    lane: agent
+    kind: paper
+    org: [爱丁堡大学]
+    org_en: [University of Edinburgh]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2505.07078
+    doi: 10.1145/3770854.3785702
+    arxiv: '2505.07078'
+    github: waylonli/FINSABER
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 将回测区间扩展至二十年、标的扩展至一百余只股票后重新评估，发现已有文献报告的大模型投资策略优势明显减弱。
+    en: Re-evaluates LLM-based investing strategies over two decades and more than 100 symbols, finding that the
+      advantages reported in prior work diminish markedly.
+    source: https://arxiv.org/html/2505.07078
+    confidence: high
+    note: 清单外补充。正式标题 Can LLM-based Financial Investing Strategies Outperform the Market in Long Run?，KDD 2026 Datasets
+      & Benchmarks Track（Oral）。这里的 based_on 指“拿它们来重新评测”，不是架构继承。150 星，Apache-2.0。
+  - id: rd-agent-q
+    name: RD-Agent(Q)
+    date: 2025-05
+    venue: NeurIPS 2025
+    lane: agent
+    kind: model
+    org: [微软亚洲研究院, 卡内基梅隆大学]
+    org_en: [Microsoft Research Asia, Carnegie Mellon University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2505.15155
+    arxiv: '2505.15155'
+    github: microsoft/RD-Agent
+    based_on:
+      - to: qlib
+        evidence: explicit
+        note: 论文写明在 Qlib 之上自动化因子和模型环节，回测走 Qlib；同属微软亚洲研究院
+    fd: [asset-pricing]
+    tt: [signal-mining, forecasting]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 面向量化研究的数据驱动研发智能体，构建于 Qlib 之上，自动完成假设提出、因子与模型实现、回测评估的迭代流程。
+    en: A data-centric R&D agent for quantitative research built on Qlib, automating the loop of hypothesis generation,
+      factor and model implementation, and backtesting.
+    source: https://arxiv.org/html/2505.15155
+    confidence: high
+    note: 正式标题 R&D-Agent-Quant，NeurIPS 2025。第一作者 Yuante Li 单位写卡内基梅隆大学，脚注说明工作在微软亚洲研究院实习期间完成。仓库 microsoft/RD-Agent
+      创建于 2024-04-03，早于论文，1.6 万星，MIT；通用框架另有论文 R&D-Agent（arXiv 2505.14738，2025-05-20）。
+  - id: vals-finance-agent
+    name: Vals Finance Agent
+    date: 2025-05
+    lane: agent
+    kind: data
+    org: [Vals AI, 斯坦福大学]
+    org_en: [Vals AI, Stanford University]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2508.00828
+    arxiv: '2508.00828'
+    github: vals-ai/finance-agent
+    fd: [corporate-finance]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 参照初级金融分析师的工作内容设计任务，要求智能体检索 SEC 披露文件并完成计算与分析；榜单持续更新。
+    en: Tasks modelled on the work of junior financial analysts, requiring agents to search SEC filings and carry
+      out calculations and analysis; the leaderboard is updated continuously.
+    source: https://www.vals.ai/benchmarks/finance_agent
+    confidence: medium
+    note: 存疑点是首发月份：arXiv 编号 2508，但 v1 提交日是 2025-05-20，官网引用信息也写 2025 年 5 月，所以写 2025-05；而仓库 vals-ai/finance-agent
+      创建于 2025-04-22，实际上线可能更早。官网写与斯坦福研究者和一家全球系统重要性银行合作，共 537 题，测试集不公开。持续更新已核实：v1.1（2026 年初）、v2（927 题，仓库 vals-ai/finance-agent-v2
+      创建于 2026-04-01）、v2.1。174 星，MIT。
+  - id: kronos
+    name: Kronos
+    title: 'Kronos: A Foundation Model for the Language of Financial Markets'
+    date: 2025-08
+    venue: AAAI 2026
+    lane: quant
+    kind: model
+    org: [清华大学]
+    org_en: [Tsinghua University]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2508.02739
+    doi: 10.1609/aaai.v40i30.39730
+    arxiv: '2508.02739'
+    github: shiyu-coder/Kronos
+    hf: NeoQuasar/Kronos-base
+    based_on:
+      - to: chronos
+        evidence: lineage
+        note: 论文把 Chronos 列为先行的时序词元化方法，并作为对比基线
+      - to: timesfm
+        evidence: lineage
+        note: 论文把 TimesFM 列为通用时序基础模型的代表，并作为对比基线
+    fd: [general]
+    tt: [forecasting, generation]
+    stage: signal
+    segment: securities
+    assets: [equity, crypto, fx, derivative]
+    zh: 以全球 45 家交易所的 K 线数据预训练的金融市场基础模型，支持预测与序列生成任务。
+    en: A foundation model for financial markets pre-trained on candlestick (K-line) data from 45 exchanges worldwide,
+      supporting forecasting and sequence generation.
+    source: https://api.github.com/repos/shiyu-coder/Kronos
+    confidence: high
+    note: arXiv v1 是 2025-08-02，AAAI 2026 录用（论文集 2026-03 上线）。仓库建于 2025-07-01，MIT 许可，核实时约 5 万星；Hugging Face 上有 mini、small、base
+      三个公开权重，large 未公开。
+  - id: finsearchcomp
+    name: FinSearchComp
+    date: 2025-09
+    lane: agent
+    kind: data
+    org: [字节跳动, 哥伦比亚大学商学院]
+    org_en: [ByteDance, Columbia Business School]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2509.13160
+    arxiv: '2509.13160'
+    github: randomtutu/FinSearchComp
+    hf: ByteSeedXpert/FinSearchComp
+    fd: [general]
+    tt: [understanding]
+    stage: research
+    segment: securities
+    assets: []
+    zh: 评测具备搜索能力的智能体在金融数据检索与推理上的表现，共 635 道题，由 70 位金融专业人士标注。
+    en: Evaluates search-capable agents on financial data retrieval and reasoning, with 635 questions annotated
+      by 70 finance professionals.
+    source: https://arxiv.org/html/2509.13160
+    confidence: high
+    note: 字节跳动 Seed 团队，核实无误；论文注明未标单位的作者都来自 ByteDance Seed，顾问之一来自哥伦比亚大学商学院。论文给的 GitHub 链接是项目页 randomtutu.github.io/FinSearchComp，对应仓库
+      randomtutu/FinSearchComp（20 星，CC-BY-4.0，在个人账号下）。数据集在 Hugging Face。
+  - id: agent-market-arena
+    name: Agent Market Arena
+    date: 2025-10
+    lane: agent
+    kind: data
+    org: [The Fin AI]
+    org_en: [The Fin AI]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2510.11695
+    arxiv: '2510.11695'
+    github: The-FinAI/Agent_Market_Arena
+    hf: TheFinAI/Agent-Market-Arena
+    based_on:
+      - to: investorbench
+        evidence: lineage
+        note: 同一团队（The Fin AI）的后续评测工作，并将 InvestorBench 的智能体纳入被测对象
+    fd: [trading, crypto-defi]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity, crypto]
+    zh: 将多种智能体架构与不同大模型组合，在股票与加密货币市场中进行长期实时交易评测。
+    en: A long-running live benchmark that pairs several agent architectures with different LLM backbones across
+      stock and cryptocurrency markets.
+    source: https://arxiv.org/html/2510.11695
+    confidence: high
+    note: '正式标题 When Agents Trade: Live Multi-Market Trading Benchmark for LLM Agents。hf 填的是榜单 Space，不是数据集。测试平台仓库创建于
+      2026-01-22，晚于论文，9 星，MIT。Semantic Scholar 引用 31。'
+  - id: ai-trader
+    name: AI-Trader
+    date: 2025-10
+    lane: agent
+    kind: data
+    org: [香港大学]
+    org_en: [The University of Hong Kong]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2512.10971
+    arxiv: '2512.10971'
+    github: HKUDS/AI-Trader
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity, crypto]
+    zh: 香港大学数据智能实验室开源的实时交易评测平台，智能体自主检索信息并下单，覆盖美股、A 股与加密货币市场。
+    en: An open live-trading benchmark from the Data Intelligence Lab at HKU in which agents gather information
+      and place orders autonomously across US equities, China A-shares and cryptocurrencies.
+    source: https://arxiv.org/html/2512.10971
+    confidence: high
+    note: '日期取仓库创建时间 2025-10-23（Alpha Arena 开赛后几天）；论文 AI-Trader: Benchmarking Autonomous Agents in Real-Time Financial
+      Markets 的 arXiv v1 是 2025-12-01。2.4 万星，仓库没有许可证文件。'
+  - id: stockbench
+    name: StockBench
+    date: 2025-10
+    lane: agent
+    kind: data
+    org: [清华大学, 北京邮电大学]
+    org_en: [Tsinghua University, Beijing University of Posts and Telecommunications]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2510.02209
+    arxiv: '2510.02209'
+    github: ChenYXxxx/stockbench
+    fd: [trading]
+    tt: [decision]
+    stage: trading
+    segment: securities
+    assets: [equity]
+    zh: 采用模型训练截止日期之后的行情数据，评测智能体在数月内连续交易道琼斯工业平均指数成分股的表现。
+    en: Uses market data dated after the training cut-off of the models to evaluate agents trading Dow Jones Industrial
+      Average constituents over several months.
+    source: https://arxiv.org/html/2510.02209
+    confidence: high
+    note: 第一作者 Yanxu Chen 的邮箱是北京邮电大学，脚注说明工作在清华大学实习期间完成，其余主要作者来自清华。投资标的是道指权重最高的 20 只股票。189 星，Apache-2.0。
+  - id: livetradebench
+    name: LiveTradeBench
+    date: 2025-11
+    lane: agent
+    kind: data
+    org: [伊利诺伊大学厄巴纳-香槟分校]
+    org_en: [University of Illinois Urbana-Champaign]
+    sector: academia
+    open: true
+    paper: https://arxiv.org/abs/2511.03628
+    arxiv: '2511.03628'
+    github: ulab-uiuc/live-trade-bench
+    fd: [portfolio-risk, trading]
+    tt: [decision]
+    stage: portfolio
+    segment: securities
+    assets: [equity]
+    zh: 不依赖历史回测，在美国股票市场与预测市场 Polymarket 上实时评测大模型的资产配置能力。
+    en: Evaluates the portfolio allocation of LLMs in real time on US equities and the Polymarket prediction market,
+      rather than through historical backtests.
+    source: https://arxiv.org/html/2511.03628
+    confidence: high
+    note: 仓库创建于 2025-06-25，早于论文；170 星，许可证 GitHub 未识别。Semantic Scholar 引用 18，影响力目前有限。
+  - id: quantaalpha
+    name: QuantaAlpha
+    date: 2026-02
+    lane: agent
+    kind: model
+    org: [上海财经大学, QuantaAlpha]
+    org_en: [Shanghai University of Finance and Economics, QuantaAlpha]
+    sector: mixed
+    open: true
+    paper: https://arxiv.org/abs/2602.07085
+    arxiv: '2602.07085'
+    github: QuantaAlpha/QuantaAlpha
+    hf: QuantaAlpha/qlib_csi300
+    based_on:
+      - to: rd-agent-q
+        evidence: explicit
+        note: 仓库 README 致谢 RD-Agent，代码里引用 rdagent；论文拿它作基线
+      - to: alphaagent
+        evidence: explicit
+        note: 仓库 README 致谢 AlphaAgent；论文拿它作基线
+      - to: qlib
+        evidence: explicit
+        note: 论文写明回测用 Qlib
+    fd: [asset-pricing]
+    tt: [signal-mining]
+    stage: signal
+    segment: securities
+    assets: [equity]
+    zh: 将因子挖掘的完整过程视为可演化的轨迹，通过变异与交叉操作对轨迹进行进化式搜索。
+    en: Treats the entire factor-mining process as an evolvable trajectory and searches over trajectories with mutation
+      and crossover.
+    source: https://arxiv.org/html/2602.07085
+    confidence: high
+    note: 第一作者 Jun Han 的单位按论文 TeX 源码的上标 1 对应 SUFE。hf 填的是配套数据集。1730 星，仓库没有许可证文件。发表不到一年，Semantic Scholar 引用 30。
