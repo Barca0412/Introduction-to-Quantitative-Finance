@@ -15,9 +15,10 @@ import paperPage from './paperPage.mjs'
 import paperArchive from './paperArchive.mjs'
 import news from './news.mjs'
 import agent from './agent.mjs'
+import atlas from './atlas.mjs'
 import topicPage from './topicPage.mjs'
 
-export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news, agent, topicPage }
+export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news, agent, atlas, topicPage }
 
 export const MESSAGES = {}
 for (const [area, table] of Object.entries(AREAS)) {

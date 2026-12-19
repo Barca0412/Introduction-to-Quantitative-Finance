@@ -1,0 +1,225 @@
+/* 全景图页面（/atlas/）。颜色只用在数据上：五条路线五个颜色，浅色和深色各一套，
+   都用 dataviz 的检查脚本验过（任意两色在色盲视觉下可分）。不用蓝色，不用渐变，静止元素不加阴影。 */
+.atlas {
+  --lane-pricing: #1f7a4d; --lane-quant: #ad8200; --lane-agent: #d6336c; --lane-text: #8540b8; --lane-credit: #8a3819;
+  --on-pricing: #fff; --on-quant: #0d2a1c; --on-agent: #fff; --on-text: #fff; --on-credit: #fff;
+  padding-block: clamp(28px, 5vw, 72px) 96px;
+}
+.dark .atlas {
+  --lane-pricing: #2e9463; --lane-quant: #be9416; --lane-agent: #ea6a93; --lane-text: #a56ad6; --lane-credit: #a8471b;
+  --on-pricing: #10251b; --on-quant: #10251b; --on-agent: #10251b; --on-text: #10251b; --on-credit: #fff;
+}
+.atlas [data-lane="pricing"] { --lane: var(--lane-pricing); --on: var(--on-pricing); }
+.atlas [data-lane="quant"] { --lane: var(--lane-quant); --on: var(--on-quant); }
+.atlas [data-lane="agent"] { --lane: var(--lane-agent); --on: var(--on-agent); }
+.atlas [data-lane="text"] { --lane: var(--lane-text); --on: var(--on-text); }
+.atlas [data-lane="credit"] { --lane: var(--lane-credit); --on: var(--on-credit); }
+
+.atlas h1, .atlas h2, .atlas h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+.atlas h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
+.atlas-hero p.intro { max-inline-size: 46em; margin-block-start: 14px; font-size: var(--step-body); color: var(--muted); }
+.atlas-hero p.meta { margin-block-start: 12px; font-size: var(--step-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+.atlas-jump { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 22px; }
+.atlas-jump a { display: inline-flex; align-items: center; min-block-size: 36px; padding: 6px 16px; line-height: 1.4; border-radius: var(--radius); background: var(--surface); font-size: 0.9375rem; transition: background-color 120ms ease-out; }
+.atlas-jump a:hover { background: var(--accent); color: var(--accent-ink); }
+
+.atlas section { margin-block-start: clamp(56px, 7vw, 96px); }
+.atlas section > h2 { font-size: clamp(1.5rem, 2.4vw, 2.25rem); }
+.atlas section > p.lead { max-inline-size: 48em; margin-block-start: 10px; color: var(--muted); }
+.atlas-fig { margin-block-start: 26px; padding: 22px 22px 16px; border-radius: var(--fig-radius); background: var(--surface); }
+.atlas-scroll { overflow-x: auto; }
+.atlas-fig-foot { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-block-start: 12px; font-size: var(--step-small); color: var(--muted); }
+.atlas-fig-foot a, .atlas-links a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.atlas-fig-foot a:hover, .atlas-links a:hover { text-decoration-color: var(--ink); }
+
+/* 图一 */
+.flow { display: block; inline-size: 100%; block-size: auto; font-family: var(--font); }
+.flow .years line { stroke: var(--rule); stroke-width: 1; }
+.flow .years text { fill: var(--muted); font-size: 12px; text-anchor: end; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.flow .years text.quiet { font-size: 10px; opacity: 0.7; }
+.flow .lane-head rect { fill: var(--lane); }
+.flow .lane-name { fill: var(--ink); font-size: 15px; font-weight: 600; }
+.flow .lane-count { fill: var(--muted); font-size: 12px; font-weight: 400; }
+.flow .lane-note { fill: var(--muted); font-size: 12px; }
+.flow .edges path, .flow .lg-edges path { fill: none; stroke: var(--control); stroke-width: 1.2; transition: opacity 120ms ease-out; }
+.flow .edges path.cross, .flow .lg-edges path.cross { stroke: var(--ink); stroke-width: 1.8; }
+.flow .edges path.dashed, .flow .lg-edges path.dashed { stroke-dasharray: 4 4; }
+.flow .edges path.on { stroke: var(--ink); stroke-width: 2.2; }
+.flow .edges path.dim { opacity: 0.18; }
+.flow .node { cursor: pointer; outline: none; transition: opacity 120ms ease-out; }
+.flow .node .pill { fill: var(--bg); stroke: var(--lane); stroke-width: 1.5; }
+.flow .node.open .pill { fill: var(--lane); }
+.flow .node .mark { fill: var(--lane); }
+.flow .node.open .mark { fill: var(--on); }
+.flow .node text { fill: var(--ink); font-size: 12.5px; font-weight: 500; dominant-baseline: central; pointer-events: none; }
+.flow .node.open text { fill: var(--on); }
+.flow .node.dim { opacity: 0.25; }
+.flow .node:hover .pill, .flow .node.on .pill, .flow .node:focus-visible .pill { stroke: var(--ink); stroke-width: 2.5; }
+.flow .aside text { fill: var(--ink); font-size: 12px; dominant-baseline: central; }
+.flow .aside .aside-h { fill: var(--muted); font-size: 12px; font-weight: 600; }
+.flow .lg-fill { fill: var(--ink); }
+.flow .lg-line { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+.flow .lg-mark { fill: var(--ink); }
+.flow .share-all { fill: var(--bg); stroke: var(--lane); stroke-width: 1.2; }
+.flow .share-open { fill: var(--lane); }
+.flow .stamp { fill: var(--muted); font-size: 11.5px; }
+
+/* 图二：研究关系图 */
+.am-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.am-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.am-legend li i { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--lane); }
+.am-legend .am-key { color: var(--muted); }
+.am-legend .am-key i.dot { inline-size: 6px; block-size: 6px; background: var(--muted); }
+.am-legend .am-key i.big { inline-size: 14px; block-size: 14px; background: var(--muted); }
+.am-stage { position: relative; min-inline-size: 760px; }
+.map { display: block; inline-size: 100%; block-size: auto; font-family: var(--font); }
+.map .am-edges { fill: none; stroke: var(--control); stroke-width: 0.6; opacity: 0.7; transition: opacity 120ms ease-out; }
+.map.focused .am-edges { opacity: 0.2; }
+.map .am-lit { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.map .am-regions text { fill: var(--ink); opacity: 0.6; font-size: 15px; font-weight: 600; text-anchor: middle; dominant-baseline: central;
+  paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+.map .am-papers a { cursor: pointer; outline: none; }
+.map .am-papers .hit, .map .am-m .hit { fill: transparent; }
+.map .am-papers .dot { fill: var(--muted); opacity: 0.5; transition: opacity 120ms ease-out; }
+.map.focused .am-papers .dot { opacity: 0.2; }
+.map .am-papers a.on .dot, .map .am-papers a:hover .dot, .map .am-papers a:focus-visible .dot { fill: var(--ink); opacity: 1; }
+.map .am-m { cursor: pointer; outline: none; }
+.map .am-m .disc { fill: var(--surface); stroke: var(--lane); stroke-width: 2; }
+.map .am-m.open .disc { fill: var(--lane); stroke: var(--surface); stroke-width: 1.5; }
+.map .am-m text { fill: var(--ink); font-size: 12px; font-weight: 600; dominant-baseline: central;
+  paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.map.focused .am-m:not(.on) { opacity: 0.45; }
+.map .am-m.on .disc, .map .am-m:hover .disc, .map .am-m:focus-visible .disc { stroke: var(--ink); stroke-width: 2.5; }
+.am-tip { position: absolute; z-index: 2; max-inline-size: 360px; transform: translate(12px, -50%); padding: 8px 12px; border-radius: 6px;
+  background: var(--bg); border: 1px solid var(--rule); font-size: 13px; line-height: 1.45; pointer-events: none; }
+.am-tip.right { transform: translate(calc(-100% - 12px), -50%); }
+.am-tip b { display: block; font-weight: 600; }
+.am-tip em { display: block; margin-block-start: 4px; font-style: normal; color: var(--ink); font-size: 12.5px; }
+.am-tip span { display: block; margin-block-start: 2px; color: var(--muted); font-size: 12px; }
+
+/* 图三 */
+.as-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-block-end: 12px; }
+.as-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.as-pick button { block-size: 34px; padding-inline: 14px; border-radius: var(--radius); background: var(--bg); font-size: 0.875rem; }
+.as-pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
+.as-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); }
+.as-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.as-legend i { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--lane); }
+.as-legend .as-open i { background: var(--muted); }
+.as-legend .as-open i.line { background: transparent; border: 1.5px solid var(--muted); margin-inline-start: 10px; }
+.scatter { display: block; inline-size: 100%; block-size: auto; font-family: var(--font); }
+.scatter .grid-y line { stroke: var(--rule); stroke-width: 1; }
+.scatter .grid-y text { fill: var(--muted); font-size: 12px; text-anchor: end; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.scatter .axis-x text { fill: var(--muted); font-size: 12px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.scatter .pt { cursor: pointer; outline: none; transition: opacity 120ms ease-out; }
+.scatter .pt .hit { fill: transparent; }
+.scatter .pt .dot { fill: var(--surface); stroke: var(--lane); stroke-width: 2; }
+.scatter .pt.open .dot { fill: var(--lane); stroke: var(--surface); }
+.scatter .pt text { fill: var(--ink); font-size: 12px; dominant-baseline: central; pointer-events: none; }
+.scatter .pt.dim { opacity: 0.3; }
+.scatter .pt:hover .dot, .scatter .pt.on .dot, .scatter .pt:focus-visible .dot { stroke: var(--ink); stroke-width: 2.5; }
+.as-note { margin-block-start: 10px; font-size: var(--step-small); color: var(--muted); }
+
+/* 详情卡片：浮在页面右下角，手机上贴在底部标签栏上面 */
+.atlas-card { position: fixed; inset-inline-end: 24px; inset-block-end: 24px; z-index: 30; inline-size: min(380px, calc(100vw - 32px)); padding: 16px 18px 14px; border-radius: 12px; background: var(--bg); border: 1.5px solid var(--ink); font-size: 0.9375rem; }
+.atlas-card:not(.pinned) { pointer-events: none; }
+.atlas-card .ac-close { position: absolute; inset-inline-end: 8px; inset-block-start: 6px; inline-size: 32px; block-size: 32px; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--muted); }
+.atlas-card .ac-close:hover { background: var(--surface); color: var(--ink); }
+.atlas-card .ac-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-inline-end: 28px; font-size: 12.5px; color: var(--muted); }
+.atlas-card .ac-meta i { inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--lane); flex: none; }
+.atlas-card h3 { margin-block-start: 6px; font-size: 1.25rem; }
+.atlas-card .ac-title { margin-block-start: 2px; font-size: 0.9375rem; line-height: 1.35; color: var(--muted); }
+.atlas-card .ac-org { margin-block-start: 6px; font-size: var(--step-small); color: var(--muted); }
+.atlas-card .ac-line { margin-block-start: 8px; line-height: 1.55; }
+.atlas-card .ac-rel { margin-block-start: 6px; font-size: var(--step-small); color: var(--muted); }
+.atlas-card .ac-rel button { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.atlas-card .ac-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block-start: 10px; padding: 0; list-style: none; font-size: var(--step-small); color: var(--muted); font-variant-numeric: tabular-nums; }
+.atlas-card .ac-stats b { color: var(--ink); font-weight: 600; font-size: 1rem; }
+.atlas-card .ac-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block-start: 10px; font-size: var(--step-small); }
+.atlas-card .ac-links a { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+
+/* 收录标准、转载引用 */
+.atlas-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; row-gap: 48px; }
+.atlas-notes h2 { font-size: 1.5rem; }
+.atlas-notes p, .atlas-notes ol { margin-block-start: 12px; max-inline-size: 40em; }
+.atlas-notes ol { padding-inline-start: 1.3em; }
+.atlas-notes li + li { margin-block-start: 6px; }
+.atlas-notes .quiet { color: var(--muted); font-size: 0.9375rem; }
+.atlas-cite { margin-block-start: 12px; padding: 14px 16px; border-radius: var(--fig-radius); background: var(--surface); font-size: 0.9375rem; user-select: all; overflow-wrap: anywhere; }
+.atlas-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-block-start: 14px; font-size: 0.9375rem; }
+
+@media (max-width: 860px) {
+  .atlas-notes { grid-template-columns: minmax(0, 1fr); }
+  .atlas-fig { padding: 16px 14px 12px; margin-inline: -8px; }
+  .atlas-card { inset-inline: 12px; inset-block-end: calc(72px + env(safe-area-inset-bottom)); inline-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .atlas * { transition: none !important; } }
+.map .am-papers a.out .dot { opacity: 0.12; }
+.atlas-map .as-pick .n, .atlas-chain .as-pick .n { margin-inline-start: 4px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+.atlas-map .as-pick button[aria-pressed="true"] .n, .atlas-chain .as-pick button[aria-pressed="true"] .n { color: inherit; opacity: 0.8; }
+
+/* 图二：金融业务地图 */
+.atlas-chain { --chain-ink: #1f5c3f; }
+.dark .atlas-chain { --chain-ink: #5fb98a; }
+.ac-key { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.ac-key i { inline-size: 18px; block-size: 12px; border-radius: 3px; }
+.ac-key i.lo { background: color-mix(in srgb, var(--chain-ink) 10%, var(--bg)); }
+.ac-key i.mid { background: color-mix(in srgb, var(--chain-ink) 35%, var(--bg)); }
+.ac-key i.hi { background: color-mix(in srgb, var(--chain-ink) 64%, var(--bg)); margin-inline-end: 6px; }
+.chain { display: grid; grid-template-columns: 150px repeat(6, minmax(128px, 1fr)); gap: 3px; min-inline-size: 960px; font-size: 13px; }
+.ch-row { display: contents; }
+.ch-corner { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 6px 8px; font-size: 11.5px; color: var(--muted); }
+.ch-col { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+.ch-col b, .ch-seg b { font-weight: 600; font-size: 13.5px; line-height: 1.3; }
+.ch-col span, .ch-seg span { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ch-col i { position: absolute; inset-inline-end: -9px; inset-block-start: 9px; font-style: normal; color: var(--muted); font-size: 12px; }
+.ch-seg { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 10px 8px 4px; }
+.ch-cell { position: relative; min-block-size: 64px; padding: 26px 6px 6px; border-radius: 6px; background: var(--bg); }
+.ch-cell.picked { outline: 2px solid var(--ink); outline-offset: -2px; }
+.ch-wide { grid-column: 2 / -1; padding-block-start: 8px; padding-inline-end: 52px; }
+.ch-n { position: absolute; inset-block-start: 4px; inset-inline-end: 6px; min-inline-size: 30px; block-size: 20px; padding-inline: 6px; border-radius: 4px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.ch-n:hover, .ch-n[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.ch-ms { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.ch-m, .ch-more { display: inline-flex; align-items: center; gap: 5px; max-inline-size: 100%; padding: 2px 7px 2px 5px; border-radius: 5px; background: var(--bg); border: 1px solid var(--rule); font-size: 11.5px; line-height: 1.35; color: var(--ink); text-align: start; transition: opacity 120ms ease-out; }
+.ch-m i { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--lane); }
+.ch-m:hover, .ch-m.on, .ch-m:focus-visible { border-color: var(--ink); }
+.ch-m.quiet { opacity: 0.45; }
+.ch-more { color: var(--muted); border-style: dashed; }
+.ch-list { margin-block-start: 14px; padding: 14px 16px; border-radius: 6px; background: var(--bg); font-size: 0.9375rem; }
+.ch-list p button { margin-inline-start: 10px; font-size: var(--step-small); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.ch-list ol { margin-block-start: 8px; padding-inline-start: 1.6em; max-block-size: 420px; overflow-y: auto; }
+.ch-list li + li { margin-block-start: 4px; }
+.ch-list a { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.ch-list .quiet { color: var(--muted); font-size: var(--step-small); }
+.scatter .grid-x line { stroke: var(--rule); stroke-width: 1; }
+.scatter .grid-x text { fill: var(--muted); font-size: 12px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.scatter .axis-name { fill: var(--muted); font-size: 12.5px; font-weight: 600; }
+.scatter .strips rect { fill: var(--bg); opacity: 0.6; }
+.scatter .strips text { fill: var(--muted); font-size: 11.5px; }
+/* 宽图：在大屏上越出正文栏，最宽 1400px，左右对称 */
+@media (min-width: 1180px) {
+  .atlas-fig.wide { margin-inline: calc((100% - min(100vw - 64px, 1400px)) / 2); }
+}
+@media (max-width: 640px) {
+  .chain { grid-template-columns: 96px repeat(6, minmax(118px, 1fr)); min-inline-size: 820px; }
+  .ch-seg b { font-size: 12.5px; }
+}
+
+/* 关系图的缩放与拖动：文字与描边按缩放倍数（--z）缩小，在屏幕上保持原大小 */
+.map { --z: 1; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.map.zoomed { touch-action: none; cursor: grab; }
+.map.zoomed:active { cursor: grabbing; }
+.map .am-edges, .map .am-lit, .map .am-m .disc { vector-effect: non-scaling-stroke; }
+.map .am-regions text { font-size: calc(15px / var(--z)); stroke-width: calc(5px / var(--z)); }
+.map .am-m text { font-size: calc(12px / var(--z)); stroke-width: calc(3.5px / var(--z)); }
+.map .am-titles text { fill: var(--muted); font-size: calc(10.5px / var(--z)); dominant-baseline: central; pointer-events: none;
+  paint-order: stroke; stroke: var(--surface); stroke-width: calc(3px / var(--z)); stroke-linejoin: round; }
+.am-zoom { position: absolute; z-index: 1; inset-block-start: 6px; inset-inline-end: 6px; display: flex; gap: 4px; }
+.am-zoom button { min-inline-size: 30px; block-size: 30px; padding-inline: 8px; border-radius: 6px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1; }
+.am-zoom button.reset { font-size: 12.5px; }
+.am-zoom button:hover:not(:disabled) { border-color: var(--ink); }
+.am-zoom button:disabled { opacity: 0.4; cursor: default; }
+.am-hint { margin-block-start: 8px; font-size: 12.5px; color: var(--muted); }
+.map.latest .am-papers a:not(.out) .dot { fill: var(--ink); opacity: 0.9; r: calc(3.6px * var(--k, 1)); }
+.map.latest .am-milestones { opacity: 0.55; }
