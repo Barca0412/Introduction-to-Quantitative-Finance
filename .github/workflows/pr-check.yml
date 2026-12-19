@@ -1,0 +1,43 @@
+# Runs `npm run check` (scripts/check.mjs) on every pull request to main: the site tests, the
+# resource-list check and every Python test suite under scripts/. The result shows on the pull
+# request as a check named "check". It uses no secrets and only reads the repository, so pull
+# requests from forks run it the same way (a first-time contributor's run waits for a
+# maintainer's approval, which is GitHub's default for public repositories).
+name: PR check
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to the same pull request replaces the run still going.
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            scripts/arxiv_radar/requirements.txt
+            scripts/news/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt
+          npm ci
+      - name: Run every check
+        run: npm run check
