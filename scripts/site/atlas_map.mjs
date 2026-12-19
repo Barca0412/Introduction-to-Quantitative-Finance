@@ -15,8 +15,12 @@
 //   areas        papers grouped by position (k-means); each group is named by hand in
 //                data/atlas/map_regions.yaml after reading its papers
 //
-// Run by hand when the papers or milestones change:  node scripts/site/atlas_map.mjs
-// It writes data/atlas/map.json, which the page reads; abstracts are never written there.
+// Every week, after scripts/atlas/corpus.py has gathered the new papers and they are labelled:
+//     node scripts/site/atlas_map.mjs --add
+// adds them where they belong and leaves every old point, line and area in place.
+// With each new atlas version (or when many papers have come in), rebuild the whole map and
+// rename the areas (data/atlas/.cache/regions.md):  node scripts/site/atlas_map.mjs
+// Both write data/atlas/map.json, which the page reads; abstracts are never written there.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -132,6 +136,54 @@ export function placePoints(vectors, links, { steps = 420, w = MAP_W, h = MAP_H,
   return out.map(([px, py]) => [Math.round(Math.min(w - 8, Math.max(8, px))), Math.round(Math.min(h - 8, Math.max(8, py)))])
 }
 
+/**
+ * Places new points on a finished map without moving the old ones. `xy[i]` is [x, y] for an
+ * old point and null for a new one; `near[i]` lists a new point's [j, similarity] neighbours.
+ * A new point goes to the weighted centre of its neighbours, weighted by similarity to the 16th
+ * power so that the closest few decide, and is then nudged off any point it would sit on.
+ * Checked by taking 40 papers off the full map and adding them back (2026-12-19): of each one's
+ * six most related papers, 33% are among its twelve nearest points (the full layout: 36%), and
+ * half land within 21 of the 1400 units from where the full layout put them.
+ */
+export function placeNew(xy, near, { w = MAP_W, h = MAP_H, gap = 7, power = 16 } = {}) {
+  const out = xy.map((p) => (p ? [...p] : null))
+  const todo = out.map((p, i) => (p ? -1 : i)).filter((i) => i >= 0)
+  // New points next to old ones first; a new point whose neighbours are all new waits a round.
+  for (let round = 0; round < 6; round++) {
+    const next = todo.map((i) => {
+      let sx = 0, sy = 0, sw = 0
+      for (const [j, sim] of near[i] || []) {
+        const q = out[j]
+        if (!q || j === i) continue
+        const wt = Math.max(0.02, sim) ** power
+        sx += q[0] * wt; sy += q[1] * wt; sw += wt
+      }
+      return sw ? [sx / sw, sy / sw] : out[i]
+    })
+    todo.forEach((i, k) => { if (next[k]) out[i] = next[k] })
+  }
+  for (const i of todo) if (!out[i]) out[i] = [w / 2, h / 2]
+  // Nudge new points apart from every point, old points staying where they are.
+  const fresh = new Set(todo)
+  for (let pass = 0; pass < 40; pass++) {
+    let moved = false
+    for (const i of todo) {
+      for (let j = 0; j < out.length; j++) {
+        if (j === i) continue
+        const dx = out[i][0] - out[j][0], dy = out[i][1] - out[j][1], d = Math.hypot(dx, dy)
+        if (d >= gap) continue
+        const ux = d > 1e-6 ? dx / d : Math.cos(i), uy = d > 1e-6 ? dy / d : Math.sin(i)
+        const push = fresh.has(j) ? (gap - d) / 2 : gap - d
+        out[i][0] += ux * push; out[i][1] += uy * push
+        if (fresh.has(j)) { out[j][0] -= ux * push; out[j][1] -= uy * push }
+        moved = true
+      }
+    }
+    if (!moved) break
+  }
+  return out.map(([px, py], i) => (fresh.has(i) ? [Math.round(Math.min(w - 8, Math.max(8, px))), Math.round(Math.min(h - 8, Math.max(8, py)))] : [px, py]))
+}
+
 /** Groups of points by position: k-means from spread-out starting points, so always the same. */
 export function groupsOf(points, k) {
   if (points.length < k * 4) return []
@@ -198,8 +250,11 @@ async function embedder() {
 
 const unit = (v) => { const len = Math.hypot(...v) || 1; return Float32Array.from(v, (x) => x / len) }
 
-/** Builds data/atlas/map.json from the cache and the milestones. */
-export async function buildMap() {
+/**
+ * The map's points from the cache: the labelled AI × finance papers from 2020 on, then the
+ * milestones, with their embeddings and a relatedness bonus (coupling and citation) per pair.
+ */
+async function gather() {
   const rows = readFileSync(join(CACHE, 'corpus.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
   const labels = readJson(join(CACHE, 'labels.json'))
   const works = readJson(join(CACHE, 'openalex.json'))
@@ -208,9 +263,12 @@ export async function buildMap() {
   const { embed, save } = await embedder()
 
   const items = [] // papers, then milestones
+  const unlabelled = []
   for (const row of rows) {
+    if (row.year < 2020) continue
     const label = labels[row.key]
-    if (!label || label.fin !== 1 || row.year < 2020) continue
+    if (!label) { unlabelled.push(row); continue }
+    if (label.fin !== 1) continue
     const w = work(row.work)
     const text = [row.t, w?.ab || row.e || ''].join('\n')
     let href = row.url || (row.doi ? `https://doi.org/${row.doi}` : '')
@@ -249,6 +307,17 @@ export async function buildMap() {
   const cites = new Set()
   items.forEach((item, i) => { for (const ref of item.refs) if (byOa.has(ref)) cites.add(key(i, byOa.get(ref))) })
   const bonus = (i, j) => 0.8 * (coupling.get(key(i, j)) || 0) + (cites.has(key(i, j)) ? 0.25 : 0)
+  return { items, papers, vectors, bonus, key, unlabelled }
+}
+
+const MEETINGS = /^(AFA|EFA|CICF|CFAM|CFRC)$/
+const sourcesOf = (list) => ({ venue: list.filter((p) => !p.r && !MEETINGS.test(p.v)).length, meeting: list.filter((p) => MEETINGS.test(p.v)).length, radar: list.filter((p) => p.r).length })
+
+/** Builds data/atlas/map.json afresh from the cache and the milestones: every point moves. */
+export async function buildMap() {
+  const { items, papers, vectors, bonus, key, unlabelled } = await gather()
+  const atlas = loadAtlas()
+  if (unlabelled.length) console.warn(`${unlabelled.length} papers have no label yet and are left out; see \`node scripts/site/atlas_map.mjs --add\`.`)
 
   // Papers find their neighbours among the papers; a milestone only among the papers, so it
   // sits inside the research it is close to.
@@ -308,8 +377,7 @@ export async function buildMap() {
   near.forEach((list, i) => list.slice(0, 2).forEach(([j]) => drawn.add(key(i, j))))
   const map = {
     w: MAP_W, h: MAP_H, built: new Date().toISOString().slice(0, 10),
-    sources: { venue: items.slice(0, papers).filter((it) => !it.paper.r && !/^(AFA|EFA|CICF|CFAM|CFRC)$/.test(it.paper.v)).length,
-      meeting: items.slice(0, papers).filter((it) => /^(AFA|EFA|CICF|CFAM|CFRC)$/.test(it.paper.v)).length, radar: items.slice(0, papers).filter((it) => it.paper.r).length },
+    sources: sourcesOf(items.slice(0, papers).map((it) => it.paper)),
     papers: items.slice(0, papers).map((item, i) => ({ ...item.paper, x: xy[i][0], y: xy[i][1] })),
     milestones: items.slice(papers).map((item, i) => ({ m: item.m, x: xy[papers + i][0], y: xy[papers + i][1] })),
     edges: [...drawn].map((k) => [Math.floor(k / 100000), k % 100000]).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
@@ -327,7 +395,81 @@ export async function buildMap() {
   return map
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+// A paper's identity across rebuilds: its title (letters and digits in any script), year,
+// venue and link, so that two papers that share a short title stay apart.
+const paperId = (p) => `${p.t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}|${p.yr}|${p.v}|${p.h || ''}`
+
+/**
+ * Adds the papers (and milestones) that are not yet on data/atlas/map.json, keeping every old
+ * point, line and area where it is, so the map a reader saw last week stays recognisable.
+ * The papers added this time carry `nw: 1`, which the page can pick out. Papers that left the
+ * sources are taken off. A full rebuild (`buildMap`) is still due with each new atlas version,
+ * when the areas are renamed.
+ */
+export async function addToMap() {
+  const old = readJson(join(ATLAS_DIR, 'map.json'))
+  const { items, papers, vectors, bonus, key, unlabelled } = await gather()
+  if (unlabelled.length) {
+    writeFileSync(join(CACHE, 'unlabelled.jsonl'), `${unlabelled.map((row) => JSON.stringify({ key: row.key, t: row.t, e: row.e || '' })).join('\n')}\n`)
+    console.warn(`${unlabelled.length} papers have no label yet: data/atlas/.cache/unlabelled.jsonl. Label them (data/atlas/.cache/labels.json) and run again to add them.`)
+  }
+  const oldAt = new Map(old.papers.map((p, i) => [paperId(p), [p.x, p.y, i]]))
+  old.milestones.forEach((m, i) => oldAt.set(`m:${m.m}`, [m.x, m.y, old.papers.length + i]))
+  const idOf = (item) => (item.m ? `m:${item.m}` : paperId(item.paper))
+  const xy = items.map((item) => { const at = oldAt.get(idOf(item)); return at ? [at[0], at[1]] : null })
+  const fresh = items.map((_, i) => i).filter((i) => !xy[i])
+  const gone = old.papers.length + old.milestones.length - (items.length - fresh.length)
+
+  // Each new point's neighbours among the papers, as in the full build.
+  const near = []
+  for (const i of fresh) {
+    const found = []
+    for (let j = 0; j < papers; j++) {
+      if (j === i) continue
+      let s = 0
+      for (let d = 0; d < vectors[i].length; d++) s += vectors[i][d] * vectors[j][d]
+      found.push([j, s + bonus(i, j)])
+    }
+    near[i] = found.sort((a, b) => b[1] - a[1]).slice(0, i < papers ? 6 : 5)
+  }
+  const placed = placeNew(xy, near, { w: old.w, h: old.h })
+  // The same check as the full build: of each new paper's six most related papers, the share
+  // among its twelve nearest points.
+  let kept = 0, counted = 0
+  for (const i of fresh) {
+    if (i >= papers) continue
+    const close = new Set(Array.from({ length: papers }, (_, j) => j).filter((j) => j !== i)
+      .sort((a, b) => Math.hypot(placed[a][0] - placed[i][0], placed[a][1] - placed[i][1]) - Math.hypot(placed[b][0] - placed[i][0], placed[b][1] - placed[i][1])).slice(0, 12))
+    kept += near[i].filter(([j]) => close.has(j)).length / near[i].length; counted++
+  }
+  if (counted) console.log(`neighbours kept (new papers): ${(kept / counted).toFixed(3)}`)
+
+  // Old lines are kept (renumbered); each new point gets lines to its two closest papers.
+  const index = new Map(items.map((item, i) => [oldAt.get(idOf(item))?.[2], i]).filter(([o]) => o !== undefined))
+  const drawn = new Set()
+  for (const [a, b] of old.edges) if (index.has(a) && index.has(b)) drawn.add(key(index.get(a), index.get(b)))
+  for (const i of fresh) near[i].slice(0, 2).forEach(([j]) => drawn.add(key(i, j)))
+
+  const isNew = new Set(fresh)
+  const list = items.slice(0, papers).map((item, i) => ({ ...item.paper, x: placed[i][0], y: placed[i][1], ...(isNew.has(i) ? { nw: 1 } : {}) }))
+  const added = fresh.filter((i) => i < papers).length
+  const map = {
+    ...old,
+    updated: new Date().toISOString().slice(0, 10), added,
+    sources: sourcesOf(list),
+    papers: list,
+    milestones: items.slice(papers).map((item, k) => ({ m: item.m, x: placed[papers + k][0], y: placed[papers + k][1] })),
+    edges: [...drawn].map((k) => [Math.floor(k / 100000), k % 100000]).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+  }
+  if (!fresh.length && !gone) { console.log('Nothing new: map.json is unchanged.'); return { map: old, added: 0, gone: 0, unlabelled: unlabelled.length } }
+  writeFileSync(join(ATLAS_DIR, 'map.json'), `${JSON.stringify(map)}\n`)
+  return { map, added, milestones: fresh.length - added, gone, unlabelled: unlabelled.length }
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()) && process.argv.includes('--add')) {
+  const { map, added, milestones, gone, unlabelled } = await addToMap()
+  console.log(`Map: added ${added} papers${milestones ? ` and ${milestones} milestones` : ''}, took off ${gone}; ${map.papers.length} papers now (${JSON.stringify(map.sources)}).${unlabelled ? ` ${unlabelled} await labels.` : ''}`)
+} else if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   const map = await buildMap()
   console.log(`Map: ${map.papers.length} papers (${JSON.stringify(map.sources)}), ${map.milestones.length} milestones, ${map.edges.length} lines, ${map.regions.length} areas.`)
 }

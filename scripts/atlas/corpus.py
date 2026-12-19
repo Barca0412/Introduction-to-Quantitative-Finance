@@ -12,9 +12,9 @@ works it cites and its citation count. Everything goes to data/atlas/.cache/ (ig
 abstracts are for computing the map only and are never published.
 
   uv run --no-project -p 3.11 --with pyarrow python scripts/atlas/corpus.py \
-      [--venue-library DIR] [--conferences FILE]
+      [--venue-library DIR] [--conferences FILE] [--radar-data DIR]
 
-Then scripts/site/atlas_corpus_map.mjs turns the cache into data/atlas/map.json.
+Then scripts/site/atlas_map.mjs turns the cache into data/atlas/map.json (--add for the weekly update).
 """
 import argparse
 import glob
@@ -31,8 +31,8 @@ UA = 'FinPaperRadar-atlas/0.1 (+https://quant.hfthnu.com)'
 FIELDS = 'id,doi,title,publication_year,abstract_inverted_index,referenced_works,cited_by_count,ids'
 
 
-def radar_papers():
-    base = os.path.join(ROOT, 'docs', 'public', 'arxiv-data')
+def radar_papers(base=None):
+    base = base or os.path.join(ROOT, 'docs', 'public', 'arxiv-data')
     manifest = json.load(open(os.path.join(base, 'manifest.json')))
     papers = []
     for group in [manifest['recent']] + manifest['archive']:
@@ -41,7 +41,7 @@ def radar_papers():
     return papers
 
 
-def collect(venue_dir, conferences):
+def collect(venue_dir, conferences, radar_dir=None):
     import pyarrow.parquet as pq
     rows = []
     for file in sorted(glob.glob(os.path.join(venue_dir, '*.parquet'))):
@@ -58,7 +58,7 @@ def collect(venue_dir, conferences):
             continue
         rows.append({'key': 'm:' + x['s'] + ':' + str(x['si']) + ':' + str(x['y']), 'src': 'meeting', 'venue': x['s'],
                      'year': int(str(x['y'])[:4]), 't': x['t'], 'e': x.get('e'), 'url': x.get('u')})
-    for p in radar_papers():
+    for p in radar_papers(radar_dir):
         pid = str(p['id'])
         doi = pid[4:].lower() if pid.startswith('doi:') else None
         arxiv = pid if str(p.get('ar')) == '1' else None
@@ -142,10 +142,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--venue-library', default=os.path.join(ROOT, 'data', 'venue_library'))
     parser.add_argument('--conferences', default=os.path.join(ROOT, 'data', 'conferences', 'site.json'))
+    parser.add_argument('--radar-data', help='the radar\'s site data (manifest.json and papers); default docs/public/arxiv-data. '
+                        'For the weekly update, a copy of the live site\'s /arxiv-data/.')
     parser.add_argument('--extra', help='JSON list of extra lookup keys (the milestones), written by the map script')
     args = parser.parse_args()
     os.makedirs(CACHE, exist_ok=True)
-    rows = collect(args.venue_library, args.conferences)
+    rows = collect(args.venue_library, args.conferences, args.radar_data)
     print('papers:', len(rows), {s: sum(r['src'] == s for r in rows) for s in ('venue', 'meeting', 'radar')})
     works_file = os.path.join(CACHE, 'openalex.json')
     works = json.load(open(works_file)) if os.path.exists(works_file) else {}

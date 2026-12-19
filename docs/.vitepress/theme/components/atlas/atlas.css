@@ -204,3 +204,22 @@
   .chain { grid-template-columns: 96px repeat(6, minmax(118px, 1fr)); min-inline-size: 820px; }
   .ch-seg b { font-size: 12.5px; }
 }
+
+/* 关系图的缩放与拖动：文字与描边按缩放倍数（--z）缩小，在屏幕上保持原大小 */
+.map { --z: 1; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
+.map.zoomed { touch-action: none; cursor: grab; }
+.map.zoomed:active { cursor: grabbing; }
+.map .am-edges, .map .am-lit, .map .am-m .disc { vector-effect: non-scaling-stroke; }
+.map .am-regions text { font-size: calc(15px / var(--z)); stroke-width: calc(5px / var(--z)); }
+.map .am-m text { font-size: calc(12px / var(--z)); stroke-width: calc(3.5px / var(--z)); }
+.map .am-titles text { fill: var(--muted); font-size: calc(10.5px / var(--z)); dominant-baseline: central; pointer-events: none;
+  paint-order: stroke; stroke: var(--surface); stroke-width: calc(3px / var(--z)); stroke-linejoin: round; }
+.am-zoom { position: absolute; z-index: 1; inset-block-start: 6px; inset-inline-end: 6px; display: flex; gap: 4px; }
+.am-zoom button { min-inline-size: 30px; block-size: 30px; padding-inline: 8px; border-radius: 6px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1; }
+.am-zoom button.reset { font-size: 12.5px; }
+.am-zoom button:hover:not(:disabled) { border-color: var(--ink); }
+.am-zoom button:disabled { opacity: 0.4; cursor: default; }
+.am-hint { margin-block-start: 8px; font-size: 12.5px; color: var(--muted); }
+.map.latest .am-papers a:not(.out) .dot { fill: var(--ink); opacity: 0.9; r: calc(3.6px * var(--k, 1)); }
+.map.latest .am-milestones { opacity: 0.55; }

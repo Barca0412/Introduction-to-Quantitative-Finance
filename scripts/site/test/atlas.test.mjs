@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MAP_H, MAP_W, nearest, placePoints } from '../atlas_map.mjs'
+import { MAP_H, MAP_W, nearest, placeNew, placePoints } from '../atlas_map.mjs'
 import { checkAtlas, loadAtlas, DOMAINS, LANES, SEGMENTS, STAGES } from '../atlas.mjs'
-import { citesPerYear, flowLayout, impactLayout, maintained, mapMilestones, shortNumber } from '../../../docs/.vitepress/theme/components/atlas/layout.mjs'
+import { citesPerYear, clampView, flowLayout, impactLayout, maintained, mapMilestones, shortNumber, zoomView } from '../../../docs/.vitepress/theme/components/atlas/layout.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 const entry = (over = {}) => ({
@@ -112,4 +112,30 @@ test('the research map is deterministic, stays inside its frame and keeps labels
     const [p, q] = [boxes[i], boxes[j]]
     assert.ok(!(p.x0 < q.x1 && p.x1 > q.x0 && p.y0 < q.y1 && p.y1 > q.y0), 'labels do not overlap')
   }
+})
+
+test('zooming the research map keeps the point under the pointer and stays inside the map', () => {
+  const map = { w: 1400, h: 860 }
+  const full = { x: 0, y: 0, w: 1400, h: 860 }
+  const v = zoomView(full, map, 2, 700, 430)
+  assert.deepEqual([v.w, v.h], [700, 430])
+  assert.ok(Math.abs((700 - v.x) / v.w - 0.5) < 1e-9, 'the centre stays under the pointer')
+  assert.deepEqual(zoomView(v, map, 0.1, 10, 10), full, 'never smaller than the whole map')
+  assert.equal(zoomView(full, map, 100, 0, 0).w, 140, 'at most 10×')
+  const corner = zoomView(full, map, 4, 1390, 850)
+  assert.ok(corner.x + corner.w <= 1400 && corner.y + corner.h <= 860)
+  assert.deepEqual(clampView({ x: -50, y: 900, w: 700, h: 430 }, map), { x: 0, y: 430, w: 700, h: 430 })
+})
+
+test('weekly additions to the research map leave the old points where they are', () => {
+  const xy = [[100, 100], [300, 100], [100, 300], null, null]
+  // New point 3 is most like point 1; new point 4 sits on top of where 3 would go.
+  const near = [[], [], [], [[1, 0.9], [0, 0.3]], [[1, 0.9], [3, 0.8]]]
+  const out = placeNew(xy, near, { w: 400, h: 400, gap: 7 })
+  assert.deepEqual(out.slice(0, 3), xy.slice(0, 3), 'old points do not move')
+  assert.ok(Math.hypot(out[3][0] - 300, out[3][1] - 100) < 20, 'a new point goes next to its closest paper')
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+    assert.ok(Math.hypot(out[i][0] - out[j][0], out[i][1] - out[j][1]) >= 6.9, `points ${i} and ${j} do not overlap`)
+  }
+  assert.deepEqual(placeNew([[10, 10], null], [[], []], { w: 400, h: 400 })[1], [200, 200], 'a point with no neighbour goes to the centre')
 })

@@ -227,3 +227,19 @@ export function mapRegions(regions, name, avoid = [], size = 15) {
   }
   return placed
 }
+
+/**
+ * The research map's visible window (a viewBox) after zooming by `factor` about the point
+ * (cx, cy) in map units, kept inside the map and between 1× and `max`×.
+ */
+export function zoomView(view, map, factor, cx, cy, max = 10) {
+  const w = Math.min(map.w, Math.max(map.w / max, view.w / factor))
+  const h = w * map.h / map.w
+  const fx = (cx - view.x) / view.w, fy = (cy - view.y) / view.h
+  return clampView({ x: cx - fx * w, y: cy - fy * h, w, h }, map)
+}
+
+/** The window moved so that it stays inside the map. */
+export function clampView(view, map) {
+  return { ...view, x: Math.min(map.w - view.w, Math.max(0, view.x)), y: Math.min(map.h - view.h, Math.max(0, view.y)) }
+}
