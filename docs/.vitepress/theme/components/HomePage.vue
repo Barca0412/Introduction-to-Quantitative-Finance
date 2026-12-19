@@ -76,7 +76,7 @@ watch(code, async c => {
 <template><div class="content-view home"><main id="main">
 <div class="m-cover"><div class="mc-in">
 <p class="mc-kicker"><span>{{ t('home.coverKicker') }}</span><span v-if="cover" class="num">{{ cover.label }}</span></p>
-<p class="mc-title" role="heading" aria-level="1"><template v-if="t('home.coverLine1')">{{ t('home.coverLine1') }}<br></template><em>{{ t('home.coverAccent') }}</em><template v-for="k in ['coverLine3', 'coverLine4']" :key="k"><template v-if="t(`home.${k}`)"><br>{{ t(`home.${k}`) }}</template></template></p>
+<p class="mc-title" role="heading" aria-level="1"><template v-if="t('home.coverLine1')">{{ t('home.coverLine1') }}<br></template><span><em>{{ t('home.coverAccent') }}</em>{{ t('home.coverLine3') }}</span><span v-if="t('home.coverLine4')">{{ t('home.coverLine4') }}</span></p>
 <p class="mc-lead"><span v-for="(s, i) in vision" :key="i">{{ s }}</span></p>
 <a v-if="cover" class="mc-top" :href="link('/news/')"><span class="mc-top-l"><i aria-hidden="true"></i>{{ t('home.coverTop') }}<template v-if="cover.top.kind"> · {{ cover.top.kind }}</template></span><span class="mc-top-t">{{ cover.top.text }}</span></a>
 <a class="mc-btn" :href="link('/news/')">{{ cover ? t('home.coverRead', { n: cover.count }) : t('home.coverReadNone') }}</a>

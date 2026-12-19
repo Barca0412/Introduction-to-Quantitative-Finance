@@ -13,10 +13,15 @@
 .content-view .d-title span { display: inline-block; }
 .content-view .d-title em { font-style: normal; color: var(--accent); }
 /* 标题下面是愿景句：比说明文字大一档，用封面的主文字色。中文按词组分成几块（每块是一个不折行的 inline-block），
-   换行只落在块与块之间；英文只有一块，按词换行，各行长度尽量均匀。 */
+   换行只落在块与块之间；英文只有一块，按词换行，各行长度尽量均匀。
+   两栏并排而左栏又窄的时候（1081–1279px）分块会排出长短不一的四行，这一段宽度改回普通段落的排法。 */
 .content-view .d-lead { margin-block-start: 20px; font-size: clamp(1.125rem, 0.95rem + 0.45vw, 1.3125rem); line-height: 1.6; color: var(--cover-ink); max-inline-size: 32em; }
 html[lang="zh-CN"] .content-view .d-lead span { display: inline-block; white-space: pre; }
 html:not([lang="zh-CN"]) .content-view .d-lead { text-wrap: balance; }
+@media (min-width: 1081px) and (max-width: 1279px) {
+  html[lang="zh-CN"] .content-view .d-lead { text-wrap: pretty; }
+  html[lang="zh-CN"] .content-view .d-lead span { display: inline; white-space: normal; }
+}
 .content-view .d-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-block-start: 28px; }
 .content-view .d-link { color: var(--cover-ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--cover-line); text-underline-offset: 5px; }
 .content-view .d-link:hover { text-decoration-color: var(--accent); }

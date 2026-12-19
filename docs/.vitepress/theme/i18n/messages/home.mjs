@@ -6,9 +6,10 @@ const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`
 export default {
   zh: {
     // The vision: the sentence under the title on both covers. Wording fixed by the owner on 2026-12-19.
-    // "|" marks where a line may end (HomePage.vue splits on it and the bars are not shown), so that a line
-    // never ends inside a word or inside "AI Agent". Text without a bar wraps as usual.
-    vision: '致力于成为 |AI × 金融领域的|开放研究基础设施，|让人类研究者和 |AI Agent |都能够|发现、理解、验证已有研究，|并拓展研究前沿。',
+    // "|" marks where a line may end on a wide desktop cover (HomePage.vue splits on it and the bars are
+    // not shown), so that the three lines there end between phrases. On phones and narrow windows the
+    // sentence wraps like any paragraph; the no-break spaces keep "AI × 金融" and "AI Agent" whole.
+    vision: '致力于成为 |AI\u00a0×\u00a0金融领域的|开放研究基础设施，|让人类研究者和 |AI\u00a0Agent |都能够|发现、理解、验证已有研究，|并拓展研究前沿。',
     // The covers (the phone's, and the desktop's intro)
     coverKicker: 'AI × 金融 · 每日更新',
     // Cover title lines; coverAccent is set in yellow. An empty line is left out.
