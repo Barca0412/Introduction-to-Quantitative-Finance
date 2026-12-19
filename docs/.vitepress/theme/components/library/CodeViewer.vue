@@ -8,6 +8,8 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
 import 'katex/dist/katex.min.css'
 import { data as lib } from '../../library.data.js'
+import { data as reportIndex } from '../../libraryReports.data.js'
+import { data as codeIndex } from '../../libraryCode.data.js'
 import { useI18n } from '../../i18n/index.js'
 import { codeQuery, filesHref, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import { codeLang, escapeHtml, fileKind, parseCsv, renderMarkdown, renderNotebook } from './codeRender.mjs'
@@ -15,7 +17,7 @@ import './code.css'
 
 const { t, link, isZh } = useI18n()
 const dir = ref('')
-const entry = computed(() => lib.code.find((c) => c.dir === dir.value) || null)
+const entry = computed(() => codeIndex.find((c) => c.dir === dir.value) || null)
 const file = ref('')
 const state = ref('idle') // idle | loading | ready | error | big
 const html = ref('')
@@ -29,7 +31,7 @@ const depth = (p) => p.split('/').length
 const files = computed(() => (entry.value?.files || []).slice().sort((a, b) => rank(a.p) - rank(b.p) || depth(a.p) - depth(b.p) || a.p.localeCompare(b.p, 'zh-CN')))
 const fileUrl = (p) => withBase(filesHref(`${dir.value}/${p}`, '/'))
 const reports = computed(() => (entry.value?.reports || []).map((p) => {
-  const it = lib.catalog.items.find((x) => x.p === p)
+  const it = reportIndex.items.find((x) => x.p === p)
   return { title: it ? it.t : p.split('/').pop().replace(/\.pdf$/i, ''), href: link('/library/read') + readerQuery(p) }
 }))
 const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)

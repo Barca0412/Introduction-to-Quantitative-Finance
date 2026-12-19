@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as tutorials } from '../tutorials.data.js'
 import { data as siteMeta } from '../siteMeta.data.js'
@@ -29,9 +29,9 @@ const aiName = computed(() => ai ? (isZh.value ? ai.name : ai.name_en) : '')
 const topDomains = dash.domains.slice(0, 6)
 const domainMax = topDomains[0]?.n || 1
 const resourceNames = computed(() => Object.keys(siteMeta.resourceCategoriesByLocale?.[code.value] || siteMeta.resourceCategories || {}).filter(k => !k.includes('&amp;')))
-// The build-time snapshot fills the radar block in the HTML; the current data replaces it on load.
+// The four newest core papers are part of the HTML. Only a newer feed needs a fetch.
 const manifest = ref(null), error = ref('')
-const papers = ref((snapshot?.papers || []).map((record) => hydratePaper(record, 'recent')))
+const papers = ref((snapshot?.home || []).map((record) => hydratePaper(record, 'recent')))
 const taxonomy = ref(snapshot ? taxonomyFrom(snapshot.taxonomy, code.value) : null)
 const paperHref = p => withBase(paperSitePath(p.id, code.value))
 // The newest core papers (relevance 3), newest first.
@@ -51,8 +51,25 @@ const lectureUrl = l => withBase(l.url)
 const zhLang = computed(() => isZh.value ? undefined : 'zh')
 // The lecture in this page's language (English title and summary when the frontmatter has them).
 const view = l => lectureView(l, code.value)
-onMounted(async()=>{try{const [m,p,t]=await Promise.all([loadManifest(),loadGroupPapers('recent'),loadTaxonomy(code.value)]);manifest.value=m;papers.value=p;taxonomy.value=t}catch{error.value='loadError'}})
-watch(code, async c => { try { taxonomy.value = await loadTaxonomy(c) } catch { /* keep the old names */ } })
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
+onMounted(async () => {
+  try {
+    const current = await loadManifest()
+    if (disposed || (snapshot?.version && current.generated_at === snapshot.version)) return
+    const [feed, names] = await Promise.all([loadGroupPapers('recent'), loadTaxonomy(code.value)])
+    if (disposed) return
+    manifest.value = current
+    papers.value = feed
+    taxonomy.value = names
+  } catch {
+    if (!snapshot) error.value = 'loadError'
+  }
+})
+watch(code, async c => {
+  if (snapshot && !manifest.value) taxonomy.value = taxonomyFrom(snapshot.taxonomy, c)
+  else try { taxonomy.value = await loadTaxonomy(c) } catch { /* keep the old names */ }
+})
 </script>
 <template><div class="content-view home"><main id="main">
 <div class="m-cover"><div class="mc-in">

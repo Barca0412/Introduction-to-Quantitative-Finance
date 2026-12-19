@@ -192,3 +192,13 @@ mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
  .lecture-mobile-sidebar .lecture-toc-fold[open] summary::after {content:'−';}
  .lecture-page .VPLocalNav {display:none;}
 }
+
+/* Route module first, then the view's async fallback on slower connections. */
+.nav-progress { position: absolute; inset: auto 0 0; height: 3px; overflow: hidden; pointer-events: none; }
+.nav-progress::after { content: ''; display: block; width: 36%; height: 100%; background: var(--accent); transform: translateX(-100%); animation: nav-progress 1s ease-in-out .12s infinite; }
+@keyframes nav-progress { to { transform: translateX(280%); } }
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::after { animation: none; transform: none; width: 100%; }
+}
+.nav-wait { padding-block: 48px; min-height: 60vh; color: var(--muted); }
+.nav-wait button { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }

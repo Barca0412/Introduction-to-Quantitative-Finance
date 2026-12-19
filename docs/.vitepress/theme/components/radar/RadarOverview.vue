@@ -1,9 +1,10 @@
 <script setup>
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { withBase } from 'vitepress'
 import { loadManifest, loadStats, loadTaxonomy, loadAggregate, loadGroupPapers, loadPaperDetail, loadGroupVectors, scoreAgainst, vectorFor, hydratePaper, taxonomyFrom } from '../../radarData.js'
 import { data as snapshot } from '../../radarSnapshot.data.js'
+import { data as initial } from '../../radarOverview.data.js'
 import { paperSitePath } from './paperLinks.mjs'
 import RadarLoadState from './RadarLoadState.vue'
 import RadarEntityLink from './RadarEntityLink.vue'
@@ -24,12 +25,17 @@ const instName = (row) => (isZh.value ? row.name : row.name_en || row.name)
 const hasPoints = computed(() => isZh.value || Boolean(featured.value?.detail?.points_en))
 const point = (detail, key) => (isZh.value ? detail?.points?.[key] : detail?.points_en?.[key]) || t('overview.pointMissing')
 
-// Before the data loads (and in the HTML itself) the page shows the build-time snapshot.
-const manifest = ref(snapshot ? { latest_published_date: snapshot.latest } : null), stats = ref(null), leaders = ref(null)
+// The build and SPA navigation use the same compact, bilingual overview.
+const hydrate = record => hydratePaper(record, 'recent')
+const manifest = ref(snapshot ? { latest_published_date: snapshot.latest } : null)
+const stats = ref(initial?.stats || null)
+const overview = ref(initial?.overview || null)
 const taxonomy = ref(snapshot ? taxonomyFrom(snapshot.taxonomy, code.value) : null)
-const papers = ref((snapshot?.papers || []).map((record) => hydratePaper(record, 'recent')))
+const papers = ref((initial?.papers || snapshot?.papers || []).map(hydrate))
 const paperHref = (paper) => withBase(paperSitePath(paper.id, code.value))
-const loading = ref(true), error = ref(''), selectedDay = ref(''), featured = ref(null), similar = ref([]), extraError = ref('')
+const featured = ref(initial ? { ...hydrate(initial.featured), detail: initial.points } : null)
+const similar = ref((initial?.similar || []).map(hydrate))
+const loading = ref(!initial), error = ref(''), selectedDay = ref(''), extraError = ref('')
 const carousel = ref(null), mode = ref('sem'), query = ref('')
 const latest = computed(() => manifest.value?.latest_published_date || '')
 // This week's core papers; early in a week that has none yet, the most recent week that has some.
@@ -44,7 +50,6 @@ const days = computed(() => [...new Set(cores.value.map((p) => p.published_date)
 const dayPapers = computed(() => cores.value.filter((p) => p.published_date === selectedDay.value))
 const grid = computed(() => stats.value?.facets?.grid || { rows: [], cols: [], cells: [] })
 const gridMax = computed(() => Math.max(1, ...grid.value.cells.flat()))
-const overview = computed(() => leaders.value?.overview || null)
 const instDomains = computed(() => (overview.value?.domains || []).filter((_,index) => overview.value.institutions.some((row) => (row.cells || row.domain_counts || [])[index] > 0)))
 const instCount = (row, domain) => (row.cells || [])[overview.value?.domains?.indexOf(domain)] || row.domain_counts?.[domain] || 0
 const instMax = computed(() => Math.max(1, ...(overview.value?.institutions || []).flatMap((row) => instDomains.value.map((domain) => instCount(row,domain)))))
@@ -53,20 +58,29 @@ if (!selectedDay.value) selectedDay.value = days.value[0] || ''
 const pointLabels = computed(() => [['problem',t('overview.pointProblem')],['method',t('overview.pointMethod')],['result',t('overview.pointResult')],['limitation',t('overview.pointLimitation')]])
 const ideas = computed(() => [t('overview.idea1'),t('overview.idea2'),t('overview.idea3'),t('overview.idea4')])
 
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
+const loadingExtras = ref(false)
 async function load() {
   loading.value=true; error.value=''; extraError.value=''; similar.value=[]
   try {
-    const [m,s,t,l,p] = await Promise.all([loadManifest(),loadStats(),loadTaxonomy(code.value),loadAggregate('leaders'),loadGroupPapers('recent')])
-    manifest.value=m;stats.value=s;taxonomy.value=t;leaders.value=l;papers.value=p
-    selectedDay.value=days.value[0] || ''
+    const [m,s,tax,l,p] = await Promise.all([loadManifest(),loadStats(),loadTaxonomy(code.value),loadAggregate('leaders'),loadGroupPapers('recent')])
+    if (disposed) return
+    manifest.value=m;stats.value=s;taxonomy.value=tax;overview.value=l?.overview || null;papers.value=p
+    if (!days.value.includes(selectedDay.value)) selectedDay.value=days.value[0] || ''
+    // Do not gate the dashboard, grid or search box on the two detail panels.
+    loading.value = false
     featured.value=cores.value[0] || p.find((paper) => paper.relevance === 3) || p[0] || null
     if(featured.value) {
+      loadingExtras.value = true
       try {
         await loadPaperDetail(featured.value)
+        if (disposed) return
         featured.value={...featured.value}
         const vectors=await loadGroupVectors('recent'), vector=vectorFor(featured.value.id,[vectors])
         if(vector){const scores=scoreAgainst(vector,[vectors]);similar.value=p.filter((paper)=>paper.id!==featured.value.id && Number.isFinite(scores[paper.id])).sort((a,b)=>scores[b.id]-scores[a.id]).slice(0,5)}
       } catch { extraError.value=t('overview.detailFailed') }
+      finally { loadingExtras.value = false }
     }
   } catch(e) { error.value=e.message || t('overview.retryLater') }
   finally { loading.value=false }
@@ -84,15 +98,23 @@ function slide(direction) {
   const next=direction>0?lefts.find((left)=>left>row.scrollLeft+4):lefts.filter((left)=>left<row.scrollLeft-4).at(-1)
   row.scrollTo({left:next ?? (direction>0?row.scrollWidth:0),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
 }
-onMounted(load)
+onMounted(async () => {
+  // RadarNav shares this request. Keep a usable snapshot if offline, and
+  // refresh from the existing loaders if a deployment happened mid-session.
+  if (initial) {
+    const current = await loadManifest().catch(() => null)
+    if (!current || current.generated_at === initial.generated) return
+  }
+  if (!disposed) await load()
+})
 </script>
 
 <template>
   <div class="radar-overview" :class="{latin:!isZh}">
     <section class="page hero" aria-labelledby="radar-hero">
       <div class="hero-text"><h1 id="radar-hero"><span>{{ t('overview.heroTitle1') }}</span><span>{{ t('overview.heroTitle2') }}</span></h1><p class="hero-name">FinPaperRadar</p><p class="hero-lead m-long">{{ t('overview.heroLead') }}</p><p class="hero-lead m-short">{{ t('overview.heroLeadShort') }}</p><p v-if="snapshot" class="hero-stats">{{ t('paperPage.heroStats', { n: manifest?.total_papers ?? snapshot.total, core: stats?.summary?.core_papers ?? snapshot.core, date: dayDate(latest) }) }}</p><a class="btn btn-accent" :href="link('/arxiv/papers')">{{ t('overview.openList') }}</a><p v-if="t('overview.weeklyLink')" class="hero-weekly"><a class="text-link" :href="link('/arxiv/weekly/')">{{ t('overview.weeklyLink') }}</a></p></div>
-      <section class="dash" aria-labelledby="inst-grid-title"><h2 id="inst-grid-title">{{ t('overview.instTitle') }}</h2><RadarLoadState :loading="loading" :error="error" @retry="load" />
-        <template v-if="overview && !loading && !error"><div class="dash-grid"><table class="mx mx-inst"><thead><tr><th scope="col"><span class="sr-only">{{ t('overview.instHeader') }}</span></th><th v-for="domain in instDomains" :key="domain" class="mx-task" scope="col"><span>{{ shortLabel(taxonomy,'finance_domains',domain) }}</span></th><th class="mx-total" scope="col">{{ t('overview.papersHeader') }}</th></tr></thead><tbody><tr v-for="row in overview.institutions" :key="row.id"><th class="mx-domain" scope="row"><RadarEntityLink :item="{...row,name:instName(row)}" /></th><td v-for="domain in instDomains" :key="domain" class="mx-cell" :data-top="uniqueInstMaximum && instCount(row,domain) === instMax ? 'true' : null"><span v-if="instCount(row,domain)" class="mx-dot" :style="{'--r':instCount(row,domain)/instMax}" :title="t('overview.pairCount',{a:instName(row),b:label(taxonomy,'finance_domains',domain),n:instCount(row,domain)})">{{ instCount(row,domain) }}</span><span v-else class="mx-zero" :aria-label="t('overview.zeroPapers')" /></td><td class="mx-total num">{{ row.n }}</td></tr></tbody></table></div><p class="dash-note">{{ t('overview.instNote',{range:dateRange(overview.since, overview.until || latest),papers:overview.papers ?? overview.n}) }} <a class="text-link" :href="link('/arxiv/people')">{{ t('overview.allPeople') }}</a></p></template>
+      <section class="dash" aria-labelledby="inst-grid-title"><h2 id="inst-grid-title">{{ t('overview.instTitle') }}</h2><RadarLoadState :loading="loading && !overview" :error="error" @retry="load" />
+        <template v-if="overview && !error"><div class="dash-grid"><table class="mx mx-inst"><thead><tr><th scope="col"><span class="sr-only">{{ t('overview.instHeader') }}</span></th><th v-for="domain in instDomains" :key="domain" class="mx-task" scope="col"><span>{{ shortLabel(taxonomy,'finance_domains',domain) }}</span></th><th class="mx-total" scope="col">{{ t('overview.papersHeader') }}</th></tr></thead><tbody><tr v-for="row in overview.institutions" :key="row.id"><th class="mx-domain" scope="row"><RadarEntityLink :item="{...row,name:instName(row)}" /></th><td v-for="domain in instDomains" :key="domain" class="mx-cell" :data-top="uniqueInstMaximum && instCount(row,domain) === instMax ? 'true' : null"><span v-if="instCount(row,domain)" class="mx-dot" :style="{'--r':instCount(row,domain)/instMax}" :title="t('overview.pairCount',{a:instName(row),b:label(taxonomy,'finance_domains',domain),n:instCount(row,domain)})">{{ instCount(row,domain) }}</span><span v-else class="mx-zero" :aria-label="t('overview.zeroPapers')" /></td><td class="mx-total num">{{ row.n }}</td></tr></tbody></table></div><p class="dash-note">{{ t('overview.instNote',{range:dateRange(overview.since, overview.until || latest),papers:overview.papers ?? overview.n}) }} <a class="text-link" :href="link('/arxiv/people')">{{ t('overview.allPeople') }}</a></p></template>
         <p v-else-if="!loading && !error" class="dash-note">{{ t('overview.instEmpty') }}</p>
       </section>
     </section>
@@ -100,8 +122,8 @@ onMounted(load)
     <template v-if="!loading && !error">
       <section class="lit" aria-labelledby="grid-title"><div class="page sec-head"><h2 id="grid-title">{{ t('overview.gridTitle') }}</h2><span class="lit-nav"><button type="button" data-lit="-1" :aria-label="t('overview.prevPanel')" @click="slide(-1)"/><button type="button" data-lit="1" :aria-label="t('overview.nextPanel')" @click="slide(1)"/></span></div><div ref="carousel" class="lit-row" tabindex="0" :aria-label="t('overview.carouselLabel')">
         <figure class="lit-item lit-grid"><div class="lit-panel"><table class="mx"><thead><tr><th class="mx-corner" scope="col">{{ t('overview.gridCorner') }}</th><th v-for="task in grid.cols" :key="task" class="mx-task" scope="col"><span>{{ label(taxonomy,'task_types',task) }}</span></th><th class="mx-total" scope="col">{{ t('overview.total') }}</th></tr></thead><tbody><tr v-for="(domain,i) in grid.rows" :key="domain"><th class="mx-domain" scope="row">{{ label(taxonomy,'finance_domains',domain) }}</th><td v-for="(task,j) in grid.cols" :key="task" class="mx-cell" :data-top="grid.cells[i][j]===gridMax?'true':null"><a v-if="grid.cells[i][j]" :href="listUrl({range:'all',domain,task})" :style="{'--r':grid.cells[i][j]/gridMax}" :aria-label="t('overview.pairCount',{a:label(taxonomy,'finance_domains',domain),b:label(taxonomy,'task_types',task),n:grid.cells[i][j]})">{{ grid.cells[i][j] }}</a><span v-else class="mx-zero" :aria-label="t('overview.zeroPapers')"/></td><td class="mx-total num">{{ stats.facets.dims.finance_domains.total[domain] || 0 }}</td></tr><tr class="mx-foot"><th scope="row" class="mx-domain">{{ t('overview.total') }}</th><td v-for="task in grid.cols" :key="task" class="mx-total num">{{ stats.facets.dims.task_types.total[task] || 0 }}</td><td class="mx-total num">{{ stats.summary.total_papers }}</td></tr></tbody></table></div><figcaption><b>{{ t('overview.gridCaptionLead') }}</b>{{ t('overview.gridCaptionBefore') }}<span class="num">{{ stats.summary.total_papers }}</span>{{ t('overview.gridCaptionAfter') }}</figcaption></figure>
-        <figure class="lit-item"><div class="lit-panel"><template v-if="featured"><a class="frag-title" :href="paperHref(featured)" lang="en">{{ featured.title }}</a><dl v-if="hasPoints" class="points"><div v-for="[key,name] in pointLabels" :key="key" class="point"><dt>{{ name }}</dt><dd>{{ point(featured.detail,key) }}</dd></div></dl><p v-else class="no-points">{{ t('overview.pointsMissing') }}</p></template><p v-else>{{ t('overview.noPapers') }}</p><p v-if="extraError">{{ extraError }}</p></div><figcaption><b>{{ t('overview.pointsCaptionLead') }}</b>{{ t('overview.pointsCaption') }}</figcaption></figure>
-        <figure class="lit-item"><div class="lit-panel"><ul class="similar"><li v-for="paper in similar" :key="paper.id"><a :href="paperHref(paper)"><span class="sim-title" lang="en">{{ paper.title }}</span><span v-if="tldr(paper)" class="sim-tldr">{{ tldr(paper) }}</span></a></li></ul><p v-if="!similar.length">{{ t('overview.similarEmpty') }}</p></div><figcaption><b>{{ t('overview.similarCaptionLead') }}</b>{{ t('overview.similarCaption') }}</figcaption></figure>
+        <figure class="lit-item"><div class="lit-panel"><template v-if="featured"><a class="frag-title" :href="paperHref(featured)" lang="en">{{ featured.title }}</a><p v-if="loadingExtras && !featured.detail">{{ t('site.loadingPage') }}</p><dl v-else-if="hasPoints" class="points"><div v-for="[key,name] in pointLabels" :key="key" class="point"><dt>{{ name }}</dt><dd>{{ point(featured.detail,key) }}</dd></div></dl><p v-else class="no-points">{{ t('overview.pointsMissing') }}</p></template><p v-else>{{ t('overview.noPapers') }}</p><p v-if="extraError">{{ extraError }}</p></div><figcaption><b>{{ t('overview.pointsCaptionLead') }}</b>{{ t('overview.pointsCaption') }}</figcaption></figure>
+        <figure class="lit-item"><div class="lit-panel"><ul class="similar"><li v-for="paper in similar" :key="paper.id"><a :href="paperHref(paper)"><span class="sim-title" lang="en">{{ paper.title }}</span><span v-if="tldr(paper)" class="sim-tldr">{{ tldr(paper) }}</span></a></li></ul><p v-if="loadingExtras">{{ t('site.loadingPage') }}</p><p v-else-if="!similar.length">{{ t('overview.similarEmpty') }}</p></div><figcaption><b>{{ t('overview.similarCaptionLead') }}</b>{{ t('overview.similarCaption') }}</figcaption></figure>
       </div></section>
       <section class="page find" aria-labelledby="find-title"><h2 id="find-title"><label for="radar-find">{{ t('overview.findTitle') }}</label></h2><form class="find-ui" :action="link('/arxiv/papers')" method="get"><input type="hidden" name="range" value="all"><input type="hidden" name="mode" :value="mode"><div class="find-row"><input id="radar-find" v-model="query" class="find-q" type="text" name="q" :placeholder="mode==='sem'?t('overview.placeholderSem'):t('overview.placeholderKw')" autocomplete="off"><button class="btn btn-ink" type="submit">{{ t('overview.findSubmit') }}</button></div><div class="find-opts"><span class="seg" role="group" :aria-label="t('overview.findMode')"><button type="button" :aria-pressed="mode==='sem'" @click="mode='sem'">{{ t('overview.modeSem') }}</button><button type="button" :aria-pressed="mode==='kw'" @click="mode='kw'">{{ t('overview.modeKw') }}</button></span><span class="find-try"><a v-for="idea in ideas" :key="idea" class="try" :href="listUrl({range:'all',mode,q:idea})">{{ idea }}</a></span></div></form></section>
     </template>

@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { codeLinks, paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
-import { nberPapers, paperRoutes, paperIndex, radarSnapshot, clip, pageContents, archiveMonth, archiveRoutes, archiveSummaries } from '../paper_pages.mjs'
+import { nberPapers, paperRoutes, paperIndex, radarSnapshot, radarOverview, clip, pageContents, archiveMonth, archiveRoutes, archiveSummaries } from '../paper_pages.mjs'
 import { archiveDescription, archiveTitle } from '../../../docs/.vitepress/theme/components/radar/archiveText.mjs'
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
 
@@ -56,6 +56,24 @@ function fixture() {
   })
   return dir
 }
+
+test('overview includes just the latest core week, bilingual points and recent neighbours', () => {
+  const dir = fixture()
+  const dims = { finance_domains: { total: { 'asset-pricing': 3 } }, task_types: { total: { forecasting: 3 } } }
+  const grid = { rows: ['asset-pricing'], cols: ['forecasting'], cells: [[3]] }
+  writeFileSync(join(dir, 'stats.json'), JSON.stringify({ facets: { dims, grid } }))
+  const overview = radarOverview(dir)
+  assert.deepEqual(overview.stats.facets, { dims, grid })
+  assert.equal(overview.stats.summary.total_papers, 3)
+  assert.equal(overview.generated, '2026-11-30T14:12:45+00:00')
+  assert.deepEqual(overview.papers.map(p => p.id), ['2611.00001'])
+  assert.equal(overview.featured.id, '2611.00001')
+  assert.equal(overview.points.points.problem, '问题。')
+  assert.equal(overview.points.points_en.problem, 'The problem.')
+  assert.equal(overview.similar[0].id, 'doi:10.1145/3773966.3785511')
+  assert.doesNotMatch(JSON.stringify(overview), /"vectors"|"abstract"|"authors"/)
+  assert.equal(radarOverview(mkdtempSync(join(tmpdir(), 'empty-overview-'))), null)
+})
 
 test('paper addresses: arXiv ids stay readable, others lose their colons and slashes', () => {
   assert.equal(paperSlug('2611.34858'), '2611.34858')
@@ -136,8 +154,21 @@ test('paper index and build-time snapshot', () => {
   assert.equal(snap.core, 1)
   assert.equal(snap.latest, '2026-11-30')
   assert.equal(snap.generated, '2026-11-30')
+  assert.equal(snap.version, '2026-11-30T14:12:45+00:00')
+  assert.deepEqual(snap.home.map(p => p.id), ['2611.00001'])
   assert.deepEqual(snap.papers.map((p) => p.id), ['2611.00001', 'nber:w34861', 'doi:10.1145/3773966.3785511', '2611.00004'])
   assert.equal(snap.taxonomy.finance_domains[0].en, 'Asset pricing & factors')
+})
+
+test('home keeps four core papers in feed order even below the first page', () => {
+  const dir = fixture()
+  const rows = Array.from({ length: 36 }, (_, i) => ({
+    id: '2611.' + String(10000 + i), d: i < 31 ? '2026-11-30' : '2026-11-29', r: i < 31 ? 2 : 3,
+  }))
+  writeFileSync(join(dir, 'recent/papers-0.json'), JSON.stringify({ papers: rows }))
+  const snap = radarSnapshot(dir)
+  assert.equal(snap.papers.some(p => p.r === 3), false)
+  assert.deepEqual(snap.home.map(p => p.id), rows.slice(31, 35).map(p => p.id))
 })
 
 test('without site data there are no paper pages and no snapshot', () => {

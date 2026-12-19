@@ -41,13 +41,17 @@ export function loadRadar(dir = DATA_DIR) {
     const stats = existsSync(join(dir, 'stats.json')) ? readJson(dir, 'stats.json') : {}
     const groups = [manifest.recent, ...(manifest.archive || [])].filter(Boolean)
     const papers = []
+    // The featured paper follows the radar's feed order, before the page sort.
+    const recent = []
     const vectors = new Map()
     const dim = manifest.embedding?.dimension || 0
     for (const group of groups) {
       const details = (group.details || []).map((part) => readJson(dir, part.file))
       for (const part of group.papers || []) {
         for (const record of readJson(dir, part.file).papers || []) {
-          papers.push({ record, detail: details[record.dc]?.[record.id] || null })
+          const entry = { record, detail: details[record.dc]?.[record.id] || null }
+          papers.push(entry)
+          if (group === manifest.recent) recent.push(entry)
         }
       }
       for (const part of group.vectors || []) {
@@ -70,7 +74,7 @@ export function loadRadar(dir = DATA_DIR) {
       seen.add(slug)
       return true
     })
-    radar = { manifest, taxonomy, stats, papers: shown, vectors }
+    radar = { manifest, taxonomy, stats, papers: shown, vectors, recent }
   }
   cache.set(dir, radar)
   return radar
@@ -248,10 +252,15 @@ export function radarSnapshot(dir = DATA_DIR) {
   if (!radar) return null
   const { manifest, stats, taxonomy } = radar
   const keep = ['id', 't', 'an', 'd', 'r', 'tl', 'te', 'fd', 'tt', 'm', 'pt', 'v', 'cd', 'u', 'p', 'ar']
-  const papers = radar.papers.slice(0, SNAPSHOT_PAPERS).map(({ record }) => ({
+  const compact = ({ record }) => ({
     ...Object.fromEntries(keep.filter((key) => record[key] !== undefined).map((key) => [key, record[key]])),
     ...(record.f?.length ? { f: record.f.slice(0, 2) } : {}),
-  }))
+  })
+  const papers = radar.papers.slice(0, SNAPSHOT_PAPERS).map(compact)
+  // Preserve the feed's order for ties and include core papers even when
+  // the first page of the full list has fewer than four.
+  const home = radar.recent.filter(({ record }) => record.r === 3)
+    .sort((a, b) => (b.record.d || '').localeCompare(a.record.d || '')).slice(0, 4).map(compact)
   const groups = ['paper_types', 'task_types', 'finance_domains', 'methods', 'data_markets']
   return {
     total: manifest.total_papers ?? radar.papers.length,
@@ -259,12 +268,47 @@ export function radarSnapshot(dir = DATA_DIR) {
     english: manifest.english?.papers ?? 0,
     latest: manifest.latest_published_date || '',
     generated: String(manifest.generated_at || '').slice(0, 10),
+    version: manifest.generated_at,
+    home,
     taxonomy: {
       ...Object.fromEntries(groups.map((group) => [group, (taxonomy[group] || []).map(({ id, zh, en }) => ({ id, zh, en }))])),
       relevance: taxonomy.relevance || {},
       relevance_en: taxonomy.relevance_en || {},
     },
     papers,
+  }
+}
+
+// The overview needs one week, one featured paper and five neighbours, not
+// the whole recent feed, detail shards and vector index on every first visit.
+export function radarOverview(dir = DATA_DIR) {
+  const radar = loadRadar(dir)
+  if (!radar?.recent.length || !radar.manifest.generated_at) return null
+  const { recent, vectors, manifest, stats } = radar
+  const cores = recent.filter(({ record }) => record.r === 3 && record.d)
+  const latest = cores.map(({ record }) => record.d).sort().at(-1)
+  const week = latest && mondayOf(latest)
+  const current = cores.filter(({ record }) => mondayOf(record.d) === week)
+  const { record, detail } = current[0] || recent[0]
+  const compact = ({ id, t, d, r, tl, te, fd, tt, v, cd }) => ({ id, t, d, r, tl, te, fd, tt, v, cd })
+  const byId = new Map(recent.map(({ record }) => [record.id, record]))
+  const leaders = 'agg/leaders.json'
+  return {
+    generated: manifest.generated_at,
+    overview: manifest.agg && existsSync(join(dir, leaders)) ? readJson(dir, leaders).overview : null,
+    stats: {
+      summary: { total_papers: stats.summary?.total_papers ?? manifest.total_papers },
+      facets: {
+        grid: stats.facets?.grid,
+        dims: Object.fromEntries(['finance_domains', 'task_types'].map(key => [
+          key, { total: stats.facets?.dims?.[key]?.total || {} },
+        ])),
+      },
+    },
+    papers: current.map(({ record }) => compact(record)),
+    featured: compact(record),
+    points: { points: detail?.pz, points_en: detail?.pe },
+    similar: similarIds({ papers: recent, vectors }, record.id).map(id => compact(byId.get(id))),
   }
 }
 

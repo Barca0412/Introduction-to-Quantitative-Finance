@@ -6,6 +6,7 @@ import LangSwitch from './LangSwitch.vue'
 import RadarNav from './RadarNav.vue'
 import { openSubscribe } from '../subscribe.js'
 import { useI18n } from '../i18n/index.js'
+import { pending } from '../navigationViews.js'
 import { NEWS_LIVE } from './news/newsText.mjs'
 const route = useRoute()
 const { isDark } = useData()
@@ -30,5 +31,6 @@ function search() { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k'
     <details class="site-tools"><summary :aria-label="t('site.toolsLabel')">···</summary><div><button type="button" @click="search">{{ t('site.search') }} <kbd>⌘ K</kbd></button><button type="button" @click="isDark = !isDark">{{ t('site.toggleDark') }}</button></div></details>
   </div>
   <RadarNav v-if="radar" />
+  <div v-if="pending" class="nav-progress" role="progressbar" :aria-label="t('site.loadingPage')"></div>
 </header>
 </template>
