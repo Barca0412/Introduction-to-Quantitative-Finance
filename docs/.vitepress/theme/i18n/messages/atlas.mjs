@@ -33,7 +33,7 @@ export default {
     download: '下载本图（PNG）',
 
     mapTitle: '研究关系图：2020 年以来的论文与代表性工作',
-    mapLead: '图中每个点是一篇论文或一项代表性工作。两项工作的摘要内容越接近、引用的文献重合越多，距离越近，并与最相近的两项连线。灰色小点为论文；彩色圆点为代表性工作，颜色表示所属路线，面积按被引次数或星标数确定。选择发表时期可观察研究主题的变化；悬停可高亮近邻，点击论文可打开原文或本站论文页。',
+    mapLead: '图中每个点是一篇论文或一项代表性工作。两项工作的摘要内容越接近、引用的文献重合越多，距离越近，并与最相近的两项连线。灰色小点为论文；彩色圆点为代表性工作，颜色表示所属路线，面积按被引次数或星标数确定。选择发表时期可观察研究主题的变化；悬停可高亮近邻，点击论文可打开本站的论文页。',
     mapAria: '研究关系图：{papers} 篇论文与 {n} 项代表性工作按语义相似度排布',
     'domain.general': '通用金融',
     mapPapers: '论文',
@@ -142,7 +142,7 @@ export default {
     download: 'Download this figure (PNG)',
 
     mapTitle: 'Research map: papers since 2020 and representative work',
-    mapLead: 'Each point is a paper or a representative work. The more similar two abstracts are and the more references they share, the closer the two sit, and each is linked to its two nearest neighbours. Small grey dots are papers; coloured dots are representative works, coloured by line of research and sized by citations or stars. Choose a period to see how topics shift; hover to highlight neighbours, and select a paper to open it.',
+    mapLead: 'Each point is a paper or a representative work. The more similar two abstracts are and the more references they share, the closer the two sit, and each is linked to its two nearest neighbours. Small grey dots are papers; coloured dots are representative works, coloured by line of research and sized by citations or stars. Choose a period to see how topics shift; hover to highlight neighbours, and select a paper to open its page on this site.',
     mapAria: 'Research map: {papers} papers and {n} representative works arranged by semantic similarity',
     'domain.general': 'General finance',
     mapPapers: 'Papers',

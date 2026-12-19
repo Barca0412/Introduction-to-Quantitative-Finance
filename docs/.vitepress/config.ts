@@ -17,6 +17,8 @@ import { libraryPageContents } from '../../scripts/site/library_pages.mjs'
 import { PAGE_DATES_FILE, pageDates, pageDatesJson, readPageDates } from '../../scripts/site/page_dates.mjs'
 import { archiveDescription, archiveTitle } from './theme/components/radar/archiveText.mjs'
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
+// Pages of the AI × finance papers that are not on the radar (docs/<lang>/paper/[id]/).
+import { libraryIndex, librarySlugOfPath } from '../../scripts/site/paper_library.mjs'
 // What the radar is, with this build's numbers, for meta descriptions and structured data.
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
 import { weekTitle, weekDescription } from './theme/components/radar/weekText.mjs'
@@ -100,6 +102,13 @@ const paperPageOf = (inside: string) => {
   return slug && PAPERS.has(slug) ? { slug, ...PAPERS.get(slug)! } : null
 }
 const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(inside)?.languages.includes(code))
+// The same rule for the pages of papers not on the radar: a language without a summary is noindex.
+const LIBRARY_PAPERS = libraryIndex()
+const libraryPageOf = (inside: string) => {
+  const slug = librarySlugOfPath(inside)
+  return slug && LIBRARY_PAPERS.has(slug) ? { slug, ...LIBRARY_PAPERS.get(slug)! } : null
+}
+const libraryIndexedIn = (code: string, inside: string) => Boolean(libraryPageOf(inside)?.languages.includes(code))
 // Generated pages (paper pages, weekly digests, news, library): site path -> { h: fingerprint, d: last change }.
 // The previous deployment's /page-dates.json comes in as PAGE_DATES_PREVIOUS (deploy-site.yml);
 // SITE_BUILT_AT is one time for both site builds (build_dual.mjs).
@@ -161,7 +170,7 @@ const LOCALE_PAGES: Record<string, string[]> = Object.fromEntries(
   LOCALES.map((l) => [l.code, listPages(l.prefix ? join(DOCS_DIR, l.prefix) : DOCS_DIR)])
 )
 const hasPage = (code: string, inside: string) =>
-  paperIndexedIn(code, inside) || isArchiveMonth(inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
+  paperIndexedIn(code, inside) || libraryIndexedIn(code, inside) || isArchiveMonth(inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
 
 /** Sidebar for one language; links are inside that language's folder. */
 function sidebarFor(code: string) {
@@ -424,6 +433,7 @@ export default defineConfig({
     transformItems: (items) => items.filter((item) => {
       const { locale, rest } = splitLocale(`/${item.url.replace(/^\//, '')}`)
       if (paperPageOf(rest) && !paperIndexedIn(locale.code, rest)) return false
+      if (libraryPageOf(rest) && !libraryIndexedIn(locale.code, rest)) return false
       if (weekOf(rest) && !weekOf(rest)!.indexable) return false
       if (isNewsPage(rest) && !newsIndexed(locale.code)) return false
       return !SITEMAP_SKIP.some((re) => re.test(rest))
@@ -501,6 +511,12 @@ export default defineConfig({
       pageData.titleTemplate = seo.suffix ? ':title | FinPaperRadar' : false
       return
     }
+    const libraryPaper = pageData.params?.libraryPaper
+    if (libraryPaper) {
+      pageData.title = libraryPaper.title
+      pageData.description = pageData.params!.description
+      return
+    }
     const paper = pageData.params?.paper
     if (!paper) return
     pageData.title = paper.title
@@ -539,12 +555,14 @@ export default defineConfig({
     // visitor from an unlisted country gets (FALLBACK_CODE, English), as the site does.
     const paperPage = paperPageOf(inside)
     const newsPage = isNewsPage(inside)
-    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : isArchiveMonth(inside) ? LOCALES : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    const libraryPage = libraryPageOf(inside)
+    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : libraryPage ? LOCALES.filter((l) => libraryIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : isArchiveMonth(inside) ? LOCALES : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (newsPage && !newsIndexed(locale.code)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isWeeklyPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isReaderPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (newsPage) head.push(['link', { rel: 'alternate', type: 'application/rss+xml', title: locale.code === 'zh' ? 'AI × 金融资讯' : 'AI in finance news', href: `${ORIGIN}${newsFeedPath(locale.code)}` }])
     if (paperPage && !paperIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    if (libraryPage && !libraryIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     const digest = pageData.params?.digest
     if (digest && !digest.indexable) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     // RSS of the newest papers in this page's language.
@@ -696,6 +714,30 @@ export default defineConfig({
           isBasedOn: paper.abs ? { '@id': paper.abs } : { '@type': 'ScholarlyArticle', name: paper.title },
         })
       }
+    }
+    // A paper not on the radar: the same shape, the paper's address being its DOI or link.
+    const libraryPaper = pageData.params?.libraryPaper
+    if (libraryPaper && libraryPage) {
+      graph.push({
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: locale.lang,
+        isPartOf: { '@id': `${home}#website` },
+        publisher: { '@id': `${SITE}#org` },
+        about: {
+          '@type': 'ScholarlyArticle',
+          ...(libraryPaper.original ? { '@id': libraryPaper.original, url: libraryPaper.original } : {}),
+          headline: libraryPaper.title.length > 110 ? `${libraryPaper.title.slice(0, 109)}…` : libraryPaper.title,
+          name: libraryPaper.title,
+          ...(libraryPaper.year ? { datePublished: String(libraryPaper.year) } : {}),
+          author: libraryPaper.authors.map((name: string) => ({ '@type': 'Person', name })),
+          ...(libraryPaper.doi ? { identifier: `doi:${libraryPaper.doi}` } : {}),
+          ...(libraryPaper.venue ? { publisher: { '@type': 'Organization', name: libraryPaper.venue } } : {}),
+        },
+      })
     }
     if (graph.length) {
       head.push(['script', { type: 'application/ld+json' }, JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })])
