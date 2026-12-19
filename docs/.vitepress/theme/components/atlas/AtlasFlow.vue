@@ -2,15 +2,31 @@
 // 图一：演进图。四条路线各占一组列，时间从下往上，每年一条横带（layout.mjs 的 flowLayout）。
 // 实心是开源，空心是未开源；圆、方、菱形分别是模型或系统、数据集或基准、论文或著作；
 // 实线是原文写明的继承，虚线是思路继承。图例和各路线的开源比例画在「智能体」一栏 2023 年以前的空白处。
-import { computed } from 'vue'
-import { flowLayout, textWidth } from './layout.mjs'
+import { computed, ref } from 'vue'
+import { flowLayout, laneHeads, textWidth } from './layout.mjs'
 import { useI18n } from '../../i18n/index.js'
 
-const props = defineProps({ entries: { type: Array, required: true }, version: { type: String, default: '' }, active: { type: String, default: '' } })
+const props = defineProps({ entries: { type: Array, required: true }, papers: { type: Array, default: () => [] }, version: { type: String, default: '' }, active: { type: String, default: '' } })
 const emit = defineEmits(['hover', 'pick'])
-const { t, code } = useI18n()
+const { t, code, link } = useI18n()
 
-const layout = computed(() => flowLayout(props.entries))
+// Route heads are wrapped to the width of their route; the figure starts below the tallest.
+const heads = computed(() => laneHeads(flowLayout(props.entries, undefined, { papers: props.papers }).lanes, {
+  name: (lane) => t(`atlas.lane.${lane.id}`),
+  note: (lane) => t(`atlas.laneNote.${lane.id}`),
+  count: (lane) => (props.papers.length ? t('atlas.countBoth', { n: lane.count, m: lane.papers }) : t('atlas.count', { n: lane.count })),
+}))
+const layout = computed(() => flowLayout(props.entries, undefined, { head: heads.value.head, papers: props.papers }))
+
+// The representative papers' squares: hover for the title, click for the paper's page.
+const dots = computed(() => layout.value.dots.map((d) => ({ ...d, href: d.paper.h?.startsWith('/') ? link(d.paper.h) : d.paper.h || undefined })))
+const dotOn = ref(null)
+const tip = computed(() => {
+  const d = dotOn.value
+  if (!d) return null
+  const fx = (d.x + d.s / 2) / layout.value.width, fy = (d.y + d.s / 2) / layout.value.height
+  return { title: d.paper.t, where: [d.paper.v, d.paper.yr].filter(Boolean).join(' · '), left: `${fx * 100}%`, top: `${fy * 100}%`, right: fx > 0.62 }
+})
 const related = computed(() => {
   if (!props.active) return null
   const ids = new Set([props.active])
@@ -30,7 +46,7 @@ const fit = (node) => (textWidth(node.entry.name) > node.w - TEXT_X - 8 ? node.w
 const aside = computed(() => {
   const lane = layout.value.lanes.find((box) => box.id === 'agent')
   if (!lane) return null
-  const top = Math.max(0, ...layout.value.nodes.filter((node) => node.lane === 'agent').map((node) => node.y + node.h))
+  const top = Math.max(0, ...[...layout.value.nodes, ...layout.value.dots].filter((item) => item.lane === 'agent').map((item) => item.y + (item.h || item.s)))
   const room = layout.value.height - 40 - top
   return room >= 330 ? { x: lane.x + 6, y: layout.value.height - 40 - 318, w: lane.w - 12 } : null
 })
@@ -43,6 +59,7 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
 
 <template>
 <div class="atlas-scroll">
+<div class="flow-wrap">
   <svg class="flow" :viewBox="`0 0 ${layout.width} ${layout.height}`" :style="{ minInlineSize: '900px' }" role="group" :aria-label="t('atlas.flowAria')" @mouseleave="emit('hover', '')">
     <!-- 年份横带 -->
     <g class="years">
@@ -52,14 +69,21 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
       </template>
     </g>
     <!-- 路线名 -->
-    <g v-for="lane in layout.lanes" :key="lane.id" class="lane-head" :data-lane="lane.id">
-      <rect :x="lane.x" y="50" :width="lane.w" height="3" rx="1.5" />
-      <text class="lane-name" :x="lane.x" y="20">{{ t(`atlas.lane.${lane.id}`) }}<tspan class="lane-count" dx="8">{{ t('atlas.count', { n: lane.count }) }}</tspan></text>
-      <text class="lane-note" :x="lane.x" y="39">{{ t(`atlas.laneNote.${lane.id}`) }}</text>
+    <g v-for="head in heads.heads" :key="head.id" class="lane-head" :data-lane="head.id">
+      <rect :x="head.x" :y="heads.bar" :width="head.w" height="3" rx="1.5" />
+      <text v-for="line in head.lines" :key="`${line.kind}${line.y}`" :class="`lane-${line.kind}`" :x="head.x" :y="line.y">{{ line.text }}</text>
     </g>
     <!-- 连线：先画，名字盖在上面 -->
     <g class="edges">
       <path v-for="edge in layout.edges" :key="`${edge.from}>${edge.to}`" :d="edge.d" :class="{ cross: edge.cross, dashed: edge.evidence === 'lineage', on: edgeOn(edge), dim: props.active && !edgeOn(edge) }" />
+    </g>
+    <!-- 代表性论文：小方块 -->
+    <g class="dots" @mouseleave="dotOn = null">
+      <a v-for="d in dots" :key="d.paper.k" :href="d.href" tabindex="-1" :target="d.href && !d.href.startsWith('/') ? '_blank' : undefined" rel="noopener"
+        :data-lane="d.lane" @mouseenter="dotOn = d; emit('hover', '')">
+        <title>{{ d.paper.t }}（{{ d.paper.v }} {{ d.paper.yr }}）</title>
+        <rect :x="d.x" :y="d.y" :width="d.s" :height="d.s" rx="1.5" :class="{ on: dotOn === d }" />
+      </a>
     </g>
     <!-- 里程碑 -->
     <g v-for="node in layout.nodes" :key="node.id" class="node" :data-lane="node.lane" :class="{ open: node.entry.open, dim: dim(node.id), on: node.id === props.active }"
@@ -80,6 +104,7 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
       </g>
       <g transform="translate(0 46)">
         <circle class="lg-mark" cx="6" cy="8" r="4" /><text x="18" y="8">{{ t('atlas.kind.model') }}</text>
+        <rect v-if="props.papers.length" class="lg-dot" x="120" y="4" width="8" height="8" rx="1.5" /><text v-if="props.papers.length" x="134" y="8">{{ t('atlas.dotPaper') }}</text>
         <rect class="lg-mark" x="2" y="28" width="8" height="8" /><text x="18" y="32">{{ t('atlas.kind.data') }}</text>
         <rect class="lg-mark" x="2" y="52" width="8" height="8" transform="rotate(45 6 56)" /><text x="18" y="56">{{ t('atlas.kind.paper') }}</text>
       </g>
@@ -97,5 +122,9 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
     </g>
     <text class="stamp" :x="54" :y="layout.height - 10">{{ t('atlas.title') }} {{ props.version }} · {{ site }} · CC BY 4.0</text>
   </svg>
+  <div v-if="tip" class="am-tip" :class="{ right: tip.right }" :style="{ left: tip.left, top: tip.top }" role="status">
+    <b>{{ tip.title }}</b><span>{{ tip.where }}</span><span v-if="dotOn?.href?.startsWith('/')">{{ t('atlas.mapOpen') }}</span>
+  </div>
+</div>
 </div>
 </template>

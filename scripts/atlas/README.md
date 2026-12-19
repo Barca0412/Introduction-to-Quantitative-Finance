@@ -28,8 +28,21 @@ map a reader saw last week stays recognisable. Run from the repository root:
    not on the radar (/paper/<slug>/), slugs kept from before, with similar papers.
 7. `node scripts/site/atlas_map.mjs --add` again: it places the new papers next to the papers
    most like them, and marks them `nw: 1` so the page can show "latest additions".
-8. `npm run test:site`, then commit `data/atlas/map.json`, `data/papers/papers.json` and
-   `data/papers/notes.json`.
+8. The lineage figure's representative papers (/atlas/, figure 1, the small squares):
+   `node scripts/site/atlas_flow.mjs` recomputes the list against the thresholds in
+   `RULES` (stated on the page under 收录标准) and lists the papers that still need a route in
+   `data/atlas/.cache/flow_todo.json`. Label them: `scripts/atlas/labels.py export-lanes DIR3`,
+   a language model applies `scripts/atlas/lane_rules.md` to each `DIR3/batch-K.jsonl` and
+   writes `DIR3/out-K.jsonl` (each line repeats its number and title), then
+   `scripts/atlas/labels.py import-lanes DIR3` (adds to `data/atlas/.cache/lanes.json`). Run
+   `atlas_flow.mjs` again; it writes `data/atlas/flow_papers.json`. Check the papers that
+   qualify only as recent new tasks, datasets or benchmarks; put the editors' corrections in
+   `data/atlas/flow_overrides.json`. `--review` also writes how each landmark work fares
+   against the landmark thresholds to `data/atlas/.cache/milestone_review.json`. An entry kept
+   on the editors' judgement (first, adoption, industry practice, representative of a niche)
+   records it in `basis` with the reason in `basis_note`; such entries count as meeting the rules.
+9. `npm run test:site`, then commit `data/atlas/map.json`, `data/atlas/flow_papers.json`,
+   `data/papers/papers.json` and `data/papers/notes.json`.
 
 With each new atlas version (about twice a year), run `node scripts/site/atlas_map.mjs`
 without `--add` to lay out the whole map again, and rename the areas in

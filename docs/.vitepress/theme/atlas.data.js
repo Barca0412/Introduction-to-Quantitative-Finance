@@ -45,8 +45,20 @@ function loadMap(ids) {
   }
 }
 
+// The representative papers of the lineage figure (scripts/site/atlas_flow.mjs), drawn as squares.
+function loadFlow() {
+  const file = join(ATLAS_DIR, 'flow_papers.json')
+  if (!existsSync(file)) return []
+  const pages = radarPages()
+  return JSON.parse(readFileSync(file, 'utf8')).papers.map((p) => {
+    const slug = p.h?.match(/^\/arxiv\/paper\/([^/]+)\/$/)?.[1]
+    const h = !slug || !pages || pages.has(slug) ? p.h : /^\d{4}\.\d{4,5}(v\d+)?$/.test(slug) ? `https://arxiv.org/abs/${slug}` : ''
+    return { k: p.k, t: p.t, yr: p.yr, v: p.v, lane: p.lane, h, c: p.c }
+  })
+}
+
 export default {
-  watch: [`${ATLAS_DIR}/milestones.yaml`, `${ATLAS_DIR}/metrics.json`, `${ATLAS_DIR}/map.json`],
+  watch: [`${ATLAS_DIR}/milestones.yaml`, `${ATLAS_DIR}/metrics.json`, `${ATLAS_DIR}/map.json`, `${ATLAS_DIR}/flow_papers.json`],
   load() {
     const atlas = loadAtlas()
     // The main figure as a picture, when this version's export is in docs/public/atlas/.
@@ -54,6 +66,7 @@ export default {
     return {
       atlas,
       map: atlas ? loadMap(new Set(atlas.entries.map((entry) => entry.id))) : null,
+      flow: atlas ? loadFlow() : [],
       image: image && existsSync(join(ROOT, 'docs', 'public', image)) ? image : '',
     }
   },

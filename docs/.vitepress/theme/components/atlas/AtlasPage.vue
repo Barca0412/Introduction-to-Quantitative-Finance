@@ -55,7 +55,7 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
       <h2 id="flow-title">{{ t('atlas.flowTitle') }}</h2>
       <p class="lead">{{ t('atlas.flowLead') }}</p>
       <figure class="atlas-fig wide">
-        <AtlasFlow :entries="entries" :version="atlas.version" :active="active" @hover="hovered = $event" @pick="pick" />
+        <AtlasFlow :entries="entries" :papers="data.flow || []" :version="atlas.version" :active="active" @hover="hovered = $event" @pick="pick" />
       </figure>
       <p v-if="image" class="atlas-fig-foot"><a :href="image" download>{{ t('atlas.download') }}</a></p>
     </section>
@@ -87,8 +87,13 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
     <section class="atlas-notes">
       <div>
         <h2>{{ t('atlas.criteriaTitle') }}</h2>
+        <p>{{ t('atlas.criteriaDef') }}</p>
         <p>{{ t('atlas.criteriaLead') }}</p>
-        <ol><li>{{ t('atlas.criteria1') }}</li><li>{{ t('atlas.criteria2') }}</li><li>{{ t('atlas.criteria3') }}</li><li>{{ t('atlas.criteria4') }}</li></ol>
+        <ol><li>{{ t('atlas.criteria1') }}</li><li>{{ t('atlas.criteria2') }}</li><li>{{ t('atlas.criteria3') }}</li><li>{{ t('atlas.criteria4') }}</li><li>{{ t('atlas.criteria5') }}</li><li>{{ t('atlas.criteria6') }}</li></ol>
+        <p class="quiet">{{ t('atlas.criteriaBasis') }}</p>
+        <p>{{ t('atlas.paperLead') }}</p>
+        <ol><li>{{ t('atlas.paper1') }}</li><li>{{ t('atlas.paper2') }}</li><li>{{ t('atlas.paper3') }}</li></ol>
+        <p class="quiet">{{ t('atlas.paperNote') }}</p>
         <p class="quiet">{{ t('atlas.criteriaNote') }}</p>
         <p class="quiet">{{ t('atlas.criteriaLimit') }}</p>
         <p class="atlas-links">

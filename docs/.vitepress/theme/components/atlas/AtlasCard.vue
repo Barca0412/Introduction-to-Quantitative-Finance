@@ -22,6 +22,7 @@ const hfUrl = computed(() => (props.entry.hf ? `https://huggingface.co/${props.e
   <p v-if="entry.title && entry.title !== entry.name" class="ac-title serif">{{ entry.title }}</p>
   <p class="ac-org">{{ orgs }}<template v-if="entry.venue"> · {{ entry.venue }}</template></p>
   <p class="ac-line">{{ pick(entry.zh, entry.en) }}</p>
+  <p v-if="entry.basis?.length" class="ac-rel">{{ t('atlas.basis') }}：{{ entry.basis.map((b) => t(`atlas.basisName.${b}`)).join(code === 'zh' ? '、' : ', ') }}</p>
   <p v-if="entry.base.length" class="ac-rel">{{ t('atlas.base') }}：{{ entry.base.join(code === 'zh' ? '、' : ', ') }}</p>
   <p v-if="parents.length" class="ac-rel">{{ t('atlas.from') }}：<template v-for="(item, i) in parents" :key="item.id"><template v-if="i">{{ code === 'zh' ? '、' : ', ' }}</template><button type="button" @click="emit('pick', item.id)">{{ item.entry.name }}</button><span>（{{ item.evidence === 'explicit' ? t('atlas.explicit') : t('atlas.lineage') }}）</span></template></p>
   <ul v-if="stats.length" class="ac-stats"><li v-for="s in stats" :key="s.name"><b>{{ s.value }}</b> {{ t(`atlas.stat.${s.name}`) }}</li></ul>

@@ -69,7 +69,9 @@ def collect(venue_dir, conferences, radar_dir=None):
         doi = pid[4:].lower() if pid.startswith('doi:') else None
         arxiv = pid if str(p.get('ar')) == '1' else None
         rows.append({'key': 'r:' + pid, 'src': 'radar', 'venue': (p.get('v') or {}).get('n') or ('arXiv' if arxiv else ''),
-                     'year': int(str(p['d'])[:4]), 'date': p['d'], 't': p['t'], 'e': p.get('te'), 'doi': doi, 'arxiv': arxiv, 'radar': pid})
+                     'year': int(str(p['d'])[:4]), 'date': p['d'], 't': p['t'], 'e': p.get('te'), 'doi': doi, 'arxiv': arxiv, 'radar': pid,
+                     # accepted at a top venue on the radar's official lists (v.o = 1: the site's "顶会录用" count)
+                     'accepted': (p.get('v') or {}).get('s') == 'accepted' and (p.get('v') or {}).get('o') == 1})
     # The radar also lists venue papers; keep the radar copy, which has a page on the site.
     seen, out = set(), []
     for row in sorted(rows, key=lambda r: r['src'] != 'radar'):
@@ -213,6 +215,7 @@ def main():
     parser.add_argument('--conferences', default=os.path.join(ROOT, 'data', 'conferences', 'site.json'))
     parser.add_argument('--radar-data', help='the radar\'s site data (manifest.json and papers); default docs/public/arxiv-data. '
                         'For the weekly update, a copy of the live site\'s /arxiv-data/.')
+    parser.add_argument('--no-fetch-abstracts', action='store_true', help='skip the OpenReview and arXiv look-ups for missing abstracts')
     parser.add_argument('--extra', help='JSON list of extra lookup keys (the milestones), written by the map script')
     args = parser.parse_args()
     os.makedirs(CACHE, exist_ok=True)
@@ -234,7 +237,7 @@ def main():
         for row in rows:
             out.write(json.dumps(row, ensure_ascii=False) + '\n')
     missing = [r for r in rows if r['src'] == 'venue' and not (r['work'] and works['openalex:' + r['work']].get('ab'))]
-    if missing:
+    if missing and not args.no_fetch_abstracts:
         found = extra_abstracts(missing)
         print(f'other abstracts (OpenReview, arXiv): {sum(bool(found.get(r["key"])) for r in missing)}/{len(missing)}')
     hit = sum(bool(r['work']) for r in rows)
