@@ -20,6 +20,9 @@ export const LANES = ['pricing', 'quant', 'agent', 'text', 'credit']
 export const KINDS = ['model', 'data', 'paper']
 export const SECTORS = ['academia', 'industry', 'mixed']
 export const EVIDENCE = ['explicit', 'lineage']
+// Why an entry is a landmark when the editors judge it, rather than the public numbers
+// (scripts/site/atlas_flow.mjs checks those): the criteria on the page under 收录标准.
+export const BASES = ['first', 'adopted', 'survey', 'industry', 'niche']
 // The same ids as the radar's taxonomy (scripts/arxiv_radar/vocab/taxonomy.yaml).
 export const DOMAINS = ['asset-pricing', 'trading', 'portfolio-risk', 'derivatives', 'credit-banking', 'corporate-finance', 'fin-nlp',
   'crypto-defi', 'macro-policy', 'insurance-household', 'market-structure', 'general']
@@ -64,6 +67,8 @@ export function checkAtlas(raw) {
     if (!STAGES.includes(entry.stage)) problems.push(`${at} stage must be one of ${STAGES.join(', ')}`)
     if (!SEGMENTS.includes(entry.segment)) problems.push(`${at} segment must be one of ${SEGMENTS.join(', ')}`)
     for (const id of list(entry.assets)) if (!ASSETS.includes(id)) problems.push(`${at} unknown asset class ${id}`)
+    for (const id of list(entry.basis)) if (!BASES.includes(id)) problems.push(`${at} unknown basis ${id}`)
+    if (list(entry.basis).length && !text(entry.basis_note)) problems.push(`${at} basis needs basis_note saying why`)
     if (!list(entry.fd).length || !list(entry.tt).length) problems.push(`${at} needs at least one finance domain and one task`)
     for (const link of list(entry.based_on)) {
       if (!text(link?.to)) problems.push(`${at} a based_on entry has no target`)
@@ -104,7 +109,7 @@ export function loadAtlas(dir = ATLAS_DIR) {
       paper: text(entry.paper), github: text(entry.github), hf: text(entry.hf), hf_kind: text(m.hf_kind) || 'models',
       fd: list(entry.fd), tt: list(entry.tt), zh: text(entry.zh), en: text(entry.en), source: text(entry.source),
       stars: number(m.stars), cites: number(m.cites), pushed: text(m.pushed), archived: m.archived === true,
-      stage: entry.stage, segment: entry.segment, assets: list(entry.assets),
+      stage: entry.stage, segment: entry.segment, assets: list(entry.assets), basis: list(entry.basis),
       // Links to milestones are drawn; a general model the entry builds on is named in its card.
       from: list(entry.based_on).filter((link) => ids.has(link.to)).map((link) => ({ id: link.to, evidence: link.evidence, note: text(link.note) })),
       base: list(entry.based_on).filter((link) => !ids.has(link.to)).map((link) => text(link.to)),

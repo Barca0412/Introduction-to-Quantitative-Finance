@@ -6,6 +6,7 @@ export const LANES = ['pricing', 'quant', 'agent', 'text', 'credit']
 const PILL_W = 128, PILL_H = 24, GAP_X = 8, ROW = 31
 const AXIS_W = 54, LANE_GAP = 30, HEAD = 64, FOOT = 40 // the foot carries the figure's name, version and licence
 const EMPTY_YEAR = 16, YEAR_PAD = 12
+const SQ = 8, SQ_GAP = 3, SQ_PAD = 12 // the representative papers' squares, below a year's bars
 
 const yearOf = (entry) => Number(entry.date.slice(0, 4))
 
@@ -14,17 +15,30 @@ const yearOf = (entry) => Number(entry.date.slice(0, 4))
  * A band is as tall as its busiest route needs; a year without milestones is a thin band,
  * so the long quiet stretch before 2018 does not push the recent years off the screen.
  */
-export function flowLayout(entries, lanes = LANES) {
+export function flowLayout(entries, lanes = LANES, { head = HEAD, papers = [] } = {}) {
   if (!entries.length) return { width: 0, height: 0, years: [], lanes: [], nodes: [], edges: [] }
-  const first = Math.min(...entries.map(yearOf)), last = Math.max(...entries.map(yearOf))
+  const allYears = [...entries.map(yearOf), ...papers.map((p) => p.yr)]
+  const first = Math.min(...allYears), last = Math.max(...allYears)
   const cell = new Map() // 'lane|year' -> entries, oldest first
   for (const entry of [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
     const key = `${entry.lane}|${yearOf(entry)}`
     cell.set(key, [...(cell.get(key) || []), entry])
   }
   const busiest = (lane) => Math.max(0, ...[...cell].filter(([key]) => key.startsWith(`${lane}|`)).map(([, list]) => list.length))
-  const cols = Object.fromEntries(lanes.map((lane) => [lane, busiest(lane) > 10 ? 3 : 2]))
+  // Two columns of bars per route; three only where one year holds more than 18 of them, so the
+  // figure stays narrow enough to read at the width of the page and grows downwards instead.
+  const cols = Object.fromEntries(lanes.map((lane) => [lane, busiest(lane) > 18 ? 3 : 2]))
   const rowsIn = (lane, year) => Math.ceil((cell.get(`${lane}|${year}`)?.length || 0) / cols[lane])
+  // Squares: one per representative paper, most cited first, wrapped to the width of the route.
+  const squares = new Map() // 'lane|year' -> papers
+  for (const paper of [...papers].sort((a, b) => (b.c || 0) - (a.c || 0) || a.t.localeCompare(b.t))) {
+    if (!lanes.includes(paper.lane)) continue
+    const key = `${paper.lane}|${paper.yr}`
+    squares.set(key, [...(squares.get(key) || []), paper])
+  }
+  const perRow = (lane) => Math.floor((cols[lane] * PILL_W + (cols[lane] - 1) * GAP_X + SQ_GAP) / (SQ + SQ_GAP))
+  const squareRows = (lane, year) => Math.ceil((squares.get(`${lane}|${year}`)?.length || 0) / perRow(lane))
+  const squareH = (lane, year) => (squareRows(lane, year) ? squareRows(lane, year) * (SQ + SQ_GAP) + SQ_PAD : 0)
 
   let x = AXIS_W
   const laneBoxes = lanes.map((id) => {
@@ -38,22 +52,32 @@ export function flowLayout(entries, lanes = LANES) {
   const years = []
   for (let year = first; year <= last; year++) {
     const rows = Math.max(...lanes.map((lane) => rowsIn(lane, year)))
-    years.push({ year, rows, h: rows ? rows * ROW + YEAR_PAD : EMPTY_YEAR })
+    const tall = Math.max(...lanes.map((lane) => rowsIn(lane, year) * ROW + squareH(lane, year)))
+    years.push({ year, rows, h: tall ? tall + YEAR_PAD : EMPTY_YEAR })
   }
-  const height = HEAD + years.reduce((sum, band) => sum + band.h, 0) + FOOT
+  const height = head + years.reduce((sum, band) => sum + band.h, 0) + FOOT
   let bottom = height - FOOT
   for (const band of years) { band.y1 = bottom; band.y0 = bottom - band.h; bottom = band.y0 }
 
   const nodes = []
+  const dots = []
   for (const band of years) {
     for (const lane of laneBoxes) {
+      // Squares fill the bottom of the band, oldest row at the bottom; the bars share the rest.
+      const sq = squares.get(`${lane.id}|${band.year}`) || []
+      const below = squareH(lane.id, band.year)
+      const n = perRow(lane.id)
+      sq.forEach((paper, i) => {
+        const r = Math.floor(i / n), col = i % n
+        dots.push({ paper, lane: lane.id, x: lane.x + col * (SQ + SQ_GAP), y: band.y1 - SQ_PAD / 2 - (r + 1) * (SQ + SQ_GAP) + SQ_GAP, s: SQ })
+      })
       const list = cell.get(`${lane.id}|${band.year}`) || []
       const rows = Math.ceil(list.length / lane.cols)
       list.forEach((entry, i) => {
         const row = Math.floor(i / lane.cols), col = i % lane.cols
         const inRow = Math.min(lane.cols, list.length - row * lane.cols)
         const indent = (lane.cols - inRow) * (PILL_W + GAP_X) / 2
-        const cy = band.y1 - (row + 0.5) * (band.h / rows)
+        const cy = band.y1 - below - (row + 0.5) * ((band.h - below) / rows)
         nodes.push({ id: entry.id, entry, lane: lane.id, x: lane.x + indent + col * (PILL_W + GAP_X), y: cy - PILL_H / 2, w: PILL_W, h: PILL_H })
       })
     }
@@ -68,7 +92,8 @@ export function flowLayout(entries, lanes = LANES) {
       edges.push({ from: parent.id, to: node.id, evidence: link.evidence, cross: parent.lane !== node.lane, d: curve(parent, node) })
     }
   }
-  return { width, height, years, lanes: laneBoxes, nodes, edges, pill: { w: PILL_W, h: PILL_H } }
+  for (const box of laneBoxes) box.papers = papers.filter((p) => p.lane === box.id).length
+  return { width, height, years, lanes: laneBoxes, nodes, dots, edges, pill: { w: PILL_W, h: PILL_H } }
 }
 
 // From the top of the older milestone up to the bottom of the newer one; side to side
@@ -85,6 +110,50 @@ function curve(a, b) {
   return `M${r(ax)},${r(y1)} C${r(ax)},${r(mid)} ${r(bx)},${r(mid)} ${r(bx)},${r(y2)}`
 }
 const r = (n) => Math.round(n * 10) / 10
+
+/**
+ * Text broken into lines no wider than `width` at font size `size` (by textWidth): Latin at
+ * spaces, Chinese after its enumeration commas, or anywhere when a phrase alone is too wide.
+ */
+export function wrapText(text, width, size = 12) {
+  const cjk = /[⺀-鿿]/.test(text)
+  const pieces = String(text).split(cjk ? /(?<=[、，；])/ : /(?<= )/)
+  const lines = []
+  let line = ''
+  const push = (piece) => {
+    if (!line || textWidth((line + piece).trimEnd(), size) <= width) { line += piece; return }
+    lines.push(line.trimEnd())
+    line = piece.trimStart()
+  }
+  for (const piece of pieces) {
+    if (textWidth(piece.trimEnd(), size) <= width) push(piece)
+    else for (const ch of piece) push(ch)
+  }
+  if (line.trim()) lines.push(line.trimEnd())
+  return lines
+}
+
+/**
+ * The heads of the routes: name, count and note, each broken to the width of its route, and the
+ * height of the tallest head, so that no head runs into the next route.
+ */
+export function laneHeads(lanes, label) {
+  const NAME = 15, NAME_LH = 19, NOTE = 12, NOTE_LH = 16
+  const heads = lanes.map((lane) => {
+    const width = lane.w - 4
+    const name = wrapText(label.name(lane), width, NAME)
+    const note = wrapText(label.note(lane), width, NOTE)
+    let y = 16
+    const lines = []
+    for (const text of name) { lines.push({ text, y, kind: 'name' }); y += NAME_LH }
+    y -= 3
+    lines.push({ text: label.count(lane), y, kind: 'count' }); y += NOTE_LH + 2
+    for (const text of note) { lines.push({ text, y, kind: 'note' }); y += NOTE_LH }
+    return { id: lane.id, x: lane.x, w: lane.w, lines, bottom: y - NOTE_LH + 6 }
+  })
+  const bar = Math.max(...heads.map((h) => h.bottom)) + 6
+  return { heads, bar, head: bar + 14 }
+}
 
 /** A name that fits a pill: the rough width of mixed Latin and CJK text at the pill's size. */
 export function textWidth(text, size = 12.5) {

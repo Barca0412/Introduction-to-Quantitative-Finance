@@ -25,7 +25,7 @@
 
 .atlas section { margin-block-start: clamp(56px, 7vw, 96px); }
 .atlas section > h2 { font-size: clamp(1.5rem, 2.4vw, 2.25rem); }
-.atlas section > p.lead { max-inline-size: 48em; margin-block-start: 10px; color: var(--muted); }
+.atlas section > p.lead { margin-block-start: 10px; color: var(--muted); }
 .atlas-fig { margin-block-start: 26px; padding: 22px 22px 16px; border-radius: var(--fig-radius); background: var(--surface); }
 .atlas-scroll { overflow-x: auto; }
 .atlas-fig-foot { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-block-start: 12px; font-size: var(--step-small); color: var(--muted); }
@@ -58,6 +58,11 @@
 .flow .aside text { fill: var(--ink); font-size: 12px; dominant-baseline: central; }
 .flow .aside .aside-h { fill: var(--muted); font-size: 12px; font-weight: 600; }
 .flow .lg-fill { fill: var(--ink); }
+.flow-wrap { position: relative; }
+.flow .dots rect { fill: var(--lane); opacity: 0.8; transition: opacity 120ms ease-out; }
+.flow .dots a { cursor: pointer; }
+.flow .dots rect.on, .flow .dots a:hover rect { opacity: 1; stroke: var(--ink); stroke-width: 1.2; }
+.flow .lg-dot { fill: var(--ink); opacity: 0.8; }
 .flow .lg-line { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
 .flow .lg-mark { fill: var(--ink); }
 .flow .share-all { fill: var(--bg); stroke: var(--lane); stroke-width: 1.2; }

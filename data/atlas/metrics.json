@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-18",
+ "fetched": "2026-12-19",
  "items": {
   "fama-french-1993": {
    "cites": 31723,
@@ -14,7 +14,7 @@
    "cited_title": "Corporate distress diagnosis: Comparisons using linear discriminant analysis and neural networks (the Italian experience)"
   },
   "moody-saffell": {
-   "cites": 778,
+   "cites": 779,
    "cited_title": "Learning to trade via direct reinforcement"
   },
   "bolton-hand": {
@@ -22,11 +22,11 @@
    "cited_title": "Statistical Fraud Detection: A Review"
   },
   "welch-goyal": {
-   "cites": 4300,
+   "cites": 4304,
    "cited_title": "A Comprehensive Look at The Empirical Performance of Equity Premium Prediction"
   },
   "antweiler-frank": {
-   "cites": 2844,
+   "cites": 2846,
    "cited_title": "Is All That Talk Just Noise? The Information Content of Internet Stock Message Boards"
   },
   "campbell-thompson": {
@@ -34,11 +34,11 @@
    "cited_title": "Predicting Excess Stock Returns Out of Sample: Can Anything Beat the Historical Average?"
   },
   "nevmyvaka-feng-kearns": {
-   "cites": 425,
+   "cites": 427,
    "cited_title": "Reinforcement learning for optimized trade execution"
   },
   "tetlock-media-sentiment": {
-   "cites": 6127,
+   "cites": 6135,
    "cited_title": "Giving Content to Investor Sentiment: The Role of Media in the Stock Market"
   },
   "das-chen": {
@@ -50,15 +50,15 @@
    "cited_title": "Predicting risk from financial reports with regression"
   },
   "khandani-kim-lo": {
-   "cites": 1466,
+   "cites": 1468,
    "cited_title": "Consumer credit-risk models via machine-learning algorithms"
   },
   "bollen-twitter-mood": {
-   "cites": 6658,
+   "cites": 6660,
    "cited_title": "Twitter mood predicts the stock market"
   },
   "loughran-mcdonald": {
-   "cites": 7672,
+   "cites": 7678,
    "cited_title": "When Is a Liability Not a Liability? Textual Analysis, Dictionaries, and 10‐Ks"
   },
   "lobster": {
@@ -66,11 +66,11 @@
    "cited_title": "LOBSTER: Limit Order Book Reconstruction System"
   },
   "mclean-pontiff": {
-   "cites": 1852,
+   "cites": 1857,
    "cited_title": "Does Academic Research Destroy Stock Return Predictability?"
   },
   "green-hand-zhang": {
-   "cites": 783,
+   "cites": 784,
    "cited_title": "The Characteristics that Provide Independent Information about Average U.S. Monthly Stock Returns"
   },
   "financial-phrasebank": {
@@ -79,11 +79,11 @@
    "cited_title": "Good debt or bad debt: Detecting semantic orientations in economic texts"
   },
   "jegadeesh-wu": {
-   "cites": 641,
+   "cites": 642,
    "cited_title": "Word power: A new approach for content analysis"
   },
   "harvey-liu-zhu": {
-   "cites": 2843,
+   "cites": 2855,
    "cited_title": "… and the Cross-Section of Expected Returns"
   },
   "lewellen-cross-section": {
@@ -91,7 +91,7 @@
    "cited_title": "The Cross-section of Expected Stock Returns"
   },
   "lessmann-credit-benchmark": {
-   "cites": 2121,
+   "cites": 2124,
    "cited_title": "Benchmarking state-of-the-art classification algorithms for credit scoring: An update of research"
   },
   "butaru-credit-card": {
@@ -99,7 +99,7 @@
    "cited_title": "Risk and Risk Management in the Credit Card Industry"
   },
   "baker-bloom-davis": {
-   "cites": 14544,
+   "cites": 14566,
    "cited_title": "Measuring Economic Policy Uncertainty"
   },
   "numerai": {
@@ -107,15 +107,15 @@
    "pushed": "2026-11-18"
   },
   "ulb-credit-card-fraud": {
-   "cites": 1204,
+   "cites": 1206,
    "cited_title": "Calibrating Probability with Undersampling for Unbalanced Classification"
   },
   "alphas-101": {
-   "cites": 162,
+   "cites": 163,
    "cited_title": "101 Formulaic Alphas"
   },
   "deep-direct-rl": {
-   "cites": 1129,
+   "cites": 1132,
    "cited_title": "Deep Direct Reinforcement Learning for Financial Signal Representation and Trading"
   },
   "deep-portfolios": {
@@ -123,9 +123,9 @@
    "cited_title": "Deep learning for finance: deep portfolios"
   },
   "xgboost": {
-   "stars": 29098,
-   "pushed": "2026-12-17",
-   "cites": 80624,
+   "stars": 29103,
+   "pushed": "2026-12-19",
+   "cites": 80780,
    "cited_title": "XGBoost: A Scalable Tree Boosting System"
   },
   "sirignano-mortgage": {
@@ -137,15 +137,15 @@
    "pushed": "2021-05-30"
   },
   "krauss-do-huck": {
-   "cites": 1072,
+   "cites": 1073,
    "cited_title": "Deep neural networks, gradient-boosted trees, random forests: Statistical arbitrage on the S&P 500"
   },
   "freyberger-neuhierl-weber": {
-   "cites": 811,
+   "cites": 812,
    "cited_title": "Dissecting Characteristics Nonparametrically"
   },
   "gentzkow-kelly-taddy": {
-   "cites": 1891,
+   "cites": 1898,
    "cited_title": "Text as Data"
   },
   "fi-2010": {
@@ -153,29 +153,29 @@
    "cited_title": "Benchmark dataset for mid‐price forecasting of limit order book data with machine learning methods"
   },
   "hou-xue-zhang": {
-   "cites": 1463,
+   "cites": 1465,
    "cited_title": "Replicating Anomalies"
   },
   "pgportfolio": {
-   "stars": 1855,
+   "stars": 1856,
    "pushed": "2021-10-09",
-   "cites": 889,
+   "cites": 891,
    "cited_title": "A Deep Reinforcement Learning Framework for the Financial Portfolio Management Problem"
   },
   "fuster-predictably-unequal": {
-   "cites": 1180,
+   "cites": 1185,
    "cited_title": "Predictably Unequal? The Effects of Machine Learning on Credit Markets"
   },
   "hassan-political-risk": {
-   "cites": 1788,
+   "cites": 1796,
    "cited_title": "Firm-Level Political Risk: Measurement and Effects"
   },
   "kozak-nagel-santosh": {
-   "cites": 901,
+   "cites": 902,
    "cited_title": "Shrinking the cross-section"
   },
   "fischer-krauss": {
-   "cites": 4144,
+   "cites": 4149,
    "cited_title": "Deep learning with long short-term memory networks for financial market predictions"
   },
   "han-chaotic-whispers": {
@@ -183,25 +183,25 @@
    "cited_title": "Listening to Chaotic Whispers: A Deep Learning Framework for News-oriented Stock Trend Prediction"
   },
   "lightgbm": {
-   "stars": 19096,
-   "pushed": "2026-12-18",
-   "cites": 24985,
+   "stars": 19098,
+   "pushed": "2026-12-19",
+   "cites": 25035,
    "cited_title": "LightGBM: A Highly Efficient Gradient Boosting Decision Tree"
   },
   "deep-hedging": {
-   "cites": 723,
+   "cites": 724,
    "cited_title": "Deep hedging"
   },
   "robo-advising": {
-   "cites": 752,
+   "cites": 757,
    "cited_title": "The Promises and Pitfalls of Robo-Advising"
   },
   "sirignano-cont": {
-   "cites": 526,
+   "cites": 528,
    "cited_title": "Universal features of price formation in financial markets: perspectives from deep learning"
   },
   "berg-digital-footprints": {
-   "cites": 1541,
+   "cites": 1546,
    "cited_title": "On the Rise of FinTechs: Credit Scoring Using Digital Footprints"
   },
   "fiqa-2018": {
@@ -212,7 +212,7 @@
   "ipca": {
    "stars": 271,
    "pushed": "2022-08-15",
-   "cites": 1017,
+   "cites": 1018,
    "cited_title": "Characteristics are covariances: A unified model of risk and return"
   },
   "noll-french-mtpl": {
@@ -245,7 +245,7 @@
   "deeplob": {
    "stars": 633,
    "pushed": "2021-07-15",
-   "cites": 489,
+   "cites": 490,
    "cited_title": "DeepLOB: Deep Convolutional Neural Networks for Limit Order Books"
   },
   "rsr": {
@@ -255,13 +255,13 @@
    "cited_title": "Temporal Relational Ranking for Stock Prediction"
   },
   "gem-alipay": {
-   "cites": 514,
+   "cites": 515,
    "cited_title": "Heterogeneous Graph Neural Networks for Malicious Account Detection"
   },
   "gu-kelly-xiu": {
    "stars": 115,
    "pushed": "2019-06-24",
-   "cites": 3931,
+   "cites": 3938,
    "cited_title": "Empirical Asset Pricing via Machine Learning"
   },
   "deep-learning-volatility": {
@@ -277,11 +277,11 @@
   "chen-pelger-zhu": {
    "stars": 157,
    "pushed": "2021-07-17",
-   "cites": 880,
+   "cites": 879,
    "cited_title": "Deep Learning in Asset Pricing"
   },
   "abides": {
-   "stars": 614,
+   "stars": 616,
    "pushed": "2023-07-06",
    "cites": 156,
    "cited_title": "ABIDES: Towards High-Fidelity Multi-Agent Market Simulation"
@@ -291,7 +291,7 @@
    "cited_title": "Enhancing Time-Series Momentum Strategies Using Deep Neural Networks"
   },
   "elliptic-dataset": {
-   "cites": 1187,
+   "cites": 1189,
    "cited_title": "Anti-Money Laundering in Bitcoin: Experimenting with Graph Convolutional Networks for Financial Forensics"
   },
   "qin-yang-earnings-call": {
@@ -308,15 +308,15 @@
    "stars": 2308,
    "pushed": "2026-10-12",
    "hf_kind": "models",
-   "cites": 2413,
+   "cites": 2415,
    "cited_title": "FinBERT: Financial Sentiment Analysis with Pre-trained Language Models"
   },
   "ke-kelly-xiu": {
-   "cites": 197,
+   "cites": 198,
    "cited_title": "Predicting Returns With Text Data"
   },
   "avramov-cheng-metzker": {
-   "cites": 329,
+   "cites": 331,
    "cited_title": "Machine Learning vs. Economic Restrictions: Evidence from Stock Return Predictability"
   },
   "bryzgalova-pelger-zhu": {
@@ -324,7 +324,7 @@
    "cited_title": "Forest through the Trees: Building Cross‐Sections of Stock Returns"
   },
   "bybee-business-news": {
-   "cites": 272,
+   "cites": 273,
    "cited_title": "Business News and Business Cycles"
   },
   "deep-portfolio-optimisation": {
@@ -335,7 +335,7 @@
    "stars": 1112,
    "pushed": "2026-10-27",
    "hf_kind": "datasets",
-   "cites": 565,
+   "cites": 567,
    "cited_title": "Open Source Cross-Sectional Asset Pricing"
   },
   "finbert-yang": {
@@ -346,19 +346,19 @@
    "cited_title": "FinBERT: A Pretrained Language Model for Financial Communications"
   },
   "autoencoder-ap": {
-   "cites": 637,
+   "cites": 638,
    "cited_title": "Autoencoder asset pricing models"
   },
   "qlib": {
-   "stars": 51154,
+   "stars": 51188,
    "pushed": "2026-12-09",
    "cites": 225,
    "cited_title": "Qlib: An AI-oriented Quantitative Investment Platform"
   },
   "finrl": {
-   "stars": 17330,
+   "stars": 17343,
    "pushed": "2026-12-15",
-   "cites": 320,
+   "cites": 322,
    "cited_title": "FinRL: A Deep Reinforcement Learning Library for Automated Stock Trading in Quantitative Finance"
   },
   "leippold-wang-zhou": {
@@ -372,14 +372,14 @@
   "jensen-kelly-pedersen": {
    "stars": 383,
    "pushed": "2026-05-29",
-   "cites": 798,
+   "cites": 799,
    "cited_title": "Is There a Replication Crisis in Finance?"
   },
   "tat-qa": {
    "stars": 150,
    "pushed": "2024-12-09",
    "hf_kind": "datasets",
-   "cites": 795,
+   "cites": 796,
    "cited_title": "TAT-QA: A Question Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance"
   },
   "edgar-corpus": {
@@ -409,11 +409,11 @@
    "cited_title": "FinRL-Meta: Market Environments and Benchmarks for Data-Driven Financial Reinforcement Learning"
   },
   "virtue-of-complexity": {
-   "cites": 317,
+   "cites": 319,
    "cited_title": "The Virtue of Complexity in Return Prediction"
   },
   "m6-competition": {
-   "cites": 68,
+   "cites": 69,
    "cited_title": "The M6 forecasting competition: Bridging the gap between forecasting and investment decisions"
   },
   "finer-139": {
@@ -434,7 +434,7 @@
    "stars": 58,
    "pushed": "2025-02-11",
    "hf_kind": "models",
-   "cites": 245,
+   "cites": 246,
    "cited_title": "When FLUE Meets FLANG: Benchmarks and Large Pretrained Language Model for Financial Domain"
   },
   "bbt-fint5": {
@@ -444,11 +444,11 @@
    "cited_title": "BBT-Fin: Comprehensive Construction of Chinese Financial Domain Pre-trained Language Model, Corpus and Benchmark"
   },
   "bloomberggpt": {
-   "cites": 2567,
+   "cites": 2570,
    "cited_title": "BloombergGPT: A Large Language Model for Finance"
   },
   "trademaster": {
-   "stars": 3158,
+   "stars": 3159,
    "pushed": "2025-06-04",
    "cites": 55,
    "cited_title": "TradeMaster: A Holistic Quantitative Trading Platform Empowered by Reinforcement Learning"
@@ -458,7 +458,7 @@
    "cited_title": "Expected Returns and Large Language Models"
   },
   "lopez-lira-tang": {
-   "cites": 772,
+   "cites": 775,
    "cited_title": "Can ChatGPT forecast stock price movements? Return predictability and large language models"
   },
   "trillion-dollar-words": {
@@ -476,20 +476,20 @@
    "cited_title": "XuanYuan 2.0: A Large Chinese Financial Chat Model with Hundreds of Billions Parameters"
   },
   "alphagen": {
-   "stars": 1319,
+   "stars": 1321,
    "pushed": "2026-06-04",
-   "cites": 124,
+   "cites": 125,
    "cited_title": "Generating Synergistic Formulaic Alpha Collections via Reinforcement Learning"
   },
   "amlworld": {
-   "cites": 256,
+   "cites": 257,
    "cited_title": "Realistic Synthetic Financial Transactions for Anti-Money Laundering Models"
   },
   "fingpt": {
-   "stars": 21821,
+   "stars": 21828,
    "pushed": "2026-12-15",
    "hf_kind": "models",
-   "cites": 1106,
+   "cites": 1110,
    "cited_title": "FinGPT: Open-Source Financial Large Language Models"
   },
   "pixiu-finma": {
@@ -504,7 +504,7 @@
    "cited_title": "Alpha-GPT: Human-AI Interactive Alpha Mining for Quantitative Investment"
   },
   "kelly-xiu-survey": {
-   "cites": 191,
+   "cites": 192,
    "cited_title": "Financial Machine Learning"
   },
   "fineval": {
@@ -513,13 +513,6 @@
    "hf_kind": "datasets",
    "cites": 164,
    "cited_title": "FinEval: A Chinese Financial Domain Knowledge Evaluation Benchmark for Large Language Models"
-  },
-  "cfgpt": {
-   "stars": 105,
-   "pushed": "2026-11-18",
-   "hf_kind": "models",
-   "cites": 54,
-   "cited_title": "CFGPT: Chinese Financial Assistant with Large Language Model"
   },
   "investlm": {
    "stars": 160,
@@ -536,10 +529,10 @@
    "cited_title": "DISC-FinLLM: A Chinese Financial Large Language Model based on Multiple Experts Fine-tuning"
   },
   "timesfm": {
-   "stars": 36486,
+   "stars": 36508,
    "pushed": "2026-12-17",
    "hf_kind": "models",
-   "cites": 1372,
+   "cites": 1380,
    "cited_title": "A decoder-only foundation model for time-series forecasting"
   },
   "financebench": {
@@ -550,7 +543,7 @@
    "cited_title": "FinanceBench: A New Benchmark for Financial Question Answering"
   },
   "finmem": {
-   "stars": 977,
+   "stars": 978,
    "pushed": "2024-08-18",
    "cites": 254,
    "cited_title": "FinMem: A Performance-Enhanced LLM Trading Agent with Layered Memory and Character Design"
@@ -558,20 +551,20 @@
   "finagent": {
    "stars": 78,
    "pushed": "2024-08-31",
-   "cites": 334,
+   "cites": 335,
    "cited_title": "A Multimodal Foundation Agent for Financial Trading: Tool-Augmented, Diversified, and Generalist"
   },
   "finben": {
    "stars": 19,
    "pushed": "2026-10-08",
-   "cites": 541,
+   "cites": 543,
    "cited_title": "FinBen: A Holistic Financial Benchmark for Large Language Models"
   },
   "chronos": {
-   "stars": 6581,
+   "stars": 6589,
    "pushed": "2026-12-18",
    "hf_kind": "models",
-   "cites": 2227,
+   "cites": 2235,
    "cited_title": "Chronos: Learning the Language of Time Series"
   },
   "cflue": {
@@ -581,9 +574,9 @@
    "cited_title": "Benchmarking Large Language Models on CFLUE - A Chinese Financial Language Understanding Evaluation Dataset"
   },
   "finrobot": {
-   "stars": 8607,
+   "stars": 8608,
    "pushed": "2026-12-15",
-   "cites": 199,
+   "cites": 200,
    "cited_title": "FinRobot: An Open-Source AI Agent Platform for Financial Applications using Large Language Models"
   },
   "fincon": {
@@ -593,7 +586,7 @@
    "cited_title": "FinCon: A Synthesized LLM Multi-Agent System with Conceptual Verbal Reinforcement for Enhanced Financial Decision Making"
   },
   "stockagent": {
-   "stars": 723,
+   "stars": 725,
    "pushed": "2026-06-16",
    "cites": 122,
    "cited_title": "When AI Meets Finance (StockAgent): A Benchmark for Simulating Large Language Model Behaviors in Controlled Trading Environments"
@@ -604,7 +597,7 @@
    "cited_title": "Open-FinLLMs: Open Multimodal Large Language Models for Financial Applications"
   },
   "ai-hedge-fund": {
-   "stars": 65149,
+   "stars": 65167,
    "pushed": "2026-12-08"
   },
   "investorbench": {
@@ -614,15 +607,15 @@
    "cited_title": "INVESTORBENCH: A Benchmark for Financial Decision-Making Tasks with LLM-based Agent"
   },
   "tradingagents": {
-   "stars": 126637,
+   "stars": 126724,
    "pushed": "2026-12-15",
-   "cites": 413,
+   "cites": 415,
    "cited_title": "TradingAgents: Multi-Agents LLM Financial Trading Framework"
   },
   "alphaagent": {
    "stars": 451,
    "pushed": "2026-07-03",
-   "cites": 105,
+   "cites": 106,
    "cited_title": "AlphaAgent: LLM-Driven Alpha Mining with Regularized Exploration to Counteract Alpha Decay"
   },
   "fin-o1": {
@@ -659,7 +652,7 @@
    "cited_title": "Can LLM-based Financial Investing Strategies Outperform the Market in Long Run?"
   },
   "rd-agent-q": {
-   "stars": 15794,
+   "stars": 15809,
    "pushed": "2026-12-10",
    "cites": 81,
    "cited_title": "R&D-Agent-Quant: A Multi-Agent Framework for Data-Centric Factors and Model Joint Optimization"
@@ -671,7 +664,7 @@
    "cited_title": "Finance Agent Benchmark: Benchmarking LLMs on Real-world Financial Research Tasks"
   },
   "kronos": {
-   "stars": 50074,
+   "stars": 50186,
    "pushed": "2026-04-13",
    "hf_kind": "models",
    "cites": 31,
@@ -692,7 +685,7 @@
    "cited_title": "When Agents Trade: Live Multi-Market Trading Benchmark for LLM Agents"
   },
   "ai-trader": {
-   "stars": 23649,
+   "stars": 23661,
    "pushed": "2026-12-18",
    "cites": 44,
    "cited_title": "AI-Trader: Benchmarking Autonomous Agents in Real-Time Financial Markets"
@@ -710,11 +703,548 @@
    "cited_title": "LiveTradeBench: Seeking Real-World Alpha with Large Language Models"
   },
   "quantaalpha": {
-   "stars": 1729,
+   "stars": 1730,
    "pushed": "2026-06-29",
    "hf_kind": "datasets",
-   "cites": 40,
+   "cites": 41,
    "cited_title": "QuantaAlpha: An Evolutionary Framework for LLM-Driven Alpha Mining"
+  },
+  "cryptotrade": {
+   "stars": 168,
+   "pushed": "2024-12-01",
+   "cites": 88,
+   "cited_title": "CryptoTrade: A Reflective LLM-based Agent to Guide Zero-shot Cryptocurrency Trading"
+  },
+  "fatemi-multi-agent-qa": {
+   "cites": 41,
+   "cited_title": "Enhancing Financial Question Answering with a Multi-Agent Reflection Framework"
+  },
+  "li-neural-symbolic-factor": {
+   "cites": 40,
+   "cited_title": "Can Large Language Models Mine Interpretable Financial Factors More Effectively? A Neural-Symbolic Factor Mining Agent Model"
+  },
+  "dong-llm-agents-finance-survey": {
+   "cites": 65,
+   "cited_title": "Large Language Model Agents in Finance: A Survey Bridging Research, Practice, and Real-World Deployment"
+  },
+  "hedgeagents": {
+   "cites": 60,
+   "cited_title": "HedgeAgents: A Balanced-aware Multi-agent Financial Trading System"
+  },
+  "finagentbench": {
+   "cites": 59,
+   "cited_title": "FinAgentBench: A Benchmark Dataset for Agentic Retrieval in Financial Question Answering"
+  },
+  "flag-trader": {
+   "cites": 52,
+   "cited_title": "FLAG-TRADER: Fusion LLM-Agent with Gradient-based Reinforcement Learning for Financial Trading"
+  },
+  "finresearchbench": {
+   "cites": 24,
+   "cited_title": "FinResearchBench: A Logic Tree based Agent-as-a-Judge Evaluation Framework for Financial Research Agents"
+  },
+  "fincad": {
+   "cites": 14,
+   "cited_title": "Summoning the Oracle to Slay It: Mitigating Look-Ahead Bias in Financial Backtesting with Large Language Models"
+  },
+  "byrd-smpc-federated": {
+   "cites": 333,
+   "cited_title": "Differentially private secure multi-party computation for federated learning in financial applications"
+  },
+  "lorenz-aml-bitcoin": {
+   "cites": 252,
+   "cited_title": "Machine learning methods to detect money laundering in the bitcoin blockchain in the presence of label scarcity"
+  },
+  "cheng-spatiotemporal-fraud": {
+   "cites": 185,
+   "cited_title": "Spatio-Temporal Attention-Based Neural Network for Credit Card Fraud Detection"
+  },
+  "yang-sme-supply-chain-risk": {
+   "cites": 137,
+   "cited_title": "Financial Risk Analysis for SMEs with Graph-based Supply Chain Mining"
+  },
+  "cheng-networked-loan-guarantee": {
+   "cites": 41,
+   "cited_title": "Risk Guarantee Prediction in Networked-Loans"
+  },
+  "xu-consumer-loan-fraud": {
+   "cites": 117,
+   "cited_title": "Towards Consumer Loan Fraud Detection: Graph Neural Networks with Role-Constrained Conditional Random Field"
+  },
+  "laundrograph": {
+   "cites": 87,
+   "cited_title": "LaundroGraph: Self-Supervised Graph Representation Learning for Anti-Money Laundering"
+  },
+  "elliptic-plusplus": {
+   "stars": 173,
+   "pushed": "2023-11-25",
+   "cites": 219,
+   "cited_title": "Demystifying Fraudulent Transactions and Illicit Nodes in the Bitcoin Network for Financial Forensics"
+  },
+  "xiang-semi-supervised-fraud": {
+   "stars": 354,
+   "pushed": "2026-10-07",
+   "cites": 217,
+   "cited_title": "Semi-supervised Credit Card Fraud Detection via Attribute-Driven Graph Representation"
+  },
+  "skalski-transaction-pretraining": {
+   "cites": 34,
+   "cited_title": "Towards a Foundation Purchasing Model: Pretrained Generative Autoregression on Transaction Sequences"
+  },
+  "egressy-directed-multigraph-gnn": {
+   "cites": 91,
+   "cited_title": "Provably Powerful Graph Neural Networks for Directed Multigraphs"
+  },
+  "mollaev-mbd": {
+   "stars": 10,
+   "pushed": "2025-03-03",
+   "hf_kind": "datasets",
+   "cites": 24,
+   "cited_title": "Multimodal Banking Dataset: Understanding Client Needs through Event Sequences"
+  },
+  "tan-finfre-rag": {
+   "cites": 16,
+   "cited_title": "Understanding Structured Financial Data with LLMs: A Case Study on Fraud Detection"
+  },
+  "engle-climate-hedging": {
+   "cites": 1823,
+   "cited_title": "Hedging Climate Change News"
+  },
+  "cieslak-fed-put": {
+   "cites": 216,
+   "cited_title": "The Economics of the Fed Put"
+  },
+  "mehta-fund-categorization": {
+   "cites": 13,
+   "cited_title": "Machine learning fund categorizations"
+  },
+  "goldstein-big-data": {
+   "cites": 252,
+   "cited_title": "Big Data in Finance"
+  },
+  "erel-director-selection": {
+   "cites": 250,
+   "cited_title": "Selecting Directors Using Machine Learning"
+  },
+  "dong-anomaly-market": {
+   "cites": 222,
+   "cited_title": "Anomalies and the Expected Market Return"
+  },
+  "florackis-cyber-risk": {
+   "cites": 411,
+   "cited_title": "Cybersecurity Risk"
+  },
+  "obaid-photo-sentiment": {
+   "cites": 240,
+   "cited_title": "A picture is worth a thousand words: Measuring investor sentiment by combining machine learning and photos from news"
+  },
+  "martin-nagel-market-efficiency": {
+   "cites": 190,
+   "cited_title": "Market efficiency in the age of big data"
+  },
+  "van-binsbergen-earnings": {
+   "cites": 135,
+   "cited_title": "Man versus Machine Learning: The Term Structure of Earnings Expectations and Conditional Biases"
+  },
+  "bali-option-ml": {
+   "cites": 229,
+   "cited_title": "Option Return Predictability with Machine Learning and Big Data"
+  },
+  "abis-veldkamp-knowledge": {
+   "cites": 189,
+   "cited_title": "The Changing Economics of Knowledge Production"
+  },
+  "bybee-narrative-pricing": {
+   "cites": 187,
+   "cited_title": "Narrative Asset Pricing: Interpretable Systematic Risk Factors from News Text"
+  },
+  "demiguel-fund-selection": {
+   "cites": 147,
+   "cited_title": "Machine learning and fund characteristics help to select mutual funds with positive alpha"
+  },
+  "cao-man-machine": {
+   "cites": 259,
+   "cited_title": "From Man vs. Machine to Man + Machine: The art and AI of stock analyses"
+  },
+  "bogousslavsky-iti": {
+   "cites": 93,
+   "cited_title": "Informed Trading Intensity"
+  },
+  "yang-ensemble-drl": {
+   "cites": 496,
+   "cited_title": "Deep reinforcement learning for automated stock trading: an ensemble strategy"
+  },
+  "ding-hmg-transformer": {
+   "cites": 326,
+   "cited_title": "Hierarchical Multi-Scale Gaussian Transformer for Stock Movement Prediction"
+  },
+  "sarl": {
+   "cites": 251,
+   "cited_title": "Reinforcement-Learning Based Portfolio Management with Augmented Asset Movement Prediction States"
+  },
+  "irdpg": {
+   "cites": 204,
+   "cited_title": "Adaptive Quantitative Trading: An Imitative Deep Reinforcement Learning Approach"
+  },
+  "html-volatility": {
+   "stars": 63,
+   "pushed": "2024-01-05",
+   "cites": 164,
+   "cited_title": "HTML: Hierarchical Transformer-based Multi-task Learning for Volatility Prediction"
+  },
+  "easley-microstructure-ml": {
+   "cites": 121,
+   "cited_title": "Microstructure in the Machine Age"
+  },
+  "rat": {
+   "cites": 108,
+   "cited_title": "Relation-Aware Transformer for Portfolio Policy Learning"
+  },
+  "karpe-lob-marl": {
+   "cites": 94,
+   "cited_title": "Multi-agent reinforcement learning in a realistic limit order book market simulation"
+  },
+  "lin-beling-ppo-execution": {
+   "cites": 92,
+   "cited_title": "An End-to-End Optimal Trade Execution Framework based on Proximal Policy Optimization"
+  },
+  "maps": {
+   "cites": 75,
+   "cited_title": "MAPS: Multi-Agent reinforcement learning-based Portfolio management System."
+  },
+  "trvo": {
+   "cites": 71,
+   "cited_title": "Risk-Averse Trust Region Optimization for Reward-Volatility Reduction"
+  },
+  "wang-expert-opinion": {
+   "cites": 63,
+   "cited_title": "Incorporating Expert-Based Investment Opinion Signals in Stock Prediction: A Deep Learning Framework"
+  },
+  "cohen-image-trading": {
+   "cites": 56,
+   "cited_title": "Trading via image classification"
+  },
+  "vittori-option-hedging": {
+   "cites": 44,
+   "cited_title": "Option hedging with risk averse reinforcement learning"
+  },
+  "sthan-sr": {
+   "stars": 111,
+   "pushed": "2021-06-08",
+   "cites": 249,
+   "cited_title": "Stock Selection via Spatiotemporal Hypergraph Attention Network: A Learning to Rank Approach"
+  },
+  "dtml": {
+   "cites": 231,
+   "cited_title": "Accurate Multivariate Stock Movement Prediction via Data-Axis Transformer with Multi-Level Contexts"
+  },
+  "deeptrader": {
+   "stars": 130,
+   "pushed": "2023-11-11",
+   "cites": 224,
+   "cited_title": "DeepTrader: A Deep Reinforcement Learning Approach for Risk-Return Balanced Portfolio Management with Market Conditions Embedding"
+  },
+  "tra": {
+   "stars": 51188,
+   "pushed": "2026-12-09",
+   "cites": 113,
+   "cited_title": "Learning Multiple Stock Trading Patterns with Temporal Routing Adaptor and Optimal Transport"
+  },
+  "abides-gym": {
+   "stars": 181,
+   "pushed": "2024-07-22",
+   "archived": true,
+   "cites": 87,
+   "cited_title": "ABIDES-gym: gym environments for multi-agent discrete event simulation and application to financial markets"
+  },
+  "opd-order-execution": {
+   "stars": 51188,
+   "pushed": "2026-12-09",
+   "cites": 73,
+   "cited_title": "Universal Trading for Order Execution with Oracle Policy Distillation"
+  },
+  "hrpm": {
+   "cites": 71,
+   "cited_title": "Commission Fee is not Enough: A Hierarchical Reinforced Framework for Portfolio Management"
+  },
+  "deep-risk-model": {
+   "cites": 25,
+   "cited_title": "Deep risk model: a deep learning solution for mining latent risk factors to improve covariance matrix estimation"
+  },
+  "thgnn": {
+   "stars": 129,
+   "pushed": "2024-04-15",
+   "cites": 236,
+   "cited_title": "Temporal and Heterogeneous Graph Neural Network for Financial Time Series Prediction"
+  },
+  "factorvae": {
+   "cites": 142,
+   "cited_title": "FactorVAE: A Probabilistic Dynamic Factor Model Based on Variational Autoencoder for Predicting Cross-Sectional Stock Returns"
+  },
+  "alsp-tf": {
+   "cites": 90,
+   "cited_title": "Adaptive Long-Short Pattern Transformer for Stock Investment Selection"
+  },
+  "numhtml": {
+   "cites": 76,
+   "cited_title": "NumHTML: Numeric-Oriented Hierarchical Transformer Model for Multi-Task Financial Forecasting"
+  },
+  "metatrader": {
+   "cites": 75,
+   "cited_title": "MetaTrader: An Reinforcement Learning Approach Integrating Diverse Policies for Portfolio Optimization"
+  },
+  "deepscalper": {
+   "cites": 59,
+   "cited_title": "DeepScalper: A Risk-Aware Reinforcement Learning Framework to Capture Fleeting Intraday Trading Opportunities"
+  },
+  "murray-deep-hedging": {
+   "cites": 47,
+   "cited_title": "Deep Hedging: Continuous Reinforcement Learning for Hedging of General Portfolios across Multiple Risk Aversions"
+  },
+  "byrd-spoofing": {
+   "cites": 20,
+   "cited_title": "Learning Not to Spoof"
+  },
+  "estimate": {
+   "stars": 77,
+   "pushed": "2022-11-16",
+   "cites": 98,
+   "cited_title": "Efficient Integration of Multi-Order Dynamics and Internal Dynamics in Stock Movement Prediction"
+  },
+  "nagy-lob-generative": {
+   "cites": 70,
+   "cited_title": "Generative AI for End-to-End Limit Order Book Modelling: A Token-Level Autoregressive Generative Model of Message Flow Using a Deep State Space Network"
+  },
+  "stockformer": {
+   "stars": 358,
+   "pushed": "2024-05-06",
+   "cites": 66,
+   "cited_title": "StockFormer: Learning Hybrid Trading Machines with Predictive Coding"
+  },
+  "jax-lob": {
+   "cites": 58,
+   "cited_title": "JAX-LOB: A GPU-Accelerated limit order book simulator to unlock large scale reinforcement learning for trading"
+  },
+  "alphamix": {
+   "cites": 37,
+   "cited_title": "Mastering Stock Markets with Efficient Mixture of Diversified Trading Experts"
+  },
+  "zhang-trade-execution": {
+   "stars": 11,
+   "pushed": "2023-05-04",
+   "cites": 22,
+   "cited_title": "Towards Generalizable Reinforcement Learning for Trade Execution"
+  },
+  "hirevae": {
+   "cites": 12,
+   "cited_title": "HireVAE: An Online and Adaptive Factor Model Based on Hierarchical and Regime-Switch VAE"
+  },
+  "master-stock": {
+   "stars": 571,
+   "pushed": "2025-06-26",
+   "cites": 228,
+   "cited_title": "MASTER: Market-Guided Stock Transformer for Stock Price Forecasting"
+  },
+  "mdgnn": {
+   "cites": 131,
+   "cited_title": "MDGNN: Multi-Relational Dynamic Graph Neural Network for Comprehensive and Dynamic Stock Investment Prediction"
+  },
+  "stockmixer": {
+   "stars": 388,
+   "pushed": "2024-03-19",
+   "cites": 124,
+   "cited_title": "StockMixer: A Simple Yet Strong MLP-Based Architecture for Stock Price Forecasting"
+  },
+  "ci-sthpan": {
+   "cites": 83,
+   "cited_title": "CI-STHPAN: Pre-trained Attention Network for Stock Selection with Channel-Independent Spatio-Temporal Hypergraph"
+  },
+  "earnhft": {
+   "stars": 148,
+   "pushed": "2024-07-19",
+   "cites": 76,
+   "cited_title": "EarnHFT: Efficient Hierarchical Reinforcement Learning for High Frequency Trading"
+  },
+  "lsr-igru": {
+   "stars": 37,
+   "pushed": "2024-05-20",
+   "cites": 48,
+   "cited_title": "LSR-IGRU: Stock Trend Prediction Based on Long Short-Term Relationships and Improved GRU"
+  },
+  "mascioli-market-sim": {
+   "cites": 31,
+   "cited_title": "A Financial Market Simulation Environment for Trading Agents Using Deep Reinforcement Learning"
+  },
+  "rsap-dfm": {
+   "cites": 21,
+   "cited_title": "RSAP-DFM: Regime-Shifting Adaptive Posterior Dynamic Factor Model for Stock Returns Prediction"
+  },
+  "alphaforge": {
+   "stars": 454,
+   "pushed": "2024-09-01",
+   "cites": 78,
+   "cited_title": "AlphaForge: A Framework to Mine and Dynamically Combine Formulaic Alpha Factors"
+  },
+  "factorgcl": {
+   "cites": 32,
+   "cited_title": "FactorGCL: A Hypergraph-Based Factor Model with Temporal Residual Contrastive Learning for Stock Returns Prediction"
+  },
+  "li-corporate-culture": {
+   "cites": 1168,
+   "cited_title": "Measuring Corporate Culture Using Machine Learning"
+  },
+  "liu-finbert": {
+   "cites": 564,
+   "cited_title": "FinBERT: A Pre-trained Financial Language Representation Model for Financial Text Mining"
+  },
+  "li-maec": {
+   "stars": 110,
+   "pushed": "2024-02-15",
+   "cites": 85,
+   "cited_title": "MAEC: A Multimodal Aligned Earnings Conference Call Dataset for Financial Risk Prediction"
+  },
+  "chen-numclaim": {
+   "stars": 1,
+   "pushed": "2022-05-31",
+   "cites": 34,
+   "cited_title": "NumClaim: Investor's Fine-grained Claim Detection"
+  },
+  "mathur-monopoly": {
+   "cites": 33,
+   "cited_title": "MONOPOLY: Financial Prediction from MONetary POLicY Conference Videos Using Multimodal Cues"
+  },
+  "sautner-climate-exposure": {
+   "cites": 1727,
+   "cited_title": "Firm‐Level Climate Change Exposure"
+  },
+  "li-llm-finance-survey": {
+   "cites": 764,
+   "cited_title": "Large Language Models in Finance: A Survey"
+  },
+  "zhang-rag-sentiment": {
+   "stars": 21828,
+   "pushed": "2026-12-15",
+   "cites": 368,
+   "cited_title": "Enhancing Financial Sentiment Analysis via Retrieval Augmented Large Language Models"
+  },
+  "cao-how-to-talk": {
+   "cites": 322,
+   "cited_title": "How to Talk When a Machine Is Listening: Corporate Disclosure in the Age of AI"
+  },
+  "deng-reddit-llm": {
+   "cites": 99,
+   "cited_title": "What do LLMs Know about Financial Markets? A Case Study on Reddit Market Sentiment Analysis"
+  },
+  "kaur-refind": {
+   "cites": 71,
+   "cited_title": "REFinD: Relation Extraction Financial Dataset"
+  },
+  "gossi-finbert-fomc": {
+   "cites": 57,
+   "cited_title": "FinBERT-FOMC: Fine-Tuned FinBERT Model with Sentiment Focus Method for Enhancing Sentiment Analysis of FOMC Minutes"
+  },
+  "li-climate-risk": {
+   "cites": 715,
+   "cited_title": "Corporate Climate Risk: Measurements and Responses"
+  },
+  "sarmah-hybridrag": {
+   "cites": 272,
+   "cited_title": "HybridRAG: Integrating Knowledge Graphs and Vector Retrieval Augmented Generation for Efficient Information Extraction"
+  },
+  "dong-fnspid": {
+   "stars": 495,
+   "pushed": "2025-07-24",
+   "cites": 194,
+   "cited_title": "FNSPID: A Comprehensive Financial News Dataset in Time Series"
+  },
+  "koa-sep": {
+   "stars": 170,
+   "pushed": "2024-05-16"
+  },
+  "fintral": {
+   "cites": 131,
+   "cited_title": "FinTral: A Family of GPT-4 Level Multimodal Financial Large Language Models"
+  },
+  "srivastava-eedp": {
+   "cites": 90,
+   "cited_title": "Evaluating LLMs’ Mathematical Reasoning in Financial Document Question Answering"
+  },
+  "finllama": {
+   "cites": 85,
+   "cited_title": "FinLlama: LLM-Based Financial Sentiment Analysis for Algorithmic Trading"
+  },
+  "findkg": {
+   "stars": 205,
+   "pushed": "2024-07-24",
+   "cites": 66,
+   "cited_title": "FinDKG: Dynamic Knowledge Graphs with Large Language Models for Detecting Global Trends in Financial Markets"
+  },
+  "toison-de-oro": {
+   "cites": 39,
+   "cited_title": "Dólares or Dollars? Unraveling the Bilingual Prowess of Financial LLMs Between Spanish and English"
+  },
+  "li-genai-corporate-culture": {
+   "cites": 88,
+   "cited_title": "Dissecting Corporate Culture Using Generative AI"
+  },
+  "finder": {
+   "cites": 87,
+   "cited_title": "FinDER: Financial Dataset for Question Answering and Evaluating Retrieval-Augmented Generation"
+  },
+  "hu-ma-persuading-investors": {
+   "cites": 80,
+   "cited_title": "Persuading Investors: A Video‐Based Study"
+  },
+  "mme-finance": {
+   "stars": 45,
+   "pushed": "2026-01-08",
+   "cites": 64,
+   "cited_title": "MME-Finance: A Multimodal Finance Benchmark for Expert-level Understanding and Reasoning"
+  },
+  "cfinbench": {
+   "cites": 47,
+   "cited_title": "CFinBench: A Comprehensive Chinese Financial Benchmark for Large Language Models"
+  },
+  "lee-llm-investment-bias": {
+   "cites": 32,
+   "cited_title": "Your AI, Not Your View: The Bias of LLMs in Investment Analysis"
+  },
+  "zhang-faith-tabular": {
+   "cites": 31,
+   "cited_title": "FAITH: A Framework for Assessing Intrinsic Tabular Hallucinations in Finance"
+  },
+  "xfinbench": {
+   "stars": 6,
+   "pushed": "2026-02-04",
+   "cites": 31,
+   "cited_title": "XFinBench: Benchmarking LLMs in Complex Financial Problem Solving and Reasoning"
+  },
+  "fin-fact": {
+   "stars": 25,
+   "pushed": "2024-09-17",
+   "archived": true,
+   "cites": 30,
+   "cited_title": "Fin-Fact: A Benchmark Dataset for Multimodal Financial Fact-Checking and Explanation Generation"
+  },
+  "vamvourellis-mehta-reasoning-sentiment": {
+   "cites": 29,
+   "cited_title": "Reasoning or Overthinking: Evaluating Large Language Models on Financial Sentiment Analysis"
+  },
+  "multifinben": {
+   "stars": 5,
+   "pushed": "2026-04-16",
+   "cites": 73,
+   "cited_title": "MultiFinBen: Benchmarking Large Language Models for Multilingual and Multimodal Financial Application"
+  },
+  "finchain": {
+   "stars": 32,
+   "pushed": "2026-09-17",
+   "cites": 41,
+   "cited_title": "FinChain: A Symbolic Benchmark for Verifiable Chain-of-Thought Financial Reasoning"
+  },
+  "finchart-bench": {
+   "cites": 27,
+   "cited_title": "FinChart-Bench: Benchmarking Financial Chart Comprehension in Vision-Language Models"
   }
  }
 }

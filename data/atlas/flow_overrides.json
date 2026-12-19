@@ -1,0 +1,61 @@
+{
+ "note": "Editor corrections to the model-judged route (lane) or novelty (novel) of representative papers; t is the title, for reading only.",
+ "papers": {
+  "v:10.18653/v1/2025.findings-acl.489": {
+   "novel": "none",
+   "t": "FinRipple: Aligning Large Language Models with Financial Market for Event Ripple Effect Awareness"
+  },
+  "r:doi:10.1145/3858063.3858830": {
+   "novel": "none",
+   "t": "Simpler Is Sometimes Better: A Statistical Baseline Beats Neural Models and the Case for Shared-Condition Evaluation"
+  },
+  "v:10.1145/3858063.3858879": {
+   "novel": "none",
+   "t": "Agent Policy-Value Audit: Separating Transition Composition from Event Selection in Financial LLM Agents"
+  },
+  "v:10.1145/3701716.3715524": {
+   "novel": "none",
+   "t": "Co-Trained Retriever-Generator Framework for Question Generation in Earnings Calls"
+  },
+  "v:10.1145/3768292.3770403": {
+   "novel": "none",
+   "t": "Quantifying Semantic Shift in Financial NLP: Robust Metrics for Market Prediction Stability"
+  },
+  "v:10.1145/3490354.3494377": {
+   "t": "Deep risk model: a deep learning solution for mining latent risk factors to improve covariance matrix estimation",
+   "lane": "quant"
+  },
+  "v:10.1145/3459637.3482413": {
+   "t": "Attention Based Dynamic Graph Learning Framework for Asset Pricing",
+   "lane": "quant"
+  },
+  "v:10.1609/aaai.v36i4.20369": {
+   "t": "FactorVAE: A Probabilistic Dynamic Factor Model Based on Variational Autoencoder for Predicting Cross-Sectional Stock Returns",
+   "lane": "quant"
+  },
+  "v:10.24963/ijcai.2023/545": {
+   "t": "HireVAE: An Online and Adaptive Factor Model Based on Hierarchical and Regime-Switch VAE",
+   "lane": "quant"
+  },
+  "v:10.1016/j.jfineco.2024.103910": {
+   "t": "From Man vs. Machine to Man + Machine: The art and AI of stock analyses",
+   "lane": "pricing"
+  },
+  "v:10.24963/ijcai.2024/676": {
+   "t": "RSAP-DFM: Regime-Shifting Adaptive Posterior Dynamic Factor Model for Stock Returns Prediction",
+   "lane": "quant"
+  },
+  "v:10.1609/aaai.v39i12.33365": {
+   "t": "AlphaForge: A Framework to Mine and Dynamically Combine Formulaic Alpha Factors",
+   "lane": "quant"
+  },
+  "v:10.1609/aaai.v39i1.31993": {
+   "t": "FactorGCL: A Hypergraph-Based Factor Model with Temporal Residual Contrastive Learning for Stock Returns Prediction",
+   "lane": "quant"
+  },
+  "r:2508.13174": {
+   "t": "AlphaEval: A Comprehensive and Efficient Evaluation Framework for Formula Alpha Mining",
+   "lane": "quant"
+  }
+ }
+}

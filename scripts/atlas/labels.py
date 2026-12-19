@@ -179,8 +179,61 @@ def import_summaries(out_dir):
     print(f'imported {done} papers; {len(notes)} summaries in data/papers/notes.json')
 
 
+LANES = ['pricing', 'quant', 'agent', 'text', 'credit']
+NOVEL = ['task', 'dataset', 'benchmark', 'none']
+
+
+def export_lanes(out_dir, size=80):
+    """Batches of the papers scripts/site/atlas_flow.mjs lists in .cache/flow_todo.json, for lane_rules.md."""
+    todo = json.load(open(os.path.join(CACHE, 'flow_todo.json'), encoding='utf-8'))
+    rows = {row['key']: row for row in lines(os.path.join(CACHE, 'corpus.jsonl'))}
+    works = json.load(open(os.path.join(CACHE, 'openalex.json'), encoding='utf-8'))
+    extra_file = os.path.join(CACHE, 'extra_abs.json')
+    extra = json.load(open(extra_file, encoding='utf-8')) if os.path.exists(extra_file) else {}
+    os.makedirs(out_dir, exist_ok=True)
+    batches = [todo[k:k + size] for k in range(0, len(todo), size)]
+    for b, part in enumerate(batches):
+        with open(os.path.join(out_dir, f'batch-{b}.jsonl'), 'w', encoding='utf-8') as handle:
+            for i, item in enumerate(part):
+                row = rows[item['key']]
+                text = abstract_of(row, works, extra) or row.get('e') or ''
+                handle.write(json.dumps({'i': i, 't': row['t'], 'v': row.get('venue') or '', 'y': row['year'], 'x': text[:1500], 'need': item['need']}, ensure_ascii=False) + '\n')
+        json.dump([item['key'] for item in part], open(os.path.join(out_dir, f'keys-{b}.json'), 'w'))
+    print(f'{len(todo)} papers in {len(batches)} batches: {out_dir}')
+
+
+def import_lanes(out_dir):
+    """Checks every out-K.jsonl against its batch line by line (number and title), then adds to .cache/lanes.json."""
+    path = os.path.join(CACHE, 'lanes.json')
+    lanes = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
+    done = 0
+    for b in range(10_000):
+        batch_file = os.path.join(out_dir, f'batch-{b}.jsonl')
+        if not os.path.exists(batch_file):
+            break
+        batch, keys = lines(batch_file), json.load(open(os.path.join(out_dir, f'keys-{b}.json')))
+        found = lines(os.path.join(out_dir, f'out-{b}.jsonl'))
+        problems = []
+        if len(found) != len(batch):
+            problems.append(f'{len(found)} lines for {len(batch)} papers')
+        for want, item in zip(batch, found):
+            if item.get('i') != want['i'] or item.get('t') != want['t']:
+                problems.append(f"line {want['i']}: number or title does not match")
+            elif item.get('lane') not in LANES:
+                problems.append(f"line {want['i']}: unknown lane {item.get('lane')!r}")
+            elif 'novel' in want['need'] and item.get('novel') not in NOVEL:
+                problems.append(f"line {want['i']}: unknown novel {item.get('novel')!r}")
+        if problems:
+            sys.exit(f'out-{b}.jsonl not imported: {problems[:5]}')
+        for want, item, key in zip(batch, found, keys):
+            lanes[key] = {'lane': item['lane'], **({'novel': item['novel']} if 'novel' in want['need'] else {})}
+            done += 1
+    json.dump(lanes, open(path, 'w', encoding='utf-8'), ensure_ascii=False)
+    print(f'imported {done} routes; {len(lanes)} in .cache/lanes.json')
+
+
 if __name__ == '__main__':
-    commands = {'export': export, 'import': import_, 'export-summaries': export_summaries, 'import-summaries': import_summaries}
+    commands = {'export': export, 'import': import_, 'export-summaries': export_summaries, 'import-summaries': import_summaries, 'export-lanes': export_lanes, 'import-lanes': import_lanes}
     if len(sys.argv) < 3 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     if sys.argv[1] == 'export-summaries' and '--size' in sys.argv:
