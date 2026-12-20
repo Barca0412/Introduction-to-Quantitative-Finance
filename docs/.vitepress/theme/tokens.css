@@ -48,6 +48,7 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 28px; min-block-size: 60px; padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; }
 .site-name { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
 .site-name i, .dot-mark { inline-size: 14px; block-size: 14px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); flex: none; display: inline-block; }
+.site-menu-panel { display: contents; }
 .site-links { display: flex; gap: 26px; margin-inline-start: auto; }
 .site-links a { color: var(--muted); white-space: nowrap; transition: color 120ms ease-out; }
 .site-links a:hover, .site-links a[aria-current] { color: var(--ink); }
@@ -69,11 +70,11 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
 
 /* 雷达自己的页面切换：顶栏下面一条细线，和站点导航用同一套字，只是更小、用下划线标出当前页；不再重复雷达的名字和小球 */
 #site-header { border-block-end: 1px solid var(--rule); }
-.radar-tabs { display: flex; align-items: stretch; gap: 28px; block-size: 44px; padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; white-space: nowrap; border-block-start: 1px solid var(--rule); }
+.radar-tabs { display: flex; align-items: stretch; gap: 28px; min-block-size: 44px; padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; white-space: nowrap; border-block-start: 1px solid var(--rule); }
 .radar-tabs .tab { display: inline-flex; align-items: center; color: var(--muted); font-size: 0.9375rem; box-shadow: inset 0 -2px 0 transparent; transition: color 120ms ease-out, box-shadow 120ms ease-out; }
 .radar-tabs .tab:hover { color: var(--ink); }
 .radar-tabs .tab[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
-.radar-fresh { margin-inline-start: auto; align-self: center; color: var(--muted); font-size: var(--step-small); }
+.radar-fresh { margin-inline-start: auto; min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; text-align: end; align-self: center; color: var(--muted); font-size: var(--step-small); }
 
 /* 所有的图都用小圆角（用户定：不要尖角，也不要大圆角） */
 img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--fig-radius); }
@@ -134,7 +135,17 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-nav { gap: 12px; }
   .site-nav .gh-star { margin-inline-start: auto; }
   .site-menu { display: inline-flex; align-items: center; }
-  .site-nav.open .site-links { display: flex; flex-direction: column; gap: 0; order: 9; flex-basis: 100%; margin-inline-start: 0; padding-block: 4px 16px; }
+  .site-menu-panel { display: none; }
+  #site-header.has-radar-nav { --head-h: 106px; }
+  .site-nav.open .site-menu-panel {
+    display: block;
+    order: 9;
+    flex-basis: 100%;
+    max-block-size: calc(100svh - var(--head-h) - 12px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .site-nav.open .site-links { display: flex; flex-direction: column; gap: 0; margin-inline-start: 0; padding-block: 4px 16px; }
   .site-nav.open .site-links a { display: flex; align-items: center; min-block-size: 44px; border-block-start: 1px solid var(--rule); }
   .site-nav.open .site-links .sub { display: inline; }
   .site-nav .sub-btn { display: none; }

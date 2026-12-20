@@ -840,7 +840,15 @@ $$\displaystyle \mathrm{ShellScore}_{i,t}=\frac{1}{4}\left[\mathrm{rank}(-MV_{i,
 
 $$\displaystyle \text{财务壳得分}_{i,t}=\frac{1}{3}\left[\mathrm{rank}(-Lev_{i,t})+\mathrm{rank}\left(-\frac{RE_{i,t}}{TA_{i,t}}\right)+\mathrm{rank}(-\mathrm{AssetLight}_{i,t})\right]$$
 
-其中的$\displaystyle \mathrm{AssetLight}_{i,t}=\frac{\text{存货净额}_{i,t}+\text{固定资产净额}_{i,t}}{\text{资产总计}_{i,t}}$，对应CSMAR字段A001123000、A001212000和A001000000。综合ShellScore用于刻画整体壳特征；财务壳得分则用于在规模相近的公司之间比较财务特征。以下双重排序和BM分组均采用财务壳得分。
+其中，资产占比按以下公式计算。
+
+<div class="formula-fit">
+
+$$\displaystyle \mathrm{AssetLight}_{i,t}=\frac{\text{存货净额}_{i,t}+\text{固定资产净额}_{i,t}}{\text{资产总计}_{i,t}}$$
+
+</div>
+
+存货净额、固定资产净额和资产总计分别对应CSMAR字段A001123000、A001212000和A001000000。综合ShellScore用于刻画整体壳特征；财务壳得分则用于在规模相近的公司之间比较财务特征。以下双重排序和BM分组均采用财务壳得分。
 
 #### 四、壳特征是否预测收益：从单排序到规模控制
 实证样本覆盖2000年1月至2026年6月，约78万个股票—月观测。样本保留A股非金融企业，剔除B股、金融行业（J66—J69）以及上市不满6个月的股票。每个月末根据当时已知的特征形成组合，再匹配下一自然月的股票收益。财务变量统一使用已披露年报：7月至次年6月的组合使用上一会计年度年报，以保证排序时能够获得相应财务数据。

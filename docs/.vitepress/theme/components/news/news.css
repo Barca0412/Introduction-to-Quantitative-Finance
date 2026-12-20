@@ -120,7 +120,7 @@
 .nw-panel-lead { font-size: 14.5px; line-height: 23px; color: var(--muted); }
 .nw-panel.is-ink { background: var(--ink); color: var(--bg); }
 .nw-panel.is-ink .nw-panel-lead { color: color-mix(in srgb, var(--bg) 78%, transparent); flex: 1; }
-.nw-panel.is-ink .btn { align-self: flex-start; }
+.nw-panel.is-ink .btn { align-self: flex-start; max-inline-size: 100%; block-size: auto; min-block-size: 48px; padding-block: 10px; white-space: normal; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .nw-issues li + li { border-block-start: 1px solid var(--rule); }
 .nw-issues a { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 2px; padding-block: 10px; text-decoration: none; }
 .nw-issues b { font-weight: 600; }

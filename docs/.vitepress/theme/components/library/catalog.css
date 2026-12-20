@@ -76,7 +76,7 @@
 .content-view .rc-title:hover { text-decoration: underline; text-underline-offset: 3px; }
 .content-view .rc-meta { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--muted); font-size: 0.8125rem; }
 .content-view .rc-meta:empty { display: none; }
-.content-view .rc-acts { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.content-view .rc-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; white-space: nowrap; }
 .content-view .rc-code, .content-view .rc-pdf { display: inline-flex; align-items: center; gap: 7px; block-size: 28px; padding-inline: 11px; border-radius: var(--radius); font-size: 0.8125rem; transition: background-color 100ms ease-out, border-color 100ms ease-out; }
 .content-view .rc-code { border: 1px solid var(--ink); font-weight: 600; }
 .content-view .rc-code:hover { background: var(--accent); }
@@ -133,6 +133,6 @@
   .content-view .rc-types a { gap: 5px; font-size: 0.875rem; padding-block: 12px; }
   .content-view .rc-types .num { font-size: 0.75rem; }
   .content-view .rc-date { order: 0; }
-  .content-view .rc-acts { justify-content: flex-start; }
+  .content-view .rc-acts { min-inline-size: 0; justify-content: flex-start; }
   .content-view .rc-search { max-inline-size: none; flex-basis: 100%; }
 }
