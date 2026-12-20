@@ -12,10 +12,12 @@ import { data as dash } from '../homeDash.data.js'
 import './home-dash.css'
 import { paperSitePath } from './radar/paperLinks.mjs'
 import SiteLiveStats from './SiteLiveStats.vue'
+import { useLiveStats } from '../liveStats.js'
 import RadarNotice from './radar/RadarNotice.vue'
 import { useI18n } from '../i18n/index.js'
 import { lectureView } from '../paths.js'
 const { t, link, fmt, code, isZh } = useI18n()
+const { stats, subscriberCount } = useLiveStats()
 // The vision sentence, in the parts between which a line may end (see home.mjs).
 const vision = computed(() => t('home.vision').split('|'))
 // Phone widths: a cover instead of the hero (home-cover.css): today's top story and the numbers.
@@ -82,6 +84,7 @@ watch(code, async c => {
 <a class="mc-btn" :href="link('/news/')">{{ cover ? t('home.coverRead', { n: cover.count }) : t('home.coverReadNone') }}</a>
 <a class="mc-more" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a>
 <p class="mc-now">{{ t('home.coverLead') }}</p>
+<p v-if="subscriberCount" class="mc-now mc-subscribers num">{{ subscriberCount }}</p>
 </div>
 <div class="mc-ribbon"><a :href="link('/arxiv/papers')"><b class="num">{{ count }}</b><span>{{ t('home.coverPapers') }}</span></a><a :href="link('/library/')"><b class="num">{{ siteMeta.reports.count }}</b><span>{{ t('home.coverReports') }}</span></a><a :href="link('/library/opensource')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.coverResources') }}</span></a></div>
 </div>
@@ -92,7 +95,7 @@ watch(code, async c => {
 <p class="d-lead"><span v-for="(s, i) in vision" :key="i">{{ s }}</span></p>
 <p class="d-actions"><a class="btn btn-accent" :href="link('/news/')">{{ news ? t('home.dashNewsAll', { n: news.count }) : t('home.coverReadNone') }}</a><a class="d-link" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a></p>
 <p class="d-by">{{ t('home.coverLead') }}</p>
-<SiteLiveStats />
+<SiteLiveStats v-if="stats" :stats="stats" :subscriber-count="subscriberCount" />
 </div>
 <section v-if="news" class="d-news" aria-labelledby="h-news">
 <h2 id="h-news"><span>{{ t('home.dashNewsTitle') }}</span><span class="d-news-n num">{{ news.label }} · {{ t('home.dashNewsCount', { n: news.count }) }}</span></h2>

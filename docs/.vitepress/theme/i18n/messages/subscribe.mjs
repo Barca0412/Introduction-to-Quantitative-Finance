@@ -5,6 +5,7 @@
 export default {
   zh: {
     close: '关闭',
+    count: '已有 {n} 人订阅',
     titleA: '全球 AI × 金融资讯，',
     titleB: '每周一份精选',
     lead: '产业动态、监管政策、顶会顶刊与权威机构的新研究，我们每周替你读遍全网、筛出重点，配上中文摘要和原文链接，发到你的邮箱。免费订阅，随时退订。',
@@ -83,6 +84,7 @@ export default {
   },
   en: {
     close: 'Close',
+    count: '{n} people have subscribed',
     titleA: 'Global AI × finance news,',
     titleB: 'one weekly digest',
     lead: 'Industry news, regulation, and new research from top conferences, journals and leading institutions: every week we read across the web, pick out what matters and email it to you with short summaries and links to the originals. The newsletter is written in Chinese. It is free, and you can unsubscribe at any time.',

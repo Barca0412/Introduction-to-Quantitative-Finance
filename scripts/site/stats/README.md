@@ -11,6 +11,12 @@
 | 读的 nginx 日志 | `/var/log/nginx/quant.hfthnu.com.access.log`（`qgh` 在 adm 组，可读） |
 | 定时任务 | `qgh` 的 crontab：`* * * * * /usr/bin/python3 $HOME/site-stats/site_stats.py >/dev/null 2>>$HOME/site-stats/error.log` |
 
+## 订阅人数
+
+首页和订阅框共用 `site-stats.json` 的 `total.subscribers`。将核对过的其他渠道人数作为单个非负整数写入 `~/site-stats/other-channel-subscribers` 即可启用。跨渠道重合由维护者核对。服务器以只读方式查询 `~/subscribe/subscribers.db` 中待确认和已确认的邮箱总数，再加上这个整数。文件缺失、格式错误或查询失败时省略订阅人数，访客统计照常显示。
+
+每分钟的定时任务生成访客统计后，在这一分钟内每 3 秒检查一次订阅人数，人数变化时才重写公开文件。访客统计的时间戳保持不变。网页在首页加载、打开订阅框和返回前台时请求最新统计，可见时每 5 秒更新一次。只发布总数，确认信、群通知和周报发信名单沿用原有规则。
+
 ## 数据怎么来
 
 - **人**：用 `docker exec umami-db-1 psql` 跑只读查询。
@@ -31,7 +37,7 @@ ssh hft
 # 停：注释掉 crontab 里那一行
 crontab -e
 # 手动跑一次，看输出
-python3 ~/site-stats/site_stats.py
+python3 ~/site-stats/site_stats.py --once
 # 更新脚本：在仓库里改好、跑完测试后
 scp scripts/site/stats/site_stats.py hft:site-stats/site_stats.py
 ```

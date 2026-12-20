@@ -5,7 +5,8 @@ Runs every minute on the web server (from the qgh user's crontab, see README.md)
 JSON file that nginx serves at https://quant.hfthnu.com/site-stats.json. Only totals are published:
 no IP, no user agent string of a person, no page a person read.
 
-Two sources, because neither sees everything:
+Sources:
+- Subscribers come from a read-only count of active sign-ups plus other channels.
 - People come from Umami (our self-hosted analytics). Umami only sees visitors whose browser runs its
   script, so it does not see AI crawlers, but it does see crawlers that use a real browser. Sessions
   of one such crawler we identified (ExaSearchBot, see EXA_PATTERN) are left out.
@@ -20,10 +21,12 @@ import argparse
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
@@ -225,6 +228,35 @@ def write_atomic(path: Path, data: Dict) -> None:
     os.replace(tmp, path)
 
 
+def subscriber_count(db: Path, other_channels: Path) -> Optional[int]:
+    """Same scope as subscribe_server.Store.active_count(), without opening the store for writes."""
+    try:
+        extra = int(other_channels.read_text().strip())
+        if extra < 0:
+            return None
+        with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=0.5)) as con:
+            active, = con.execute(
+                "SELECT count(*) FROM subscribers WHERE status IN ('pending', 'subscribed')"
+            ).fetchone()
+        return active + extra
+    except (OSError, ValueError, sqlite3.Error):
+        return None  # Keep visitor stats available, without publishing a partial count.
+
+
+def refresh_subscribers(public: Dict, out: Path, db: Path, other_channels: Path) -> None:
+    """Between minute snapshots, publish only changes. Never replace a newer visitor snapshot."""
+    count = subscriber_count(db, other_channels)
+    if public["total"].get("subscribers") == count:
+        return
+    if json.loads(out.read_text())["updated_at"] != public["updated_at"]:
+        return
+    if count is None:
+        public["total"].pop("subscribers", None)
+    else:
+        public["total"]["subscribers"] = count
+    write_atomic(out, public)
+
+
 def run(args: argparse.Namespace, now: Optional[datetime] = None) -> Dict:
     now = now or datetime.now(timezone.utc)
     state_path = Path(args.state)
@@ -246,6 +278,9 @@ def run(args: argparse.Namespace, now: Optional[datetime] = None) -> Dict:
             people = {"online": None, "total": last["total"], "since": last.get("since")} if last else None
 
     public = build_public(state, people, now)
+    count = subscriber_count(args.subscribers_db, args.other_channels)
+    if count is not None:
+        public["total"]["subscribers"] = count
     write_atomic(Path(args.out), public)
     write_atomic(state_path, state)
     return public
@@ -260,9 +295,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--website-id", default="ed0af5b9-1111-4553-a42e-54cc0ddaeeca")
     p.add_argument("--container", default="umami-db-1")
     p.add_argument("--no-umami", action="store_true", help="skip the Umami query (for tests)")
+    p.add_argument("--subscribers-db", type=Path, default=Path.home() / "subscribe" / "subscribers.db")
+    p.add_argument("--other-channels", type=Path, default=home / "other-channel-subscribers")
+    p.add_argument("--once", action="store_true", help="write a single snapshot and exit")
     args = p.parse_args(argv)
+    # Cron starts the next run at the next minute. Only the small read-only count
+    # repeats, never the access log scan, state update or Umami query.
+    minute = int(time.time() // 60)
     public = run(args)
     print(json.dumps(public, ensure_ascii=False))
+    if not args.once and args.other_channels.is_file():
+        while time.time() + 3 < (minute + 1) * 60:
+            time.sleep(3)
+            if int(time.time() // 60) != minute:
+                break
+            refresh_subscribers(public, Path(args.out), args.subscribers_db, args.other_channels)
     return 0
 
 

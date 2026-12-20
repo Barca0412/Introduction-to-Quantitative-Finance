@@ -10,6 +10,7 @@ import GitHubStar from './GitHubStar.vue'
 import TopicGrid from './TopicGrid.vue'
 import { closeSubscribe, markSubscribed, subscribeEndpoint, subscribeState } from '../subscribe.js'
 import { watchConfirmation } from '../subscribeWatch.mjs'
+import { useLiveStats } from '../liveStats.js'
 import { track } from '../analytics.js'
 import { useI18n } from '../i18n/index.js'
 const { t, link, isZh } = useI18n()
@@ -29,6 +30,7 @@ const error = ref('')
 const input = ref(null)
 
 const open = computed(() => subscribeState.open)
+const { subscriberCount } = useLiveStats(open)
 const centered = computed(() => subscribeState.source !== 'auto' || expanded.value)
 // 服务器的错误代码 → 文案的 key（error 存 key，显示时再翻译）
 const MESSAGES = {
@@ -104,6 +106,7 @@ onBeforeUnmount(() => {
       <button type="button" class="sub-close" :aria-label="t('subscribe.close')" @click="close">×</button>
       <template v-if="state !== 'done'">
         <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i><span><span class="nb">{{ t('subscribe.titleA') }}</span>{{ isZh ? '' : ' ' }}<span class="nb">{{ t('subscribe.titleB') }}</span></span></h2>
+        <p v-if="subscriberCount" class="sub-count">{{ subscriberCount }}</p>
         <p class="sub-lead">{{ t('subscribe.lead') }}</p>
         <form class="sub-form" novalidate @submit.prevent="submit">
           <label class="sr-only" for="sub-email">{{ t('subscribe.emailLabel') }}</label>
@@ -137,6 +140,7 @@ onBeforeUnmount(() => {
           <p class="sub-lead">{{ t('subscribe.confirmBefore') }}<strong>{{ email.trim() }}</strong>{{ t('subscribe.confirmAfter') }}</p>
         </template>
       </template>
+      <p v-if="state === 'done' && subscriberCount" class="sub-count">{{ subscriberCount }}</p>
       <div class="sub-foot">
         <div class="sub-star"><GitHubStar /><span>{{ t('subscribe.star') }}</span></div>
         <p>{{ t('subscribe.footBefore') }}<a :href="link('/contact')">{{ t('subscribe.footLink') }}</a>{{ t('subscribe.footAfter') }}</p>
@@ -157,6 +161,7 @@ onBeforeUnmount(() => {
 .sub-title { display: flex; gap: 10px; align-items: baseline; text-wrap: balance; padding-inline-end: 28px; font-size: 1.1875rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; }
 .centered .sub-title { font-size: 1.375rem; }
 .sub-title .nb { white-space: nowrap; }
+.sub-count { margin-block-start: 8px; font-size: var(--step-small); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sub-dot { flex: none; inline-size: 11px; block-size: 11px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); transform: translateY(-1px); }
 .sub-lead { margin-block-start: 8px; color: var(--muted); font-size: 0.9375rem; line-height: 1.6; }
 .sub-lead strong { color: var(--ink); font-weight: 600; word-break: break-all; }
@@ -193,6 +198,9 @@ onBeforeUnmount(() => {
 .sub-fade-enter-from, .sub-fade-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .sub-enter-active, .sub-leave-active, .sub-pop-enter-active, .sub-pop-leave-active, .sub-fade-enter-active, .sub-fade-leave-active { transition: none; } }
 
+@media (max-width: 375px) {
+  .sub-title .nb { white-space: normal; }
+}
 @media (max-width: 640px) {
   /* 自动弹出的小卡片：从底部升起 */
   .sub-card:not(.centered) { inset-inline: 0; inset-block-end: 0; inline-size: 100%; max-block-size: 85svh; border-radius: var(--box) var(--box) 0 0; border-inline: 0; border-block-end: 0; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
