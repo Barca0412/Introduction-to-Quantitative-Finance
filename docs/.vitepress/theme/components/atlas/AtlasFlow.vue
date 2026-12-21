@@ -60,7 +60,7 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
 <template>
 <div class="atlas-scroll">
 <div class="flow-wrap">
-  <svg class="flow" :viewBox="`0 0 ${layout.width} ${layout.height}`" :style="{ minInlineSize: '900px' }" role="group" :aria-label="t('atlas.flowAria')" @mouseleave="emit('hover', '')">
+  <svg class="flow" :viewBox="`0 0 ${layout.width} ${layout.height}`" :style="{ minInlineSize: '900px' }" role="group" :aria-label="t('atlas.flowAria')">
     <!-- 年份横带 -->
     <g class="years">
       <template v-for="band in layout.years" :key="band.year">
@@ -88,7 +88,9 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
     <!-- 里程碑 -->
     <g v-for="node in layout.nodes" :key="node.id" class="node" :data-lane="node.lane" :class="{ open: node.entry.open, dim: dim(node.id), on: node.id === props.active }"
       tabindex="0" role="button" :aria-label="`${node.entry.name}，${node.entry.date}`"
-      @mouseenter="emit('hover', node.id)" @focus="emit('hover', node.id)" @click="emit('pick', node.id)" @keydown.enter.prevent="emit('pick', node.id)" @keydown.space.prevent="emit('pick', node.id)">
+      @mouseenter="emit('hover', node.id)" @mouseleave="emit('hover', '')"
+      @focus="emit('hover', node.id)" @blur="emit('hover', '')"
+      @click="emit('pick', node.id)" @keydown.enter.prevent="emit('pick', node.id)" @keydown.space.prevent="emit('pick', node.id)">
       <rect class="pill" :x="node.x" :y="node.y" :width="node.w" :height="node.h" rx="6" />
       <circle v-if="node.entry.kind === 'model'" class="mark" :cx="node.x + 11" :cy="node.y + node.h / 2" r="3.6" />
       <rect v-else-if="node.entry.kind === 'data'" class="mark" :x="node.x + 7.6" :y="node.y + node.h / 2 - 3.4" width="6.8" height="6.8" />

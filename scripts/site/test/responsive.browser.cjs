@@ -4,8 +4,8 @@ const assert = require('node:assert/strict')
 const playwright = require(process.env.PLAYWRIGHT_PATH || 'playwright')
 const origin = 'http://127.0.0.1:4193'
 
-async function check(browser) {
-  const page = await browser.newPage({ isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+async function testPage(browser, options) {
+  const page = await browser.newPage({ reducedMotion: 'reduce', ...options })
   page.setDefaultTimeout(8000)
   await page.route('**/*', route => {
     const request = route.request()
@@ -13,6 +13,39 @@ async function check(browser) {
       ? route.continue() : route.abort()
   })
   await page.addInitScript(() => localStorage.setItem('iqf-subscribe-done', 'subscribed'))
+  return page
+}
+
+async function checkFlow(browser) {
+  const page = await testPage(browser, { viewport: { width: 1280, height: 800 } })
+  await page.goto(origin + '/atlas/')
+  const node = page.locator('.flow .node[aria-label^="FinMem"]')
+  const card = page.locator('.atlas-card')
+  await node.hover()
+  assert.equal(await card.locator('h3').textContent(), 'FinMem')
+  // Move to the empty left margin at the same height, still inside the SVG.
+  const { x, y } = await node.evaluate(el => ({
+    x: el.ownerSVGElement.getBoundingClientRect().left + 4,
+    y: el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2,
+  }))
+  await page.mouse.move(x, y)
+  await card.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.flow .on, .flow .dim').count(), 0)
+
+  await node.focus()
+  await card.waitFor()
+  await node.blur()
+  await card.waitFor({ state: 'detached' })
+  await node.click()
+  await page.mouse.move(x, y)
+  await page.locator('.atlas-card.pinned .ac-links a').first().click({ trial: true })
+  await page.locator('.ac-close').click()
+  await card.waitFor({ state: 'detached' })
+  await page.close()
+}
+
+async function check(browser) {
+  const page = await testPage(browser, { isMobile: true, hasTouch: true })
   const resize = async (width, height) => {
     await page.setViewportSize({ width, height })
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
@@ -75,6 +108,9 @@ async function run() {
   const browser = await playwright[process.env.BROWSER || 'chromium'].launch({
     executablePath: process.env.BROWSER_EXECUTABLE,
   })
-  try { await check(browser) } finally { await browser.close() }
+  try {
+    await checkFlow(browser)
+    await check(browser)
+  } finally { await browser.close() }
 }
 run().catch(error => { console.error(error); process.exitCode = 1 })
