@@ -66,7 +66,7 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
     <section v-if="week && week.top.length" class="nw-block">
       <div class="nw-block-head"><h2>{{ t('news.top') }}</h2><p>{{ t('news.topLead') }}</p></div>
       <div class="nw-cards" :class="`n${Math.min(week.top.length, 3)}`">
-        <NewsRow v-for="e in week.top" :key="e.key" :e="e" card />
+        <NewsRow v-for="e in week.top" :key="e.key" :e="e" card :anchor="!props.list" />
       </div>
     </section>
 
@@ -100,7 +100,7 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
       <p v-if="!week.shown" class="nw-empty nw-block">{{ t('news.weekEmpty') }}</p>
       <section v-for="s in week.sections" :key="s.kind" class="nw-block" :data-kind="s.kind">
         <div class="nw-block-head"><h2 class="nw-kind-head"><i aria-hidden="true"></i>{{ s.name }}</h2><p>{{ t('news.issueCount', { n: s.events.length }) }}</p></div>
-        <div class="nw-list"><NewsRow v-for="e in s.events" :key="e.key" :e="e" show-date no-kind /></div>
+        <div class="nw-list"><NewsRow v-for="e in s.events" :key="e.key" :e="e" show-date no-kind anchor /></div>
       </section>
     </template>
 
