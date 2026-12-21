@@ -1,0 +1,1561 @@
+{
+ "checked": "2026-12-21",
+ "note": "人工核对的金融业 AI 监管原文。每份写发布机构官网的原文链接和核对日期；核对过程见 reports/regulation-page。",
+ "issuers": {
+  "CAC": [
+   "国家互联网信息办公室等七部门",
+   "Cyberspace Administration of China and six other agencies"
+  ],
+  "PBOC": [
+   "中国人民银行",
+   "People’s Bank of China"
+  ],
+  "CSRC": [
+   "中国证监会",
+   "China Securities Regulatory Commission"
+  ],
+  "SSE": [
+   "上海证券交易所",
+   "Shanghai Stock Exchange"
+  ],
+  "NFRA": [
+   "国家金融监督管理总局",
+   "National Financial Regulatory Administration"
+  ],
+  "TREASURY": [
+   "美国财政部",
+   "U.S. Department of the Treasury"
+  ],
+  "SEC": [
+   "美国证券交易委员会",
+   "U.S. Securities and Exchange Commission"
+  ],
+  "CFTC": [
+   "美国商品期货交易委员会",
+   "Commodity Futures Trading Commission"
+  ],
+  "FED": [
+   "美联储",
+   "Federal Reserve Board"
+  ],
+  "NYDFS": [
+   "纽约州金融服务部",
+   "New York State Department of Financial Services"
+  ],
+  "FINRA": [
+   "美国金融业监管局",
+   "Financial Industry Regulatory Authority"
+  ],
+  "EU": [
+   "欧洲议会与欧盟理事会",
+   "European Parliament and Council of the EU"
+  ],
+  "EC": [
+   "欧盟委员会",
+   "European Commission"
+  ],
+  "ESMA": [
+   "欧洲证券和市场管理局",
+   "European Securities and Markets Authority"
+  ],
+  "EIOPA": [
+   "欧洲保险和职业养老金管理局",
+   "European Insurance and Occupational Pensions Authority"
+  ],
+  "FCA": [
+   "英国金融行为监管局",
+   "Financial Conduct Authority"
+  ],
+  "BOE": [
+   "英格兰银行",
+   "Bank of England"
+  ],
+  "BOEFCA": [
+   "英格兰银行与英国金融行为监管局",
+   "Bank of England and Financial Conduct Authority"
+  ],
+  "HKMA": [
+   "香港金融管理局",
+   "Hong Kong Monetary Authority"
+  ],
+  "SFC": [
+   "香港证券及期货事务监察委员会",
+   "Securities and Futures Commission"
+  ],
+  "HKSAR": [
+   "香港特区政府",
+   "Government of the Hong Kong SAR"
+  ],
+  "MAS": [
+   "新加坡金融管理局",
+   "Monetary Authority of Singapore"
+  ],
+  "RBI": [
+   "印度储备银行",
+   "Reserve Bank of India"
+  ],
+  "JFSA": [
+   "日本金融厅",
+   "Financial Services Agency of Japan"
+  ],
+  "FSC": [
+   "韩国金融委员会",
+   "Financial Services Commission of Korea"
+  ],
+  "BOC": [
+   "加拿大央行",
+   "Bank of Canada"
+  ],
+  "OSFI": [
+   "加拿大金融机构监管局",
+   "Office of the Superintendent of Financial Institutions"
+  ],
+  "FSB": [
+   "金融稳定理事会",
+   "Financial Stability Board"
+  ],
+  "IOSCO": [
+   "国际证监会组织",
+   "International Organization of Securities Commissions"
+  ],
+  "BIS": [
+   "国际清算银行",
+   "Bank for International Settlements"
+  ]
+ },
+ "chains": {
+  "cn-genai": {
+   "title": [
+    "生成式人工智能服务管理",
+    "Rules for generative AI services"
+   ],
+   "topic": "genai"
+  },
+  "cn-pboc-standards": {
+   "title": [
+    "人民银行的 AI 与科技伦理行业标准",
+    "PBoC industry standards on AI algorithms and tech ethics"
+   ],
+   "topic": "governance"
+  },
+  "cn-programmatic": {
+   "title": [
+    "证券期货市场程序化交易监管",
+    "Rules for programmatic trading in securities and futures"
+   ],
+   "topic": "trading"
+  },
+  "cn-nfra-ai": {
+   "title": [
+    "银行业保险业人工智能开发应用",
+    "AI development and use in banking and insurance"
+   ],
+   "topic": "governance"
+  },
+  "us-treasury": {
+   "title": [
+    "美国财政部对金融业 AI 的调研",
+    "Treasury work on AI in financial services"
+   ],
+   "topic": "governance"
+  },
+  "us-sec-pda": {
+   "title": [
+    "SEC 预测性数据分析利益冲突规则",
+    "SEC rule on conflicts in predictive data analytics"
+   ],
+   "topic": "consumer"
+  },
+  "us-model-risk": {
+   "title": [
+    "美联储模型风险管理指引",
+    "Federal Reserve guidance on model risk management"
+   ],
+   "topic": "governance"
+  },
+  "us-cftc": {
+   "title": [
+    "CFTC 对衍生品市场使用 AI 的要求",
+    "CFTC staff advisory on AI in derivatives markets"
+   ],
+   "topic": "trading"
+  },
+  "us-finra": {
+   "title": [
+    "FINRA 对生成式 AI 的监管提示",
+    "FINRA reminder on generative AI"
+   ],
+   "topic": "genai"
+  },
+  "us-nydfs-cyber": {
+   "title": [
+    "纽约州金融服务部：AI 带来的网络安全风险",
+    "NYDFS on cybersecurity risks from AI"
+   ],
+   "topic": "data"
+  },
+  "us-nydfs-insurance": {
+   "title": [
+    "纽约州金融服务部：保险核保与定价中的 AI",
+    "NYDFS on AI in insurance underwriting and pricing"
+   ],
+   "topic": "consumer"
+  },
+  "us-nydfs-agentic": {
+   "title": [
+    "纽约州金融服务部：面向消费者的代理式 AI",
+    "NYDFS on consumer-facing agentic AI"
+   ],
+   "topic": "genai"
+  },
+  "eu-ai-act": {
+   "title": [
+    "欧盟《人工智能法》及其简化修订",
+    "The EU AI Act and the AI Omnibus"
+   ],
+   "topic": "governance"
+  },
+  "eu-esma": {
+   "title": [
+    "ESMA：投资服务中的 AI",
+    "ESMA on AI in investment services"
+   ],
+   "topic": "consumer"
+  },
+  "eu-eiopa": {
+   "title": [
+    "EIOPA：保险业 AI 治理",
+    "EIOPA on AI governance in insurance"
+   ],
+   "topic": "governance"
+  },
+  "uk-fca": {
+   "title": [
+    "FCA 的 AI 监管思路",
+    "The FCA’s approach to AI"
+   ],
+   "topic": "governance"
+  },
+  "uk-fca-live-testing": {
+   "title": [
+    "FCA 的 AI 实测",
+    "FCA AI Live Testing"
+   ],
+   "topic": "sandbox"
+  },
+  "uk-boe": {
+   "title": [
+    "英国金融业 AI 调查与金融稳定",
+    "AI in UK financial services and financial stability"
+   ],
+   "topic": "stability"
+  },
+  "hk-genai-sandbox": {
+   "title": [
+    "香港金管局生成式 AI 沙盒",
+    "HKMA GenAI Sandbox"
+   ],
+   "topic": "sandbox"
+  },
+  "hk-hkma-consumer": {
+   "title": [
+    "香港金管局：生成式 AI 的消费者保护",
+    "HKMA on consumer protection in GenAI use"
+   ],
+   "topic": "consumer"
+  },
+  "hk-hkma-art": {
+   "title": [
+    "香港金管局 ART 框架",
+    "HKMA ART framework"
+   ],
+   "topic": "governance"
+  },
+  "hk-sfc-llm": {
+   "title": [
+    "香港证监会：持牌法团使用生成式 AI 语言模型",
+    "SFC on licensed corporations’ use of generative AI language models"
+   ],
+   "topic": "genai"
+  },
+  "hk-policy": {
+   "title": [
+    "香港特区政府金融业 AI 政策宣言",
+    "Hong Kong policy statement on AI in the financial market"
+   ],
+   "topic": "governance"
+  },
+  "sg-mas-airm": {
+   "title": [
+    "新加坡金管局：金融机构 AI 风险管理",
+    "MAS on AI risk management for financial institutions"
+   ],
+   "topic": "governance"
+  },
+  "sg-mas-cyber": {
+   "title": [
+    "新加坡金管局：生成式 AI 的网络风险",
+    "MAS on cyber risks of generative AI"
+   ],
+   "topic": "data"
+  },
+  "in-rbi": {
+   "title": [
+    "印度储备银行：负责任地使用 AI",
+    "RBI on responsible use of AI"
+   ],
+   "topic": "governance"
+  },
+  "jp-fsa": {
+   "title": [
+    "日本金融厅：金融业 AI 讨论文件",
+    "JFSA AI discussion paper"
+   ],
+   "topic": "governance"
+  },
+  "kr-fsc": {
+   "title": [
+    "韩国金融委员会：金融业 AI 指引",
+    "FSC guidelines on AI in finance"
+   ],
+   "topic": "governance"
+  },
+  "ca-boc": {
+   "title": [
+    "加拿大央行：AI 与金融稳定",
+    "Bank of Canada on AI and financial stability"
+   ],
+   "topic": "stability"
+  },
+  "ca-osfi": {
+   "title": [
+    "加拿大 OSFI 模型风险管理指引",
+    "OSFI model risk management guideline"
+   ],
+   "topic": "governance"
+  },
+  "intl-fsb": {
+   "title": [
+    "金融稳定理事会：AI 的金融稳定影响与稳健做法",
+    "FSB on AI: financial stability and sound practices"
+   ],
+   "topic": "stability"
+  },
+  "intl-iosco": {
+   "title": [
+    "国际证监会组织：资本市场 AI 监管工具",
+    "IOSCO supervisory toolkit for AI in capital markets"
+   ],
+   "topic": "governance"
+  },
+  "intl-bis": {
+   "title": [
+    "国际清算银行：AI 与央行",
+    "BIS on AI and central banks"
+   ],
+   "topic": "stability"
+  }
+ },
+ "rows": [
+  {
+   "id": "cac-genai-measures",
+   "chain": "cn-genai",
+   "region": "CN",
+   "issuer": "CAC",
+   "type": "rule",
+   "status": "in_force",
+   "date": "2023-07-13",
+   "effective": "2023-08-15",
+   "ref": "第15号令",
+   "lang": "zh",
+   "title": [
+    "生成式人工智能服务管理暂行办法",
+    "Interim Measures for the Management of Generative AI Services"
+   ],
+   "summary": [
+    "向境内公众提供生成式 AI 服务的规章：训练数据、内容标识、安全评估与算法备案的要求，金融机构对公众提供大模型服务同样适用。",
+    "Rules for generative AI services offered to the public in China: training data, content labelling, security assessment and algorithm filing; they also apply to financial firms offering such services."
+   ],
+   "source": "https://www.cac.gov.cn/2023-07/13/c_1690898327029107.htm",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "pboc-jrt0221",
+   "chain": "cn-pboc-standards",
+   "region": "CN",
+   "issuer": "PBOC",
+   "type": "standard",
+   "status": "in_force",
+   "date": "2021-03-26",
+   "effective": "2021-03-26",
+   "ref": "JR/T 0221—2021",
+   "lang": "zh",
+   "title": [
+    "人工智能算法金融应用评价规范",
+    "Evaluation specification of AI algorithms in financial applications"
+   ],
+   "summary": [
+    "推荐性金融行业标准，规定金融机构评价 AI 算法安全性、可解释性、精准性和性能的指标与方法。",
+    "A recommended financial industry standard on how to evaluate the security, explainability, accuracy and performance of AI algorithms used in finance."
+   ],
+   "source": "https://cfstc.pbc.gov.cn/bzgk/detail/?id=0&bzId=1912",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "pboc-jrt0258",
+   "chain": "cn-pboc-standards",
+   "region": "CN",
+   "issuer": "PBOC",
+   "type": "standard",
+   "status": "published",
+   "date": "2022-10-09",
+   "ref": "JR/T 0258—2022",
+   "lang": "zh",
+   "title": [
+    "金融领域科技伦理指引",
+    "Guidelines on technology ethics in finance"
+   ],
+   "summary": [
+    "金融行业标准，要求金融机构在科技创新中做好伦理管理，预防技术滥用；人民银行以银发〔2022〕227号通知发布。",
+    "A financial industry standard asking firms to manage the ethics of technology innovation and prevent misuse, issued by PBoC notice Yinfa [2022] No. 227."
+   ],
+   "note": [
+    "原文链接是人民银行文告（2022 年第 12 期）的 PDF，通知在第 19 页。",
+    "The link is the PBoC bulletin PDF (2022 issue 12); the notice is on page 19."
+   ],
+   "source": "https://wuhan.pbc.gov.cn/chubanwu/114566/114579/4533165/4809003/2023030217024867462.pdf",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "csrc-programmatic-securities",
+   "chain": "cn-programmatic",
+   "region": "CN",
+   "issuer": "CSRC",
+   "type": "rule",
+   "status": "in_force",
+   "date": "2024-05-15",
+   "effective": "2024-10-08",
+   "ref": "证监会公告〔2024〕8号",
+   "lang": "zh",
+   "title": [
+    "证券市场程序化交易管理规定（试行）",
+    "Provisions on the administration of programmatic trading in the securities market (trial)"
+   ],
+   "summary": [
+    "程序化交易实行报告制度，对高频交易另提要求，交易所负责监测和异常交易管理。",
+    "Programmatic trading must be reported, high-frequency trading faces additional requirements, and exchanges monitor and manage abnormal trading."
+   ],
+   "source": "https://www.csrc.gov.cn/csrc/c101954/c7480579/content.shtml",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "sse-programmatic-rules",
+   "chain": "cn-programmatic",
+   "region": "CN",
+   "issuer": "SSE",
+   "type": "rule",
+   "status": "in_force",
+   "date": "2025-04-03",
+   "effective": "2025-07-07",
+   "ref": "上证发〔2025〕52号",
+   "lang": "zh",
+   "title": [
+    "上海证券交易所程序化交易管理实施细则",
+    "SSE implementing rules on programmatic trading"
+   ],
+   "summary": [
+    "交易所层面的实施细则：报告内容、高频交易认定标准、异常交易监控和收费等；深交所、北交所同期发布了类似细则。",
+    "Exchange-level rules on reporting, the definition of high-frequency trading, monitoring of abnormal trading and fees; the Shenzhen and Beijing exchanges issued similar rules."
+   ],
+   "source": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20250612_10781696.shtml",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "csrc-programmatic-futures",
+   "chain": "cn-programmatic",
+   "region": "CN",
+   "issuer": "CSRC",
+   "type": "rule",
+   "status": "in_force",
+   "date": "2025-06-13",
+   "effective": "2025-10-09",
+   "ref": "证监会公告〔2025〕12号",
+   "lang": "zh",
+   "title": [
+    "期货市场程序化交易管理规定（试行）",
+    "Provisions on the administration of programmatic trading in the futures market (trial)"
+   ],
+   "summary": [
+    "把证券市场的程序化交易报告和高频交易管理延伸到期货市场。",
+    "Extends the reporting and high-frequency trading rules for programmatic trading to the futures market."
+   ],
+   "note": [
+    "官网页面未写发布日，这里填落款日期。",
+    "The official page gives no publication date; the date shown is the signing date."
+   ],
+   "source": "https://www.csrc.gov.cn/csrc/c101954/c7564346/content.shtml",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "nfra-ai-guidance",
+   "chain": "cn-nfra-ai",
+   "region": "CN",
+   "issuer": "NFRA",
+   "type": "guidance",
+   "status": "published",
+   "date": "2026-06-18",
+   "ref": "金发〔2026〕8号",
+   "lang": "zh",
+   "title": [
+    "关于银行业保险业人工智能安全开发应用的指导意见",
+    "Guiding opinions on the safe development and use of AI in banking and insurance"
+   ],
+   "summary": [
+    "要求银行保险机构由董事会指定专门委员会负责 AI，建立全生命周期管理和风险分类分级，坚持“谁使用谁负责”。",
+    "Banks and insurers must have a board committee responsible for AI, manage AI over its whole life cycle with risk tiers, and stay responsible for the AI they use."
+   ],
+   "source": "https://www.nfra.gov.cn/cn/view/pages/ItemDetail.html?docId=1261784&itemId=928",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "treasury-ai-cyber-2024",
+   "chain": "us-treasury",
+   "region": "US",
+   "issuer": "TREASURY",
+   "type": "report",
+   "status": "published",
+   "date": "2024-03-27",
+   "lang": "en",
+   "title": [
+    "金融服务业 AI 特有网络安全风险的管理",
+    "Managing Artificial Intelligence-Specific Cybersecurity Risks in the Financial Services Sector"
+   ],
+   "summary": [
+    "应总统行政令要求撰写，总结金融机构应对 AI 带来的网络安全和欺诈风险的做法与差距。",
+    "Written under a presidential executive order; summarises how financial firms handle AI-related cyber and fraud risks and where the gaps are."
+   ],
+   "source": "https://home.treasury.gov/news/press-releases/jy2212",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "treasury-ai-rfi-2024",
+   "chain": "us-treasury",
+   "region": "US",
+   "issuer": "TREASURY",
+   "type": "rfi",
+   "status": "published",
+   "date": "2024-06-06",
+   "lang": "en",
+   "title": [
+    "金融服务业使用 AI 的用途、机遇与风险信息征询",
+    "Request for Information on uses, opportunities and risks of AI in financial services"
+   ],
+   "summary": [
+    "向业界征询 AI 在金融业的用途、风险与监管需要，为后续报告收集意见。",
+    "Asked the industry about uses and risks of AI in finance and about regulatory needs, as input for a later report."
+   ],
+   "note": [
+    "联邦公报于 2024 年 6 月 12 日刊登，征询期 60 天。",
+    "Published in the Federal Register on 12 June 2024, with a 60-day comment period."
+   ],
+   "source": "https://home.treasury.gov/news/press-releases/jy2393",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "treasury-ai-report-2024",
+   "chain": "us-treasury",
+   "region": "US",
+   "issuer": "TREASURY",
+   "type": "report",
+   "status": "published",
+   "date": "2024-12-19",
+   "lang": "en",
+   "title": [
+    "金融服务业 AI 的用途、机遇与风险",
+    "Uses, Opportunities, and Risks of Artificial Intelligence in Financial Services"
+   ],
+   "summary": [
+    "汇总信息征询的回复，提出数据、消费者保护和监管协调方面的下一步建议。",
+    "Summarises the responses to the RFI and recommends next steps on data, consumer protection and regulatory coordination."
+   ],
+   "source": "https://home.treasury.gov/news/press-releases/jy2760",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "sec-pda-proposal",
+   "chain": "us-sec-pda",
+   "region": "US",
+   "issuer": "SEC",
+   "type": "proposal",
+   "status": "withdrawn",
+   "date": "2023-07-26",
+   "ref": "Release No. 34-97990",
+   "lang": "en",
+   "title": [
+    "经纪商与投资顾问使用预测性数据分析的利益冲突（拟议规则）",
+    "Conflicts of interest associated with the use of predictive data analytics by broker-dealers and investment advisers (proposed rule)"
+   ],
+   "summary": [
+    "要求券商和投资顾问识别并消除算法和预测模型带来的利益冲突；2025 年 6 月撤回。",
+    "Would have required broker-dealers and advisers to identify and eliminate conflicts from algorithms and predictive models; withdrawn in June 2025."
+   ],
+   "note": [
+    "SEC 于 2025 年 6 月 12 日宣布撤回，6 月 17 日起生效。",
+    "The SEC withdrew the proposal on 12 June 2025, effective 17 June 2025."
+   ],
+   "source": "https://www.sec.gov/rules-regulations/2025/06/s7-12-23",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fed-sr-11-7",
+   "chain": "us-model-risk",
+   "region": "US",
+   "issuer": "FED",
+   "type": "guidance",
+   "status": "superseded",
+   "date": "2011-04-04",
+   "ref": "SR 11-7",
+   "lang": "en",
+   "title": [
+    "模型风险管理监管指引",
+    "Supervisory Guidance on Model Risk Management"
+   ],
+   "summary": [
+    "银行模型开发、验证和治理的基本框架，多年来也是银行管理机器学习模型的依据。",
+    "The basic framework for developing, validating and governing models at banks, long used for machine-learning models too."
+   ],
+   "source": "https://www.federalreserve.gov/boarddocs/srletters/2011/sr1107.pdf",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fed-sr-26-2",
+   "chain": "us-model-risk",
+   "region": "US",
+   "issuer": "FED",
+   "type": "guidance",
+   "status": "published",
+   "date": "2026-04-17",
+   "ref": "SR 26-2",
+   "lang": "en",
+   "title": [
+    "修订后的模型风险管理指引",
+    "Revised Guidance on Model Risk Management"
+   ],
+   "summary": [
+    "美联储、货币监理署和联邦存款保险公司联合发布，取代 SR 11-7 和 SR 21-8，更新模型风险管理的监管预期；主要针对总资产 300 亿美元以上的银行。",
+    "Issued with the OCC and FDIC; replaces SR 11-7 and SR 21-8 with updated expectations for model risk management, aimed mainly at banks with over $30 billion in assets."
+   ],
+   "source": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602.htm",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "cftc-ai-advisory-2024",
+   "chain": "us-cftc",
+   "region": "US",
+   "issuer": "CFTC",
+   "type": "guidance",
+   "status": "published",
+   "date": "2024-12-05",
+   "ref": "CFTC Staff Letter 24-17",
+   "lang": "en",
+   "title": [
+    "关于受 CFTC 监管实体使用 AI 的员工咨询意见",
+    "Staff advisory on the use of AI by CFTC-registered entities and registrants"
+   ],
+   "summary": [
+    "提醒交易所、清算机构和中介在使用 AI 时仍须遵守现有规则，包括风险管理、系统安全和记录保存。",
+    "Reminds exchanges, clearing houses and intermediaries that existing rules on risk management, system safeguards and record keeping still apply when they use AI."
+   ],
+   "source": "https://www.cftc.gov/PressRoom/PressReleases/9013-24",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "finra-rn-24-09",
+   "chain": "us-finra",
+   "region": "US",
+   "issuer": "FINRA",
+   "type": "guidance",
+   "status": "published",
+   "date": "2024-06-27",
+   "ref": "Regulatory Notice 24-09",
+   "lang": "en",
+   "title": [
+    "会员使用生成式 AI 和大语言模型时的监管义务提示",
+    "Regulatory obligations when using generative AI and large language models"
+   ],
+   "summary": [
+    "不设新规定，提醒券商使用生成式 AI 时监督、沟通和记录保存等现有规则同样适用。",
+    "Creates no new rules; reminds broker-dealers that existing rules on supervision, communications and record keeping apply to generative AI."
+   ],
+   "source": "https://www.finra.org/rules-guidance/notices/24-09",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "nydfs-ai-cyber-2024",
+   "chain": "us-nydfs-cyber",
+   "region": "US",
+   "issuer": "NYDFS",
+   "type": "guidance",
+   "status": "published",
+   "date": "2024-10-16",
+   "lang": "en",
+   "title": [
+    "AI 带来的网络安全风险及应对策略",
+    "Cybersecurity risks arising from AI and strategies to combat related risks"
+   ],
+   "summary": [
+    "说明受监管机构如何在现有网络安全规定（Part 500）下评估和应对 AI 相关的网络风险，不设新要求。",
+    "Explains how regulated firms should assess and address AI-related cyber risks under the existing cybersecurity regulation (Part 500), without new requirements."
+   ],
+   "source": "https://www.dfs.ny.gov/industry-guidance/industry-letters/il20241016-cyber-risks-ai-and-strategies-combat-related-risks",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "nydfs-frontier-ai-2026",
+   "chain": "us-nydfs-cyber",
+   "region": "US",
+   "issuer": "NYDFS",
+   "type": "guidance",
+   "status": "published",
+   "date": "2026-05-21",
+   "lang": "en",
+   "title": [
+    "前沿 AI 模型带来的更高网络安全风险",
+    "Heightened cybersecurity risks associated with frontier AI models"
+   ],
+   "summary": [
+    "提醒前沿模型能更快发现和利用软件漏洞，要求机构据此加强防护，延续 2024 年的指引。",
+    "Warns that frontier models can find and exploit software flaws faster and asks firms to strengthen defences, building on the 2024 letter."
+   ],
+   "source": "https://www.dfs.ny.gov/industry-guidance/industry-letters/20260521-heightened-cybersecurity-risks-assoc-with-frontier-ai-models",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "nydfs-insurance-cl7",
+   "chain": "us-nydfs-insurance",
+   "region": "US",
+   "issuer": "NYDFS",
+   "type": "circular",
+   "status": "published",
+   "date": "2024-07-11",
+   "ref": "Insurance Circular Letter No. 7 (2024)",
+   "lang": "en",
+   "title": [
+    "保险通函 2024 年第 7 号：核保与定价中使用 AI 系统",
+    "Insurance Circular Letter No. 7 (2024): use of AI systems in insurance underwriting and pricing"
+   ],
+   "summary": [
+    "保险公司在核保和定价中使用 AI 与外部消费者数据时，须证明不构成不公平歧视并建立治理。",
+    "Insurers using AI and external consumer data in underwriting and pricing must show it does not discriminate unfairly and must govern its use."
+   ],
+   "source": "https://www.dfs.ny.gov/industry-guidance/circular-letters/cl2024-07",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "nydfs-agentic-rfi-2026",
+   "chain": "us-nydfs-agentic",
+   "region": "US",
+   "issuer": "NYDFS",
+   "type": "rfi",
+   "status": "consultation",
+   "date": "2026-12-03",
+   "comment_until": "2027-02-16",
+   "lang": "en",
+   "title": [
+    "面向消费者的代理式 AI 信息征询",
+    "Request for information regarding consumer-facing agentic AI"
+   ],
+   "summary": [
+    "就金融机构向消费者提供代理式 AI 的做法与风险征询信息，为今后的监管政策做准备。",
+    "Asks firms about how they offer agentic AI to consumers and the risks, to inform future policy."
+   ],
+   "source": "https://www.dfs.ny.gov/industry-guidance/industry-letters/il20261203-Request-for-Information-Regarding-Consumer-Facing-Agentic-AI",
+   "checked": "2026-12-21",
+   "news": {
+    "key": "ny-dfs-agentic-ai-rfi",
+    "week": "2026-w50",
+    "day": "2026-12-08"
+   }
+  },
+  {
+   "id": "eu-ai-act",
+   "chain": "eu-ai-act",
+   "region": "EU",
+   "issuer": "EU",
+   "type": "law",
+   "status": "in_force",
+   "date": "2024-07-12",
+   "effective": "2024-08-01",
+   "ref": "Regulation (EU) 2024/1689",
+   "lang": "en",
+   "title": [
+    "《人工智能法》（欧盟 2024/1689 号条例）",
+    "Artificial Intelligence Act (Regulation (EU) 2024/1689)"
+   ],
+   "summary": [
+    "按风险分级管理 AI；对自然人的信用评估与信用评分、人寿与健康保险的风险评估和定价属于附件三的高风险用途。",
+    "Regulates AI by risk level; creditworthiness assessment and credit scoring of natural persons, and risk assessment and pricing in life and health insurance, are high-risk uses under Annex III."
+   ],
+   "note": [
+    "发布日为欧盟官方公报刊登日；分阶段适用，附件三高风险义务经 AI Omnibus 推迟到 2027 年 12 月 2 日。",
+    "The date is the Official Journal publication; obligations apply in stages, and Annex III high-risk duties were moved to 2 December 2027 by the AI Omnibus."
+   ],
+   "milestones": [
+    {
+     "date": "2025-02-02",
+     "note": [
+      "禁止性条款和 AI 素养义务开始适用",
+      "Prohibitions and AI literacy duties apply"
+     ]
+    },
+    {
+     "date": "2025-08-02",
+     "note": [
+      "治理规则和通用 AI 模型义务开始适用",
+      "Governance rules and general-purpose AI model duties apply"
+     ]
+    },
+    {
+     "date": "2026-08-02",
+     "note": [
+      "大部分条款开始适用",
+      "Most provisions apply"
+     ]
+    }
+   ],
+   "source": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "eu-ai-omnibus-proposal",
+   "chain": "eu-ai-act",
+   "region": "EU",
+   "issuer": "EC",
+   "type": "proposal",
+   "status": "superseded",
+   "date": "2025-11-19",
+   "lang": "en",
+   "title": [
+    "《人工智能法》简化修订提案（AI Omnibus）",
+    "Proposal to simplify the AI Act (AI Omnibus)"
+   ],
+   "summary": [
+    "数字简化方案的一部分，提议推迟高风险义务的适用时间并简化部分程序。",
+    "Part of the digital simplification package; proposed to delay high-risk duties and simplify some procedures."
+   ],
+   "source": "https://digital-strategy.ec.europa.eu/en/library/digital-omnibus-ai-regulation-proposal",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "eu-ai-omnibus",
+   "chain": "eu-ai-act",
+   "region": "EU",
+   "issuer": "EU",
+   "type": "law",
+   "status": "in_force",
+   "date": "2026-07-27",
+   "effective": "2026-07-27",
+   "lang": "en",
+   "title": [
+    "AI Omnibus 修订生效",
+    "AI Omnibus enters into force"
+   ],
+   "summary": [
+    "修订后的时间表：附件三高风险用途（含信用评分）的义务从 2027 年 12 月 2 日起适用，嵌入受监管产品的高风险系统从 2028 年 8 月 2 日起适用。",
+    "New timeline: duties for Annex III high-risk uses (including credit scoring) apply from 2 December 2027, and for high-risk systems in regulated products from 2 August 2028."
+   ],
+   "milestones": [
+    {
+     "date": "2027-12-02",
+     "note": [
+      "附件三高风险用途（含信用评分、寿险健康险定价）的义务开始适用",
+      "Duties for Annex III high-risk uses (incl. credit scoring, life and health insurance pricing) apply"
+     ]
+    },
+    {
+     "date": "2028-08-02",
+     "note": [
+      "嵌入受监管产品的高风险 AI 系统的义务开始适用",
+      "Duties for high-risk AI in regulated products apply"
+     ]
+    }
+   ],
+   "source": "https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "esma-ai-statement-2024",
+   "chain": "eu-esma",
+   "region": "EU",
+   "issuer": "ESMA",
+   "type": "statement",
+   "status": "published",
+   "date": "2024-05-30",
+   "ref": "ESMA35-335435667-5924",
+   "lang": "en",
+   "title": [
+    "关于在零售投资服务中使用 AI 的公开声明",
+    "Public statement on the use of AI in the provision of retail investment services"
+   ],
+   "summary": [
+    "提醒投资公司使用 AI 时仍须遵守 MiFID II，管理层对 AI 作出的决定负责，并始终以客户最大利益为先。",
+    "Reminds investment firms that MiFID II still applies when they use AI, that management is responsible for AI-made decisions, and that clients’ best interests come first."
+   ],
+   "source": "https://www.esma.europa.eu/sites/default/files/2024-05/ESMA35-335435667-5924__Public_Statement_on_AI_and_investment_services.pdf",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "esma-csa-ai-2026",
+   "chain": "eu-esma",
+   "region": "EU",
+   "issuer": "ESMA",
+   "type": "statement",
+   "status": "published",
+   "date": "2026-12-01",
+   "lang": "en",
+   "title": [
+    "ESMA 与各国监管机构审查投资服务中的 AI 使用（共同监管行动）",
+    "ESMA and national authorities to examine the use of AI in investment services"
+   ],
+   "summary": [
+    "启动共同监管行动，2027 年审查投资公司使用 AI 等创新技术是否符合 MiFID II。",
+    "Launches a common supervisory action to examine in 2027 whether investment firms’ use of AI and other innovations complies with MiFID II."
+   ],
+   "source": "https://www.esma.europa.eu/node/236847",
+   "checked": "2026-12-21",
+   "news": {
+    "key": "esma-csa-ai-investment-services",
+    "week": "2026-w49",
+    "day": "2026-12-05"
+   }
+  },
+  {
+   "id": "eiopa-ai-opinion-2025",
+   "chain": "eu-eiopa",
+   "region": "EU",
+   "issuer": "EIOPA",
+   "type": "guidance",
+   "status": "published",
+   "date": "2025-08-06",
+   "lang": "en",
+   "title": [
+    "关于人工智能治理与风险管理的意见",
+    "Opinion on artificial intelligence governance and risk management"
+   ],
+   "summary": [
+    "说明保险公司在现有保险监管框架下应如何治理和管理不属于高风险的 AI 系统。",
+    "Explains how insurers should govern and manage AI systems that are not high-risk under the existing insurance framework."
+   ],
+   "source": "https://www.eiopa.europa.eu/eiopa-publishes-opinion-ai-governance-and-risk-management-2025-08-06_en",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fca-ai-update-2024",
+   "chain": "uk-fca",
+   "region": "UK",
+   "issuer": "FCA",
+   "type": "statement",
+   "status": "published",
+   "date": "2024-04-22",
+   "lang": "en",
+   "title": [
+    "AI 更新：对政府 AI 白皮书回应的跟进",
+    "AI Update, further to the Government’s response to the AI White Paper"
+   ],
+   "summary": [
+    "说明 FCA 如何用现有规则监管 AI，以及如何落实政府提出的五项 AI 监管原则。",
+    "Explains how the FCA applies its existing rules to AI and how it maps them to the Government’s five AI principles."
+   ],
+   "source": "https://www.fca.org.uk/publications/corporate-documents/artificial-intelligence-ai-update-further-governments-response-ai-white-paper",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fca-agentic-ai-2026",
+   "chain": "uk-fca",
+   "region": "UK",
+   "issuer": "FCA",
+   "type": "statement",
+   "status": "published",
+   "date": "2026-11-24",
+   "lang": "en",
+   "title": [
+    "我们对代理式 AI 的做法",
+    "Our approach to agentic AI"
+   ],
+   "summary": [
+    "对开发和部署代理式 AI 产品的公司提出预期：AI 代理发起交易、转账或借贷时，相关公司仍须承担监管责任。",
+    "Sets expectations for firms building agentic AI products: firms remain accountable when agents initiate transactions, move money or arrange borrowing."
+   ],
+   "source": "https://www.fca.org.uk/firms/innovation/ai-approach/agentic-ai",
+   "checked": "2026-12-21",
+   "news": {
+    "key": "fca-agentic-ai-firm-liability",
+    "week": "2026-w49",
+    "day": "2026-12-02"
+   }
+  },
+  {
+   "id": "fca-fs25-5",
+   "chain": "uk-fca-live-testing",
+   "region": "UK",
+   "issuer": "FCA",
+   "type": "pilot",
+   "status": "published",
+   "date": "2025-09-09",
+   "ref": "FS25/5",
+   "lang": "en",
+   "title": [
+    "AI 实测反馈声明",
+    "FS25/5: AI Live Testing"
+   ],
+   "summary": [
+    "FCA 与公司一起在真实市场中测试 AI 系统；2025 年 4 月 29 日发布征求意见文件，收到 67 份回复，第二批申请已于 2026 年 3 月截止。",
+    "The FCA works with firms to test AI systems live; the engagement paper came out on 29 April 2025 and drew 67 responses, and the second cohort closed in March 2026."
+   ],
+   "source": "https://www.fca.org.uk/publications/feedback-statements/fs25-5-ai-live-testing",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "boe-fca-ai-survey-2024",
+   "chain": "uk-boe",
+   "region": "UK",
+   "issuer": "BOEFCA",
+   "type": "report",
+   "status": "published",
+   "date": "2024-11-21",
+   "lang": "en",
+   "title": [
+    "2024 年英国金融服务业人工智能调查",
+    "Artificial intelligence in UK financial services – 2024"
+   ],
+   "summary": [
+    "对英国金融机构使用 AI 的第三次调查：75% 的受访公司已在使用 AI。",
+    "The third survey of AI use at UK financial firms: 75% of respondents already use AI."
+   ],
+   "source": "https://www.bankofengland.co.uk/report/2024/artificial-intelligence-in-uk-financial-services-2024",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "boe-fpc-ai-2025",
+   "chain": "uk-boe",
+   "region": "UK",
+   "issuer": "BOE",
+   "type": "report",
+   "status": "published",
+   "date": "2025-04-09",
+   "lang": "en",
+   "title": [
+    "金融稳定专题：金融体系中的人工智能",
+    "Financial Stability in Focus: Artificial intelligence in the financial system"
+   ],
+   "summary": [
+    "金融政策委员会分析 AI 可能如何影响金融稳定，包括模型同质化、市场动态和运营依赖。",
+    "The Financial Policy Committee on how AI could affect financial stability, including common models, market dynamics and operational dependencies."
+   ],
+   "source": "https://www.bankofengland.co.uk/financial-stability-in-focus/2025/april-2025",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hkma-sandbox-cohort1",
+   "chain": "hk-genai-sandbox",
+   "region": "HK",
+   "issuer": "HKMA",
+   "type": "pilot",
+   "status": "published",
+   "date": "2024-12-19",
+   "lang": "en",
+   "title": [
+    "金管局公布首批生成式 AI 沙盒参与者",
+    "HKMA announces inaugural cohort of GenA.I. Sandbox"
+   ],
+   "summary": [
+    "与数码港合作的生成式 AI 沙盒确定首批银行和用例（沙盒于 2024 年 8 月 13 日推出）。",
+    "The first banks and use cases of the GenAI sandbox run with Cyberport (the sandbox was launched on 13 August 2024)."
+   ],
+   "source": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2024/12/20241219-5/",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hkma-sandbox-cohort2",
+   "chain": "hk-genai-sandbox",
+   "region": "HK",
+   "issuer": "HKMA",
+   "type": "pilot",
+   "status": "published",
+   "date": "2025-10-15",
+   "lang": "en",
+   "title": [
+    "金管局公布第二批生成式 AI 沙盒",
+    "HKMA announces second cohort of GenA.I. Sandbox"
+   ],
+   "summary": [
+    "第二批选出 20 家银行和 14 家技术伙伴的 27 个用例，2026 年初开始测试。",
+    "The second cohort selected 27 use cases from 20 banks and 14 technology partners, with trials from early 2026."
+   ],
+   "source": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2025/10/20251015-4/",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hkma-sandbox-report",
+   "chain": "hk-genai-sandbox",
+   "region": "HK",
+   "issuer": "HKMA",
+   "type": "report",
+   "status": "published",
+   "date": "2025-10-31",
+   "ref": "B1/15C",
+   "lang": "en",
+   "title": [
+    "生成式 AI 沙盒实践报告",
+    "Generative Artificial Intelligence Sandbox – Practical Insights Report"
+   ],
+   "summary": [
+    "总结首批沙盒技术测试的经验，供银行开发和使用生成式 AI 时参考。",
+    "Summarises what the first cohort’s technical trials learned, for banks developing and using generative AI."
+   ],
+   "source": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/getPdf/20251031-5-EN/20251031-5-EN.pdf",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hkma-sandbox-plus",
+   "chain": "hk-genai-sandbox",
+   "region": "HK",
+   "issuer": "HKMA",
+   "type": "pilot",
+   "status": "published",
+   "date": "2026-08-27",
+   "lang": "en",
+   "title": [
+    "首批 GenA.I. Sandbox++ 参与者",
+    "First cohort of GenA.I. Sandbox++"
+   ],
+   "summary": [
+    "沙盒扩展到银行、证券、保险和强积金，测试代理式 AI，从近 100 份申请中选出 36 个用例。",
+    "The sandbox extends to banking, securities, insurance and MPF to test agentic AI, with 36 use cases chosen from nearly 100 proposals."
+   ],
+   "source": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2026/08/20260827-3/",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hkma-genai-consumer",
+   "chain": "hk-hkma-consumer",
+   "region": "HK",
+   "issuer": "HKMA",
+   "type": "circular",
+   "status": "published",
+   "date": "2024-08-19",
+   "ref": "B1/15C, B9/67C",
+   "lang": "en",
+   "title": [
+    "使用生成式人工智能的消费者保护",
+    "Consumer Protection in respect of Use of Generative Artificial Intelligence"
+   ],
+   "summary": [
+    "给银行在面向客户的生成式 AI 应用中保护消费者的指导原则，包括治理、公平、透明和数据保护。",
+    "Guiding principles for banks on protecting consumers in customer-facing GenAI applications, covering governance, fairness, transparency and data protection."
+   ],
+   "source": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/20241107-1-EN",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hkma-art-2026",
+   "chain": "hk-hkma-art",
+   "region": "HK",
+   "issuer": "HKMA",
+   "type": "guidance",
+   "status": "published",
+   "date": "2026-10-15",
+   "lang": "en",
+   "title": [
+    "金管局公布推动负责任使用 AI 的 ART 框架",
+    "HKMA announces “ART” framework to promote responsible A.I. adoption"
+   ],
+   "summary": [
+    "ART 指问责（Accountability）、韧性（Resilience）和信任（Trust），是银行采用 AI 的整体框架。",
+    "ART stands for Accountability, Resilience and Trust, an overall framework for banks adopting AI."
+   ],
+   "source": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2026/10/20261015-3",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "sfc-24ec55",
+   "chain": "hk-sfc-llm",
+   "region": "HK",
+   "issuer": "SFC",
+   "type": "circular",
+   "status": "in_force",
+   "date": "2024-11-12",
+   "effective": "2024-11-12",
+   "ref": "24EC55",
+   "lang": "en",
+   "title": [
+    "致持牌法团的通函：使用生成式 AI 语言模型",
+    "Circular to licensed corporations – Use of generative AI language models"
+   ],
+   "summary": [
+    "持牌法团使用生成式语言模型须做好治理、模型风险管理、网络安全和第三方风险管理；高风险用途另有要求。",
+    "Licensed corporations using generative language models must manage governance, model risk, cybersecurity and third-party risk, with extra steps for high-risk uses."
+   ],
+   "source": "https://apps.sfc.hk/edistributionWeb/api/circular/list-content/circular/intermediaries/supervision/doc?lang=EN&refNo=24EC55",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "hk-policy-statement-2024",
+   "chain": "hk-policy",
+   "region": "HK",
+   "issuer": "HKSAR",
+   "type": "statement",
+   "status": "published",
+   "date": "2024-10-28",
+   "lang": "en",
+   "title": [
+    "金融市场负责任应用人工智能的政策宣言",
+    "Policy statement on responsible application of AI in the financial market"
+   ],
+   "summary": [
+    "特区政府提出金融业应用 AI 的双轨方针：推动发展，同时应对网络安全、数据隐私和知识产权等风险。",
+    "The government’s dual-track approach to AI in finance: promote its use while addressing risks such as cybersecurity, data privacy and intellectual property."
+   ],
+   "source": "https://www.info.gov.hk/gia/general/202410/28/P2024102800154.htm",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "mas-ai-mrm-paper-2024",
+   "chain": "sg-mas-airm",
+   "region": "SG",
+   "issuer": "MAS",
+   "type": "report",
+   "status": "published",
+   "date": "2024-12-05",
+   "lang": "en",
+   "title": [
+    "人工智能模型风险管理（信息文件）",
+    "Artificial Intelligence (AI) Model Risk Management"
+   ],
+   "summary": [
+    "对银行 AI 模型风险管理做法的专题审查，列出良好做法，为后来的指引打基础。",
+    "A thematic review of banks’ AI model risk management, listing good practices that fed into later guidelines."
+   ],
+   "source": "https://www.mas.gov.sg/publications/monographs-or-information-paper/2024/artificial-intelligence-model-risk-management",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "mas-airm-consultation",
+   "chain": "sg-mas-airm",
+   "region": "SG",
+   "issuer": "MAS",
+   "type": "consultation",
+   "status": "superseded",
+   "date": "2025-11-13",
+   "comment_until": "2026-01-31",
+   "ref": "P017-2025",
+   "lang": "en",
+   "title": [
+    "金融机构人工智能风险管理指引（征求意见稿）",
+    "Consultation paper on proposed guidelines on AI risk management for financial institutions"
+   ],
+   "summary": [
+    "就金融机构使用 AI 的治理、风险识别、生命周期管理等要求征求意见。",
+    "Sought comments on governance, risk identification and life-cycle requirements for financial institutions using AI."
+   ],
+   "source": "https://www.mas.gov.sg/publications/consultations/2025/consultation-paper-on-guidelines-on-artificial-intelligence-risk-management",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "mas-airm-guidelines",
+   "chain": "sg-mas-airm",
+   "region": "SG",
+   "issuer": "MAS",
+   "type": "guidance",
+   "status": "published",
+   "date": "2026-10-07",
+   "effective": "2027-10-07",
+   "lang": "en",
+   "title": [
+    "金融机构人工智能风险管理指引",
+    "Guidelines on Artificial Intelligence Risk Management for Financial Institutions"
+   ],
+   "summary": [
+    "正式指引，与征求意见回应同日发布，2027 年 10 月 7 日起生效。",
+    "The final guidelines, published with MAS’s response to feedback; they take effect on 7 October 2027."
+   ],
+   "source": "https://www.mas.gov.sg/regulation/guidelines/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "mas-genai-cyber-2024",
+   "chain": "sg-mas-cyber",
+   "region": "SG",
+   "issuer": "MAS",
+   "type": "circular",
+   "status": "published",
+   "date": "2024-07-30",
+   "ref": "MAS/TCRS/2024/05",
+   "lang": "en",
+   "title": [
+    "生成式人工智能相关的网络风险",
+    "Cyber Risks Associated with Generative Artificial Intelligence"
+   ],
+   "summary": [
+    "提醒金融机构注意生成式 AI 带来的深度伪造、钓鱼和数据泄露风险，并采取防范措施。",
+    "Alerts financial institutions to deepfake, phishing and data-leak risks from generative AI and the safeguards to take."
+   ],
+   "source": "https://www.mas.gov.sg/regulation/circulars/cyber-risks-associated-with-generative-artificial-intelligence",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "rbi-free-ai-2025",
+   "chain": "in-rbi",
+   "region": "IN",
+   "issuer": "RBI",
+   "type": "report",
+   "status": "published",
+   "date": "2025-08-13",
+   "lang": "en",
+   "title": [
+    "金融业负责任、合乎伦理地使用 AI 框架（FREE-AI）委员会报告",
+    "Report of the Committee on FREE-AI (Framework for Responsible and Ethical Enablement of AI)"
+   ],
+   "summary": [
+    "委员会提出金融业使用 AI 的原则和建议，是后来正式指引的基础。",
+    "A committee’s principles and recommendations for AI in finance, the basis of the later guidance."
+   ],
+   "source": "https://www.rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=1306",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "rbi-raai-2026",
+   "chain": "in-rbi",
+   "region": "IN",
+   "issuer": "RBI",
+   "type": "guidance",
+   "status": "published",
+   "date": "2026-12-10",
+   "lang": "en",
+   "title": [
+    "2026 年金融业负责任采用人工智能指引",
+    "Guidance on Responsible Adoption of Artificial Intelligence in the Financial Sector, 2026"
+   ],
+   "summary": [
+    "基于原则的指引，覆盖 AI 战略、生命周期管理、第三方依赖、客户保护、安全韧性和独立监督，适用于 AI 价值链上的各方。",
+    "Principle-based guidance on AI strategy, life-cycle management, third-party dependencies, customer protection, security and oversight, for everyone in the AI value chain."
+   ],
+   "source": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64170",
+   "checked": "2026-12-21",
+   "news": {
+    "key": "india-rbi-ai-guidelines",
+    "week": "2026-w50",
+    "day": "2026-12-10"
+   }
+  },
+  {
+   "id": "jfsa-ai-dp-2025",
+   "chain": "jp-fsa",
+   "region": "JP",
+   "issuer": "JFSA",
+   "type": "report",
+   "status": "published",
+   "date": "2025-03-04",
+   "lang": "en",
+   "title": [
+    "促进金融业健康使用 AI 的初步讨论要点（AI 讨论文件）",
+    "Preliminary discussion points for promoting the sound utilization of AI in the financial sector (AI Discussion Paper)"
+   ],
+   "summary": [
+    "金融厅对金融机构使用 AI 的现状、问题和监管思路的讨论文件；日文版 2025 年 3 月 4 日发布，英文版 4 月 10 日发布。",
+    "The FSA’s discussion of how financial firms use AI, the issues and its supervisory approach; Japanese version on 4 March 2025, English version on 10 April 2025."
+   ],
+   "source": "https://www.fsa.go.jp/en/news/2025/20250304/aidp.html",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fsc-ai-guideline-2021",
+   "chain": "kr-fsc",
+   "region": "KR",
+   "issuer": "FSC",
+   "type": "guidance",
+   "status": "superseded",
+   "date": "2021-07-08",
+   "lang": "ko",
+   "title": [
+    "金融领域人工智能指引",
+    "Guidelines on AI in the financial sector"
+   ],
+   "summary": [
+    "金融机构使用 AI 的自律性指引，2026 年修订版取代。",
+    "A self-regulatory guideline for financial firms using AI, replaced by the 2026 revision."
+   ],
+   "source": "https://www.fsc.go.kr/no010101/76206",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fsc-ai-guideline-2026",
+   "chain": "kr-fsc",
+   "region": "KR",
+   "issuer": "FSC",
+   "type": "guidance",
+   "status": "in_force",
+   "date": "2026-06-18",
+   "effective": "2026-06-22",
+   "lang": "ko",
+   "title": [
+    "金融领域人工智能指引（2026 年修订）",
+    "Guidelines on AI in the financial sector (2026 revision)"
+   ],
+   "summary": [
+    "提出治理、合法性、金融稳定性、诚信、安全等 7 项原则，适用于所有使用 AI 的金融机构，2026 年 6 月 22 日起实施。",
+    "Seven principles including governance, legality, financial stability, good faith and security for every financial firm using AI; in effect from 22 June 2026."
+   ],
+   "source": "https://www.fsc.go.kr/no010101/87142",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "boc-macklem-2026",
+   "chain": "ca-boc",
+   "region": "CA",
+   "issuer": "BOC",
+   "type": "speech",
+   "status": "published",
+   "date": "2026-12-15",
+   "lang": "en",
+   "title": [
+    "AI 时代的金融稳定（行长麦克勒姆在温哥华的讲话）",
+    "Financial stability in the age of AI (Governor Tiff Macklem, Vancouver)"
+   ],
+   "summary": [
+    "加拿大央行行长谈 AI 投资热潮中的融资脆弱性与杠杆，以及可能放大市场回调的风险。",
+    "The governor on financing vulnerabilities and leverage in the AI investment boom and how they could amplify a market correction."
+   ],
+   "source": "https://www.bankofcanada.ca/2026/12/financial-stability-in-the-age-of-ai/",
+   "checked": "2026-12-21",
+   "news": {
+    "key": "macklem-financial-stability-ai",
+    "week": "2026-w51",
+    "day": "2026-12-17"
+   }
+  },
+  {
+   "id": "osfi-e23",
+   "chain": "ca-osfi",
+   "region": "CA",
+   "issuer": "OSFI",
+   "type": "guidance",
+   "status": "published",
+   "date": "2025-09-11",
+   "effective": "2027-05-01",
+   "ref": "E-23",
+   "lang": "en",
+   "title": [
+    "E-23 号指引：模型风险管理（2027）",
+    "Guideline E-23 – Model Risk Management (2027)"
+   ],
+   "summary": [
+    "适用于受监管金融机构的全部模型，明确涵盖 AI 和机器学习模型，2027 年 5 月 1 日生效。",
+    "Covers all models at federally regulated financial institutions, explicitly including AI and machine learning; effective 1 May 2027."
+   ],
+   "source": "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/guideline-e-23-model-risk-management-2027-letter",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fsb-ai-fs-2024",
+   "chain": "intl-fsb",
+   "region": "INTL",
+   "issuer": "FSB",
+   "type": "report",
+   "status": "published",
+   "date": "2024-11-14",
+   "lang": "en",
+   "title": [
+    "人工智能对金融稳定的影响",
+    "The Financial Stability Implications of Artificial Intelligence"
+   ],
+   "summary": [
+    "向二十国集团提交的报告，指出第三方依赖、市场相关性、网络风险和模型风险等脆弱性。",
+    "A report to the G20 on vulnerabilities such as third-party dependencies, market correlations, cyber risk and model risk."
+   ],
+   "source": "https://www.fsb.org/2024/11/the-financial-stability-implications-of-artificial-intelligence/",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fsb-ai-monitoring-2025",
+   "chain": "intl-fsb",
+   "region": "INTL",
+   "issuer": "FSB",
+   "type": "report",
+   "status": "published",
+   "date": "2025-10-10",
+   "lang": "en",
+   "title": [
+    "监测金融业 AI 采用情况及相关脆弱性",
+    "Monitoring Adoption of Artificial Intelligence and Related Vulnerabilities in the Financial Sector"
+   ],
+   "summary": [
+    "讨论监管机构如何收集数据、监测金融业使用 AI 带来的脆弱性。",
+    "How authorities can collect data and monitor AI-related vulnerabilities in finance."
+   ],
+   "source": "https://www.fsb.org/2025/10/monitoring-adoption-of-artificial-intelligence-and-related-vulnerabilities-in-the-financial-sector/",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "fsb-ai-sound-practices-2026",
+   "chain": "intl-fsb",
+   "region": "INTL",
+   "issuer": "FSB",
+   "type": "report",
+   "status": "published",
+   "date": "2026-10-15",
+   "lang": "en",
+   "title": [
+    "负责任采用人工智能的稳健做法（最终报告）",
+    "Sound Practices for Responsible Adoption of Artificial Intelligence (AI): Final report"
+   ],
+   "summary": [
+    "在 2026 年 6 月征求意见后定稿，列出金融机构采用 AI 的自愿性稳健做法。",
+    "Finalised after a June 2026 consultation; voluntary sound practices for financial firms adopting AI."
+   ],
+   "source": "https://www.fsb.org/2026/10/sound-practices-for-responsible-adoption-of-artificial-intelligence-ai-final-report/",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "iosco-ai-toolkit-2026",
+   "chain": "intl-iosco",
+   "region": "INTL",
+   "issuer": "IOSCO",
+   "type": "report",
+   "status": "published",
+   "date": "2026-05-25",
+   "ref": "FR/02/2026",
+   "lang": "en",
+   "title": [
+    "资本市场 AI 使用的监管工具包",
+    "Supervisory Toolkit for AI Use in Capital Markets"
+   ],
+   "summary": [
+    "给各国证券监管机构监督市场参与者使用 AI 的工具包，附问卷（回复截至 2026 年 6 月 26 日）。",
+    "A toolkit for securities regulators supervising market participants’ use of AI, with a survey (responses by 26 June 2026)."
+   ],
+   "source": "https://www.iosco.org/library/pubdocs/pdf/IOSCOPD823.pdf",
+   "checked": "2026-12-21"
+  },
+  {
+   "id": "bis-aer-2024-ai",
+   "chain": "intl-bis",
+   "region": "INTL",
+   "issuer": "BIS",
+   "type": "report",
+   "status": "published",
+   "date": "2024-06-30",
+   "lang": "en",
+   "title": [
+    "年度经济报告第三章：人工智能与经济——对央行的影响",
+    "Annual Economic Report 2024, Chapter III: Artificial intelligence and the economy – implications for central banks"
+   ],
+   "summary": [
+    "分析 AI 对金融体系、货币政策和央行自身工作的影响。",
+    "How AI affects the financial system, monetary policy and central banks’ own work."
+   ],
+   "source": "https://www.bis.org/publications/aer-2024/artificial-intelligence-economy-implications-central-banks",
+   "checked": "2026-12-21"
+  }
+ ]
+}

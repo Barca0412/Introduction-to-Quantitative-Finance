@@ -25,6 +25,7 @@ const destinations = {
   '/atlas/': () => import('./components/atlas/AtlasPage.vue'),
   '/news/': () => import('./components/news/NewsPage.vue'),
   '/events/': () => import('./components/events/EventsPage.vue'),
+  '/regulation/': () => import('./components/regulation/RegulationPage.vue'),
   '/agent/': () => import('./components/agent/AgentAccess.vue'),
   '/contact': () => import('./components/SiteArticle.vue'),
 }
