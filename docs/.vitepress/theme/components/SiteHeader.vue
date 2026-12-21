@@ -16,7 +16,8 @@ const { open, close, toggle } = useResponsiveMenu(tools)
 const radar = computed(() => path.value.startsWith('/arxiv'))
 // The news page joins the header once its trial run is over (NEWS_LIVE in news/newsText.mjs).
 const nav = [['navHome', '/'], ['navTutorials', '/tutorials/'], ['navLibrary', '/library/'], ['navRadar', '/arxiv/'], ['navAtlas', '/atlas/'], ...(NEWS_LIVE ? [['navNews', '/news/']] : []), ['navAgent', '/agent/'], ['navContact', '/contact']]
-const current = p => p === '/' ? path.value === '/' : path.value.startsWith(p.replace(/\/$/, ''))
+// 会议、征稿与竞赛（/events/）是资讯栏目的第二页，顶栏里也标出「资讯」
+const current = p => p === '/' ? path.value === '/' : path.value.startsWith(p.replace(/\/$/, '')) || (p === '/news/' && path.value.startsWith('/events'))
 function search() { close(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })) }
 </script>
 <template>
