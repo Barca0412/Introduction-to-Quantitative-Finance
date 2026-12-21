@@ -66,10 +66,10 @@ The full history is published as Parquet in the [Hugging Face dataset](https://h
 
 <!-- ARXIV_RADAR_STATUS:START -->
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 718 AI × finance papers on the site, 508 of them core; newest paper 2026-12-17. By finance domain: Credit, banking &amp; payments 131, Asset pricing &amp; factors 115, Trading &amp; execution 112, Portfolio &amp; risk 111, Financial text &amp; sentiment 96, Corporate finance &amp; accounting 94. arXiv does not announce on Fridays or Saturdays. Next announcement: Sun 20 Dec, 20:00 US Eastern."></a>
+  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 795 AI × finance papers on the site, 573 of them core; newest paper 2026-12-18. By finance domain: Credit, Banking &amp; Payments 144, Asset Pricing &amp; Factors 137, Portfolio &amp; Risk 132, Trading &amp; Execution 125, Financial Text &amp; Sentiment 101, Corporate Finance &amp; Accounting 100."></a>
 </p>
 
-As of 2026-12-20, the site lists 718 AI × finance papers (508 core, since 2022); the newest was published on 2026-12-17. The open dataset holds all 41,470 papers fetched so far, relevant or not. ArXiv does not announce on Fridays or Saturdays. Next announcement expected 2026-12-20 20:00 US Eastern ([arXiv schedule](https://info.arxiv.org/help/availability.html)).
+As of 2026-12-21, the site lists 795 AI × finance papers (573 core, since 2022); the newest was published on 2026-12-18. The open dataset holds all 41,744 papers fetched so far, relevant or not.
 <!-- ARXIV_RADAR_STATUS:END -->
 
 <p align="center">
