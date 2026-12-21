@@ -13,6 +13,11 @@
 //                               list, fetched by the page (too big to build into it)
 //   docs/public/library-data/sessions/<conf>-<year>.json  <- data/conferences/sessions.json, one
 //                               file per meeting, fetched by the session page
+//   docs/public/library-data/scholars.json, cs-conferences.json, scholars/<id>.json,
+//   scholar-papers-{finance,ai}.json  <- data/research/
+//                               (scripts/research/release.py): the scholar directory, the finance
+//                               papers of CS conferences, and each scholar's working papers
+//   docs/library/scholars.md   <- <ReportCatalog kind="scholars" />
 //   docs/<prefix>/library/*.md  <- the same pages for every other language in TEXT
 //
 // All outputs are git-ignored and rebuilt by `npm run docs:dev|docs:build`.
@@ -23,6 +28,7 @@ import { ROOT, githubUrl } from './lib.mjs'
 import { LOCALES } from '../../docs/.vitepress/locales.mjs'
 import { isExternal, libraryPdfs } from './library_index.mjs'
 import { readerQuery } from './library_files.mjs'
+import { scholarPapers } from './scholar_papers.mjs'
 
 // A file's link: its GitHub page, or for files kept outside Git (library_index.mjs) the main
 // site's reader. On the server build config.ts turns both into links to its own reader.
@@ -39,12 +45,16 @@ export const TEXT = {
     moved: '研报目录已经并入资料库，正在跳转。',
     library: '资料库',
     papers: {
-      title: '学术论文',
-      description: '资料库里的学术论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向，按主题整理，每篇都能在本站在线阅读。',
+      title: '期刊与精选论文',
+      description: '金融学与经济学期刊近一年发表的新论文，以及按主题整理、可在本站在线阅读的精选论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向。',
     },
     conferences: {
-      title: '金融学会议',
-      description: 'AFA、CICF、中国金融学术年会（CFRC）、中国金融学年会和 EFA 议程里的论文：中文标题、作者、场次和中文概括；看板统计历届的研究方向、AI 论文占比、标题热词、发文最多的机构和作者、中国高校的论文。',
+      title: '会议论文',
+      description: '金融学会议（AFA、CICF、中国金融学术年会、中国金融学年会、EFA）议程中的论文，附中文标题、场次与概括及历届统计看板；以及 NeurIPS、ICML、KDD、ACL、ICAIF 等 14 个计算机会议中研究金融问题的论文，逐篇标注是否使用 AI 方法。',
+    },
+    scholars: {
+      title: '学者名录',
+      description: 'NBER 资产定价、公司金融、国际金融与宏观经济学、货币经济学四个研究项目的学者，以及发表过 AI × 金融论文的计算机学者和经济学者：所在机构、研究方向和全部工作论文，逐篇链接原文；附 NBER 收录范围对照和按论文主题筛选。',
     },
     overseas: {
       title: '海外机构研究',
@@ -62,14 +72,19 @@ export const TEXT = {
     moved: 'The report index is now part of the library. Taking you there.',
     library: 'Library',
     papers: {
-      title: 'Academic papers',
-      seoTitle: 'Investor Sentiment & Behavioral Finance Papers List',
-      description: 'Academic papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, grouped by topic, each readable online on this site.',
+      title: 'Journal & selected papers',
+      seoTitle: 'New Finance Journal Papers & Selected Quant Papers',
+      description: 'New papers from finance and economics journals over the past year, and selected papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, readable online on this site.',
     },
     conferences: {
-      title: 'Finance conferences',
-      seoTitle: 'AFA, CICF, CFRC and EFA Conference Papers, with Dashboards',
-      description: 'Papers from AFA, CICF, CFRC, CFAM and EFA programs, with short summaries and dashboards of research areas, AI share, and top institutions and authors.',
+      title: 'Conference papers',
+      seoTitle: 'Finance Conference Papers & Finance Papers at CS Conferences',
+      description: 'Papers from AFA, CICF, CFRC, CFAM and EFA programs with dashboards, and finance papers at 14 computer-science conferences such as NeurIPS, ICML, KDD, ACL and ICAIF, each marked for whether it uses AI.',
+    },
+    scholars: {
+      title: 'Scholar directory',
+      seoTitle: 'Finance Scholars (NBER) & AI × Finance Scholars',
+      description: 'Members of the NBER Asset Pricing, Corporate Finance, International Finance and Macroeconomics, and Monetary Economics programs, and computer scientists and economists with AI × finance papers: affiliations, programs and all working papers, each linked to the source, with NBER coverage and a filter by paper topic.',
     },
     overseas: {
       title: 'Quant research from international firms',
@@ -137,6 +152,7 @@ if (isMain) {
     writeFileSync(join(outDir, 'overseas.md'), renderCatalogPage(x.overseas, 'overseas'))
     writeFileSync(join(outDir, 'conferences.md'), renderCatalogPage(x.conferences, 'conferences'))
     writeFileSync(join(outDir, 'opensource.md'), renderCatalogPage(x.opensource, 'opensource'))
+    writeFileSync(join(outDir, 'scholars.md'), renderCatalogPage(x.scholars, 'scholars'))
     writeFileSync(join(outDir, 'reports.md'), renderMovedPage(x))
     writeFileSync(join(outDir, 'read.md'), renderReaderPage(x.readerTitle))
     writeFileSync(join(outDir, 'code.md'), renderReaderPage(x.codeTitle).replace('<PdfReader />', '<CodeViewer />'))
@@ -154,5 +170,35 @@ if (isMain) {
   mkdirSync(sessionsOut, { recursive: true })
   const meetings = existsSync(sessionsFile) ? JSON.parse(readFileSync(sessionsFile, 'utf8')).meetings || {} : {}
   for (const [key, meeting] of Object.entries(meetings)) writeFileSync(join(sessionsOut, `${key}.json`), JSON.stringify(meeting))
+  // 学者名录 and 会议论文 → 计算机会议 (scripts/research/release.py): the directory and the conference
+  // list as files of their own, and each scholar's working papers in a file per scholar, fetched
+  // when the reader opens that scholar.
+  const researchDir = join(ROOT, 'data', 'research')
+  const scholarsOut = join(confOut, 'scholars')
+  rmSync(scholarsOut, { recursive: true, force: true })
+  mkdirSync(scholarsOut, { recursive: true })
+  for (const name of ['scholars.json', 'cs-conferences.json']) {
+    if (existsSync(join(researchDir, name))) copyFileSync(join(researchDir, name), join(confOut, name))
+    else rmSync(join(confOut, name), { force: true })
+  }
+  const worksFile = join(researchDir, 'scholar-works.json')
+  const byScholar = new Map()
+  for (const w of existsSync(worksFile) ? JSON.parse(readFileSync(worksFile, 'utf8')).works : []) {
+    for (const id of w.p) {
+      if (!byScholar.has(id)) byScholar.set(id, [])
+      byScholar.get(id).push(w)
+    }
+  }
+  for (const [id, works] of byScholar) writeFileSync(join(scholarsOut, `${id}.json`), JSON.stringify(works))
+  // 按论文: each half's papers in one file, newest first (scholar_papers.mjs).
+  const scholarsFile = join(researchDir, 'scholars.json')
+  const papers = existsSync(worksFile) && existsSync(scholarsFile)
+    ? scholarPapers(JSON.parse(readFileSync(worksFile, 'utf8')).works, JSON.parse(readFileSync(scholarsFile, 'utf8')).people)
+    : null
+  for (const half of ['finance', 'ai']) {
+    const file = join(confOut, `scholar-papers-${half}.json`)
+    if (papers) writeFileSync(file, JSON.stringify(papers[half]))
+    else rmSync(file, { force: true })
+  }
   console.log(`library: ${libraryPdfs('资料/卖方金工研报/').length} reports, ${libraryPdfs('论文/').length} papers -> ${written.join(', ')}`)
 }

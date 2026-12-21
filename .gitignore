@@ -46,6 +46,8 @@ docs/library/code.md
 docs/en/library/code.md
 docs/library/opensource.md
 docs/en/library/opensource.md
+docs/library/scholars.md
+docs/en/library/scholars.md
 # Library PDFs kept outside Git (Hugging Face + server); listed in data/library/external.json.
 # Keep in step with EXTERNAL_DIRS in scripts/site/library_index.mjs.
 资料/卖方金工研报/研报复现/
@@ -99,3 +101,8 @@ data/journals/
 data/conferences/
 # 全景图关系图的中间数据（含论文摘要，只用于计算，不公开）：scripts/atlas/corpus.py
 data/atlas/.cache/
+# Built by scripts/research/release.py (build, or restore from the research-data release)
+data/research/scholars.json
+data/research/scholar-works.json
+data/research/cs-conferences.json
+data/research/manifest.json

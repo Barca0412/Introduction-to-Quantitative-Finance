@@ -107,6 +107,45 @@ export function conferenceSummary(file = join(ROOT, 'data', 'conferences', 'site
  }
 }
 
+/**
+ * 学者名录 and 会议论文 → 计算机会议 (scripts/research/release.py): only the numbers here. The lists
+ * are served as files of their own (gen_library.mjs copies them to /library-data/), so the other
+ * library pages do not carry them. Both are null when the data was not restored.
+ */
+export function researchSummary(dir = join(ROOT, 'data', 'research')) {
+ const read = (name) => (existsSync(join(dir, name)) ? JSON.parse(readFileSync(join(dir, name), 'utf8')) : null)
+ const scholars = read('scholars.json'), cs = read('cs-conferences.json'), works = read('scholar-works.json')
+ const years = cs ? cs.rows.map(r => r.year) : []
+ // Per half (finance scholars, AI x finance scholars): scholars, institutions, and their finance
+ // or AI x finance papers, each paper counted once however many of the half wrote it.
+ const group = (pick) => {
+  const people = scholars.people.filter(pick)
+  const ids = new Set(people.map(p => p.id))
+  const mine = (works?.works || []).filter(w => w.p.some(id => ids.has(id)))
+  return { count: people.length, orgs: new Set(people.map(p => p.org).filter(Boolean)).size,
+   finance: mine.filter(w => w.f).length, cross: mine.filter(w => w.x).length }
+ }
+ return {
+  scholars: scholars && {
+   date: scholars.date,
+   count: scholars.people.length,
+   finance: group(p => p.fin),
+   ai: group(p => p.ai),
+   // What the directory covers of NBER (the finance half's rings) and the topics of AI x finance
+   // papers by number of scholars (the other half's bars).
+   scope: { programmes: scholars.programmes || [], groups: scholars.groups || [], roster: scholars.roster || 0, sources: scholars.sources || {} },
+   topics: (scholars.topics || []).slice(0, 8),
+  },
+  cs: cs && {
+   date: cs.date,
+   count: cs.rows.length,
+   venues: new Set(cs.rows.map(r => r.venue)).size,
+   from: Math.min(...years), to: Math.max(...years),
+   ai: Object.fromEntries(['yes', 'no', 'pending'].map(k => [k, cs.rows.filter(r => r.ai === k).length])),
+  },
+ }
+}
+
 export function overseasResearch(file = join(ROOT, 'data', 'overseas', 'site.json')) {
  if (!existsSync(file)) return { sources: [], items: [] }
  const data = JSON.parse(readFileSync(file, 'utf8'))
@@ -159,7 +198,7 @@ export function browserCatalog(catalog) {
 }
 
 export default {
- watch: ['../../../data/library/*.json', '../../../data/library/*.yaml', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json'],
+ watch: ['../../../data/library/*.json', '../../../data/library/*.yaml', '../../../资料/卖方金工研报/**/*.pdf', '../../../论文/**/*.pdf', '../../../data/overseas/site.json', '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json', '../../../data/research/*.json'],
  load() {
   const overseas = overseasCatalog()
   return {
@@ -170,6 +209,7 @@ export default {
     opensource: opensourceCatalog().items.length,
    },
    conferences: conferenceSummary(),
+   research: researchSummary(),
    hosting: hostingFiles(),
    siteOrigin: SITE_ORIGIN,
   }

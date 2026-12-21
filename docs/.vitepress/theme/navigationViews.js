@@ -21,6 +21,7 @@ const destinations = {
   '/library/overseas': catalog('overseas', () => import('./libraryOverseas.data.js')),
   '/library/opensource': catalog('opensource', () => import('./libraryOpensource.data.js')),
   '/library/conferences': catalog('conferences'),
+  '/library/scholars': catalog('scholars'),
   '/arxiv/': () => import('./components/radar/RadarOverview.vue'),
   '/atlas/': () => import('./components/atlas/AtlasPage.vue'),
   '/news/': () => import('./components/news/NewsPage.vue'),
@@ -51,7 +52,7 @@ export const view = path => defineAsyncComponent({
 
 const catalogs = {
   reports: view('/library/'), papers: view('/library/papers'), overseas: view('/library/overseas'),
-  conferences: view('/library/conferences'), opensource: view('/library/opensource'),
+  conferences: view('/library/conferences'), scholars: view('/library/scholars'), opensource: view('/library/opensource'),
 }
 export function ReportCatalog({ kind = 'reports' }) {
   return h(catalogs[kind])

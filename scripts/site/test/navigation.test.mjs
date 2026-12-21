@@ -47,7 +47,7 @@ test('library tabs keep the same counts while shipping independent data', () => 
     overseas: overseas.research.items.length || overseas.items.length,
     opensource: opensourceCatalog().items.length,
   })
-  assert.deepEqual(Object.keys(lib).sort(), ['conferences', 'counts', 'hosting', 'siteOrigin'])
+  assert.deepEqual(Object.keys(lib).sort(), ['conferences', 'counts', 'hosting', 'research', 'siteOrigin'])
   assert.equal(reports.load().items.length, lib.counts.reports)
   const view = papers.load()
   assert.equal(view.journals.items.length || view.files.items.length, lib.counts.papers)
