@@ -5,6 +5,8 @@
 //   kind="papers"      (/library/papers)       academic papers, by topic folder
 //   kind="overseas"    (/library/overseas)     overseas research sources: links only (overseas.yaml)
 //   kind="conferences" (/library/conferences)  finance conference papers (ConferenceView)
+//   kind="scholars"    (/library/scholars)     the scholar directory (ScholarDirectory): finance
+//                                               scholars and AI × finance scholars (?kind=ai)
 //   kind="opensource"  (/library/opensource)   open-source projects: links only (opensource.yaml),
 //                                               with two guides under the list; was /resources/
 // Left: filters. Right: search, the list. The full list is rendered at build time (grouped,
@@ -17,6 +19,9 @@ import TutorialList from '../TutorialList.vue'
 import OverseasLatest from './OverseasLatest.vue'
 // The conferences view carries its own data: loaded only on the conferences page.
 const ConferenceView = defineAsyncComponent(() => import('./ConferenceView.vue'))
+const CsConferences = defineAsyncComponent(() => import('./CsConferences.vue'))
+const ScholarDirectory = defineAsyncComponent(() => import('./ScholarDirectory.vue'))
+import ScholarScope from './ScholarScope.vue'
 import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
@@ -39,12 +44,19 @@ const isConf = props.kind === 'conferences'
 const conf = lib.conferences
 const board = conf.boards.length > 0
 const confMode = ref(board ? 'board' : 'list')
+// 会议论文 and 学者名录 have two halves each, by field: 金融学 (the default) and 计算机 (?kind=cs).
+const isScholars = props.kind === 'scholars'
+const research = lib.research
+const sub = ref('finance')
+const isCs = computed(() => sub.value === 'cs')
+// The topic picked in the AI × finance half's chart (ScholarScope), which filters the list below it.
+const topic = ref('')
 const cat = isPapers ? props.section.files : props.section
 // Overseas: "最新研究" (the weekly collection, scripts/overseas/) when there is data, else only the
 // institution links. ?view=links opens the links.
 // Academic papers: "顶刊新论文" (scripts/journals/) when there is data, else only the PDF library.
-const research = isPapers ? props.section.journals : isOverseas ? links.research : null
-const hasLatest = Boolean(research?.items.length)
+const latest = isPapers ? props.section.journals : isOverseas ? links.research : null
+const hasLatest = Boolean(latest?.items.length)
 // Text keys of the switch, the lead and the numbers: oc* for overseas research, jc* for journal papers.
 const M = (key, vars) => t(`resources.${isPapers ? 'jc' : 'oc'}${key}`, vars)
 const mode = ref(hasLatest ? 'latest' : 'links')
@@ -57,7 +69,8 @@ const tabs = [
   { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.counts.reports },
   { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.counts.overseas },
   { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.counts.papers },
-  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count },
+  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count + (research.cs?.count || 0) },
+  { kind: 'scholars', href: '/library/scholars', label: 'typeScholars', n: research.scholars?.count || '' },
   { kind: 'opensource', href: '/library/opensource', label: 'typeOpensource', n: lib.counts.opensource },
 ]
 
@@ -110,6 +123,20 @@ const stats = computed(() => {
     ...(years.length ? [{ k: t('resources.rcStatYears'), v: `${years[0]}–${years.at(-1)}` }] : []),
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
   ]
+  if (isConf && isCs.value) return research.cs ? [
+    { k: t('resources.ccStatPapers'), v: research.cs.count },
+    { k: t('resources.ccStatVenues'), v: research.cs.venues },
+    { k: t('resources.ccStatAi'), v: research.cs.ai.yes, dot: true },
+    { k: t('resources.ccStatPending'), v: research.cs.ai.pending },
+  ] : []
+  if (isScholars) {
+    const g = research.scholars?.[isCs.value ? 'ai' : 'finance']
+    return g ? [
+      { k: t('resources.slStatScholars'), v: g.count },
+      { k: t('resources.slStatOrgs'), v: g.orgs },
+      isCs.value ? { k: t('resources.slStatCross'), v: g.cross, dot: true } : { k: t('resources.slStatFinance'), v: g.finance },
+    ] : []
+  }
   if (isConf) {
     const from = Math.min(...conf.boards.map((b) => b.from)), to = Math.max(...conf.boards.map((b) => b.to))
     return [
@@ -121,8 +148,8 @@ const stats = computed(() => {
     ]
   }
   if (isPapers && hasLatest) return [
-    { k: t('resources.jcStatLatest'), v: research.items.length },
-    { k: t('resources.jcStatJournals'), v: research.sources.length },
+    { k: t('resources.jcStatLatest'), v: latest.items.length },
+    { k: t('resources.jcStatJournals'), v: latest.sources.length },
     { k: t('resources.jcStatLibrary'), v: items.length },
   ]
   if (isOpen) return [
@@ -135,7 +162,7 @@ const stats = computed(() => {
     { k: t('resources.rcStatCode'), v: withCode, dot: true },
   ]
   return [
-    ...(hasLatest ? [{ k: t('resources.ocStatLatest'), v: research.items.length }, { k: t('resources.ocStatInst'), v: research.sources.length }] : []),
+    ...(hasLatest ? [{ k: t('resources.ocStatLatest'), v: latest.items.length }, { k: t('resources.ocStatInst'), v: latest.sources.length }] : []),
     { k: t('resources.ocStatSources'), v: items.length },
     ...(hasLatest ? [] : [{ k: t('resources.ocStatKinds'), v: groups.length }]),
   ]
@@ -200,6 +227,16 @@ function pickBroker(b) {
   broker.value = broker.value === b ? '' : b
 }
 
+// 金融学 / 计算机 switch: the address carries ?kind=cs for the second half; the CS halves then
+// add their own filters.
+function pickSub(value) {
+  if (sub.value === value) return
+  sub.value = value
+  topic.value = ''
+  const kind = value !== 'cs' ? '' : isScholars ? '?kind=ai' : '?kind=cs'
+  history.replaceState(history.state, '', `${location.pathname}${kind}${location.hash}`)
+}
+
 const reproduced = tutorials.reduce((n, lec) => n + lec.reports.length, 0)
 
 const ready = ref(false)
@@ -219,11 +256,15 @@ onMounted(() => {
   if (isReports && p.get('view') === 'date') view.value = 'date'
   if (hasLatest && p.get('view') === 'links') mode.value = 'links'
   if (isConf && board && p.get('view') === 'list') confMode.value = 'list'
+  // 学者名录's second half is ?kind=ai; ?kind=cs is its old address.
+  if ((isConf || isScholars) && p.get('kind') === 'cs') sub.value = 'cs'
+  if (isScholars && p.get('kind') === 'ai') sub.value = 'cs'
   query.value = p.get('q') || ''
   ready.value = true
 })
-watch([series, broker, codeOnly, view, query, mode, confMode], () => {
-  if (!ready.value) return
+watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
+  // The CS half of 会议论文 and the scholar directory keep their own filters in the address.
+  if (!ready.value || isScholars || (isConf && isCs.value)) return
   const p = new URLSearchParams()
   if (series.value >= 0) p.set('series', groups[series.value].id)
   if (broker.value) p.set('broker', broker.value)
@@ -247,11 +288,28 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
             {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
           </a>
         </nav>
-        <p class="rc-lead">{{ isConf ? t('resources.cfLead') : hasLatest ? M('LeadLatest') : T('Lead') }}</p>
-        <dl class="rc-stats">
+        <div v-if="isConf || isScholars" class="rc-seg rc-field" role="group" :aria-label="t(isConf ? 'resources.cfKindLabel' : 'resources.slKindLabel')">
+          <button type="button" :aria-pressed="!isCs" @click="pickSub('finance')">{{ t(isConf ? 'resources.cfKindFinance' : 'resources.slKindFinance') }}</button>
+          <button type="button" :aria-pressed="isCs" @click="pickSub('cs')">{{ t(isConf ? 'resources.cfKindCs' : 'resources.slKindCs') }}</button>
+        </div>
+        <div v-if="isScholars" class="sl-head" :class="{ 'sl-solo': !research.scholars?.scope }">
+          <div class="sl-main">
+            <p class="rc-lead">
+              <template v-if="isCs">{{ t('resources.slLeadCs', { date: research.scholars?.date || '' }) }}<a class="rc-inline" :href="link('/arxiv/people')">{{ t('resources.slRadarPeople') }}</a>{{ isZh ? '。' : '.' }}</template>
+              <template v-else>{{ t('resources.slLeadFinance', { date: research.scholars?.date || '' }) }}</template>
+            </p>
+            <dl v-if="stats.length" class="rc-stats">
+              <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
+            </dl>
+          </div>
+          <ScholarScope v-if="research.scholars?.scope" :kind="isCs ? 'ai' : 'finance'" :summary="research.scholars" v-model:topic="topic" />
+        </div>
+        <p v-else-if="isConf && isCs" class="rc-lead">{{ t('resources.ccLead', { n: research.cs?.venues || 14, from: research.cs?.from || '', to: research.cs?.to || '' }) }}</p>
+        <p v-else class="rc-lead">{{ isConf ? t('resources.cfLead') : hasLatest ? M('LeadLatest') : T('Lead') }}</p>
+        <dl v-if="stats.length && !isScholars" class="rc-stats">
           <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
         </dl>
-        <div v-if="isConf && board" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
+        <div v-if="isConf && board && !isCs" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
           <button type="button" :aria-pressed="confMode === 'board'" @click="confMode = 'board'">{{ t('resources.cfModeBoard') }}</button>
           <button type="button" :aria-pressed="confMode === 'list'" @click="confMode = 'list'">{{ t('resources.cfModeList') }}</button>
         </div>
@@ -262,9 +320,11 @@ watch([series, broker, codeOnly, view, query, mode, confMode], () => {
       </header>
 
       <template v-if="isConf">
-        <ConferenceView v-if="conf.count || board" :mode="board ? confMode : 'list'" />
+        <CsConferences v-if="isCs" />
+        <ConferenceView v-else-if="conf.count || board" :mode="board ? confMode : 'list'" />
       </template>
-      <OverseasLatest v-else-if="showLatest" :research="research" :kind="isPapers ? 'journals' : 'overseas'" />
+      <ScholarDirectory v-else-if="isScholars" v-model:topic="topic" :kind="sub" />
+      <OverseasLatest v-else-if="showLatest" :research="latest" :kind="isPapers ? 'journals' : 'overseas'" />
       <div v-else class="rc-layout">
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
           <h2 class="rc-rail-h">{{ T('Groups') }}</h2>

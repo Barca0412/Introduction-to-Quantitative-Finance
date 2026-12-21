@@ -1,4 +1,5 @@
-// What each library page (/library/, /library/papers, /library/overseas, /library/conferences)
+// What each library page (/library/, /library/papers, /library/overseas, /library/conferences,
+// /library/scholars)
 // shows, for its "last changed" date in the sitemap (page_dates.mjs). Their lists come from data
 // files and PDFs, not from the page's Markdown, so git cannot tell when they changed: papers.md,
 // overseas.md and conferences.md are written at build time (gen_library.mjs), and index.md stays
@@ -21,13 +22,15 @@ function collected(file) {
 const catalog = ({ groups, items }) => ({ groups: groups.map((g) => g.name), items: items.map(({ u, h, ...it }) => it) })
 
 /** The lists behind the four pages, read once for every language. */
-export function librarySources(conferencesDir = join(ROOT, 'data', 'conferences')) {
+export function librarySources(conferencesDir = join(ROOT, 'data', 'conferences'), researchDir = join(ROOT, 'data', 'research')) {
   const conferences = (name) => collected(join(conferencesDir, name))
+  const research = (name) => collected(join(researchDir, name))
   return {
     reports: catalog(reportCatalog()),
     papers: { files: catalog(paperCatalog()), journals: journalPapers() },
     overseas: overseasCatalog(),
-    conferences: { papers: conferences('site.json'), dashboards: conferences('dashboard.json') },
+    conferences: { papers: conferences('site.json'), dashboards: conferences('dashboard.json'), cs: research('cs-conferences.json') },
+    scholars: { directory: research('scholars.json'), works: research('scholar-works.json') },
   }
 }
 
@@ -43,7 +46,7 @@ export function libraryPageContents(codes, sources = librarySources(), root = RO
     const prefix = code === 'zh' ? '' : `/${code}`
     const index = join(root, 'docs', prefix, 'library', 'index.md')
     out.set(`${prefix}/library/`, { page: existsSync(index) ? readFileSync(index, 'utf8') : '', ...sources.reports })
-    for (const kind of ['papers', 'overseas', 'conferences']) out.set(`${prefix}/library/${kind}`, { page: text[kind], ...sources[kind] })
+    for (const kind of ['papers', 'overseas', 'conferences', 'scholars']) if (sources[kind]) out.set(`${prefix}/library/${kind}`, { page: text[kind], ...sources[kind] })
   }
   return out
 }

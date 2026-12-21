@@ -102,6 +102,10 @@ jobs:
       - name: Restore journal papers data
         # data/journals/site.json from the journals-data release. Without it 研报库 → 学术论文 shows only the PDF library.
         run: python3 -m scripts.journals.release restore --site-only || echo "::warning title=Journals::journal papers data not restored; only the paper library will show"
+      - name: Restore scholar directory and CS conference data
+        # data/research/*.json from the research-data release (checked against its manifest). Without it
+        # 资料库 → 学者名录 and 会议论文 → 计算机会议 say the data is missing.
+        run: python3 -m scripts.research.release restore --site-only || echo "::warning title=Research::scholar and CS conference data not restored; those pages will say the data is missing"
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:
