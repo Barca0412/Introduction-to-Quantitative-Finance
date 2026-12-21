@@ -167,12 +167,15 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-name .name-full { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .site-name .name-short { display: inline; }
   .site-name i { inline-size: 12px; block-size: 12px; }
-  /* EN 和 GitHub 两个圆：手机上缩到 28px（约原来 44px 的 60%，用户 12-12 定）。选择器带 #site-header，
-     才压得过 LangSwitch.vue 的组件样式和 style.css 里 44px 的规则。 */
-  #site-header .site-nav .lang-switch { block-size: 28px; min-block-size: 0; inline-size: auto; min-inline-size: 28px; padding-inline: 7px; border-width: 1.5px; font-size: 0.6875rem; line-height: 1; }
-  /* GitHub：图标 15px 不变，外圈 22px（圈只比图标宽一点），和右边的菜单多隔开一点（用户 12-12 定） */
-  #site-header .site-nav > .gh-star { flex: 0 0 22px; inline-size: 22px; min-inline-size: 22px; block-size: 22px; min-block-size: 0; margin-inline: auto 6px; }
-  #site-header .site-nav > .gh-star > svg { inline-size: 15px; block-size: 15px; }
+  /* 语言（地球，外面不套圆环、和文字一样高，用户 12-20 定；大小在 LangSwitch.vue 里按字号算）。 */
+  /* 语言菜单：手机上按钮不在最右边，菜单改成贴着顶栏右边缘，不跟着按钮走，免得出屏幕 */
+  #site-header .site-nav .lang-menu { position: static; }
+  #site-header .site-nav .lang-menu > ul { inset-inline-end: 12px; inset-block-start: calc(100% - 6px); }
+  /* GitHub：22px 的圆（用户 12-12 定）。GitHub 的标志本身就是一个圆，里面的猫下方开口，再套一个深色圆
+     看起来会偏（量出来四边各 3.5px，是居中的，但下边显得厚）。所以不另画圆，让标志自己铺满 22px。 */
+  #site-header .site-nav > .gh-star { flex: 0 0 22px; inline-size: 22px; min-inline-size: 22px; block-size: 22px; min-block-size: 0; margin-inline: auto 6px; background: none; color: var(--ink); }
+  #site-header .site-nav > .gh-star:hover { background: none; }
+  #site-header .site-nav > .gh-star > svg { inline-size: 22px; block-size: 22px; }
   .site-menu { block-size: 40px; padding-inline: 8px; margin-inline-end: -8px; }
   .site-menu .menu-icon { display: grid; gap: 4px; }
   .site-menu .menu-icon i { display: block; inline-size: 18px; block-size: 2px; border-radius: 2px; background: currentColor; }
@@ -184,9 +187,9 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .dark #site-header.on-home { --ink: #07160f; --bg: #f7f7f7; }
   #site-header.on-home .site-name, #site-header.on-home .site-menu, #site-header.on-home .site-tools summary { color: var(--bg); }
   #site-header.on-home .site-name i { border-color: var(--accent); }
-  /* 深绿顶栏上的「EN / 中文」：浅色字和浅色边框，不用半透明灰（英文首页上「中文」看不清） */
-  #site-header.on-home .site-nav .lang-switch { color: var(--bg); border-color: rgba(247, 247, 247, 0.55); }
-  #site-header.on-home .gh-star { background: var(--accent); color: var(--accent-ink); }
+  /* 深绿顶栏上的地球：浅色线条，不用半透明灰（看不清） */
+  #site-header.on-home .site-nav .lang-switch, #site-header.on-home .site-nav .lang-switch:hover, #site-header.on-home .site-nav .lang-menu[open] > .lang-switch { color: var(--bg); }
+  #site-header.on-home .gh-star, #site-header.on-home .gh-star:hover { background: none; color: var(--accent); }
   #site-header.on-home .site-nav.open .site-links a, #site-header.on-home .site-nav.open .sub-menu-item { color: var(--bg); border-block-start-color: rgba(247, 247, 247, 0.14); }
   #site-header.on-home .site-nav.open .sub-menu-item i { border-color: var(--accent); }
 }
@@ -206,6 +209,9 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   #app .m-short { display: block; }
   /* 雷达总览：大标题缩小，第一屏能看到按钮和今天的论文 */
   #app .hero h1 { font-size: 2.25rem; }
+  /* 论文雷达首页的大标题：电脑上特意排成两行（AI × 金融 / 论文雷达）；手机上一行放得下就排一行，
+     只有 320 这种窄屏才在两段之间折行（用户 12-20 定）。英文两段之间要空格，仍然两行。 */
+  #app .radar-overview:not(.latin) .hero h1 span { display: inline-block; }
   #app .hero-name + .hero-lead { margin-block-start: 6px; }
   #app .hero-lead { font-size: 1.0625rem; }
   #app .lit-grid .mx-cell a { font-size: 12px; }
