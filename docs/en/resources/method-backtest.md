@@ -19,4 +19,4 @@ lead: "Short notes on the main quant backtesting frameworks (Backtrader, Qlib, Q
 
 ## Code for backtesting technical indicators
 
-This project provides a set of example code for backtesting technical indicators. The code is in the repository's [资料/技术指标回测代码](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%B5%84%E6%96%99/%E6%8A%80%E6%9C%AF%E6%8C%87%E6%A0%87%E5%9B%9E%E6%B5%8B%E4%BB%A3%E7%A0%81) folder ("technical indicator backtesting code").
+This project provides a set of code examples for backtesting technical indicators. The code is in the repository's [资料/技术指标回测代码](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/%E8%B5%84%E6%96%99/%E6%8A%80%E6%9C%AF%E6%8C%87%E6%A0%87%E5%9B%9E%E6%B5%8B%E4%BB%A3%E7%A0%81) folder ("technical indicator backtesting code").
