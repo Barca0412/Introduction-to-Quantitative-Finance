@@ -1,11 +1,11 @@
-/* 会议、征稿与竞赛（/events/）。外框用全站的 .page；左边正文、右边侧栏，窄屏侧栏移到页尾。
+/* 会议、征稿与竞赛（/events/）；监管原文与时间线（/regulation/）共用这里的版式。外框用全站的 .page；左边正文、右边侧栏，窄屏侧栏移到页尾。
    规矩照 tokens.css：墨绿 + 亮黄，不用蓝色；不用渐变、阴影和左侧彩色竖线；圆角 6–8px。
    三个领域的颜色只用在数据上（小圆点、年视图的小块）：金融学 = 墨绿，计算机 = 灰绿，AI × 金融 = 亮黄。 */
 
-.events { padding-block: 56px 0; color: var(--ink); }
-.events :where(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; }
-.events :where(ol, ul) { list-style: none; padding: 0; }
-.events a:not(.ev-btn) { color: inherit; }
+.events, .regulation { padding-block: 56px 0; color: var(--ink); }
+:is(.events, .regulation) :where(h1, h2, h3, h4, p, ol, ul, dl, dd) { margin: 0; }
+:is(.events, .regulation) :where(ol, ul) { list-style: none; padding: 0; }
+:is(.events, .regulation) a:not(.ev-btn) { color: inherit; }
 .events [data-field] { --f: var(--ink); }
 .events [data-field="cs"] { --f: color-mix(in srgb, var(--ink) 38%, var(--bg)); }
 .events [data-field="aifin"] { --f: var(--accent); }
@@ -124,7 +124,7 @@
   .ev-rail { position: static; margin-block-start: 56px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
 @media (max-width: 760px) {
-  .events { padding-block-start: 32px; }
+  .events, .regulation { padding-block-start: 32px; }
   .ev-lead.m-long { display: none; }
   .ev-lead.m-short { display: block; }
   .ev-stats { gap: 10px 24px; }

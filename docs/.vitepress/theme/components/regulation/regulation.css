@@ -1,0 +1,80 @@
+/* 监管原文与时间线（/regulation/）。版式沿用 ../events/events.css（标题、筛选、区块、侧栏），这里只放本页特有的部分。
+   约束力三档：有约束力 = 墨绿实心，监管预期 = 墨绿描边，参考 = 灰底。不用渐变、阴影、左侧彩色竖线和蓝色；圆角 6–8px。 */
+
+.regulation .ev-filter-name { inline-size: 4em; }
+
+/* 约束力的小标记（筛选按钮、侧栏说明里） */
+.rg-mark { display: inline-block; flex: none; inline-size: 12px; block-size: 9px; border-radius: 3px; }
+.rg-mark.binding { background: var(--ink); }
+.rg-mark.expectation { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.rg-mark.reference { background: color-mix(in srgb, var(--ink) 16%, var(--bg)); }
+.ev-filter button[aria-pressed="true"] .rg-mark.binding { background: var(--bg); }
+.ev-filter button[aria-pressed="true"] .rg-mark.expectation { box-shadow: inset 0 0 0 1.5px var(--bg); }
+.rg-binding-list { list-style: none !important; padding-inline-start: 0 !important; }
+.rg-binding-list li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 10px; }
+.rg-binding-list .rg-mark { margin-block-start: 7px; }
+
+/* 接下来一年 */
+.rg-ahead li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 20px; padding-block: 14px; border-block-end: 1px solid var(--rule); }
+.rg-ahead-date { display: grid; gap: 2px; align-content: start; }
+.rg-ahead-date b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rg-ahead-date span { font-size: 13px; color: var(--muted); }
+.rg-ahead-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--muted); }
+.rg-moment { padding: 0 7px; border-radius: 6px; font-size: 12px; line-height: 20px; background: var(--surface); color: var(--ink); }
+.rg-moment.effective, .rg-moment.milestone { background: var(--accent); color: var(--accent-ink); }
+.rg-ahead h3 { margin-block-start: 4px; font-size: 16.5px; line-height: 1.45; font-weight: 600; }
+.rg-ahead h3 a, .rg-steps h5 a { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
+.rg-ahead h3 a:hover, .rg-steps h5 a:hover { text-decoration-color: var(--ink); }
+
+/* 议题时间线：按议题分节，节内一条线一个区块。两份及以上的线从左到右按时间排，顶部一条细线连起来，最新一份的圆点是亮黄；
+   只有一份的线不画点和线。.rg-steps 可横向滚动，滚动容器会裁掉伸出去的内容，所以上方留出内边距给圆点。 */
+.regulation h5 { margin: 0; }
+.rg-topic { margin-block-start: 40px; }
+.rg-topic:first-of-type { margin-block-start: 28px; }
+.rg-topic-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-block-end: 4px; font-size: 22px; line-height: 1.35; font-weight: 700; }
+.rg-topic-head small { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rg-chain { padding-block: 20px 24px; border-block-end: 1px solid var(--rule); }
+.rg-chain-title { display: flex; align-items: baseline; gap: 10px; margin-block-end: 14px; font-size: 17px; line-height: 1.45; font-weight: 600; }
+.rg-region { flex: none; padding: 0 7px; border-radius: 6px; background: var(--surface); font-size: 12px; line-height: 21px; font-weight: 500; white-space: nowrap; }
+.rg-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 0; padding-block-start: 7px; overflow-x: auto; scrollbar-width: thin; }
+.rg-steps > li { position: relative; display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; padding: 20px 24px 4px 0; border-block-start: 2px solid var(--rule); }
+.rg-steps > li:last-child { padding-inline-end: 0; }
+.rg-steps > li::before { content: ""; position: absolute; inset-block-start: -7px; inset-inline-start: 0; inline-size: 12px; block-size: 12px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 50%; background: var(--bg); }
+.rg-steps > li.last::before { background: var(--accent); }
+.rg-steps.single { display: block; padding-block-start: 0; }
+.rg-steps.single > li { padding: 0; border: 0; max-inline-size: 48em; }
+.rg-steps.single > li::before { content: none; }
+.rg-steps > li.dim { opacity: 0.4; }
+.rg-doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rg-doc-head time { margin-inline-end: 2px; font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rg-type, .rg-state { padding: 0 7px; border-radius: 6px; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.rg-type.binding { background: var(--ink); color: var(--bg); }
+.rg-type.expectation { box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.rg-type.reference { background: var(--surface); color: var(--ink); }
+.rg-state { color: var(--muted); padding-inline: 0; }
+.rg-steps h5 { font-size: 15.5px; line-height: 1.45; font-weight: 600; text-wrap: pretty; }
+.rg-doc-sum { font-size: 14px; line-height: 1.65; }
+.rg-ahead-note { margin-block-start: 4px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.rg-miles { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; font-size: 12.5px; line-height: 1.5; }
+.rg-miles li { display: contents; }
+.rg-miles time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rg-miles li.past { color: var(--muted); }
+.rg-miles li.past time { font-weight: 400; }
+.rg-doc-meta, .rg-doc-src { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.rg-doc-src { margin-block-start: auto; padding-block-start: 4px; }
+.rg-doc-src a { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.rg-doc-src a:hover { color: var(--ink); text-decoration-color: var(--ink); }
+
+@media (max-width: 760px) {
+  .rg-ahead li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .rg-ahead-date { grid-auto-flow: column; justify-content: start; gap: 10px; align-items: baseline; }
+  /* 手机上改成竖排：每份文件之间一条细横线，圆点放在日期前 */
+  .rg-topic-head { font-size: 19px; }
+  .rg-chain-title { display: grid; gap: 6px; justify-items: start; font-size: 16px; }
+  .rg-steps { grid-auto-flow: row; padding-block-start: 0; overflow: visible; }
+  .rg-steps > li { padding: 16px 0 16px 22px; border-block-start: 1px solid var(--rule); }
+  .rg-steps > li:first-child { border-block-start-color: transparent; padding-block-start: 0; }
+  .rg-steps > li::before { inset-block-start: 21px; inline-size: 10px; block-size: 10px; }
+  .rg-steps > li:first-child::before { inset-block-start: 5px; }
+  .rg-steps.single > li { padding: 0; }
+}

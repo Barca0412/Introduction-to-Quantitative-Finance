@@ -1,5 +1,5 @@
 <script setup>
-// 资讯栏目顶部的切换：每日资讯（/news/）| 会议、征稿与竞赛（/events/）。两页都放在最上面。
+// 资讯栏目顶部的切换：每日资讯（/news/）| 会议、征稿与竞赛（/events/）| 监管原文与时间线（/regulation/）。三页都放在最上面。
 import { useI18n } from '../../i18n/index.js'
 
 defineProps({ current: { type: String, default: 'news' } })
@@ -10,6 +10,7 @@ const { t, link } = useI18n()
   <nav class="news-switch" :aria-label="t('events.switchLabel')">
     <a :href="link('/news/')" :aria-current="current === 'news' ? 'page' : undefined">{{ t('events.switchNews') }}</a>
     <a :href="link('/events/')" :aria-current="current === 'events' ? 'page' : undefined">{{ t('events.switchEvents') }}</a>
+    <a :href="link('/regulation/')" :aria-current="current === 'regulation' ? 'page' : undefined">{{ t('regulation.switch') }}</a>
   </nav>
 </template>
 

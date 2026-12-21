@@ -5,7 +5,9 @@ import { useI18n } from '../../i18n/index.js'
 import { newsShortDay } from './newsText.mjs'
 
 // noKind: inside a section that already names the kind (an issue page), show only the date.
-const props = defineProps({ e: { type: Object, required: true }, card: Boolean, showDate: Boolean, noKind: Boolean })
+// anchor: give the story an id (story-<key>) so other pages can link to it; only on an issue page,
+// where each story appears once (/regulation/ links to it).
+const props = defineProps({ e: { type: Object, required: true }, card: Boolean, showDate: Boolean, noKind: Boolean, anchor: Boolean })
 const { t, code } = useI18n()
 const SHOWN = 3
 const links = computed(() => props.e.links.slice(0, SHOWN))
@@ -13,7 +15,7 @@ const sep = computed(() => (code.value === 'zh' ? '、' : ', '))
 </script>
 
 <template>
-  <article class="nw-story" :class="[card ? 'is-card' : 'is-row', { 'no-kind': noKind }]" :data-kind="e.kind">
+  <article :id="anchor ? `story-${e.key}` : undefined" class="nw-story" :class="[card ? 'is-card' : 'is-row', { 'no-kind': noKind }]" :data-kind="e.kind">
     <p class="nw-story-kind"><template v-if="!noKind"><i aria-hidden="true"></i><span>{{ e.kindName }}</span></template><template v-if="showDate || card"><span class="nw-story-date">{{ newsShortDay(code, e.day) }}</span></template></p>
     <p class="nw-story-text">{{ e.text }}</p>
     <p class="nw-story-src">
