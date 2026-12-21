@@ -22,7 +22,7 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-> The site has an English version at [quant.hfthnu.com/en](https://quant.hfthnu.com/en/). The two lectures are still in Chinese; their English translation is on the way.
+> The site has an English version at [quant.hfthnu.com/en](https://quant.hfthnu.com/en/). The lectures are still in Chinese; their English translation is on the way.
 
 ## What's here
 
@@ -53,8 +53,9 @@ The lectures follow Prof. Guohao Tang's *Quantitative Investment* course at the 
 | --- | --- |
 | [Lecture 1: CAPM beta for Chinese A-share stocks and industries](https://quant.hfthnu.com/tutorials/01-capm-beta/) | Estimate industry and stock betas using the CSRC industry classification, plot time-varying betas and compare stocks with their industries |
 | [Lecture 2: The value and size effects in the Chinese stock market](https://quant.hfthnu.com/tutorials/02-size-value-effects/) | Sort stocks into deciles by book-to-market and by size, test the value and size effects, and discuss the effect of shell value |
+| [Lecture 3: The profitability premium in the Chinese stock market](https://quant.hfthnu.com/tutorials/03-profitability-premium/) | Sort stocks into deciles by quarterly gross profitability, test the premium again after controlling for size and value, and look at profitability–value hedging and drawdowns |
 
-Both lectures use the CSMAR database (a university or institutional account is required). More lectures are on the way; see the [tutorials page](https://quant.hfthnu.com/en/tutorials/).
+All three lectures use the CSMAR database (a university or institutional account is required). More lectures are on the way; see the [tutorials page](https://quant.hfthnu.com/en/tutorials/).
 
 <a id="section-arxiv"></a>
 
