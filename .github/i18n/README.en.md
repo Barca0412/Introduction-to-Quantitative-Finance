@@ -223,6 +223,17 @@ Attribution, licensing and how to cite are on the [about page](https://quant.hft
 
 Fixes, new material and better lectures are all welcome. How to write a new lecture and what the resource list accepts are described in [CONTRIBUTING.md](../CONTRIBUTING.md) (Chinese). For ideas, start a thread in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions); English is fine.
 
+<!-- CORE_CONTRIBUTORS:START -->
+### Core contributors
+
+Contributors with 5 or more commits on the main branch. Updated daily.
+
+<p>
+  <a href="https://github.com/Barca0412"><img src="../assets/contributors/Barca0412.svg" width="228" height="84" alt="Barca0412"></a>
+  <a href="https://github.com/Fynn-jx"><img src="../assets/contributors/Fynn-jx.svg" width="228" height="84" alt="Fynn-jx"></a>
+</p>
+<!-- CORE_CONTRIBUTORS:END -->
+
 ## Star History
 
 <div align="center">

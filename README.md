@@ -216,6 +216,17 @@
 
 欢迎修正错误、补充资料、改进讲义。怎么写一讲新讲义、资源清单收录什么样的项目，见 [CONTRIBUTING.md](./.github/CONTRIBUTING.md)。有想法可以先在 [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions) 交流。
 
+<!-- CORE_CONTRIBUTORS:START -->
+### 核心贡献者
+
+在主分支提交 5 次及以上的贡献者，每天自动更新。
+
+<p>
+  <a href="https://github.com/Barca0412"><img src="./.github/assets/contributors/Barca0412.svg" width="228" height="84" alt="Barca0412"></a>
+  <a href="https://github.com/Fynn-jx"><img src="./.github/assets/contributors/Fynn-jx.svg" width="228" height="84" alt="Fynn-jx"></a>
+</p>
+<!-- CORE_CONTRIBUTORS:END -->
+
 ## Star History
 
 <div align="center">
