@@ -58,7 +58,7 @@ export const TEXT = {
   en: {
     readerTitle: 'Reader',
     sessionTitle: 'Conference session',
-    codeTitle: 'Reproduction code',
+    codeTitle: 'Replication code',
     moved: 'The report index is now part of the library. Taking you there.',
     library: 'Library',
     papers: {
@@ -72,9 +72,9 @@ export const TEXT = {
       description: 'Papers from AFA, CICF, CFRC, CFAM and EFA programs, with short summaries and dashboards of research areas, AI share, and top institutions and authors.',
     },
     overseas: {
-      title: 'Overseas quant research',
-      seoTitle: 'Overseas Quant Research: AQR, J.P. Morgan, PIMCO & More',
-      description: 'Free research from AQR, Goldman Sachs, J.P. Morgan, PIMCO and others, collected weekly with one line on each, plus research libraries and data sources.',
+      title: 'Quant research from international firms',
+      seoTitle: 'International Quant Research: AQR, J.P. Morgan, PIMCO & More',
+      description: 'Free research from AQR, Goldman Sachs, J.P. Morgan, PIMCO and others, collected weekly with a one-line note on each, plus research libraries and data sources.',
     },
     opensource: {
       title: 'Open-source projects',

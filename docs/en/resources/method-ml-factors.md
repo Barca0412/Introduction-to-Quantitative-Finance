@@ -9,7 +9,7 @@ lead: "Mining quant factors automatically with machine learning such as genetic 
 
 ## Factor mining with genetic programming
 
-A review is in progress: factor mining with genetic programming (by the Hunan University FinTech Association, in progress).
+A survey of factor mining with genetic programming is in progress (by the Hunan University FinTech Association).
 
 ### Open-source tools
 
@@ -26,7 +26,7 @@ A review is in progress: factor mining with genetic programming (by the Hunan Un
 - [GPLearn_Finance3D](https://github.com/Barca0412/GPLearnFinance3D)
 - [gpquant](https://github.com/Barca0412/gpquant)
 
-### Good sell-side research reports (in Chinese)
+### Recommended sell-side research reports (in Chinese)
 
 - [Orient Securities financial engineering (东方金工) | DFQ: a genetic programming system for mining price-volume factors](https://mp.weixin.qq.com/s/2LAOxyu3krYIJeoleDolUw)
 - [Huatai Securities financial engineering (华泰金工) | GPU acceleration for genetic programming factor mining](https://mp.weixin.qq.com/s/h-41K-1Uz5dI5nTZPzkurQ)
@@ -37,4 +37,4 @@ A review is in progress: factor mining with genetic programming (by the Hunan Un
 ## Factor mining with neural networks
 
 - [Neural networks for factor mining: theory](https://hnufintech.feishu.cn/wiki/AVbfw2uOjiMXCkklmnRcyFlInYc) (by the Hunan University FinTech Association, Feishu document, in Chinese)
-- [Mining factors with neural networks](https://hnufintech.feishu.cn/wiki/PkCdw7MpKixStVkyIHwcTVhKngh): a collection of brokers' research reports on neural-network factor mining (by the Hunan University FinTech Association, Feishu document, in Chinese)
+- [Mining factors with neural networks](https://hnufintech.feishu.cn/wiki/PkCdw7MpKixStVkyIHwcTVhKngh): a collection of broker research reports on neural-network factor mining (by the Hunan University FinTech Association, Feishu document, in Chinese)

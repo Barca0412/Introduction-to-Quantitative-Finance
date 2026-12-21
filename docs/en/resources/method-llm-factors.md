@@ -11,7 +11,7 @@ lead: "Four ways to mine quant factors (alpha factors) with large language model
 
 - [Huatai Securities financial engineering (华泰金工) | GPT factor factory: multi-agent factor mining (in Chinese)](https://mp.weixin.qq.com/s/GrYdMTOYuHdB5hxNkWOfng)
 
-## Research directions
+## Approaches
 
 ### 1. Text sentiment factors
 Use an LLM to analyze text from financial reports, news and social media, and extract sentiment factors.

@@ -1,8 +1,10 @@
 // Text for the direction pages (/arxiv/topic/<id>/), the question pages
 // (/arxiv/question/<id>/) and their list (/arxiv/topic/): RadarTopic.vue and
 // scripts/site/topic_pages.mjs. Keys are used as 'topicPage.<key>'; see ../core.mjs.
-// 'Asset pricing & factors' -> 'asset pricing & factors'; 'LLM agents' stays.
-const inSentence = (name) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name)
+// Category names are written in title case; inside a sentence they go back to lower case:
+// 'Asset Pricing & Factors' -> 'asset pricing & factors', 'LLM Agents' -> 'LLM agents'
+// (acronyms and mixed-case words such as DeFi stay as they are).
+const inSentence = (name) => String(name).replace(/\b[A-Z][a-z]+\b/g, (word) => word.toLowerCase())
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`
 
 export default {
@@ -56,9 +58,9 @@ export default {
     empty: '暂时没有可展示的内容。',
   },
   en: {
-    crumb: 'Research directions',
-    listTitle: 'AI in finance papers by direction and by question',
-    listLead: 'The AI-in-finance papers in FinPaperRadar, gathered on one page per direction and per question: how many, how many each week, representative papers, which have code, and which broker reports and conference talks mention them. Each page is also available as Markdown and JSON for AI tools.',
+    crumb: 'Research areas',
+    listTitle: 'AI-in-finance papers by research area and by question',
+    listLead: 'The AI × finance papers in FinPaperRadar, compiled into one page per research area and per question: paper counts, weekly counts, representative papers, which have code, and which broker reports and conference talks mention them. Each page is also available as Markdown and JSON for AI tools.',
     domains: 'Finance domains',
     methods: 'Methods',
     questions: 'Research questions',
@@ -68,9 +70,9 @@ export default {
     otherMethods: 'Other methods',
     description: ({ name, n, code }) => `${plural(n, 'AI-in-finance paper')} on ${inSentence(name)}${code ? `, ${code} with public code` : ''}: representative and latest papers, weekly counts, and top institutions.`,
     questionDescription: ({ name, n, code }) => `${name}${/[?]$/.test(name) ? '' : ':'} ${plural(n, 'paper')} side by side${code ? ` (${code} with code)` : ''}, with methods, reported results and limitations.`,
-    lead: ({ papers, from, to, withCode, accepted }) => `FinPaperRadar has ${plural(papers, 'paper')} in this direction (${from} to ${to}); ${accepted} accepted or published at a conference or journal, and ${withCode} whose authors gave a code or model link.`,
-    questionLead: ({ papers, from, to, withCode }) => `The ${plural(papers, 'paper')} in FinPaperRadar closest to this question (${from} to ${to}); ${withCode} of them give a code or model link. Below: the papers, how the methods evolved, and the results and limitations each reports.`,
-    note: 'This page is generated from FinPaperRadar data and updated daily. It covers only the AI-in-finance papers this site collects, not all research in the direction. Summaries and notes are written by a model from abstracts: check the paper before citing.',
+    lead: ({ papers, from, to, withCode, accepted }) => `FinPaperRadar has ${plural(papers, 'paper')} in this area (${from} to ${to}); ${accepted} accepted or published at a conference or journal, and ${withCode} whose authors link to code or a model.`,
+    questionLead: ({ papers, from, to, withCode }) => `The ${plural(papers, 'paper')} in FinPaperRadar closest to this question (${from} to ${to}); ${withCode} of them link to code or a model. Below: the papers, how the methods evolved, and the results and limitations each reports.`,
+    note: 'This page is generated from FinPaperRadar data and updated daily. It covers only the AI × finance papers this site collects, not all research in the area. Summaries and notes are written by a model from abstracts: check the paper before citing.',
     autoNote: 'This page is assembled by a program from the search terms below and has not been reviewed by a person: judge for yourself whether a paper is on topic and whether findings conflict. It covers only the papers this site collects. Notes are written by a model from abstracts: check the paper before citing.',
     pageAddress: 'This page',
     searchedWith: 'Search terms and filters used',
@@ -92,13 +94,13 @@ export default {
     timeline: 'How the methods evolved',
     results: 'Results each paper reports',
     resultsNote: 'These are the results the abstracts state. Data, periods and cost assumptions differ, so the numbers are not directly comparable.',
-    conditions: 'Experiment conditions',
-    conditionsNone: 'The experiment conditions of these papers (universe, train and test periods, baselines, transaction costs) have not been read from the full text yet. Until they are extracted and spot-checked, nothing is listed here rather than guessed.',
-    conditionsSome: ({ n, total }) => `Experiment conditions have been read from the full text of ${n} of the ${total} papers, each with its source; what a paper does not state is marked "not stated".`,
+    conditions: 'Experimental setup',
+    conditionsNone: 'The experimental setup of these papers (universe, training and test periods, baselines, transaction costs) has not been extracted from the full text yet. Until it has been extracted and spot-checked, we list nothing here rather than guess.',
+    conditionsSome: ({ n, total }) => `The experimental setup has been extracted from the full text of ${n} of the ${total} papers, with a source for each item; anything a paper does not state is marked "not stated".`,
     notStated: 'not stated',
     limitations: 'Limitations each paper states',
-    allPapers: 'See every paper in this direction in the paper list',
-    otherTopics: 'All directions and questions',
+    allPapers: 'See every paper in this area in the paper list',
+    otherTopics: 'All areas and questions',
     forAgentsTitle: 'For AI tools',
     forAgents: ({ tool }) => `The same content can be queried through this site's MCP server or URL interface (tool ${tool}); see https://quant.hfthnu.com/agent/ .`,
     formats: 'Other formats of this page',

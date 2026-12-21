@@ -18,7 +18,7 @@ Different parts of the site have different authors: some come from individuals, 
 ## Licenses
 
 - Code: [MIT](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/LICENSE).
-- Knowledge-base pages and resource notes (the text this project writes itself): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en). You may republish, adapt, and use them in courses or for commercial purposes, as long as you credit "AI + Finance & Quant Research Resources" and link to the original page.
+- Knowledge-base pages and resource notes (text written by this project): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.en). You may republish, adapt, and use them in courses or for commercial purposes, as long as you credit "AI + Finance & Quant Research Resources" and link to the original page.
 - Lectures: each lecture states its license at the top.
 - FinPaperRadar dataset: the labels, summaries, scores and embeddings we generate are licensed under CC BY 4.0; the arXiv metadata itself is CC0.
 - Research reports and papers: copyright stays with the original authors and institutions. This project only indexes them for study and research.
@@ -66,24 +66,24 @@ To learn which content is useful to readers, this site records visits with [Umam
 - What is and is not recorded when an AI tool queries this site through MCP or the URL interface, and how to turn it off, is listed item by item on the [agent access page](/en/agent/). The version installed on your own computer neither records nor uploads your questions.
 - The data stays on the association's own server. It is used only to improve the content and is never shared with third parties.
 
-The numbers on the home page (how many people and how many agents are reading right now, and the running totals) are totals the server works out once a minute:
+The numbers on the home page (how many people and how many agents are reading right now, and the running totals) are totals the server computes once a minute:
 
 - The number of people comes from Umami. "Right now" means visitors active in the last 5 minutes. AI crawlers we have identified (such as ExaSearchBot, which fetches pages with a real browser) are not counted.
-- "Agents" means AI crawlers and AI assistants. The numbers come from the web server's access logs and only count agents that name themselves in the request, such as GPTBot, ClaudeBot, ChatGPT-User and PerplexityBot. Agents that pretend to be an ordinary browser cannot be told apart and are counted as people. Ordinary search engines such as Google, Bing and Baidu are not counted as agents.
+- "Agents" means AI crawlers and AI assistants. The numbers come from the web server's access logs and only count agents that name themselves in the request, such as GPTBot, ClaudeBot, ChatGPT-User and PerplexityBot. Agents that present themselves as an ordinary browser cannot be distinguished and are counted as people. Ordinary search engines such as Google, Bing and Baidu are not counted as agents.
 - Only these totals and the list of agents that have visited are public. Nothing about any individual visitor is published.
 
-## Newsletter subscription and privacy
+## Digest subscription and privacy
 
-The "Subscribe" button at the top right signs you up for a weekly roundup of AI × finance news from around the world (in Chinese).
+The "Subscribe" button at the top right signs you up for a weekly digest of AI × finance news from around the world (in Chinese).
 
 - When you subscribe, we collect only the email address you enter and the topics you choose (choosing topics is optional). We do not collect your name, phone number or anything else.
-- Your email is used only to send the newsletter and the confirmation email. It is never shared with third parties or used for advertising.
-- The subscription starts only after you click the link in the confirmation email, so nobody can subscribe you with your address.
-- Every newsletter has an unsubscribe link at the bottom. One click unsubscribes you, with no login needed.
-- Links to news stories and papers in the newsletter pass through this site before they reach the original page. That is how we record which links the email address you subscribed with followed, and when. We use this to learn what readers care about and to choose better content. We do not record whether you opened an email or how long you read it. These records are deleted when you unsubscribe.
-- Every newsletter ends with a button for feedback and suggestions. What you write on that page is stored together with the email address you subscribed with and posted to the association's internal Feishu group. We use it to improve the newsletter and to reply to you. This is not public.
+- Your email is used only to send the digest and the confirmation email. It is never shared with third parties or used for advertising.
+- The subscription starts only after you click the link in the confirmation email, so nobody else can sign you up with your address.
+- Every issue has an unsubscribe link at the bottom. One click unsubscribes you, with no login needed.
+- Links to news stories and papers in the digest pass through this site before they reach the original page. This is how we record which links were clicked from your subscribed address, and when. We use this to learn what readers care about and to choose better content. We do not record whether you opened an email or how long you read it. These records are deleted when you unsubscribe.
+- Every issue ends with a button for feedback and suggestions. What you write on that page is stored together with the email address you subscribed with and posted to the association's internal Feishu group. We use it to improve the digest and to reply to you. This is not public.
 - The data is stored on the association's own server. New subscriptions and unsubscriptions are posted to the association's internal Feishu group, which we use to manage the mailing list. This is not public.
-- If you want your record deleted completely, tell us through the [contribute and contact](/en/contact) page.
+- If you want your record deleted completely, let us know through the [contribute and contact](/en/contact) page.
 
 This project is for education and research. Nothing here is investment advice.
 

@@ -53,7 +53,7 @@ export default {
     fallbackTopic: 'finance',
     fallbackDescription: ({ date, topic, methods }) => `AI-in-finance paper from ${date} on ${topic}${methods ? `, using ${methods}` : ''}. Listed in FinPaperRadar, a daily selection of AI-in-finance research.`,
     heroStats: ({ n, core, date }) => `${plural(n, 'paper', 'papers')} so far, ${core} of them core. Newest paper: ${date}.`,
-    staticListTitle: 'Latest AI-in-finance papers',
+    staticListTitle: 'Latest AI × finance papers',
     loadingFull: 'Loading the full list and filters…',
     dataDate: 'Data as of {date}.',
   },

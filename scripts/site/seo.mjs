@@ -29,12 +29,12 @@ const ROOT_PAGES = [
 export const LLMS_SECTIONS = {
   en: {
     heading: 'English version',
-    intro: 'The same site in English. The two lectures and the weekly newsletter are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources); papers with an English summary are listed in sitemap.xml. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
+    intro: 'The same site in English. The two lectures and the weekly digest are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources); papers with an English summary are listed in sitemap.xml. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
     pages: [
       ['Home', '/', 'What the site is for and where each section is'],
       ['Agent access', '/agent/', 'Connect this site to DeepSeek Harness, Claude, ChatGPT, Codex and other AI tools to search papers, reports, news and conference talks, free and without sign-in'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
-      ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), overseas quant research, academic papers and finance conference papers'],
+      ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), quant research from international firms, academic papers and finance conference papers'],
       ['Library: open-source projects', '/library/opensource', 'Selected open-source quant projects: multi-factor frameworks, backtesting engines, factor mining, portfolio optimization, data APIs and more, each with a one-line reason to use it'],
       ['Research methods', '/resources/method-framework', 'Notes on the multi-factor research workflow: data, factors, backtesting, portfolio optimization, investor sentiment'],
       ['FinPaperRadar: AI × Finance Paper Radar', '/arxiv/', 'A daily selection of AI × finance papers from arXiv, classified by finance area, task and method'],
@@ -48,7 +48,7 @@ export const LLMS_SECTIONS = {
       ['FinPaperRadar weekly digests', '/arxiv/weekly/', "One page per week with that week's core papers and their English summaries"],
       ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week']] : []),
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
-      ['About and citation', '/about', 'Who maintains the site, licences, and how to cite the project and the dataset'],
+      ['About and citation', '/about', 'Who maintains the site, licenses, and how to cite the project and the dataset'],
     ],
   },
 }

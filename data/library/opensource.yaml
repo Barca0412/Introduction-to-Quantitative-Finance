@@ -8,58 +8,58 @@ updated:
 categories:
   - id: multifactor
     zh: 多因子量化框架
-    en: Multi-factor quant frameworks
+    en: Multi-Factor Quant Frameworks
   - id: backtest
     zh: 回测框架与系统
-    en: Backtesting frameworks and systems
+    en: Backtesting Frameworks and Systems
   - id: factor-ml
     zh: 因子挖掘与机器学习
-    en: Factor mining and machine learning
+    en: Factor Mining and Machine Learning
   - id: portfolio-risk
     zh: 投资组合优化与风险管理
-    en: Portfolio optimization and risk management
+    en: Portfolio Optimization and Risk Management
   - id: data
     zh: 数据获取与处理
-    en: Getting and processing data
+    en: Data Collection and Processing
   - id: indicators
     zh: 技术指标与信号
-    en: Technical indicators and signals
+    en: Technical Indicators and Signals
   - id: derivatives
     zh: 衍生品定价
-    en: Derivatives pricing
+    en: Derivatives Pricing
   - id: deep-learning
     zh: 深度学习与时间序列
-    en: Deep learning and time series
+    en: Deep Learning and Time Series
   - id: rl
     zh: 强化学习交易
-    en: Reinforcement learning for trading
+    en: Reinforcement Learning for Trading
   - id: hft
     zh: 高频交易与市场微观结构
-    en: High-frequency trading and market microstructure
+    en: High-Frequency Trading and Market Microstructure
   - id: sentiment
     zh: 情感分析与新闻处理
-    en: Sentiment analysis and news processing
+    en: Sentiment Analysis and News Processing
   - id: crypto
     zh: 加密货币交易
-    en: Cryptocurrency trading
+    en: Cryptocurrency Trading
   - id: platforms
     zh: 综合平台与生态
-    en: Integrated platforms and ecosystems
+    en: Integrated Platforms and Ecosystems
   - id: volatility
     zh: 波动率预测
-    en: Volatility forecasting
+    en: Volatility Forecasting
   - id: stock-selection
     zh: 股票选择与基本面分析
-    en: Stock selection and fundamental analysis
+    en: Stock Selection and Fundamental Analysis
   - id: valuation
     zh: 财务指标与估值
-    en: Financial ratios and valuation
+    en: Financial Ratios and Valuation
   - id: candlestick
     zh: K线图案识别
-    en: Candlestick pattern recognition
+    en: Candlestick Pattern Recognition
   - id: risk
     zh: 风险分析
-    en: Risk analysis
+    en: Risk Analysis
 items:
   - name: etccapital/MultiFactor
     url: https://github.com/etccapital/MultiFactor

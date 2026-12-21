@@ -18,6 +18,15 @@ export const LOCALES = [
   { code: 'en', prefix: 'en', lang: 'en', label: 'English', short: 'EN', og: 'en_US', dir: 'ltr', regions: [] },
 ]
 
+// Languages announced but not written yet: the language menu lists them as "coming soon",
+// not as links. They are deliberately not in LOCALES: no pages, no URLs, no hreflang and no
+// first-visit redirect exist for them. To launch one, move it into LOCALES (steps above).
+export const UPCOMING_LOCALES = [
+  { lang: 'fr', label: 'Français', dir: 'ltr' },
+  { lang: 'es', label: 'Español', dir: 'ltr' },
+  { lang: 'ar', label: 'العربية', dir: 'rtl' },
+]
+
 export const ROOT_LOCALE = LOCALES[0]
 // Text a language has not translated yet is shown in this language, then in the root's.
 export const FALLBACK_CODE = 'en'

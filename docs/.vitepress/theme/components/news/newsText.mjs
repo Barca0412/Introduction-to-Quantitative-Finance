@@ -14,7 +14,7 @@ export const newsIndexed = (code) => NEWS_LIVE && (code === 'zh' || NEWS_EN_INDE
 export const NEWS_KINDS = ['regulation', 'institution', 'product', 'capital', 'research']
 export const KIND_NAMES = {
   zh: { regulation: '监管与央行', institution: '金融机构落地', product: 'AI 公司与金融产品', capital: '融资与资本市场', research: '研究与报告' },
-  en: { regulation: 'Regulators & central banks', institution: 'Financial firms adopting AI', product: 'AI companies & finance products', capital: 'Funding & markets', research: 'Reports & research' },
+  en: { regulation: 'Regulators & Central Banks', institution: 'Financial Firms Adopting AI', product: 'AI Companies & Finance Products', capital: 'Funding & Markets', research: 'Reports & Research' },
 }
 export const kindName = (code, kind) => (KIND_NAMES[code] || KIND_NAMES.en)[kind] || kind
 
@@ -22,7 +22,7 @@ export const kindName = (code, kind) => (KIND_NAMES[code] || KIND_NAMES.en)[kind
 export const NEWS_GROUPS = ['regulator', 'institution', 'quant', 'ai', 'news_cn', 'news_global']
 export const GROUP_NAMES = {
   zh: { regulator: '监管、央行与国际组织', institution: '金融机构', quant: '量化机构与量化媒体', ai: 'AI 公司与云厂商', news_cn: '国内财经与金融科技媒体', news_global: '海外媒体' },
-  en: { regulator: 'Regulators, central banks & standard setters', institution: 'Financial firms', quant: 'Quant firms & quant media', ai: 'AI companies & cloud providers', news_cn: 'Chinese financial & fintech press', news_global: 'International press' },
+  en: { regulator: 'Regulators, Central Banks & Standard Setters', institution: 'Financial Firms', quant: 'Quant Firms & Quant Media', ai: 'AI Companies & Cloud Providers', news_cn: 'Chinese Financial & Fintech Press', news_global: 'International Press' },
 }
 export const groupName = (code, group) => (GROUP_NAMES[code] || GROUP_NAMES.en)[group] || group
 /** '一'…'日' / 'Mon'…'Sun' for an ISO date. */
