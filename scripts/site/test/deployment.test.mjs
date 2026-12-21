@@ -47,6 +47,10 @@ test('server verification compares the exact public manifest', () => {
   const deploy = readFileSync(new URL('../deploy_server.sh', import.meta.url), 'utf8')
   assert.match(deploy, /StrictHostKeyChecking=yes/)
   assert.doesNotMatch(deploy, /StrictHostKeyChecking=no|set -x/)
+  // Every build rewrites every file: the site sync must compare contents, not modification times.
+  const siteSyncs = deploy.split('\n').filter(line => /^rsync .*--exclude=\/files\//.test(line))
+  assert.equal(siteSyncs.length, 2)
+  for (const line of siteSyncs) assert.match(line, / --checksum /)
 })
 test('deployment verification rejects old UI even with the correct data manifest', async () => {
   const root = await mkdtemp(join(tmpdir(), 'quant-deploy-test-'))

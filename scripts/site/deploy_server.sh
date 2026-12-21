@@ -21,8 +21,11 @@ unset DEPLOY_SSH_KEY
 printf -v ssh_command 'ssh -i %q -p %q -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=%q' "$secret_dir/key" "$DEPLOY_PORT" "$secret_dir/known_hosts"
 # Dry run is retained in the job log; scope is restricted to the approved webroot.
 # /files/ (the library PDFs) is synced on its own below, so the site sync neither sends nor deletes it.
-rsync -az --delete --delay-updates --exclude=/files/ --itemize-changes --dry-run -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
-rsync -az --delete --delay-updates --exclude=/files/ -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
+# --checksum: every build rewrites every file, so all modification times differ while almost all
+# contents are the same. Comparing contents skips the unchanged files instead of re-sending each
+# one (on 2026-12-21 about 17,100 of 17,200 files were unchanged and the upload took 5.6 minutes).
+rsync -az --checksum --delete --delay-updates --exclude=/files/ --itemize-changes --dry-run -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
+rsync -az --checksum --delete --delay-updates --exclude=/files/ -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
 if [[ -n "$files_dir" ]]; then
   # Only new and changed PDFs travel; a PDF removed from the repository is removed here too.
   # -L: the staged folder may hold links; the server gets plain files.
