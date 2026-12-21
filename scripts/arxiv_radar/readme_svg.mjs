@@ -5,7 +5,7 @@
 // 不用渐变和阴影，图形小圆角。墨绿底在 GitHub 浅色、深色模式下都能看，所以每张图只出一份。
 // SVG 作为 <img> 显示时加载不了网页字体，字体栈退回系统字体，中文照常显示。
 
-const C = {
+export const C = {
   bg: '#0d2a1c',
   tile: '#123526',
   track: '#1c3d2e',
@@ -14,7 +14,7 @@ const C = {
   muted: '#a7b6ad',
   accent: '#f6e016',
 }
-const FONT = "Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif"
+export const FONT = "Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif"
 const WEEKDAY_ZH = '日一二三四五六'
 
 export const SITE_URL = 'https://quant.hfthnu.com/'

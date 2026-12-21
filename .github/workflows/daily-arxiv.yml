@@ -305,6 +305,9 @@ jobs:
 
       - name: Commit README status to main
         shell: bash
+        env:
+          # Read-only use: the list of contributors for the README's core contributors block.
+          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/arxiv_radar/update_readme.mjs
           git config user.name "github-actions[bot]"
