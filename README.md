@@ -50,8 +50,9 @@
 | --- | --- |
 | [实战一：计算 A 股个股与行业的 CAPM Beta](https://quant.hfthnu.com/tutorials/01-capm-beta/) | 按证监会行业估计行业和个股 Beta，画时变 Beta，比较个股与行业的差异 |
 | [实战二：中国股票市场的价值效应与规模效应](https://quant.hfthnu.com/tutorials/02-size-value-effects/) | 按账面市值比和市值分十组，检验价值效应与规模效应，讨论壳价值的影响 |
+| [实战三：中国股票市场的盈利溢价效应](https://quant.hfthnu.com/tutorials/03-profitability-premium/) | 按季度毛利润资产比分十组，检验盈利溢价；控制规模与价值后再检验，并讨论盈利与价值对冲和回撤 |
 
-这两讲使用 CSMAR 国泰安数据库（需要高校或机构账号）。更多讲义会陆续上线，见[教程页](https://quant.hfthnu.com/tutorials/)。
+这三讲都使用 CSMAR 国泰安数据库（需要高校或机构账号）。更多讲义会陆续上线，见[教程页](https://quant.hfthnu.com/tutorials/)。
 
 <a id="section-arxiv"></a>
 
