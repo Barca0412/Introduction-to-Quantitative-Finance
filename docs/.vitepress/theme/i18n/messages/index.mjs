@@ -18,8 +18,9 @@ import agent from './agent.mjs'
 import atlas from './atlas.mjs'
 import topicPage from './topicPage.mjs'
 import libPaper from './libPaper.mjs'
+import events from './events.mjs'
 
-export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news, agent, atlas, topicPage, libPaper }
+export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news, agent, atlas, topicPage, libPaper, events }
 
 export const MESSAGES = {}
 for (const [area, table] of Object.entries(AREAS)) {

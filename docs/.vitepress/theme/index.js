@@ -44,6 +44,7 @@ const RadarFaq = asyncComponent(() => import('./components/radar/RadarFaq.vue'))
 const AgentAccess = view('/agent/')
 const AtlasPage = view('/atlas/')
 const NewsPage = view('/news/')
+const EventsPage = view('/events/')
 const WeeklyDigest = asyncComponent(() => import('./components/weekly/WeeklyDigest.vue'))
 const SubscribeTopics = asyncComponent(() => import('./components/SubscribeTopics.vue'))
 const SubscribeFeedback = asyncComponent(() => import('./components/SubscribeFeedback.vue'))
@@ -70,5 +71,5 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  }
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
- for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
+ for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,EventsPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
 }}

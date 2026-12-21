@@ -1,0 +1,1552 @@
+{
+ "checked": "2026-12-21",
+ "note": "人工核对的会议、征稿与竞赛日程。每条写主办方原文链接（source）和核对日期（checked）；status=estimate 为官网未公布、按上一届（basis）预计。见 docs/.vitepress/theme/components/events/events.mjs。",
+ "rows": [
+  {
+   "id": "aaai-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "AAAI",
+   "title": [
+    "AAAI 人工智能大会 AAAI-27",
+    "AAAI-27"
+   ],
+   "location": "Montréal, Canada",
+   "host": "人工智能促进协会 AAAI",
+   "source": "https://aaai.org/conference/aaai/aaai-27/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-02-16",
+     "end": "2027-02-23",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "acl-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "ACL",
+   "title": [
+    "计算语言学协会年会 ACL 2027",
+    "ACL 2027"
+   ],
+   "location": "Kyoto, Japan",
+   "host": "计算语言学协会 ACL",
+   "source": "https://2027.aclweb.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-01-04T23:59",
+     "zone": "AoE",
+     "status": "official",
+     "note": [
+      "通过 ACL Rolling Review（ARR）投稿，这是 ARR 的投稿截止日。",
+      "Submitted through ACL Rolling Review; this is the ARR deadline."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-08-17",
+     "end": "2027-08-22",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "cikm-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "CIKM",
+   "title": [
+    "ACM 信息与知识管理大会 CIKM 2027",
+    "CIKM 2027"
+   ],
+   "location": "Sydney, Australia",
+   "host": "ACM",
+   "source": "https://cikm2027.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2027-05-16",
+     "status": "estimate",
+     "basis": "https://cikm2026.diag.uniroma1.it/full-research-papers/"
+    },
+    {
+     "kind": "paper",
+     "when": "2027-05-23",
+     "status": "estimate",
+     "basis": "https://cikm2026.diag.uniroma1.it/full-research-papers/"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-11-01",
+     "end": "2027-11-05",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "emnlp-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "EMNLP",
+   "title": [
+    "自然语言处理经验方法会议 EMNLP 2027",
+    "EMNLP 2027"
+   ],
+   "host": "计算语言学协会 ACL",
+   "source": "https://2027.emnlp.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-05-25",
+     "status": "estimate",
+     "basis": "https://2026.emnlp.org/",
+     "note": [
+      "EMNLP 2026 通过 ARR 投稿，截止日为 5 月 25 日。",
+      "EMNLP 2026 took ARR submissions until 25 May."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-10-24",
+     "end": "2027-10-29",
+     "status": "estimate",
+     "basis": "https://2026.emnlp.org/"
+    }
+   ]
+  },
+  {
+   "id": "iclr-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "ICLR",
+   "title": [
+    "国际学习表征会议 ICLR 2027",
+    "ICLR 2027"
+   ],
+   "location": "California, USA",
+   "host": "ICLR",
+   "source": "https://www.iclr.cc/Conferences/2027/Dates",
+   "call": "https://iclr.cc/Conferences/2027/CallForPapers",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-04-26",
+     "end": "2027-04-30",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "icml-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "ICML",
+   "title": [
+    "国际机器学习大会 ICML 2027",
+    "ICML 2027"
+   ],
+   "location": "Rio de Janeiro, Brazil",
+   "host": "国际机器学习学会 IMLS",
+   "source": "https://icml.cc/Conferences/2027/Dates",
+   "call": "https://icml.cc/Conferences/2027/Dates",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2027-01-14T23:59",
+     "status": "official",
+     "zone": "AoE",
+     "note": [
+      "官网写当天 AoE 截止，未写时刻，按当天 23:59 AoE 换算。",
+      "The site gives the day in AoE without a time; converted as 23:59 AoE."
+     ]
+    },
+    {
+     "kind": "paper",
+     "when": "2027-01-22T23:59",
+     "status": "official",
+     "zone": "AoE",
+     "note": [
+      "官网写当天 AoE 截止，未写时刻，按当天 23:59 AoE 换算。",
+      "The site gives the day in AoE without a time; converted as 23:59 AoE."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-07-31",
+     "end": "2027-08-06",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "ijcai-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "IJCAI",
+   "title": [
+    "国际人工智能联合会议 IJCAI 2027",
+    "IJCAI 2027"
+   ],
+   "location": "Kyoto, Japan",
+   "host": "国际人工智能联合会议组织 IJCAI",
+   "source": "https://2027.ijcai.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2027-01-04T23:59",
+     "zone": "AoE",
+     "status": "official"
+    },
+    {
+     "kind": "paper",
+     "when": "2027-01-11T23:59",
+     "zone": "AoE",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-08-07",
+     "end": "2027-08-13",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "kdd-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "KDD",
+   "title": [
+    "ACM 知识发现与数据挖掘大会 KDD 2027",
+    "KDD 2027"
+   ],
+   "location": "San Jose, USA",
+   "host": "ACM SIGKDD",
+   "source": "https://kdd2027.kdd.org/",
+   "call": "https://kdd2027.kdd.org/research-track-call-for-papers/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "id": "cycle1-abstract",
+     "when": "2026-07-19",
+     "status": "official",
+     "note": [
+      "第一轮投稿。",
+      "First cycle."
+     ]
+    },
+    {
+     "kind": "paper",
+     "id": "cycle1-paper",
+     "when": "2026-07-26",
+     "status": "official",
+     "note": [
+      "第一轮投稿。",
+      "First cycle."
+     ]
+    },
+    {
+     "kind": "abstract",
+     "id": "cycle2-abstract",
+     "when": "2027-01-18T23:59",
+     "status": "official",
+     "zone": "AoE",
+     "note": [
+      "官网写当天 AoE 截止，未写时刻，按当天 23:59 AoE 换算。",
+      "The site gives the day in AoE without a time; converted as 23:59 AoE."
+     ]
+    },
+    {
+     "kind": "paper",
+     "id": "cycle2-paper",
+     "when": "2027-01-25T23:59",
+     "status": "official",
+     "zone": "AoE",
+     "note": [
+      "官网写当天 AoE 截止，未写时刻，按当天 23:59 AoE 换算。",
+      "The site gives the day in AoE without a time; converted as 23:59 AoE."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-08-01",
+     "end": "2027-08-05",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "mm-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "ACM MM",
+   "title": [
+    "ACM 多媒体大会 MM 2027",
+    "ACM Multimedia 2027"
+   ],
+   "location": "Hong Kong, China",
+   "host": "ACM SIGMM",
+   "source": "https://2027.acmmm.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2027-03-25",
+     "status": "estimate",
+     "basis": "https://2026.acmmm.org/site/cfp-guidelines.html"
+    },
+    {
+     "kind": "paper",
+     "when": "2027-04-01",
+     "status": "estimate",
+     "basis": "https://2026.acmmm.org/site/cfp-guidelines.html"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-11-08",
+     "end": "2027-11-12",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "neurips-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "NeurIPS",
+   "title": [
+    "神经信息处理系统大会 NeurIPS 2027",
+    "NeurIPS 2027"
+   ],
+   "location": "Europe (city TBA)",
+   "host": "NeurIPS 基金会",
+   "source": "https://neurips.cc/Conferences/FutureMeetings",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2027-05-04",
+     "status": "estimate",
+     "basis": "https://neurips.cc/Conferences/2026/Dates"
+    },
+    {
+     "kind": "paper",
+     "when": "2027-05-06",
+     "status": "estimate",
+     "basis": "https://neurips.cc/Conferences/2026/Dates"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-12-06",
+     "end": "2027-12-12",
+     "status": "estimate",
+     "basis": "https://neurips.cc/Conferences/2026/Dates",
+     "note": [
+      "官网的未来会议页只写 2027 年在欧洲举办，这里按 2026 年的会期预计。",
+      "NeurIPS lists 2027 only as “Europe”; estimated from the 2026 dates."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sigir-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "SIGIR",
+   "title": [
+    "ACM 信息检索大会 SIGIR 2027",
+    "SIGIR 2027"
+   ],
+   "location": "San Jose, USA",
+   "host": "ACM SIGIR",
+   "source": "https://sigir2027.org/",
+   "call": "https://sigir2027.org/pages/submit-full.html",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2027-01-14T23:59",
+     "status": "official",
+     "zone": "AoE",
+     "note": [
+      "官网写当天 AoE 截止，未写时刻，按当天 23:59 AoE 换算。",
+      "The site gives the day in AoE without a time; converted as 23:59 AoE."
+     ]
+    },
+    {
+     "kind": "paper",
+     "when": "2027-01-21T23:59",
+     "status": "official",
+     "zone": "AoE",
+     "note": [
+      "官网写当天 AoE 截止，未写时刻，按当天 23:59 AoE 换算。",
+      "The site gives the day in AoE without a time; converted as 23:59 AoE."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-07-19",
+     "end": "2027-07-24",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "wsdm-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "WSDM",
+   "title": [
+    "ACM 网络搜索与数据挖掘大会 WSDM 2027",
+    "WSDM 2027"
+   ],
+   "location": "Hong Kong, China",
+   "host": "ACM",
+   "source": "https://wsdm-conference.org/2027/",
+   "call": "https://wsdm-conference.org/2027/cffp.html",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2026-08-17T23:59",
+     "zone": "AoE",
+     "status": "official"
+    },
+    {
+     "kind": "paper",
+     "when": "2026-08-24T23:59",
+     "zone": "AoE",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-02-15",
+     "end": "2027-02-19",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "www-2027",
+   "field": "cs",
+   "type": "conference",
+   "short": "WWW",
+   "title": [
+    "国际万维网大会 WWW 2027",
+    "The Web Conference 2027"
+   ],
+   "location": "Dublin, Ireland",
+   "host": "IW3C2",
+   "source": "https://www2027.thewebconf.org/?p=296",
+   "call": "https://www2027.thewebconf.org/?p=296",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "abstract",
+     "when": "2026-10-18",
+     "status": "official"
+    },
+    {
+     "kind": "paper",
+     "when": "2026-10-25",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-05-10",
+     "end": "2027-05-14",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "cpipc-fintech-2027",
+   "field": "aifin",
+   "type": "competition",
+   "short": "研究生金融科技",
+   "title": [
+    "中国研究生金融科技创新大赛 2027",
+    "China Graduate Fintech Innovation Competition 2027"
+   ],
+   "host": "中国学位与研究生教育学会",
+   "source": "https://cpipc.acge.org.cn/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "open",
+     "when": "2027-05-22",
+     "status": "estimate",
+     "basis": "https://cpipc.acge.org.cn/pw/notice/detail/2c9080179e403028019e484cf50210a6?page=0"
+    },
+    {
+     "kind": "register",
+     "when": "2027-08-17",
+     "status": "estimate",
+     "basis": "https://cpipc.acge.org.cn/pw/notice/detail/2c9080179e403028019e484cf50210a6?page=0"
+    },
+    {
+     "kind": "entry",
+     "when": "2027-08-31",
+     "status": "estimate",
+     "basis": "https://cpipc.acge.org.cn/pw/notice/detail/2c9080179e403028019e484cf50210a6?page=0"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-10-30",
+     "end": "2027-11-01",
+     "status": "estimate",
+     "basis": "https://cpipc.acge.org.cn/pw/notice/detail/2c9080179e403028019e484cf50210a6?page=0"
+    }
+   ]
+  },
+  {
+   "id": "finreason-cup-2027",
+   "field": "aifin",
+   "type": "competition",
+   "short": "FinReason",
+   "title": [
+    "FinReason 金融推理竞赛 2027",
+    "FinReason Cup 2027"
+   ],
+   "host": "The Fin AI · IEEE BigData Cup",
+   "source": "https://bigdataieee.org/BigData2026/cup/finreason-cup/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "entry",
+     "when": "2027-10-25",
+     "status": "estimate",
+     "basis": "https://bigdataieee.org/BigData2026/cup/finreason-cup/",
+     "note": [
+      "2027 年是否继续举办尚未公布，按 2026 年的赛程预计。",
+      "A 2027 edition has not been announced; estimated from 2026."
+     ]
+    },
+    {
+     "kind": "final",
+     "when": "2027-10-27",
+     "status": "estimate",
+     "basis": "https://bigdataieee.org/BigData2026/cup/finreason-cup/"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-12-14",
+     "end": "2027-12-17",
+     "status": "estimate",
+     "basis": "https://bigdataieee.org/BigData2026/cup/finreason-cup/"
+    }
+   ]
+  },
+  {
+   "id": "icbc-gonghangbei-fintech-2027",
+   "field": "aifin",
+   "type": "competition",
+   "short": "工行杯",
+   "title": [
+    "“工行杯”全国大学生金融科技创新大赛 2027",
+    "ICBC Cup National College Fintech Innovation Competition 2027"
+   ],
+   "host": "中国工商银行",
+   "source": "https://www.gonghangbei.com",
+   "checked": "2026-12-21",
+   "dates": [],
+   "pending": [
+    {
+     "kind": "register",
+     "note": [
+      "官网的赛程只发在公众号文章里，没有写到具体日期；2026 年的报名期在 5 月至 9 月。",
+      "The schedule is only in WeChat posts; registration in 2026 ran May–September."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "note": [
+      "2027 年赛事尚未公布。",
+      "The 2027 edition has not been announced."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "icaif-2027",
+   "field": "aifin",
+   "type": "conference",
+   "short": "ICAIF",
+   "title": [
+    "ACM 金融人工智能国际会议 ICAIF 2027",
+    "ACM ICAIF 2027"
+   ],
+   "host": "ACM",
+   "source": "https://icaif2026.org/call-for-papers.html",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-08-09",
+     "status": "estimate",
+     "basis": "https://icaif2026.org/call-for-papers.html"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-11-16",
+     "end": "2027-11-17",
+     "status": "estimate",
+     "basis": "https://icaif2026.org/call-for-papers.html"
+    }
+   ]
+  },
+  {
+   "id": "ai4f-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "AI4F",
+   "title": [
+    "金融大模型与生成式人工智能研讨会 AI4F 2027",
+    "AI for Finance: Workshop on LLMs and Generative AI for Finance 2027"
+   ],
+   "parent": "ACM ICAIF 2027",
+   "host": "AI4F 组委会",
+   "source": "https://ai4f.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-10-12",
+     "status": "estimate",
+     "basis": "https://ai4f.org/"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-11-14",
+     "status": "estimate",
+     "basis": "https://ai4f.org/"
+    }
+   ]
+  },
+  {
+   "id": "aift-sac-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "AIFT",
+   "title": [
+    "人工智能与智能金融技术专题 AIFT 2027",
+    "AI for Intelligent Financial Technologies (AIFT) 2027"
+   ],
+   "parent": "ACM SAC 2027",
+   "location": "Gwangju, South Korea",
+   "host": "ACM SAC 2027 AIFT 专题组委会",
+   "source": "https://academicworkshops.github.io/AIFT/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-04-05",
+     "end": "2027-04-09",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "finfm-aaai-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "FinFM",
+   "title": [
+    "金融基础模型与生成式人工智能研讨会 FinFM 2027",
+    "FinFM: Foundation Models and Generative AI for Finance 2027"
+   ],
+   "parent": "AAAI 2027",
+   "location": "Montréal, Canada",
+   "host": "FinFM 组委会",
+   "source": "https://finfm.finhorizons.org/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2026-11-20T23:59",
+     "zone": "AoE",
+     "status": "official",
+     "note": [
+      "延长后的截稿日。",
+      "Extended deadline."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-02-22",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "finnlp-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "FinNLP",
+   "title": [
+    "金融科技与自然语言处理研讨会 FinNLP 2027",
+    "FinNLP Workshop 2027"
+   ],
+   "parent": "ACL 2027",
+   "location": "Kyoto, Japan",
+   "host": "SIGFinTech",
+   "source": "https://sigfintech.github.io/finnlp2027/index.html",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-04-23T23:59",
+     "zone": "AoE",
+     "status": "official"
+    }
+   ],
+   "pending": [
+    {
+     "kind": "meeting",
+     "note": [
+      "官网写与 ACL 2027 同期，在 8 月 18 日或 19 日举办，具体哪天待定。",
+      "Held with ACL 2027 on 18 or 19 August; the day is to be announced."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kdd-mlf-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "KDD MLF",
+   "title": [
+    "KDD 金融机器学习研讨会 MLF 2027",
+    "KDD Workshop on Machine Learning in Finance 2027"
+   ],
+   "parent": "KDD 2027",
+   "host": "KDD MLF 组委会",
+   "source": "https://sites.google.com/view/kdd-mlf-2026",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-08-09",
+     "status": "estimate",
+     "basis": "https://sites.google.com/view/kdd-mlf-2026"
+    }
+   ],
+   "pending": [
+    {
+     "kind": "paper",
+     "note": [
+      "2027 年征稿未公布；2026 年官网的截稿日前后写了两个日期，无法据此推算。",
+      "No 2027 call yet; the 2026 page gives two different deadlines."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mfmb-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "MFMB",
+   "title": [
+    "银行业多模态与基础模型研讨会 MFMB 2027",
+    "Multimodal and Foundation Models in Banking (MFMB) 2027"
+   ],
+   "parent": "ACM ICAIF 2027",
+   "host": "MFMB 组委会",
+   "source": "https://thebal.ai/mfmb2026/index.html",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-10-09",
+     "status": "estimate",
+     "basis": "https://thebal.ai/mfmb2026/index.html"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-11-15",
+     "status": "estimate",
+     "basis": "https://thebal.ai/mfmb2026/index.html"
+    }
+   ]
+  },
+  {
+   "id": "microstructure-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "AI 微观结构",
+   "title": [
+    "AI 驱动的市场微观结构研讨会 2027",
+    "AI-Driven Market Microstructure Workshop 2027"
+   ],
+   "parent": "ACM ICAIF 2027",
+   "host": "组委会",
+   "source": "https://icaif-ai-driven.github.io/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-10-12",
+     "status": "estimate",
+     "basis": "https://icaif-ai-driven.github.io/"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-11-14",
+     "status": "estimate",
+     "basis": "https://icaif-ai-driven.github.io/"
+    }
+   ]
+  },
+  {
+   "id": "midas-ecmlpkdd-2027",
+   "field": "aifin",
+   "type": "workshop",
+   "short": "MIDAS",
+   "title": [
+    "金融数据挖掘应用研讨会 MIDAS 2027",
+    "MIDAS: Mining Data for Financial Applications 2027"
+   ],
+   "parent": "ECML-PKDD 2027",
+   "host": "MIDAS 组委会",
+   "source": "https://ecmlpkdd.org/2026/workshops-tutorials/",
+   "checked": "2026-12-21",
+   "dates": [],
+   "pending": [
+    {
+     "kind": "paper",
+     "note": [
+      "ECML-PKDD 2027 的研讨会征稿尚未公布。",
+      "The ECML-PKDD 2027 workshop call is not out yet."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "note": [
+      "2026 年官网只写了“周五上午”，没有具体日期，无法推算。",
+      "The 2026 page gives only “Friday morning”, no date to estimate from."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "iaqf-academic-competition-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "IAQF",
+   "title": [
+    "IAQF 学生学术竞赛 2027",
+    "IAQF Academic Affiliate Student Competition 2027"
+   ],
+   "host": "国际量化金融协会 IAQF",
+   "source": "https://www.iaqf.org/competition",
+   "checked": "2026-12-21",
+   "dates": [],
+   "pending": [
+    {
+     "kind": "entry",
+     "note": [
+      "官网尚未公布 2027 年赛题和截止日；2026 年第十五届的获奖名单于 5 月 11 日公布。",
+      "No 2027 problem or deadline yet; the 2026 (15th) winners were announced on 11 May."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "imc-prosperity-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "IMC Prosperity",
+   "title": [
+    "IMC Prosperity 算法交易挑战赛 2027",
+    "IMC Prosperity Trading Challenge 2027"
+   ],
+   "location": "Online",
+   "host": "IMC Trading",
+   "source": "https://prosperity.imc.com/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "open",
+     "when": "2027-03-16",
+     "status": "estimate",
+     "basis": "https://prosperity.imc.com/",
+     "note": [
+      "2026 年（第四届）报名后即可进入练习轮，练习轮从 3 月 16 日开始。",
+      "In 2026 the tutorial round opened on 16 March."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-04-14",
+     "end": "2027-04-30",
+     "status": "estimate",
+     "basis": "https://prosperity.imc.com/"
+    }
+   ]
+  },
+  {
+   "id": "mit-trading-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "MIT Trading",
+   "title": [
+    "麻省理工学院交易竞赛 2027",
+    "MIT Trading Competition 2027"
+   ],
+   "location": "Cambridge, MA, USA",
+   "host": "Traders@MIT",
+   "source": "https://traders.mit.edu/competition",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "register",
+     "when": "2026-12-06",
+     "status": "official",
+     "note": [
+      "官网写申请已于 12 月 6 日截止。",
+      "Applications closed on 6 December."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-03-06",
+     "end": "2027-03-07",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "rotman-itc-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "Rotman ITC",
+   "title": [
+    "多伦多大学 Rotman 国际交易竞赛 RITC 2027",
+    "Rotman International Trading Competition 2027"
+   ],
+   "location": "Toronto, Canada",
+   "host": "多伦多大学 Rotman 管理学院",
+   "source": "https://www.rotman.utoronto.ca/faculty-and-research/education-labs/bmo-financial-group-finance-research-and-trading-lab/rotman-international-trading-competition/",
+   "registration": "https://www.rotman.utoronto.ca/faculty-and-research/education-labs/bmo-financial-group-finance-research-and-trading-lab/rotman-international-trading-competition/registration/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "register",
+     "when": "2027-01-17T23:59",
+     "zone": "America/Toronto",
+     "status": "official",
+     "note": [
+      "延长后的报名截止日。",
+      "Extended registration deadline."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-02-18",
+     "end": "2027-02-20",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "rotman-retc-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "RETC",
+   "title": [
+    "Rotman 欧洲交易竞赛 RETC 2027",
+    "Rotman European Trading Competition 2027"
+   ],
+   "location": "Rome, Italy",
+   "host": "罗马 LUISS 大学",
+   "source": "https://retc.luiss.it/wp-content/uploads/2026/07/2027_Rotman_European_Trading_Competition_Flyer.pdf",
+   "registration": "https://retc.luiss.it/registration/retc-2027/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "register",
+     "when": "2027-06-30",
+     "status": "official",
+     "note": [
+      "或报满 42 支队伍时提前截止。",
+      "Or when 42 teams have registered."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-07-29",
+     "end": "2027-07-31",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "uchicago-tc-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "UChicago TC",
+   "title": [
+    "芝加哥大学交易竞赛 2027",
+    "UChicago Trading Competition 2027"
+   ],
+   "location": "Chicago, IL, USA",
+   "host": "芝加哥大学",
+   "source": "https://tradingcompetition.uchicago.edu/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-04-09",
+     "end": "2027-04-10",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "worldquant-iqc-2027",
+   "field": "finance",
+   "type": "competition",
+   "short": "WorldQuant IQC",
+   "title": [
+    "WorldQuant BRAIN 国际量化锦标赛 IQC 2027",
+    "WorldQuant BRAIN International Quant Championship 2027"
+   ],
+   "host": "WorldQuant BRAIN",
+   "source": "https://www.worldquant.com/iqc/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "open",
+     "when": "2027-03-17",
+     "status": "estimate",
+     "basis": "https://www.worldquant.com/iqc/",
+     "note": [
+      "2026 年第一阶段于 3 月 17 日开始。",
+      "Stage 1 opened on 17 March in 2026."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-10-05",
+     "end": "2027-10-06",
+     "status": "estimate",
+     "basis": "https://www.worldquant.com/ideas/worldquant-brain-launches-the-2026-international-quant-championship/",
+     "note": [
+      "2026 年全球总决赛在新加坡举办；比赛页写 9 月，新闻页写 10 月 5–6 日，两处不一致。",
+      "The 2026 finals were in Singapore; the competition page says September, the news page 5–6 October."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "abfer-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "ABFER",
+   "title": [
+    "ABFER 年会 2027",
+    "ABFER Annual Conference 2027"
+   ],
+   "location": "Singapore",
+   "host": "亚洲金融与经济研究局 ABFER",
+   "source": "https://abfer.org/55-hidden-event-page/450-accfp2027",
+   "call": "https://abfer.org/55-hidden-event-page/450-accfp2027",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-01-15",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-05-24",
+     "end": "2027-05-27",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "afa-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "AFA",
+   "title": [
+    "美国金融学会年会 AFA 2027",
+    "AFA Annual Meeting 2027"
+   ],
+   "location": "Washington, DC",
+   "host": "American Finance Association",
+   "source": "https://afajof.org/annual-meeting/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2026-03-15",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-01-03",
+     "end": "2027-01-05",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "asianfa-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "AsianFA",
+   "title": [
+    "亚洲金融学会年会 AsianFA 2027",
+    "Asian Finance Association Annual Conference 2027"
+   ],
+   "location": "Yogyakarta, Indonesia",
+   "host": "亚洲金融学会 AsianFA",
+   "source": "https://www.asian-fa.org",
+   "call": "https://www.asian-fa.org",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-02-14",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-06-24",
+     "end": "2027-06-26",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "cicf-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "CICF",
+   "title": [
+    "中国金融国际年会 CICF 2027",
+    "China International Conference in Finance 2027"
+   ],
+   "host": "CICF",
+   "source": "https://www.cicf-conf.org",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-06-26",
+     "end": "2027-06-29",
+     "status": "estimate",
+     "basis": "https://www.cicf-conf.org"
+    }
+   ],
+   "pending": [
+    {
+     "kind": "paper",
+     "note": [
+      "2027 届官网尚未发布征稿；2026 届的截稿日只见于期刊转发的征稿 PDF，官网上没有。",
+      "No 2027 call on the official site yet."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "efa-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "EFA",
+   "title": [
+    "欧洲金融学会年会 EFA 2027",
+    "EFA Annual Meeting 2027"
+   ],
+   "location": "Aarhus, Denmark",
+   "host": "European Finance Association",
+   "source": "https://efa2027.efa-finance.org/",
+   "call": "https://efa2027.efa-finance.org/submission/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-02-01T23:59",
+     "zone": "America/Los_Angeles",
+     "status": "official",
+     "note": [
+      "官网写 2 月 1 日太平洋标准时间午夜（24:00），按当天 23:59 换算。",
+      "The site says midnight (24:00) Pacific Standard Time on 1 February; shown as 23:59."
+     ]
+    },
+    {
+     "kind": "open",
+     "when": "2027-05-02",
+     "status": "official"
+    },
+    {
+     "kind": "register",
+     "when": "2027-08-01",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-08-18",
+     "end": "2027-08-21",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "efma-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "EFMA",
+   "title": [
+    "欧洲金融管理协会年会 EFMA 2027",
+    "EFMA Annual Meeting 2027"
+   ],
+   "host": "欧洲金融管理协会 EFMA",
+   "source": "https://www.efmaefm.org",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-06-23",
+     "end": "2027-06-26",
+     "status": "official"
+    }
+   ],
+   "pending": [
+    {
+     "kind": "paper",
+     "note": [
+      "官网首页只公布了会期，2027 届详情页打不开，截稿日未确认。",
+      "Only the meeting dates are on the homepage; the deadline is not confirmed."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "firs-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "FIRS",
+   "title": [
+    "金融中介研究学会年会 FIRS 2027",
+    "FIRS Conference 2027"
+   ],
+   "location": "Glasgow, UK",
+   "host": "金融中介研究学会 FIRS",
+   "source": "https://firsociety.org/conference/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-06-03",
+     "end": "2027-06-05",
+     "status": "official"
+    }
+   ],
+   "pending": [
+    {
+     "kind": "paper",
+     "note": [
+      "官网只公布了会期和地点，截稿日未公布。",
+      "Only the dates and venue are announced."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fma-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "FMA",
+   "title": [
+    "金融管理协会年会 FMA 2027",
+    "FMA Annual Meeting 2027"
+   ],
+   "location": "San Francisco, CA",
+   "host": "金融管理协会 FMA",
+   "source": "https://www.fma.org/2027-annual-meeting",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-04-01",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-10-20",
+     "end": "2027-10-23",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "fma-asia-pacific-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "FMA 亚太",
+   "title": [
+    "FMA 亚太年会 2027",
+    "FMA Asia/Pacific Conference 2027"
+   ],
+   "location": "Hanoi, Vietnam",
+   "host": "金融管理协会 FMA",
+   "source": "https://fmai.memberclicks.net/future-conferences",
+   "call": "https://fmai.memberclicks.net/future-conferences",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-01-29",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-07-07",
+     "end": "2027-07-09",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "futfin-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "FutFin",
+   "title": [
+    "金融信息未来会议 FutFin 2027",
+    "Future of Financial Information Conference 2027"
+   ],
+   "location": "University Park, PA, USA",
+   "host": "宾夕法尼亚州立大学 Smeal 商学院",
+   "source": "https://futfin.info/conference/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2026-12-14T23:59",
+     "zone": "America/Los_Angeles",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-05-24",
+     "end": "2027-05-25",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "mfa-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "MFA",
+   "title": [
+    "美国中西部金融学会年会 MFA 2027",
+    "Midwest Finance Association Annual Meeting 2027"
+   ],
+   "location": "Chicago, IL",
+   "host": "Midwest Finance Association",
+   "source": "https://www.midwestfinance.org/2027-annual-meeting",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2026-09-04T23:59",
+     "zone": "America/Chicago",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-03-18",
+     "end": "2027-03-20",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "nber-si-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "NBER SI",
+   "title": [
+    "NBER 夏季学术会议 2027",
+    "NBER Summer Institute 2027"
+   ],
+   "location": "Cambridge, MA",
+   "host": "美国国家经济研究局 NBER",
+   "source": "https://www.nber.org/conferences/summer-institute-2027",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-07-12",
+     "end": "2027-07-30",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "nfa-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "NFA",
+   "title": [
+    "北方金融学会年会 NFA 2027",
+    "Northern Finance Association Conference 2027"
+   ],
+   "location": "Vancouver, Canada",
+   "host": "北方金融学会 NFA",
+   "source": "https://northernfinanceassociation.org/conference/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-03-16T23:59",
+     "zone": "America/Los_Angeles",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-09-17",
+     "end": "2027-09-19",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "saif-arc-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "SAIF 年会",
+   "title": [
+    "上海高级金融学院研究年会 2027",
+    "SAIF Annual Research Conference 2027"
+   ],
+   "location": "Shanghai, China",
+   "host": "上海交通大学上海高级金融学院",
+   "source": "https://en.saif.sjtu.edu.cn/events/saif_conference.html",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2027-01-18",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-05-21",
+     "end": "2027-05-22",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "sfs-cavalcade-asia-pacific-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "SFS 亚太",
+   "title": [
+    "SFS Cavalcade 亚太会议 2027",
+    "SFS Cavalcade Asia-Pacific 2027"
+   ],
+   "location": "University of Sydney, Australia",
+   "host": "金融研究学会 SFS · 悉尼大学金融学院",
+   "source": "https://sfs.org/sfs-cavalcade-asia-pacific-2027/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "meeting",
+     "when": "2027-12-02",
+     "end": "2027-12-04",
+     "status": "official"
+    }
+   ],
+   "pending": [
+    {
+     "kind": "paper",
+     "note": [
+      "官网写 2027 年 6 月开放投稿，截稿日未公布。",
+      "Submissions open in June 2027; no deadline yet."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sfs-cavalcade-na-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "SFS 北美",
+   "title": [
+    "SFS Cavalcade 北美会议 2027",
+    "SFS Cavalcade North America 2027"
+   ],
+   "location": "University of Notre Dame, USA",
+   "host": "金融研究学会 SFS · 圣母大学 Mendoza 商学院",
+   "source": "https://sfs.org/sfs-cavalcade-north-america-2027/",
+   "call": "https://sfs.org/sfs-cavalcade-north-america-2027/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2026-12-10T23:59",
+     "zone": "America/New_York",
+     "status": "official"
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-05-18",
+     "end": "2027-05-21",
+     "status": "official"
+    }
+   ]
+  },
+  {
+   "id": "wfa-2027",
+   "field": "finance",
+   "type": "conference",
+   "short": "WFA",
+   "title": [
+    "西部金融学会年会 WFA 2027",
+    "WFA Annual Meeting 2027"
+   ],
+   "location": "Indian Wells, CA",
+   "host": "Western Finance Association",
+   "source": "https://westernfinance.org/conference/",
+   "call": "https://westernfinance.org/submit-a-paper/",
+   "checked": "2026-12-21",
+   "dates": [
+    {
+     "kind": "paper",
+     "when": "2026-11-18",
+     "status": "official",
+     "note": [
+      "官网写 11 月 18 日太平洋标准时间午夜。",
+      "The site says midnight PST on 18 November."
+     ]
+    },
+    {
+     "kind": "meeting",
+     "when": "2027-06-27",
+     "end": "2027-06-30",
+     "status": "official"
+    }
+   ]
+  }
+ ]
+}

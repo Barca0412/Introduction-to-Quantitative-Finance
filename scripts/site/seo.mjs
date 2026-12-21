@@ -23,6 +23,7 @@ const ROOT_PAGES = [
   ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
   // The news page is listed once its trial run is over (newsText.mjs).
   ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期']] : []),
+  ['会议、征稿与竞赛', '/events/', '金融学、计算机和 AI × 金融方向的学术会议、专题研讨会与竞赛的截稿、报名和会期，取自主办方官网并写明核对日期，截稿时刻换算成北京时间，可订阅 .ics 日历'],
   ['投稿与联系', '/contact', '推荐资源、投稿和合作的方式'],
   ['关于与引用', '/about', '谁在维护、内容授权、如何引用本项目和数据集'],
 ]
@@ -47,6 +48,7 @@ export const LLMS_SECTIONS = {
       ['FinPaperRadar FAQ', '/arxiv/faq', 'Is there a daily digest of AI-in-finance papers, how papers are selected, update frequency, RSS and data, citation'],
       ['FinPaperRadar weekly digests', '/arxiv/weekly/', "One page per week with that week's core papers and their English summaries"],
       ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week']] : []),
+      ['Conferences, calls & competitions', '/events/', 'Paper deadlines, registration and event dates of conferences, workshops and competitions in finance, computer science and AI × finance, from the organizers’ websites with the date checked; deadlines also in Beijing time; .ics calendar'],
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
       ['About and citation', '/about', 'Who maintains the site, licenses, and how to cite the project and the dataset'],
     ],

@@ -26,6 +26,8 @@ import { weekTitle, weekDescription } from './theme/components/radar/weekText.mj
 import { newsFeedXml, newsPageContents } from '../../scripts/site/news_pages.mjs'
 import { newsFeedPath, newsIndexed, newsWeekDescription } from './theme/components/news/newsText.mjs'
 import { weeklyDescription } from '../../scripts/site/weekly_digest.mjs'
+// 会议、征稿与竞赛的 .ics 日历（每种语言一份），从 data/events/events.json 生成。
+import { writeCalendars } from '../../scripts/site/events.mjs'
 import { hostingFiles, isHosted, readerQuery } from '../../scripts/site/library_files.mjs'
 
 const BASE = siteBase(process.env.SITE_BASE)
@@ -427,6 +429,8 @@ export default defineConfig({
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, feed)
     }
+    // 会议、征稿与竞赛的日历订阅文件（/events/calendar.ics、/en/events/calendar.ics），只含官方已公布的日期。
+    writeCalendars(outDir, LOCALE_CODES)
   },
   sitemap: {
     hostname: ORIGIN,

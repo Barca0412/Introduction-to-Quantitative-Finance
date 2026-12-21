@@ -24,6 +24,7 @@ const destinations = {
   '/arxiv/': () => import('./components/radar/RadarOverview.vue'),
   '/atlas/': () => import('./components/atlas/AtlasPage.vue'),
   '/news/': () => import('./components/news/NewsPage.vue'),
+  '/events/': () => import('./components/events/EventsPage.vue'),
   '/agent/': () => import('./components/agent/AgentAccess.vue'),
   '/contact': () => import('./components/SiteArticle.vue'),
 }
