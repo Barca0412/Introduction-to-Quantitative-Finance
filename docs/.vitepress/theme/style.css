@@ -101,6 +101,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .vp-doc .custom-block { background:var(--surface); color:var(--ink); border-color:var(--control); }
 .vp-doc .custom-block p { font-size:15px; }
 mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
+/* 短公式在窄屏内等比缩放。长公式保留默认字号和独立滚动。 */
+.lecture-page .formula-fit mjx-container > svg { max-inline-size:100%; block-size:auto; }
 .resource-page .vp-doc > div > h1:first-child { display:none; }
 .resource-page .VPDocAsideOutline { display:none; }
 /* The aside keeps its width (the outline inside it is 200px wide); the text column gives way instead. */

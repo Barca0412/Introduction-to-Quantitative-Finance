@@ -139,7 +139,7 @@ watch([conf, year], ([c, y]) => {
         <li v-for="o in overview" :key="o.y" :class="{ on: o.y === year }">
           <button type="button" :aria-label="`${o.y}: ${o.n}`" @click="year = o.y">
             <span class="cd-col-v num">{{ o.n }}</span>
-            <span class="cd-col"><i :style="{ blockSize: `${(o.n / overMax) * 100}%` }"></i></span>
+            <span class="cd-col"><i :style="{ '--fill': `${(o.n / overMax) * 100}%` }"></i></span>
             <span class="cd-col-y num">{{ o.y }}</span>
             <span class="cd-over-cn num" :title="t(abroad ? 'resources.cdAbroadShare' : 'resources.cdChinaShare')">{{ o.cn }}%</span>
           </button>
@@ -171,8 +171,8 @@ watch([conf, year], ([c, y]) => {
         <li v-for="b in aiBars" :key="b.y" :class="{ on: b.y === year }">
           <button type="button" :aria-label="`${b.y}: ${b.v}%`" @click="year = b.y">
             <span class="cd-col-v num">{{ b.v }}%</span>
-            <span class="cd-col"><i :style="{ blockSize: `${(b.v / aiMax) * 100}%` }"></i></span>
-            <span class="cd-col-y num">{{ String(b.y).slice(2) }}</span>
+            <span class="cd-col"><i :style="{ '--fill': `${(b.v / aiMax) * 100}%` }"></i></span>
+            <span class="cd-col-y num"><span class="cd-century">{{ String(b.y).slice(0, 2) }}</span>{{ String(b.y).slice(2) }}</span>
           </button>
         </li>
       </ol>
@@ -397,12 +397,13 @@ watch([conf, year], ([c, y]) => {
 .content-view .cd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
 
 /* 竖柱：历届论文数、AI 占比；点哪届就看哪届 */
-.content-view .cd-cols, .content-view .cd-over { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: end; margin-block-start: 16px; }
+.content-view .cd-cols, .content-view .cd-over { display: grid; grid-template-columns: repeat(var(--n), minmax(max-content, 1fr)); overflow-x: auto; gap: 8px; align-items: end; margin-block-start: 16px; }
 .content-view .cd-cols button, .content-view .cd-over button { display: grid; justify-items: center; gap: 4px; inline-size: 100%; }
 .content-view .cd-col { display: flex; align-items: flex-end; inline-size: 100%; block-size: 140px; }
 .content-view .cd-over .cd-col { block-size: 110px; }
-.content-view .cd-col i { display: block; inline-size: 100%; min-block-size: 2px; border-radius: 6px 6px 0 0; background: var(--control); }
+.content-view .cd-col i { display: block; inline-size: 100%; block-size: var(--fill); min-block-size: 2px; border-radius: 6px 6px 0 0; background: var(--control); }
 .content-view .cd-cols .on .cd-col i, .content-view .cd-over .on .cd-col i { background: var(--accent); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.content-view .cd-century { display: none; }
 .content-view .cd-col-v, .content-view .cd-col-y { font-size: 0.75rem; color: var(--muted); }
 .content-view .on .cd-col-v, .content-view .on .cd-col-y { color: var(--ink); font-weight: 600; }
 .content-view .cd-over-cn { inline-size: 100%; padding-block: 3px; border-radius: 6px; background: var(--surface); font-size: 0.75rem; text-align: center; }
@@ -497,5 +498,22 @@ watch([conf, year], ([c, y]) => {
   .content-view .cd-over-cn { font-size: 0.625rem; padding-block: 2px; }
   .content-view .cd-bars li { grid-template-columns: minmax(0, 8em) minmax(0, 1fr) 2.2em 3em; gap: 8px; font-size: 0.8125rem; }
   .content-view .cd-rank li { grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 2.2em; }
+}
+/* 窄屏按年份逐行显示，保留每个数值以及点选年份的功能。 */
+@media (max-width: 460px) {
+  .content-view .cd-cols, .content-view .cd-over { grid-template-columns: minmax(0, 1fr); }
+  .content-view .cd-cols button, .content-view .cd-over button {
+    grid-template-columns: 3em minmax(0, 1fr) 3.5em;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 32px;
+  }
+  .content-view .cd-over button { grid-template-columns: 3em minmax(0, 1fr) 2.5em 3.5em; }
+  .content-view .cd-century { display: inline; }
+  .content-view .cd-col-y { grid-area: 1 / 1; }
+  .content-view .cd-col, .content-view .cd-over .cd-col { grid-area: 1 / 2; block-size: 14px; }
+  .content-view .cd-col i { inline-size: var(--fill); min-inline-size: 2px; block-size: 100%; border-radius: 0 4px 4px 0; }
+  .content-view .cd-col-v { justify-self: end; }
+  .content-view .cd-over .cd-col-y, .content-view .cd-over-cn { font-size: 0.75rem; }
 }
 </style>

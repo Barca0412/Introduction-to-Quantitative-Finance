@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -61,6 +62,67 @@ class AgentCountTest(unittest.TestCase):
         self.assertEqual(pub["agents_top"][0], ("GPTBot", 2))
 
 
+class SubscriberCountTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name)
+        self.db = home / "subscribers.db"
+        self.other = home / "other-channel-subscribers"
+        self.other.write_text("100\n")
+        self.out = home / "stats.json"
+        self.conn = sqlite3.connect(self.db, isolation_level=None)
+        self.addCleanup(self.conn.close)
+        self.conn.execute("PRAGMA journal_mode=WAL")
+        self.conn.execute("CREATE TABLE subscribers(email TEXT PRIMARY KEY, status TEXT)")
+        statuses = ["subscribed", "pending", "pending", "unsubscribed"]
+        self.conn.executemany("INSERT INTO subscribers VALUES (?, ?)",
+                              [(f"reader{i}@example.com", status) for i, status in enumerate(statuses)])
+        log = home / "access.log"
+        log.write_text(line(GPT))
+        self.args = argparse.Namespace(log=log, out=self.out, state=home / "state.json", no_umami=True,
+                                       subscribers_db=self.db, other_channels=self.other)
+
+    def test_live_total_includes_pending_once_and_excludes_unsubscribed(self):
+        public = ss.run(self.args, NOW)
+        self.assertEqual(public["total"]["subscribers"], 103)
+        self.assertNotIn("@", self.out.read_text())
+        for statement, expected in [
+            ("INSERT INTO subscribers VALUES ('new@example.com', 'pending')", 104),
+            ("INSERT OR IGNORE INTO subscribers VALUES ('new@example.com', 'pending')", 104),
+            ("UPDATE subscribers SET status='subscribed' WHERE email='new@example.com'", 104),
+            ("UPDATE subscribers SET status='unsubscribed' WHERE email='new@example.com'", 103),
+        ]:
+            self.conn.execute(statement)
+            ss.refresh_subscribers(public, self.out, self.db, self.other)
+            snapshot = json.loads(self.out.read_text())
+            self.assertEqual(snapshot["total"]["subscribers"], expected)
+            self.assertEqual(snapshot["total"]["agent_requests"], 1)
+            self.assertEqual(snapshot["updated_at"], NOW.isoformat())
+
+    def test_unavailable_count_is_omitted_and_never_creates_a_database(self):
+        missing = self.db.with_name("missing.db")
+        self.assertIsNone(ss.subscriber_count(missing, self.other))
+        self.assertFalse(missing.exists())
+        public = ss.run(self.args, NOW)
+        for bad in ["-1", "?", ""]:
+            self.other.write_text(bad)
+            ss.refresh_subscribers(public, self.out, self.db, self.other)
+            self.assertNotIn("subscribers", json.loads(self.out.read_text())["total"])
+            self.assertIsNone(ss.subscriber_count(self.db, self.other))
+        self.other.write_text("101")
+        ss.refresh_subscribers(public, self.out, self.db, self.other)
+        self.assertEqual(json.loads(self.out.read_text())["total"]["subscribers"], 104)
+
+    def test_previous_run_cannot_overwrite_newer_stats(self):
+        public = ss.run(self.args, NOW)
+        self.other.write_text("105")
+        ss.run(self.args, NOW.replace(minute=1))
+        self.other.write_text("107")
+        ss.refresh_subscribers(public, self.out, self.db, self.other)
+        self.assertEqual(json.loads(self.out.read_text())["total"]["subscribers"], 108)
+
+
 class LogFollowTest(unittest.TestCase):
     def test_incremental_partial_line_and_rotation(self):
         with tempfile.TemporaryDirectory() as d:
@@ -87,7 +149,8 @@ class LogFollowTest(unittest.TestCase):
             log = Path(d) / "a.log"
             log.write_text(line(GPT) + line(CHATGPT_USER))
             args = argparse.Namespace(log=str(log), out=str(Path(d) / "out" / "s.json"), state=str(Path(d) / "st.json"),
-                                      website_id="x", container="x", no_umami=True)
+                                      website_id="x", container="x", no_umami=True,
+                                      subscribers_db=Path(d) / "unused.db", other_channels=Path(d) / "missing")
             ss.run(args, NOW)
             with open(log, "a") as fh:
                 fh.write(line(GPT))

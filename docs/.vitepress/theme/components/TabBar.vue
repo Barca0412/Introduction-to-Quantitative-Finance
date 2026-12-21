@@ -2,15 +2,14 @@
 // 手机宽度（≤ 760px）的底部标签栏：首页、论文、资讯、研报、更多。桌面上不显示（tokens.css 里
 // 也把右上角的菜单按钮在手机上藏掉，栏目都从这里进）。「更多」从底部拉出一张卡片，放其余栏目、
 // 订阅和搜索。用户 12-12 在预览里选的 A 浅色底栏。
-import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vitepress'
+import { computed } from 'vue'
+import { useResponsiveMenu } from '../useResponsiveMenu.js'
 import { useI18n } from '../i18n/index.js'
 import { openSubscribe } from '../subscribe.js'
 import { NEWS_LIVE } from './news/newsText.mjs'
 
-const route = useRoute()
 const { t, link, path, code } = useI18n()
-const open = ref(false)
+const { open, close, toggle } = useResponsiveMenu()
 
 const ICON = {
   home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -38,9 +37,8 @@ const more = computed(() => [
 const inMore = computed(() => more.value.some(([, url]) => current(url)))
 const current = p => p === '/' ? path.value === '/' : path.value.startsWith(p.replace(/\/$/, ''))
 
-watch(() => route.path, () => { open.value = false })
-function subscribe() { open.value = false; openSubscribe('tabbar') }
-function search() { open.value = false; window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })) }
+function subscribe() { close(); openSubscribe('tabbar') }
+function search() { close(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })) }
 </script>
 
 <template>
@@ -48,17 +46,22 @@ function search() { open.value = false; window.dispatchEvent(new KeyboardEvent('
     <a v-for="[icon, key, url] in tabs" :key="url" :href="link(url)" :class="{ on: current(url) }" :aria-current="current(url) ? 'page' : undefined">
       <svg viewBox="0 0 24 24" aria-hidden="true" v-html="ICON[icon]"></svg><span>{{ t(`site.${key}`) }}</span>
     </a>
-    <button type="button" :class="{ on: open || inMore }" :aria-expanded="open" aria-controls="tab-sheet" @click="open = !open">
+    <button type="button" :class="{ on: open || inMore }" :aria-expanded="open" aria-controls="tab-sheet" @click="toggle" @keydown.esc="close">
       <svg viewBox="0 0 24 24" aria-hidden="true" v-html="ICON.more"></svg><span>{{ t('site.tabMore') }}</span>
     </button>
   </nav>
-  <div v-if="open" class="tab-scrim" @click="open = false"></div>
-  <div v-show="open" id="tab-sheet" class="tab-sheet" role="dialog" :aria-label="t('site.tabAll')">
-    <div class="grab" aria-hidden="true"></div>
-    <p class="tab-sheet-title">{{ t('site.tabAll') }}</p>
-    <a v-for="[key, url] in more" :key="url" :href="link(url)" :aria-current="current(url) ? 'page' : undefined">{{ t(`site.${key}`) }}<span aria-hidden="true">›</span></a>
-    <button type="button" class="row" @click="search">{{ t('site.search') }}<span aria-hidden="true">›</span></button>
-    <button type="button" class="sub" @click="subscribe">{{ t('site.subscribeMenu') }}</button>
+  <div v-if="open" class="tab-scrim" @click="close"></div>
+  <div v-if="open" @keydown.esc="close" id="tab-sheet" class="tab-sheet" role="dialog" :aria-label="t('site.tabAll')">
+    <div class="tab-sheet-head">
+      <div class="grab" aria-hidden="true"></div>
+      <button type="button" class="tab-dismiss" :aria-label="t('site.menuClose')" @click="close">×</button>
+      <p class="tab-sheet-title">{{ t('site.tabAll') }}</p>
+    </div>
+    <div class="tab-sheet-list">
+      <a v-for="[key, url] in more" :key="url" :href="link(url)" :aria-current="current(url) ? 'page' : undefined">{{ t(`site.${key}`) }}<span aria-hidden="true">›</span></a>
+      <button type="button" class="row" @click="search">{{ t('site.search') }}<span aria-hidden="true">›</span></button>
+      <button type="button" class="sub" @click="subscribe">{{ t('site.subscribeMenu') }}</button>
+    </div>
   </div>
 </template>
 
@@ -73,9 +76,12 @@ function search() { open.value = false; window.dispatchEvent(new KeyboardEvent('
   .tab-bar .on svg { stroke-width: 2.2; }
   .tab-bar .on::before { content: ""; position: absolute; inset-block-start: 0; inline-size: 22px; block-size: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
   .tab-scrim { display: block; position: fixed; inset: 0; z-index: 41; background: rgba(13, 42, 28, 0.36); }
-  .tab-sheet { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 42; display: grid; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--bg); font-family: var(--font); box-shadow: 0 -8px 32px rgba(13, 42, 28, 0.12); }
+  .tab-sheet { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 42; display: flex; flex-direction: column; max-block-size: calc(100svh - 12px - env(safe-area-inset-top)); border-radius: 20px 20px 0 0; background: var(--bg); font-family: var(--font); box-shadow: 0 -8px 32px rgba(13, 42, 28, 0.12); }
+  .tab-sheet-head { position: relative; flex: none; padding: 10px 16px 0; }
+  .tab-sheet-list { display: grid; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); }
+  .tab-dismiss { position: absolute; inset-block-start: 6px; inset-inline-end: 8px; inline-size: 44px; block-size: 44px; font-size: 24px; color: var(--muted); }
   .tab-sheet .grab { inline-size: 40px; block-size: 4px; margin: 0 auto 14px; border-radius: 4px; background: var(--control); }
-  .tab-sheet-title { margin: 0 4px 6px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+  .tab-sheet-title { margin: 0 44px 6px 4px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
   .tab-sheet a, .tab-sheet .row { display: flex; align-items: center; justify-content: space-between; min-block-size: 52px; padding: 0 4px; border: 0; border-block-end: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 1rem; text-align: start; text-decoration: none; cursor: pointer; }
   .tab-sheet a span, .tab-sheet .row span { color: var(--muted); }
   .tab-sheet a[aria-current] { font-weight: 600; }
