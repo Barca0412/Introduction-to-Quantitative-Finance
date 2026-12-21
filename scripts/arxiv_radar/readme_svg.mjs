@@ -75,18 +75,18 @@ function number(x, y, value, unit, size = 40) {
 // Short English names for finance domains, used until stats.json carries `en` per domain
 // (the pipeline's taxonomy.yaml label_en). Ids not listed fall back to the id itself.
 const DOMAIN_EN = {
-  'asset-pricing': 'Asset pricing & factors',
-  trading: 'Trading & execution',
-  'portfolio-risk': 'Portfolio & risk',
-  derivatives: 'Derivatives & pricing',
-  'credit-banking': 'Credit & banking',
-  'corporate-finance': 'Corporate finance',
-  'fin-nlp': 'Financial text & NLP',
+  'asset-pricing': 'Asset Pricing & Factors',
+  trading: 'Trading & Execution',
+  'portfolio-risk': 'Portfolio & Risk',
+  derivatives: 'Derivatives & Pricing',
+  'credit-banking': 'Credit & Banking',
+  'corporate-finance': 'Corporate Finance',
+  'fin-nlp': 'Financial Text & NLP',
   'crypto-defi': 'Crypto & DeFi',
-  'macro-policy': 'Macro & policy',
-  'insurance-household': 'Insurance & household',
-  'market-structure': 'Market structure',
-  general: 'General finance',
+  'macro-policy': 'Macro & Policy',
+  'insurance-household': 'Insurance & Household',
+  'market-structure': 'Market Structure',
+  general: 'General Finance',
 }
 
 function easternTime(isoDateTime) {

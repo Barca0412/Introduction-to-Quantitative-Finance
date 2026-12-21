@@ -65,10 +65,10 @@ export default {
     aboutAtlas: 'About the atlas',
     fallbackDescription: '“{title}” ({venue} {year}): authors, classification, link to the paper and similar papers.',
     'asset.equity': 'Equities',
-    'asset.bond': 'Bonds & rates',
+    'asset.bond': 'Bonds & Rates',
     'asset.fx': 'FX',
     'asset.commodity': 'Commodities',
     'asset.derivative': 'Derivatives',
-    'asset.crypto': 'Crypto assets',
+    'asset.crypto': 'Crypto Assets',
   },
 }

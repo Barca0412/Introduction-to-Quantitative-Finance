@@ -65,7 +65,7 @@ class PromptTest(unittest.TestCase):
     def test_chinese_prompt_is_unchanged_by_the_labels(self):
         # label_en is for the site only: the Chinese prompt must not mention it.
         self.assertNotIn("label_en", enrich._instructions())
-        self.assertNotIn("Asset pricing & factors", enrich._instructions())
+        self.assertNotIn("Asset Pricing & Factors", enrich._instructions())
 
 
 class ValidateTest(unittest.TestCase):
@@ -315,7 +315,7 @@ class LabelsTest(unittest.TestCase):
 
     def test_site_taxonomy_carries_english(self):
         tax = bsd.site_taxonomy()
-        self.assertIn({"id": "asset-pricing", "zh": "资产定价与因子", "en": "Asset pricing & factors"}, tax["finance_domains"])
+        self.assertIn({"id": "asset-pricing", "zh": "资产定价与因子", "en": "Asset Pricing & Factors"}, tax["finance_domains"])
         self.assertTrue(all(item["en"] for k in ("paper_types", "task_types", "finance_domains", "methods", "data_markets")
                             for item in tax[k]))
         self.assertEqual(tax["relevance_en"]["3"], "Core")
@@ -436,7 +436,7 @@ class SiteDataTest(unittest.TestCase):
             self.assertEqual(first["ins"][0]["n"], "蚂蚁集团")
             self.assertEqual(first["ins"][0]["ne"], "Ant Group")
             taxonomy = json.loads((box.site / "taxonomy.json").read_text())
-            self.assertEqual(taxonomy["relevance_en"]["2"], "Main application")
+            self.assertEqual(taxonomy["relevance_en"]["2"], "Main Application")
 
 
 if __name__ == "__main__":

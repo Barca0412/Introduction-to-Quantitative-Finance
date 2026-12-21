@@ -69,7 +69,7 @@ test('semantic order is deterministic and excludes papers without a vector', () 
 
 // loadTaxonomy(code) gives names in the page's language; these stand in for both.
 const TAX_ZH = { finance_domains: new Map([['credit-banking', '信用、银行与支付'], ['general', '通用金融（多领域）']]), data_markets: new Map([['us', '美股'], ['none', '无或未说明']]) }
-const TAX_EN = { finance_domains: new Map([['credit-banking', 'Credit, banking & payments'], ['general', 'General finance']]), data_markets: new Map([['us', 'US stocks'], ['none', 'None / not stated']]) }
+const TAX_EN = { finance_domains: new Map([['credit-banking', 'Credit, Banking & Payments'], ['general', 'General Finance']]), data_markets: new Map([['us', 'US Stocks'], ['none', 'None / Not Stated']]) }
 
 test('Chinese labels are unchanged: short names, publication, discipline and group titles', () => {
   assert.equal(facetLabel(TAX_ZH, 'domain', 'credit-banking', 'zh', true), '信用银行')
@@ -85,13 +85,13 @@ test('Chinese labels are unchanged: short names, publication, discipline and gro
 })
 
 test('English labels come from the English taxonomy and the papers text table', () => {
-  assert.equal(facetLabel(TAX_EN, 'domain', 'credit-banking', 'en', true), 'Credit, banking & payments')
-  assert.equal(facetLabel(TAX_EN, 'domain', 'general', 'en'), 'General finance')
-  assert.equal(facetLabel(null, 'pub', 'working-paper', 'en'), 'Working paper')
+  assert.equal(facetLabel(TAX_EN, 'domain', 'credit-banking', 'en', true), 'Credit, Banking & Payments')
+  assert.equal(facetLabel(TAX_EN, 'domain', 'general', 'en'), 'General Finance')
+  assert.equal(facetLabel(null, 'pub', 'working-paper', 'en'), 'Working Paper')
   assert.equal(facetLabel(null, 'pub', 'unknown-status', 'en'), 'unknown-status')
-  assert.equal(facetLabel(null, 'discipline', 'cs', 'en', true), 'Computer science')
+  assert.equal(facetLabel(null, 'discipline', 'cs', 'en', true), 'Computer Science')
   assert.equal(facetTitle('domain', 'en'), 'Finance domain')
-  assert.deepEqual(facetVocabulary(TAX_EN, 'market', 'en'), [{ id: 'us', name: 'US stocks', short: 'US stocks' }])
+  assert.deepEqual(facetVocabulary(TAX_EN, 'market', 'en'), [{ id: 'us', name: 'US Stocks', short: 'US Stocks' }])
   for (const [id, item] of facetVocabulary(TAX_EN, 'domain', 'en').entries()) assert.doesNotMatch(item.short, /[\u4e00-\u9fff]/, String(id))
 })
 

@@ -1,8 +1,10 @@
 // Text for the direction pages (/arxiv/topic/<id>/), the question pages
 // (/arxiv/question/<id>/) and their list (/arxiv/topic/): RadarTopic.vue and
 // scripts/site/topic_pages.mjs. Keys are used as 'topicPage.<key>'; see ../core.mjs.
-// 'Asset pricing & factors' -> 'asset pricing & factors'; 'LLM agents' stays.
-const inSentence = (name) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name)
+// Category names are written in title case; inside a sentence they go back to lower case:
+// 'Asset Pricing & Factors' -> 'asset pricing & factors', 'LLM Agents' -> 'LLM agents'
+// (acronyms and mixed-case words such as DeFi stay as they are).
+const inSentence = (name) => String(name).replace(/\b[A-Z][a-z]+\b/g, (word) => word.toLowerCase())
 const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`
 
 export default {

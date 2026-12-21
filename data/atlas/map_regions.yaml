@@ -2,17 +2,17 @@
 # 区域由 scripts/site/atlas_map.mjs 按位置聚类得到，按论文数从多到少编号；顺序与
 # data/atlas/.cache/regions.md 一致。重新计算关系图后须对照该文件重新核对每个名称。
 regions:
-  - {zh: 深度学习收益与价格预测, en: Deep learning for return and price prediction}            # 0
-  - {zh: 强化学习交易与组合优化, en: Reinforcement learning for trading and portfolios}          # 1
-  - {zh: 文本信息与资产价格, en: Textual information and asset prices}                          # 2
-  - {zh: 欺诈检测与反洗钱, en: Fraud detection and anti-money laundering}                       # 3
-  - {zh: 金融问答与财报分析, en: Financial question answering and report analysis}               # 4
-  - {zh: 大模型交易智能体, en: LLM-based trading agents}                                         # 5
-  - {zh: 金融语言模型与文本评测, en: Financial language models and text benchmarks}               # 6
-  - {zh: 生成式 AI 与投资者行为, en: Generative AI and investor behaviour}                         # 7
-  - {zh: 机器学习收益预测, en: Machine learning return prediction}                               # 8
-  - {zh: 金融智能体评测, en: Benchmarks for financial agents}                                    # 9
-  - {zh: 信用风险与财务异常识别, en: Credit risk and financial anomaly detection}                   # 10
-  - {zh: 因子模型与横截面定价, en: Factor models and the cross-section of returns}                 # 11
-  - {zh: 衍生品定价与波动率建模, en: Derivatives pricing and volatility modelling}                 # 12
-  - {zh: 金融科技与人工智能的经济影响, en: Economic effects of fintech and AI}                       # 13
+  - {zh: 深度学习收益与价格预测, en: Deep Learning for Return and Price Prediction}            # 0
+  - {zh: 强化学习交易与组合优化, en: Reinforcement Learning for Trading and Portfolios}          # 1
+  - {zh: 文本信息与资产价格, en: Textual Information and Asset Prices}                          # 2
+  - {zh: 欺诈检测与反洗钱, en: Fraud Detection and Anti-Money Laundering}                       # 3
+  - {zh: 金融问答与财报分析, en: Financial Question Answering and Report Analysis}               # 4
+  - {zh: 大模型交易智能体, en: LLM-Based Trading Agents}                                         # 5
+  - {zh: 金融语言模型与文本评测, en: Financial Language Models and Text Benchmarks}               # 6
+  - {zh: 生成式 AI 与投资者行为, en: Generative AI and Investor Behavior}                         # 7
+  - {zh: 机器学习收益预测, en: Machine Learning Return Prediction}                               # 8
+  - {zh: 金融智能体评测, en: Benchmarks for Financial Agents}                                    # 9
+  - {zh: 信用风险与财务异常识别, en: Credit Risk and Financial Anomaly Detection}                   # 10
+  - {zh: 因子模型与横截面定价, en: Factor Models and the Cross-Section of Returns}                 # 11
+  - {zh: 衍生品定价与波动率建模, en: Derivatives Pricing and Volatility Modeling}                 # 12
+  - {zh: 金融科技与人工智能的经济影响, en: Economic Effects of Fintech and AI}                       # 13

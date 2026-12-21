@@ -11,13 +11,13 @@ import { archiveDescription, archiveTitle } from '../../../docs/.vitepress/theme
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
 
 const TAXONOMY = {
-  paper_types: [{ id: 'method', zh: '新方法与模型', en: 'New methods & models' }],
+  paper_types: [{ id: 'method', zh: '新方法与模型', en: 'New Methods & Models' }],
   task_types: [{ id: 'forecasting', zh: '预测', en: 'Forecasting' }],
-  finance_domains: [{ id: 'asset-pricing', zh: '资产定价与因子', en: 'Asset pricing & factors' }],
-  methods: [{ id: 'llm', zh: '大模型与语言模型', en: 'LLMs & language models' }],
-  data_markets: [{ id: 'a-share', zh: 'A股', en: 'China A-shares' }],
+  finance_domains: [{ id: 'asset-pricing', zh: '资产定价与因子', en: 'Asset Pricing & Factors' }],
+  methods: [{ id: 'llm', zh: '大模型与语言模型', en: 'LLMs & Language Models' }],
+  data_markets: [{ id: 'a-share', zh: 'A股', en: 'China A-Shares' }],
   relevance: { 3: '核心', 2: '主要应用' },
-  relevance_en: { 3: 'Core', 2: 'Main application' },
+  relevance_en: { 3: 'Core', 2: 'Main Application' },
 }
 
 /** A small site-data folder in the shape build_site_data.py writes. */
@@ -105,13 +105,13 @@ test('one route per paper and language; an arXiv abstract only where the English
   assert.deepEqual(one.paper.points, [['problem', 'The problem.'], ['method', 'The method.']])
   assert.deepEqual(one.paper.institutions, ['Tongji University'])
   assert.equal(one.paper.relevanceName, 'Core')
-  assert.deepEqual(one.paper.domains, ['Asset pricing & factors'])
+  assert.deepEqual(one.paper.domains, ['Asset Pricing & Factors'])
   assert.equal(one.paper.similar[0].slug, 'doi-10.1145-3773966.3785511')
   // No English summary yet: empty (the page says so) and never the Chinese text.
   assert.equal(two.paper.summary, '')
-  assert.match(two.description, /^AI-in-finance paper from 2026-11-29 on Asset pricing & factors, Forecasting, using LLMs & language models\./)
+  assert.match(two.description, /^AI-in-finance paper from 2026-11-29 on Asset Pricing & Factors, Forecasting, using LLMs & Language Models\./)
   assert.doesNotMatch(JSON.stringify(en), /[一-鿿]/)
-  assert.equal(two.paper.publication, 'Working paper')
+  assert.equal(two.paper.publication, 'Working Paper')
   assert.equal(zh[0].params.paper.summary, '第一篇的中文总结。')
   assert.equal(zh[0].params.paper.points.length, 4)
   assert.deepEqual(zh[0].params.paper.institutions, ['同济大学'])
@@ -157,7 +157,7 @@ test('paper index and build-time snapshot', () => {
   assert.equal(snap.version, '2026-11-30T14:12:45+00:00')
   assert.deepEqual(snap.home.map(p => p.id), ['2611.00001'])
   assert.deepEqual(snap.papers.map((p) => p.id), ['2611.00001', 'nber:w34861', 'doi:10.1145/3773966.3785511', '2611.00004'])
-  assert.equal(snap.taxonomy.finance_domains[0].en, 'Asset pricing & factors')
+  assert.equal(snap.taxonomy.finance_domains[0].en, 'Asset Pricing & Factors')
 })
 
 test('home keeps four core papers in feed order even below the first page', () => {

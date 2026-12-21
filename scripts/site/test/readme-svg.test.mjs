@@ -115,7 +115,7 @@ test('English: images, status block and summary', () => {
   const card = radarSnapshotSvg(stats(HOLIDAY), { lang: 'en' })
   wellFormed(card)
   // Domain names: the data's `en` first, then the built-in English names.
-  assert.ok(card.includes('R&amp;D &lt;test&gt;') && card.includes('Asset pricing &amp; factors') && card.includes('Credit &amp; banking'))
+  assert.ok(card.includes('R&amp;D &lt;test&gt;') && card.includes('Asset Pricing &amp; Factors') && card.includes('Credit &amp; Banking'))
   wellFormed(radarPipelineSvg({ categories: 15, lang: 'en' }))
   const block = buildStatusBlock(stats(HOLIDAY), EN)
   assert.ok(block.includes('src="../assets/en/radar-snapshot.svg"') && block.includes('alt="FinPaperRadar snapshot: 471'))

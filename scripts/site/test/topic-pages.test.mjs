@@ -51,7 +51,7 @@ test('the five research questions are complete in both languages', () => {
 
 const item = extra => ({ id: 'a', slug: 'a', title: 'Paper A', date: '2026-12-01', summary: '一句话', status: 'preprint', venue: '', code: [], markets: [], methods: [], ...extra })
 test('a direction page as Markdown lists counts, papers and code, and says it is generated', () => {
-  const view = { id: 'rl', kind: 'direction', group: 'method', name: '强化学习', otherName: 'Reinforcement learning', papers: 75, from: '2025-08-04', to: '2026-12-10', withCode: 10, accepted: 42,
+  const view = { id: 'rl', kind: 'direction', group: 'method', name: '强化学习', otherName: 'Reinforcement Learning', papers: 75, from: '2025-08-04', to: '2026-12-10', withCode: 10, accepted: 42,
     weeks: [{ week: '2026-12-07', n: 2 }], keywords: [{ name: '组合优化', n: 10 }], institutions: [], authors: [], markets: [{ name: '美股', n: 20 }], tasks: [],
     representative: [item({ code: ['https://github.com/x/y'] })], latest: [item({ id: 'b', slug: 'b', title: 'Paper B' })], codePapers: [], reports: [{ title: '研报', broker: '某券商', date: '2026-11-01', url: 'https://example.org/r' }], talks: [] }
   const md = topicMarkdown('zh', view)
@@ -87,7 +87,7 @@ test('search titles and descriptions of every English direction and question pag
   for (const code of ['zh', 'en']) for (const kind of ['direction', 'question']) {
     assert.doesNotMatch(topicSeo(code, { kind, id: 'x', name: 'X', papers: 3, withCode: 0, to: '2026-12-16' }).description, /code|代码/)
   }
-  assert.match(topicSeo('en', { kind: 'direction', id: 'asset-pricing', name: 'Asset pricing & factors', papers: 113, withCode: 13 }).description, /^113 AI-in-finance papers on asset pricing & factors, 13 with public code: /)
+  assert.match(topicSeo('en', { kind: 'direction', id: 'asset-pricing', name: 'Asset Pricing & Factors', papers: 113, withCode: 13 }).description, /^113 AI-in-finance papers on asset pricing & factors, 13 with public code: /)
 })
 
 test('a question page never fills in experiment conditions nobody has read', () => {
