@@ -783,7 +783,7 @@ export default defineConfig({
           headline: journalPaper.rawTitle.length > 110 ? `${journalPaper.rawTitle.slice(0, 109)}…` : journalPaper.rawTitle,
           name: journalPaper.rawTitle,
           datePublished: journalPaper.date,
-          author: journalPaper.authors.map((name: string) => ({ '@type': 'Person', name })),
+          author: journalPaper.authors.map((name: string, i: number) => ({ '@type': 'Person', name, ...(journalPaper.people[i]?.org ? { affiliation: { '@type': 'Organization', name: journalPaper.people[i].org } } : {}) })),
           ...(journalPaper.doi ? { identifier: `doi:${journalPaper.doi}` } : {}),
           isPartOf: { '@type': 'Periodical', name: journalPaper.journalEn || journalPaper.journal },
         },

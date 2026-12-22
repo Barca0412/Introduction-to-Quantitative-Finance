@@ -21,6 +21,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -165,20 +166,20 @@ def openalex_abstracts(items: List[Dict[str, Any]], http: Callable = _get) -> in
     """Fill missing abstracts from OpenAlex (inverted index), 50 DOIs per request."""
     key = os.environ.get("OPENALEX_API_KEY", "").strip()
     todo = [it for it in items if not it.get("abstract") and it.get("doi")]
-    if not key or not todo:
+    if not todo:
         return 0
     filled = 0
     for n in range(0, len(todo), 50):
         batch = todo[n:n + 50]
         url = ("https://api.openalex.org/works?per-page=50&select=doi,abstract_inverted_index&filter=doi:"
-               + "|".join(quote(it["doi"], safe="/.:") for it in batch) + f"&api_key={key}")
+               + "|".join(quote(it["doi"], safe="/.:") for it in batch) + (f"&api_key={key}" if key else ""))
         try:
             results = http(url).json().get("results") or []
         except Exception:
-            continue  # the key is in the URL: never print the error message
+            continue  # the key may be in the URL: never print the error message
         by_doi = {str(r.get("doi") or "").lower().replace("https://doi.org/", ""): r.get("abstract_inverted_index") for r in results}
         for it in batch:
-            index = by_doi.get(it["doi"])
+            index = by_doi.get(it["doi"].lower())
             if index:
                 words = sorted((pos, w) for w, places in index.items() for pos in places)
                 it["abstract"] = plain(" ".join(w for _, w in words))
@@ -191,9 +192,73 @@ def openalex_abstracts(items: List[Dict[str, Any]], http: Callable = _get) -> in
 # Magtech sites (金融研究): current issue -> earlier issues -> article pages
 # --------------------------------------------------------------------------
 
+def _name_key(name: str) -> str:
+    return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower())
+
+
+def openalex_orgs(items: List[Dict[str, Any]], http: Callable = _get) -> Dict[str, int]:
+    """Institutions for the papers that have a DOI and none yet (item["orgs"], in the authors'
+    order), from OpenAlex's author records, 50 DOIs per request. OpenAlex names the institution it
+    matched each author's affiliation line to ("Cornell University"): up to three per author. A paper
+    OpenAlex does not have yet, or gives no institution for, is left as it is and asked again later."""
+    key = os.environ.get("OPENALEX_API_KEY", "").strip()
+    todo = [it for it in items if it.get("doi") and "orgs" not in it and it.get("authors")]
+    got = {"asked": len(todo), "with_orgs": 0}
+    for n in range(0, len(todo), 50):
+        batch = todo[n:n + 50]
+        url = ("https://api.openalex.org/works?per-page=50&select=doi,authorships&filter=doi:"
+               + "|".join(quote(it["doi"], safe="/.:") for it in batch) + (f"&api_key={key}" if key else ""))
+        try:
+            results = http(url).json().get("results") or []
+        except Exception:
+            continue  # the key may be in the URL: never print the error message
+        by_doi = {str(r.get("doi") or "").lower().replace("https://doi.org/", ""): r.get("authorships") or [] for r in results}
+        for it in batch:
+            ships = by_doi.get(it["doi"].lower()) or []
+            names = [" / ".join(dict.fromkeys(str(i.get("display_name") or "").strip() for i in (s.get("institutions") or [])[:3] if i.get("display_name")))
+                     for s in ships]
+            if len(ships) == len(it["authors"]):
+                orgs = names
+            else:  # the two lists differ in length: by name
+                by_name = {_name_key(str((s.get("author") or {}).get("display_name") or "")): o for s, o in zip(ships, names)}
+                orgs = [by_name.get(_name_key(a), "") for a in it["authors"]]
+            if any(orgs):
+                it["orgs"] = orgs
+                got["with_orgs"] += 1
+        time.sleep(0.3)
+    return got
+
+
 def _meta(text: str, name: str) -> str:
     m = re.search(rf'<meta[^>]+name="{re.escape(name)}"[^>]+content="([^"]*)"', text)
     return html.unescape(m.group(1)).strip() if m else ""
+
+
+# A part of an author line that names where the author works ("中央财经大学会计学院").
+ORG = re.compile(r"大学|学院|学校|研究院|研究所|研究中心|科学院|社科院|银行|交易所|委员会|管理局|公司|集团|中心|实验室|智库|基金|证券|保险|协会|学会|部$|局$|院$|所$|处$|司$")
+# A part that is a degree or a title, never an institution ("管理学博士", "副教授", "博士研究生").
+TITLE = re.compile(r"(博士|硕士|学士|教授|讲师|研究员|研究生|博士后|导师|经济师|会计师|工程师|分析师|主任|院长|所长|处长|行长|经理|作者)$")
+ORG_BLOCK = re.compile(r"<STRONG>\s*(?:作者简介|通讯作者)\s*[:：]?(?:&nbsp;|\s)*</STRONG>(.*?)</(?:span|td)>", re.S | re.I)
+
+
+def author_orgs(text: str, authors: List[str]) -> List[str]:
+    """Each author's institution, in the authors' order ("" where the page gives none), read from
+    the page's 作者简介 and 通讯作者 lines: "江轩宇,管理学博士,教授,中央财经大学会计学院,E-mail:…".
+    Only the institution is kept: degrees, titles and e-mail addresses are not."""
+    found: Dict[str, str] = {}
+    for block in ORG_BLOCK.finditer(text):
+        for line in re.split(r"<br\s*/?>", block.group(1)):
+            parts = [p.strip() for p in re.split(r"[,，]", plain(line)) if p.strip()]
+            if len(parts) < 2:
+                continue
+            name = re.sub(r"[(（][^)）]*[)）]|\s+", "", parts[0])
+            rest = [p for p in parts[1:] if "@" not in p and not re.match(r"e-?mail", p, re.I)]
+            # The part that reads as an institution; else the last part, when it is no degree or title
+            # ("中共临沂市委政策研究室").
+            org = next((p for p in rest if ORG.search(p)), "") or next((p for p in reversed(rest) if len(p) >= 4 and not TITLE.search(p)), "")
+            if name and org and name not in found:
+                found[name] = re.sub(r"\s+", "", org) if re.search(r"[\u4e00-\u9fff]", org) else org
+    return [found.get(re.sub(r"\s+", "", a), "") for a in authors]
 
 
 def magtech_article(text: str, url: str, src: str) -> Optional[Dict[str, Any]]:
@@ -212,8 +277,31 @@ def magtech_article(text: str, url: str, src: str) -> Optional[Dict[str, Any]]:
         if block.startswith("摘要"):
             abstract = block[2:].lstrip(" :：")
             break
+    orgs = author_orgs(text, authors[:30])
     return {"id": f"url:{url}", "src": src, "title": plain(title, 400), "authors": authors[:30], "date": day[:10],
-            "url": url, "doi": "", "abstract": abstract}
+            "url": url, "doi": "", "abstract": abstract, **({"orgs": orgs} if any(orgs) else {})}
+
+
+def fill_orgs(items: List[Dict[str, Any]], journals: List[Dict[str, Any]], http: Callable = _get, limit: int = 0) -> Dict[str, int]:
+    """Institutions for papers collected before they were read (item["orgs"]): the article page is
+    read again, once; a page that names none leaves an empty list, so it is not asked twice."""
+    kinds = {j["id"]: j.get("kind") for j in journals}
+    got = {"read": 0, "with_orgs": 0, "failed": 0}
+    for it in items:
+        if kinds.get(it["src"]) != "magtech" or "orgs" in it or not it.get("authors"):
+            continue
+        if limit and got["read"] >= limit:
+            break
+        try:
+            orgs = author_orgs(_page(http, it["url"]), it["authors"])
+        except Exception as exc:  # one page failing does not stop the rest; it is tried again next time
+            got["failed"] += 1
+            print(f"- failed: {it['title'][:40]}: {exc}", flush=True)
+            continue
+        it["orgs"] = orgs if any(orgs) else []
+        got["read"] += 1
+        got["with_orgs"] += bool(it["orgs"])
+    return got
 
 
 def fetch_magtech(journal: Dict[str, Any], since: date, http: Callable = _get, known: Optional[set] = None) -> List[Dict[str, Any]]:
@@ -301,14 +389,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=365)
     parser.add_argument("--only", default="")
+    parser.add_argument("--orgs", action="store_true", help="only read the authors' institutions of papers that have none yet")
+    parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args(argv)
     journals = load_sources()
     if args.only:
         journals = [j for j in journals if j["id"] in set(args.only.split(","))]
+    if args.orgs:
+        store = load_store()
+        got = fill_orgs(store["items"], journals, limit=args.limit)
+        ids = {j["id"] for j in journals}
+        abroad = openalex_orgs([it for it in store["items"] if it["src"] in ids])
+        save_store(store)
+        print(f"作者单位：国内刊读了 {got['read']} 篇，其中 {got['with_orgs']} 篇有单位，失败 {got['failed']} 篇；"
+              f"海外刊问了 OpenAlex {abroad['asked']} 篇，其中 {abroad['with_orgs']} 篇有单位")
+        return 0
     since = datetime.now(timezone.utc).date() - timedelta(days=args.days)
     store = load_store()
     logs = [collect_journal(j, store, since) for j in journals]
     filled = openalex_abstracts([it for it in store["items"] if "keep" not in it])
+    listed = {j["id"] for j in load_sources()}
+    openalex_orgs([it for it in store["items"] if it["src"] in listed])
     save_store(store)
     LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
     with LOG_FILE.open("a", encoding="utf-8") as f:

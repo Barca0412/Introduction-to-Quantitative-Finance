@@ -6,7 +6,8 @@ Papers the model has written lines for (describe.py) and kept, published in the 
 first. --all also lists papers not described yet (for a local preview only). Papers tagged by tag.py
 carry their tags in short keys (dz / de: the data description in Chinese / English), and "tags" lists the names of every id in use (tags.yaml).
 Every paper gets `p`, the address of its own page on the site (/library/paper/<p>/), and `al`, all
-its authors when the list line (`a`) shows only the first four.
+its authors when the list line (`a`) shows only the first four; `ao` gives each author's institution,
+in the authors' order, where the journal's page names them (collect.author_orgs).
 
 Papers whose data was read from the full text (fulltext.py, item["data_full"]) carry a short `df`
 in the list ({s, se: the sample; t, te: the period; src: the sources' names; n: [variables,
@@ -99,15 +100,44 @@ def full_brief(full: Dict[str, Any]) -> Dict[str, Any]:
 DETAIL_KEYS = ("sample_zh", "sample_en", "period_zh", "period_en", "filters_zh", "filters_en", "variables", "controls", "sources")
 
 
+# What the paper studies, its theory and its methods, read from the full text (scripts/journals/study.py,
+# item["study_full"]); shown on the paper's own page only.
+STUDY_VERSION = 2
+STUDY_KEYS = ("question_zh", "question_en", "object_zh", "object_en", "theories", "model_zh", "model_en", "hypotheses",
+              "contributions_zh", "contributions_en", "methods")
+
+
+def study(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    read = item.get("study_full") or {}
+    return {k: read[k] for k in STUDY_KEYS if read.get(k)} if read.get("v") == STUDY_VERSION and read.get("methods") else None
+
+
+# The abstract as published, its Chinese translation (overseas papers) and the English abstract a
+# Chinese journal publishes itself (scripts/journals/abstracts.py): item key -> key in detail.json.
+ABSTRACT_KEYS = {"abstract": "ab", "abstract_zh": "abz", "abstract_en": "abe"}
+
+
 def details(store: Dict[str, Any], shown: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """slug -> the data read from the full text, for the papers on the page. Without the quoted
-    sentence and the page it is on."""
-    wanted = {it["p"] for it in shown if "df" in it}
+    """slug -> what only the paper's own page shows, for the papers on the page: the abstract (ab,
+    abz, abe), the data read from the full text, without the quoted sentence and the page it is on, and
+    what the paper studies, its theory and its methods (study)."""
+    wanted = {it["p"] for it in shown}
+    read = {it["p"] for it in shown if "df" in it}
     out = {}
     for item in store["items"]:
+        key = slug(item)
+        if key not in wanted:
+            continue
+        entry = {short: item[name] for name, short in ABSTRACT_KEYS.items() if item.get(name)}
         full = full_data(item)
-        if full and slug(item) in wanted:
-            out[slug(item)] = {**{key: full[key] for key in DETAIL_KEYS if full.get(key)}, **({"period_zh": period(full)} if period(full) else {})}
+        if full and key in read:
+            entry.update({k: full[k] for k in DETAIL_KEYS if full.get(k)})
+            if period(full):
+                entry["period_zh"] = period(full)
+        if study(item):
+            entry["study"] = study(item)
+        if entry:
+            out[key] = entry
     return out
 
 
@@ -137,6 +167,7 @@ def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, da
     items = [{"p": slug(it), "d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en", ""),
               "u": it["url"], "a": ", ".join(it.get("authors", [])[:4]) + (" 等" if len(it.get("authors", [])) > 4 else ""),
               "z": it.get("zh", ""), "e": it.get("en", ""), **({"al": it["authors"]} if len(it.get("authors", [])) > 4 else {}),
+              **({"ao": it["orgs"]} if any(it.get("orgs") or []) else {}),
               **({"ai": 1} if it.get("ai") else {}),
               **tag_fields(it, vocabulary["version"]),
               **({"df": full_brief(full_data(it))} if full_data(it) else {})} for it in shown]
@@ -161,7 +192,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
     DETAIL_FILE.write_text(json.dumps(detail, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"site.json: {len(data['items'])} papers from {sum(1 for s in data['sources'] if s['count'])} journals")
-    print(f"detail.json: {len(detail)} papers with data read from the full text")
+    print(f"detail.json: {sum(1 for d in detail.values() if 'ab' in d)} papers with an abstract "
+          f"({sum(1 for d in detail.values() if 'abz' in d)} with a Chinese translation), "
+          f"{sum(1 for d in detail.values() if 'sample_zh' in d)} with data read from the full text, "
+          f"{sum(1 for d in detail.values() if 'study' in d)} with question, theory and methods")
     for s in data["sources"]:
         print(f"- {s['name']}: {s['count']} (latest {s['latest'] or '—'})")
     return 0
