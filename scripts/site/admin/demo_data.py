@@ -130,6 +130,40 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                     e2 = str(uuid.uuid4())
                     events.append((e2, sid, vid, t + timedelta(seconds=40), path, None, (None,) * 3, None, title, 2, "outbound"))
                     data.append((e2, "host", rng.choice(["arxiv.org", "ssrn.com", "doi.org"])))
+                # the site's PDF reader (readerTracking.mjs): arXiv papers load slower than reports on the site's server
+                reader = None
+                if path.startswith("/arxiv/paper/") and rng.random() < 0.4:
+                    aid = path.rstrip("/").rsplit("/", 1)[-1]
+                    reader = ("/arxiv/read", "id=" + aid, aid + ".pdf", "arxiv")
+                elif path == "/library/read" and query and rng.random() < 0.6:
+                    reader = (path, query, query.rsplit("/", 1)[-1], "site")
+                if reader:
+                    rpath, rquery, rfile, src = reader
+                    rt = t + timedelta(seconds=25)
+                    if rpath != path:
+                        events.append((str(uuid.uuid4()), sid, vid, rt, rpath, rquery, (None,) * 3, None, "阅读论文", 1, None))
+
+                    def rev(name, at, **props):
+                        e3 = str(uuid.uuid4())
+                        events.append((e3, sid, vid, at, rpath, rquery, (None,) * 3, None, title, 2, name))
+                        for k, v in {"file": rfile, "from": src, **props}.items():
+                            data.append((e3, k, str(v)))
+                    slow = src == "arxiv" and rng.random() < 0.45
+                    if slow and rng.random() < 0.4:
+                        rev("reader-abandon", rt + timedelta(seconds=20), waited=rng.choice(["5-15s", "15-60s", ">60s"]))
+                    else:
+                        load = rng.choice(["5-15s", "15-60s", ">60s"]) if slow else rng.choice(["<2s", "<2s", "2-5s"])
+                        rev("reader-ready", rt + timedelta(seconds=8), pages=rng.choice([11, 18, 24, 32, 45]), load=load)
+                        for k, mark in enumerate((25, 50, 75, 100)):
+                            if rng.random() > 0.62:
+                                break
+                            rev("reader-progress", rt + timedelta(seconds=40 * (k + 1)), pct=mark)
+                        for k, mark in enumerate(("30s", "2m", "5m", "10m")):
+                            if rng.random() > 0.6:
+                                break
+                            rev("reader-time", rt + timedelta(seconds=35 + 60 * k), t=mark)
+                        if rng.random() < 0.5:
+                            rev("reader-exit", rt + timedelta(seconds=290), via=rng.choice(["back", "back", "source"]))
                 if rng.random() < 0.08:
                     e2 = str(uuid.uuid4())
                     events.append((e2, sid, vid, t + timedelta(seconds=45), path, None, (None,) * 3, None, title, 2, "subscribe-shown"))

@@ -32,6 +32,13 @@ export function codeLinks(urls) {
 /** The page of one paper inside the site, without the base: '/en/arxiv/paper/2611.34858/'. */
 export const paperSitePath = (id, code = 'zh') => localizePath(`/arxiv/paper/${paperSlug(id)}/`, code)
 
+/** A new-style arXiv id ('2612.16415', with or without a version), the only kind the reader opens. */
+export const ARXIV_ID = /^\d{4}\.\d{4,5}(v\d+)?$/
+/** The site's own reader for an arXiv paper ('/arxiv/read?id=2612.16415'); '' for any other paper. */
+export const paperReaderPath = (id, code = 'zh') => (ARXIV_ID.test(String(id || '')) ? `${localizePath('/arxiv/read', code)}?id=${id}` : '')
+/** Where the arXiv reader loads the PDF: arXiv itself, which lets any site read it (CORS *). */
+export const arxivPdfUrl = (id) => `https://arxiv.org/pdf/${id}`
+
 /** The slug in a paper page path inside a language ('/arxiv/paper/2611.34858/' or
  *  'arxiv/paper/2611.34858/index.md' -> '2611.34858'), else ''. */
 export const paperSlugOfPath = (inside) => String(inside || '').match(/^\/?arxiv\/paper\/([^/[\]]+)\/?(?:index(?:\.md|\.html)?)?$/)?.[1] || ''
