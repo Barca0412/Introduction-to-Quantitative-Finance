@@ -104,7 +104,7 @@ async function run(value, from = 'typed') {
           <p ref="text" class="prompt">{{ prompt }}</p>
         </details>
         <p v-if="local && !setup" class="note">{{ t('agent.preview') }}</p>
-        <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }} ↗</a>
+        <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }}</a>
           </component>
     <details class="fold trial" @toggle="opened('trial')($event)">
       <summary>{{ t('agent.trial') }}</summary>
@@ -144,18 +144,18 @@ async function run(value, from = 'typed') {
       
       <div class="collections">
         <div v-for="name in collections" :key="name">
-          <a :href="link(pages[name])">{{ t('agent.' + name) }} ↗</a>
+          <a :href="link(pages[name])">{{ t('agent.' + name) }}</a>
           <strong>{{ fmt.number(initial.groups[name]?.count ?? '—') }}</strong>
           <p>{{ t('agent.' + name + 'Info') }}</p>
         </div>
       </div>
       <p class="note"><a :href="link('/arxiv/topic/')">{{ t('agent.topics') }}</a></p>
-          <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }} ↗</a></p>
+          <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
     </details>
     <details v-if="HOSTED.live" class="fold" @toggle="opened('api')($event)">
       <summary>{{ t('agent.hostedApi') }}</summary>
       <p class="note"><code>{{ HOSTED.example }}</code></p>
-      <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }} ↗</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI ↗</a></p>
+      <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }}</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI</a></p>
     </details>
     <details id="record" class="fold record" @toggle="opened('record')($event)">
       <summary>{{ t('agent.recordTitle') }}</summary>

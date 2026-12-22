@@ -80,6 +80,7 @@ python -m scripts.journals.fulltext --export DIR --batch 1               # 每�
 python -m scripts.journals.fulltext --import DIR                          # 逐条对照原文检查后收下
 python -m scripts.journals.fulltext --export DIR --batch 1 --tag r2      # 被拒的带着原因再导出一轮
 python -m scripts.journals.fulltext --sheet 核对表.csv                     # 给人核对
+python -m scripts.journals.fulltext --front DIR --only cie                # 官网没给作者单位、英文摘要的，从论文首页脚注和文末补上
 ```
 
 - `DIR` 是仓库外、网站也访问不到的工作目录。PDF 和转出的文字都留在里面，不用删（2026-12-22 定）：可以存到服务器上不对外的目录（`~/iqf-library-sync/journals/fulltext/`），但不进仓库、不传到 Release、不放进网站目录、不在网站上展示。

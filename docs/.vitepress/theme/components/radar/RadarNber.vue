@@ -27,7 +27,7 @@ const results = computed(() => {
       <li v-for="p in results" :key="p.id">
         <div class="meta">
           <time :datetime="p.date">{{ p.date }}</time>
-          <a :href="`https://www.nber.org/papers/${p.number}`">NBER {{ p.number }} <span aria-hidden="true">↗</span></a>
+          <a :href="`https://www.nber.org/papers/${p.number}`">NBER {{ p.number }}</a>
         </div>
         <div>
           <h2 lang="en"><a :href="withBase(paperSitePath(p.id, code))">{{ p.title }}</a></h2>

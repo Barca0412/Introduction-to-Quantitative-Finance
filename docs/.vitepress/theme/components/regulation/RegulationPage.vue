@@ -141,7 +141,7 @@ const newsHref = (n) => link(`/news/${n.week}/`) + `#story-${n.key}`
                   </ul>
                   <p v-if="meta(r, c)" class="rg-doc-meta">{{ meta(r, c) }}</p>
                   <p class="rg-doc-src">
-                    <a :href="r.source" target="_blank" rel="noopener">{{ sourceText(r) }} ↗</a>
+                    <a :href="r.source" target="_blank" rel="noopener">{{ sourceText(r) }}</a>
                     <template v-if="newsOf(r)"> · <a :href="newsHref(newsOf(r))">{{ t('regulation.newsLink', { date: fullDate(newsOf(r).day) }) }}</a></template>
                     <template v-if="r.checked !== data.checked"> · {{ t('regulation.checked', { date: r.checked }) }}</template>
                   </p>

@@ -119,8 +119,8 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
         </li>
       </ol>
     </nav>
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link('/library/')">{{ t('resources.jpCrumbLibrary') }}</a><span aria-hidden="true"> / </span><a :href="list">{{ t('resources.jpCrumbPapers') }}</a><span aria-hidden="true"> / </span><a :href="`${list}?inst=${paper.journalId}`">{{ paper.journal }}</a></nav>
-    <p class="pp-meta">{{ date }} · {{ paper.journal }}<template v-if="paper.ai"> · <span class="pp-core">{{ t('resources.jpAi') }}</span></template></p>
+    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link('/library/')">{{ t('resources.jpCrumbLibrary') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('resources.jpCrumbPapers') }}</a></nav>
+    <p class="pp-meta pp-meta-row"><a class="pp-journal" :href="`${list}?inst=${paper.journalId}`" :title="t('resources.jpJournalLink', { name: paper.journal })">{{ paper.journal }}</a><span>{{ date }}</span><span v-if="paper.ai" class="pp-core">{{ t('resources.jpAi') }}</span></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
     <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="person in paper.people" :key="person.name"><span>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
@@ -136,7 +136,7 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
     </section>
 
     <p class="pp-actions">
-      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }} ↗</a>
+      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }}</a>
       <a :href="`${list}#paper=${encodeURIComponent(paper.slug)}`">{{ t('resources.jpOpenInList') }}</a>
     </p>
 
@@ -235,6 +235,10 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
 /* The yellow dot of the radar's paper page (its "core" mark), here for papers that use or study AI. */
 .pp-core { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .pp-core::before { content: ''; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }
+/* The journal as a tag in front of the date: it leads to the list with only this journal's papers. */
+.pp-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.paper-page .pp-journal { padding: 1px 10px; border: 1px solid var(--control, var(--rule)); border-radius: 6px; color: var(--ink); font-size: 13.5px; text-decoration: none; }
+.paper-page .pp-journal:hover, .paper-page .pp-journal:focus-visible { border-color: currentColor; }
 .pp-note + .pp-note { margin-block-start: 10px !important; }
 /* The abstract: the translation and the original side by side on a wide page, one under the other on a narrow one. */
 .pp-abs { display: grid; gap: 18px 40px; }
