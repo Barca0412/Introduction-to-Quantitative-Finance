@@ -37,6 +37,7 @@ const RadarEntity = asyncComponent(() => import('./components/radar/RadarEntity.
 const RadarAbout = asyncComponent(() => import('./components/radar/RadarAbout.vue'))
 const RadarPaperPage = asyncComponent(() => import('./components/radar/RadarPaperPage.vue'))
 const LibraryPaperPage = asyncComponent(() => import('./components/papers/LibraryPaperPage.vue'))
+const JournalPaperPage = asyncComponent(() => import('./components/library/JournalPaperPage.vue'))
 const RadarArchive = asyncComponent(() => import('./components/radar/RadarArchive.vue'))
 const RadarTopic = asyncComponent(() => import('./components/radar/RadarTopic.vue'))
 const RadarWeekly = asyncComponent(() => import('./components/radar/RadarWeekly.vue'))
@@ -72,5 +73,5 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  }
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
- for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,EventsPage,RegulationPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
+ for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,JournalPaperPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,EventsPage,RegulationPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,IconWrapper,RadarDatasetLinks}))app.component(name,component)
 }}

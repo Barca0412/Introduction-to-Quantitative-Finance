@@ -1,0 +1,554 @@
+"""Which data a paper uses, read from its full text: sample, period, variables, sources.
+
+    python -m scripts.journals.fulltext --fetch DIR [--ids FILE] [--only jryj] [--limit 30]
+    python -m scripts.journals.fulltext --export DIR [--batch 3] [--tag r2]
+    python -m scripts.journals.fulltext --import DIR [--by NAME]
+    python -m scripts.journals.fulltext --sheet FILE.csv [--ids FILE]
+
+An abstract rarely says which years a sample covers, which databases it comes from or how the
+variables are measured; the paper's research design does. So for journals whose site gives the full
+text to everyone (金融研究 for now):
+  --fetch   download each paper's PDF into DIR/pdf and turn it into text (pdftotext) in DIR/text;
+            nothing is fetched twice;
+  --export  write, for each paper, the part of its text from the research design to the conclusion
+            (DIR/paper_NNNN.txt) and DIR/batch_NNN.json (instructions + which papers) for another
+            model to answer, e.g. agents in a Claude Code session; answers go to DIR/answer_NNN.json
+            as {"answers": [{"id": …, "title": …, …}]}. A paper whose answer was rejected is
+            exported again with the reason; --tag keeps a second round's files apart;
+  --import  check every answer against the paper's text (validate) and keep the good ones in
+            items.json as item["data_full"]; what was rejected and why goes to DIR/rejected.json.
+--sheet writes a table to check by hand.
+
+DIR is a working folder outside the repository and outside anything a web server serves. The PDFs
+and their text stay there (a paper is downloaded once: the journal's site limits how many full
+texts one address may fetch a day); they are never committed, uploaded to a release or shown on
+the site. Only the short fields of item["data_full"] leave DIR.
+
+What validate() enforces: the answer repeats the paper's title; every number written in Chinese
+(sample, period, filters, measures) is a number in the paper, and so is every number of three digits
+or more written in English; every source's name is written in the paper; every variable and control has
+its name or its symbol written in the paper (a name the paper does not use is marked as the
+model's); the quoted sentence is kept only when it is in the paper (letters and digits compared, so
+line breaks and footnote marks do not matter). How a variable is measured is the model's own wording and cannot be checked word for
+word: the page each name first appears on is looked up in the text and stored, to check by hand.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import subprocess
+import sys
+import time
+import unicodedata
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from . import collect, tag
+
+VERSION = 2             # of what item["data_full"] holds; papers read under an older one are read again
+BODY_MAX = 40000        # characters of a paper given to the model; longer ones are cut at the end
+HEAD = 1500             # of the first page, where the abstract names the sample
+INTRO_MAX = 2500        # and of the introduction's sentences about the data
+TEXT_MAX = 1500         # no field is cut short on purpose; this only stops a runaway answer
+LIST_MAX = 60           # likewise for the number of variables, controls, sources, filters
+NAME_MAX = 60
+QUOTE_MAX, QUOTE_MIN = 160, 12
+PAGE_MARK = "[PDF 第 {n} 页]"
+ROLES = {"dependent": "被解释变量", "explanatory": "核心解释变量", "mechanism": "机制变量", "moderator": "调节变量",
+         "instrument": "工具变量", "other": "其他关键变量"}
+
+# A section heading of a Chinese paper: "三、研究设计", "（一）样本与数据", "3.1 数据来源".
+HEADING = re.compile(r"^\s*(?:[（(]?[一二三四五六七八九十]+[）)、．.]|\d+\.\d+(?:\.\d+)*\s)\s*(\S.{0,24})$", re.M)
+TOP_HEADING = re.compile(r"^\s*[一二三四五六七八九十]+、\s*(\S.{0,24})$", re.M)
+# Headings that open the research design, best first.
+HEADING_WORDS = [re.compile(p) for p in (r"数据|样本", r"研究设计|实证设计|实证策略|识别策略", r"模型设定|模型构建|变量")]
+ENDING = re.compile(r"^\s*[一二三四五六七八九十]+、\s*[^\n]{0,10}(?:结论|结语|总结|启示)[^\n]{0,12}$|^\s*参\s*考\s*文\s*献\s*$", re.M)
+# Sentences that say where the data come from or which years they cover.
+MENTIONS = re.compile(r"数据来源|数据来自|数据取自|来源于|样本期|样本区间|样本选择|研究样本|为样本|作为样本|数据库")
+
+
+def needs(item: Dict[str, Any]) -> bool:
+    return (item.get("data_full") or {}).get("v") != VERSION
+
+
+def pdf_url(item: Dict[str, Any], journal: Dict[str, Any]) -> str:
+    """Where the journal's site serves the paper's PDF to everyone, or '' when we know no such address."""
+    if journal.get("kind") == "magtech":
+        m = re.match(r"(https?://[^/]+/)CN/abstract/abstract(\d+)\.shtml", item.get("url", ""))
+        if m:
+            return f"{m.group(1)}CN/article/downloadArticleFile.do?attachType=PDF&id={m.group(2)}"
+    return ""
+
+
+# 金融研究 sets some punctuation in a font of its own; pdftotext gives private-use characters for it. Without this a
+# share of 24.06% reads "2406%" and "*ST" reads "ST".
+GLYPHS = str.maketrans({"\ue010": ".", "\ue011": "-", "\ue012": "*", "\ue10b": "'"})
+
+
+def clean(text: str) -> str:
+    """Full-width digits and letters as plain ones ("２０１５" -> "2015"), and the journal's own punctuation glyphs."""
+    return unicodedata.normalize("NFKC", text.translate(GLYPHS))
+
+
+def pdf_pages(path: Path) -> List[str]:
+    """The PDF's text, one string per page (pdftotext, in reading order)."""
+    out = subprocess.run(["pdftotext", "-enc", "UTF-8", str(path), "-"], capture_output=True, timeout=120, check=True)
+    return [clean(page) for page in out.stdout.decode("utf-8", "ignore").split("\f")]
+
+
+def tidy(page: str) -> str:
+    """Repairs what the typesetting does to the text: a watermark printed one character to a line
+    in the middle of sentences (金 / 融 / 研 / 究), and numbers and Latin words broken into one or
+    two characters a line ("2\\n01\\n5—2021" for 2015—2021, "CS\\nMAR" for CSMAR)."""
+    lines = [line for line in page.split("\n") if not re.fullmatch(r"\s*[一-鿿]\s*", line)]
+    return re.sub(r"(?<=[0-9A-Za-z_.,%*-])\n(?=[0-9A-Za-z_.,%)*-])", "", "\n".join(lines))
+
+
+def read_pages(path: Path) -> List[str]:
+    return [tidy(clean(page)) for page in path.read_text(encoding="utf-8").split("\f")]
+
+
+def _marked(pages: List[str]) -> str:
+    return "".join(f"\n{PAGE_MARK.format(n=n)}\n{page}" for n, page in enumerate(pages, 1))
+
+
+def _design_start(text: str) -> Optional[int]:
+    """Where the section that holds the research design begins in the marked text, if it can be told."""
+    for words in HEADING_WORDS:
+        hit = next((m for m in HEADING.finditer(text) if words.search(m.group(1)) and m.start() > 600), None)
+        if hit:  # from the numbered section this heading is in: the model often comes before the data
+            tops = [m.start() for m in TOP_HEADING.finditer(text) if 600 < m.start() <= hit.start()]
+            return tops[-1] if tops and hit.start() - tops[-1] < 6000 else hit.start()
+    return None
+
+
+def design_page(pages: List[str]) -> int:
+    """The page the research design begins on (1 when it cannot be told)."""
+    text = _marked(pages)
+    start = _design_start(text)
+    return max(text.count(PAGE_MARK.split("{")[0], 0, start), 1) if start else 1
+
+
+def design_text(pages: List[str]) -> str:
+    """What the model reads, with page marks: the top of the first page (the abstract), what the
+    introduction says about the data, then the paper from the section that holds its research design to its conclusion. Variables used for
+    mechanisms and further analysis are defined after the design, so nothing in between is left
+    out. Without a recognisable design heading, the whole paper up to its conclusion."""
+    text = _marked(pages)
+    mark = PAGE_MARK.split("{")[0]
+    start = _design_start(text)
+    head = text[:HEAD].strip()
+    if start is None or start < HEAD:
+        start, head = 0, ""
+    else:  # what the introduction says about the data (the period is sometimes only stated there)
+        said, last = [], HEAD
+        for m in MENTIONS.finditer(text, HEAD, start):
+            if m.start() >= last and sum(map(len, said)) < INTRO_MAX:
+                last = min(m.end() + 250, start)
+                said.append(text[max(HEAD, m.start() - 250):last].strip())
+        head = "\n\n[…]\n\n".join([head] + said)
+    end = next((m.start() for m in ENDING.finditer(text) if m.start() > start + 3000), len(text))
+    body = text[start:min(end, start + BODY_MAX)].strip()
+    if not body.startswith(mark):
+        body = f"{PAGE_MARK.format(n=max(text.count(mark, 0, start), 1))}\n{body}"
+    return f"{head}\n\n[…]\n\n{body}" if head else body
+
+
+def instructions() -> str:
+    roles = ", ".join(f'"{key}" ({name})' for key, name in ROLES.items())
+    return f"""Each paper comes as a text file (in Chinese): the top of its first page, then the paper from its research design
+to just before its conclusion. Write down, completely, which data the paper uses and how it measures things, the way a
+finance or economics scholar wants to know before deciding to read or replicate it. Completeness matters more than
+brevity: there is no length limit, and nothing the paper states may be left out. For every paper return one JSON object:
+{{
+  "id": "the paper's id, copied",
+  "title": "the paper's title, copied exactly",
+  "sample_zh": "the sample, in Chinese, in full: who or what is observed (which firms, funds, banks, households, cities, bonds), the unit of observation and frequency (公司—年度, 债券—半年度, 城市对—年份, 季度时间序列), the number of observations and of firms/cities/… as stated, and treatment and control groups when there are any",
+  "sample_en": "the same in English",
+  "period_zh": "the period the sample covers, as the paper writes it (\\"2015 年 1 月—2024 年 12 月\\"); \\"\\" when it is not stated",
+  "period_en": "the same in English (\\"January 2015 – December 2024\\")",
+  "filters_zh": ["every step the paper takes to select and clean the sample, one per entry, in Chinese (剔除金融业公司; 剔除 ST、PT 公司; 连续变量上下各 1% 缩尾)"],
+  "filters_en": ["the same steps in English, in the same order"],
+  "variables": [
+    {{"role": "one of {roles}",
+      "name_zh": "the variable's name exactly as the paper writes it (经营风险)",
+      "name_en": "its name in English (Operating risk)",
+      "symbol": "its symbol in the paper (Risk1), or \\"\\"",
+      "measure_zh": "how it is measured or constructed, in Chinese, in full: the formula in words, the window, the unit, the transformation (取对数, 除以总资产), and which data it is built from; \\"\\" only when the paper does not say",
+      "measure_en": "the same in English"}}
+  ],
+  "controls": [{{"name_zh": "a control variable's name exactly as the paper writes it", "name_en": "its name in English", "symbol": "its symbol, or \\"\\""}}],
+  "sources": [
+    {{"name": "a database, survey, yearbook, website or other source, copied exactly as the paper writes it (CSMAR, Wind, 中国家庭金融调查, 《中国城市统计年鉴》)",
+      "provides_zh": "which data or variables the paper takes from it, in Chinese (债券利率、机构投资者持股数据)",
+      "provides_en": "the same in English"}}
+  ],
+  "quote": "one sentence copied from the paper, character for character, that states the period or the sample (at most 120 characters); \\"\\" when there is none"
+}}
+
+Rules:
+- List EVERY key variable: every dependent variable, every core explanatory variable, every mechanism, moderating and
+  instrumental variable, and every other variable the analysis turns on (grouping variables of the heterogeneity analysis,
+  alternative measures used in robustness checks). Read to the end: mechanism and further-analysis variables are defined
+  in the later sections. Variables with several versions (Risk1, Risk2) are separate entries.
+- One entry per variable or control: never join several in one entry (four policy dummies are four entries; "子代的性别"
+  and "子代的健康状况" are two controls).
+- List EVERY control variable the paper names, names only. Fixed effects are not variables: leave them out.
+- List EVERY source the paper names as where data come from, and say for each what it provides. Leave out other papers it cites.
+- Use only this paper's text. Never add a year, a count, a variable, a definition or a database from what such papers usually do.
+- Copy numbers as written, in digits; do not turn a number written in words into digits (每百人 stays 每百人, not 每 100 人). Copy names (variables, controls, sources) as the paper writes them: they are checked
+  against the paper's text by a program, and a number or source that is not there, or a variable with neither its name nor
+  its symbol there, gets the whole answer rejected. When the paper gives a variable or control only a symbol and a
+  definition, give the symbol and name it by what the definition measures (Lev defined as 总负债/总资产: 资产负债率), never
+  by a fragment of the definition.
+- Write what the paper states. Do not write what it does not state ("文中未给出企业总数", "不设处理组") and do not comment.
+- A symbol that the text extraction has visibly broken (stray line breaks, lost subscripts) may be repaired; when unsure, "".
+- The quote must be copied, not rewritten or shortened in the middle; a sentence broken across lines is one sentence. Do not
+  copy the page marks ("{PAGE_MARK.format(n=3)}").
+- The text comes from a PDF: it contains running heads, footnotes, table fragments and formulas in pieces. Read past them.
+  A variable-definition table (变量定义) is usually the most complete list of variables and controls: use it.
+- A paper without regressions (time-series or calibrated macro model): the series it uses are variables with role "other",
+  and "controls" is []. A paper without any data (pure theory, a review): "" for every text and [] for every list."""
+
+
+def _letters(text: str) -> str:
+    return re.sub(r"[^0-9a-z一-鿿]", "", clean(text or "").casefold())
+
+
+def _bigrams(text: str) -> set:
+    letters = _letters(text)
+    return {letters[i:i + 2] for i in range(len(letters) - 1)}
+
+
+def _numbers(text: str) -> List[str]:
+    return [n.replace(",", "") for n in re.findall(r"\d[\d,]*", clean(text or ""))]
+
+
+class _Paper:
+    """The paper's text in the forms the checks compare against."""
+
+    def __init__(self, pages: List[str]):
+        self.pages = pages
+        self.page_letters = [_letters(p) for p in pages]
+        self.letters = "".join(self.page_letters)
+        self.pairs = _bigrams("".join(pages))
+        self.first = design_page(pages)
+        # Whole numbers as the paper writes them: "5" is not in a paper for having "2015" in it. Read three ways,
+        # since a count can be written "13,591", and a table or a line break can put spaces inside or between numbers.
+        text = clean("".join(pages))
+        joined = re.sub(r"(?<=\d)[,，](?=\d{3}(?!\d))", "", text)
+        self.numbers = set(re.findall(r"\d+", text)) | set(re.findall(r"\d+", joined)) | set(re.findall(r"\d+", re.sub(r"\s+", "", joined)))
+
+    def has(self, name: str) -> bool:
+        wanted = _letters(name)
+        return bool(wanted) and wanted in self.letters
+
+    def near(self, name: str) -> bool:
+        """A name the paper does not write as such but whose wording is the paper's: at least three quarters of
+        its pairs of characters are in the paper ("被并购企业技术水平" for 被并购企业的技术水平). A variable
+        the paper does not have ("股价崩盘风险" in a paper on green bonds) fails this."""
+        pairs = _bigrams(name)
+        return len(pairs) >= 3 and sum(pair in self.pairs for pair in pairs) >= 0.75 * len(pairs)
+
+    def page(self, name: str, part: int = 0) -> Optional[int]:
+        """The page a name is first written on, from the research design on (before it, a name is only announced)."""
+        wanted = _letters(name)[:part or None]
+        found = [n for n, p in enumerate(self.page_letters, 1) if wanted and wanted in p]
+        return next((n for n in found if n >= self.first), found[0] if found else None)
+
+
+def _pair(raw: Dict[str, Any], key: str, where: str, paper: _Paper, required: bool = False, both: bool = True) -> Tuple[str, str]:
+    zh, en = tag._text(raw, f"{key}_zh"), tag._text(raw, f"{key}_en")
+    if bool(zh) != bool(en) and both:
+        raise tag.TagError(f"{where}{key}_zh and {key}_en: give both or neither")
+    if required and not zh:
+        raise tag.TagError(f"{where}{key}_zh is empty")
+    if len(zh) > TEXT_MAX or len(en) > TEXT_MAX * 3:
+        raise tag.TagError(f"{where}{key} is too long")
+    missing = [n for n in _numbers(zh) if n not in paper.numbers] + [n for n in _numbers(en) if len(n) >= 3 and n not in paper.numbers]
+    if missing:
+        raise tag.TagError(f"{where}{key}: numbers not written in the paper: {', '.join(dict.fromkeys(missing))}")
+    return zh, en
+
+
+def _list(raw: Dict[str, Any], key: str) -> List[Any]:
+    value = raw.get(key) or []
+    if not isinstance(value, list) or len(value) > LIST_MAX:
+        raise tag.TagError(f"{key} must be a list of at most {LIST_MAX}")
+    return value
+
+
+def _named(entry: Any, where: str, paper: _Paper) -> Dict[str, Any]:
+    """A variable or control. Its Chinese name, its symbol, or at least the name's wording must be in the paper:
+    a paper often gives only a symbol and a definition, and the name is then the model's ("named": "model").
+    A symbol not in the paper is dropped."""
+    if not isinstance(entry, dict):
+        raise tag.TagError(f"{where} must be objects")
+    zh, en = tag._text(entry, "name_zh"), tag._text(entry, "name_en")
+    if not zh or not en or len(zh) > NAME_MAX or len(en) > NAME_MAX * 3:
+        raise tag.TagError(f"{where}: every entry needs name_zh and name_en")
+    symbol = tag._text(entry, "symbol")
+    symbol = symbol if symbol and len(symbol) <= NAME_MAX and len(_letters(symbol)) >= 2 and paper.has(symbol) else ""
+    if not paper.has(zh) and not symbol and not paper.near(zh):
+        raise tag.TagError(f"{where}: neither the name nor a symbol is written in the paper: {zh}")
+    out: Dict[str, Any] = {"name_zh": zh, "name_en": en}
+    if symbol:
+        out["symbol"] = symbol
+    if not paper.has(zh):
+        out["named"] = "model"
+    page = paper.page(zh) or paper.page(symbol)
+    if page:
+        out["page"] = page
+    return out
+
+
+def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]:
+    """What to store as item["data_full"] (without "v", "from", "by"), or tag.TagError."""
+    if not isinstance(raw, dict):
+        raise tag.TagError("the answer is not a JSON object")
+    if not tag.same_title(raw.get("title"), item["title"]):
+        raise tag.TagError("title does not match the paper with this id")
+    paper = _Paper(pages)
+    out: Dict[str, Any] = {}
+    for key in ("sample", "period"):
+        zh, en = _pair(raw, key, "", paper)
+        if zh:
+            out[f"{key}_zh"], out[f"{key}_en"] = zh, en
+    steps_zh, steps_en = _list(raw, "filters_zh"), _list(raw, "filters_en")
+    if len(steps_zh) != len(steps_en):
+        raise tag.TagError("filters_zh and filters_en: the same steps in both")
+    steps = [_pair({"s_zh": zh, "s_en": en}, "s", "filters: ", paper, required=True) for zh, en in zip(steps_zh, steps_en)]
+    if steps:
+        out["filters_zh"], out["filters_en"] = [s[0] for s in steps], [s[1] for s in steps]
+    variables = []
+    for entry in _list(raw, "variables"):
+        var = _named(entry, "variables", paper)
+        role = str(entry.get("role") or "").strip().lower()
+        if role not in ROLES:
+            raise tag.TagError(f"variables: role must be one of {', '.join(ROLES)} (got {role or 'nothing'})")
+        zh, en = _pair(entry, "measure", f"variables ({var['name_zh']}): ", paper, both=False)
+        variables.append({"role": role, **var, **({"measure_zh": zh} if zh else {}), **({"measure_en": en} if en else {})})
+    if variables:
+        out["variables"] = variables
+    controls = [_named(entry, "controls", paper) for entry in _list(raw, "controls")]
+    if controls:
+        out["controls"] = controls
+    sources = []
+    for entry in _list(raw, "sources"):
+        if not isinstance(entry, dict):
+            raise tag.TagError("sources must be objects")
+        name = tag._text(entry, "name")
+        if not name or len(name) > NAME_MAX:
+            raise tag.TagError("sources: every entry needs a name")
+        parts = [part for part in re.split(r"[（()）]", name) if len(_letters(part)) >= 2]  # "万得数据库(Wind)": either form
+        if not paper.has(name) and not any(paper.has(part) for part in parts):
+            raise tag.TagError(f"sources: name not written in the paper: {name}")
+        zh, en = _pair(entry, "provides", f"sources ({name}): ", paper, both=False)
+        page = paper.page(name) or next((paper.page(part) for part in parts if paper.has(part)), None)
+        sources.append({"name": name, **({"provides_zh": zh} if zh else {}), **({"provides_en": en} if en else {}), **({"page": page} if page else {})})
+    if sources:
+        out["sources"] = sources
+    quote = str(raw.get("quote") or "").strip()
+    if quote.casefold() in tag.EMPTY_WORDS:
+        quote = ""
+    wanted = _letters(quote)
+    # Every number and name is checked on its own, so a quote that is not word for word is left out, not a reason to reject.
+    if quote and len(quote) <= QUOTE_MAX and len(wanted) >= QUOTE_MIN and wanted in paper.letters:
+        out["quote"] = quote
+        page = paper.page(quote) or paper.page(quote, QUOTE_MIN)  # over a page break: where it starts
+        if page:
+            out["page"] = page
+    if out and "sample_zh" not in out:
+        raise tag.TagError("variables or sources without a sample")
+    return out
+
+
+def fetch(items: List[Dict[str, Any]], journals: Dict[str, Dict[str, Any]], directory: Path,
+          http: Callable = collect._get, wait: Callable = time.sleep, to_pages: Callable = pdf_pages) -> Dict[str, int]:
+    """DIR/pdf/<n>.pdf and DIR/text/<n>.txt for every paper whose journal serves its PDF;
+    DIR/index.json maps id -> the text file."""
+    (directory / "pdf").mkdir(parents=True, exist_ok=True)
+    (directory / "text").mkdir(parents=True, exist_ok=True)
+    index_file = directory / "index.json"
+    index: Dict[str, str] = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+    got = {"fetched": 0, "had": 0, "no_address": 0, "failed": 0}
+    for it in items:
+        if it["id"] in index:
+            got["had"] += 1
+            continue
+        url = pdf_url(it, journals.get(it["src"], {}))
+        if not url:
+            got["no_address"] += 1
+            continue
+        name = f"{len(index) + 1:04d}"
+        pdf = directory / "pdf" / f"{name}.pdf"
+        wait(collect.DELAY * 3)
+        try:
+            body = http(url, collect.API_UA).content
+            if not body.startswith(b"%PDF"):
+                raise ValueError("not a PDF")
+            pdf.write_bytes(body)
+            pages = to_pages(pdf)
+            if sum(len(p) for p in pages) < 2000:
+                raise ValueError("no text in the PDF (scanned?)")
+        except Exception as exc:  # one paper failing does not stop the rest
+            got["failed"] += 1
+            print(f"- failed: {it['title'][:40]}: {exc}", flush=True)
+            pdf.unlink(missing_ok=True)  # nothing usable: the next run tries again
+            continue
+        (directory / "text" / f"{name}.txt").write_text("\f".join(pages), encoding="utf-8")
+        index[it["id"]] = f"{name}.txt"
+        index_file.write_text(json.dumps(index, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        got["fetched"] += 1
+    return got
+
+
+def load_texts(directory: Path) -> Dict[str, List[str]]:
+    index_file = directory / "index.json"
+    index = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+    return {pid: read_pages(directory / "text" / name) for pid, name in index.items() if (directory / "text" / name).exists()}
+
+
+def _rejected(directory: Path) -> Dict[str, str]:
+    path = directory / "rejected.json"
+    listed = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return {r["id"]: r["why"] for r in listed if r.get("id")}
+
+
+def export_batches(items: List[Dict[str, Any]], texts: Dict[str, List[str]], directory: Path, size: int = 3, label: str = "") -> int:
+    """DIR/paper_<n>.txt (what to read) and DIR/batch_<label>NNN.json (instructions and which papers)."""
+    index = json.loads((directory / "index.json").read_text(encoding="utf-8"))
+    before = _rejected(directory)
+    label = f"{label}_" if label else ""
+    n = 0
+    for start in range(0, len(items), size):
+        n += 1
+        papers = []
+        for it in items[start:start + size]:
+            name = f"paper_{Path(index[it['id']]).stem}.txt"
+            (directory / name).write_text(design_text(texts[it["id"]]) + "\n", encoding="utf-8")
+            paper = {"id": it["id"], "title": it["title"], "text_file": str(directory / name)}
+            if it["id"] in before:
+                paper["rejected_before"] = f"Your earlier answer for this paper was rejected: {before[it['id']]}. Answer again in full, with this fixed."
+            papers.append(paper)
+        (directory / f"batch_{label}{n:03d}.json").write_text(json.dumps(
+            {"instructions": instructions(), "answer_file": str(directory / f"answer_{label}{n:03d}.json"),
+             "answer_format": '{"answers": [one object per paper, in the order given]}', "papers": papers},
+            ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return n
+
+
+def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory: Path, by: str) -> Dict[str, int]:
+    """Answer files are read in name order, so a later round's answer replaces an earlier one's."""
+    by_id = {it["id"]: it for it in store["items"]}
+    got, rejected, kept = {"kept": 0, "rejected": 0, "unknown": 0}, {}, set()
+    for path in sorted(directory.glob("answer_*.json")):
+        try:
+            answers = json.loads(path.read_text(encoding="utf-8")).get("answers") or []
+        except (ValueError, AttributeError):
+            rejected[path.name] = {"file": path.name, "why": "not a JSON object with answers"}
+            continue
+        for raw in answers:
+            item = by_id.get(str((raw or {}).get("id", ""))) if isinstance(raw, dict) else None
+            if item is None or item["id"] not in texts:
+                got["unknown"] += 1
+                continue
+            try:
+                data = validate(raw, item, texts[item["id"]])
+            except tag.TagError as exc:
+                if item["id"] not in kept:
+                    rejected[item["id"]] = {"file": path.name, "id": item["id"], "title": item["title"], "why": str(exc), "answer": raw}
+                continue
+            item["data_full"] = {"v": VERSION, **data, "from": "journal-pdf", "by": by}
+            kept.add(item["id"])
+            rejected.pop(item["id"], None)
+    got["kept"], got["rejected"] = len(kept), len(rejected)
+    (directory / "rejected.json").write_text(json.dumps(list(rejected.values()), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return got
+
+
+SHEET_HEAD = ["序号", "期刊", "标题", "原文链接", "样本", "时间段", "样本筛选", "被解释变量", "核心解释变量", "机制、调节、工具及其他关键变量",
+              "控制变量", "数据来源（各提供什么）", "原文依据（论文里的原句）", "PDF 页码", "摘要版的数据说明（对照）", "哪里不对", "应该改成什么"]
+
+
+def variable_line(var: Dict[str, Any], role: bool = False) -> str:
+    """"经营风险（Risk1）：……〔第 7 页〕", for the sheet."""
+    line = var["name_zh"] + (f"（{var['symbol']}）" if var.get("symbol") else "")
+    if role:
+        line = f"[{ROLES[var['role']]}] {line}"
+    if var.get("measure_zh"):
+        line += f"：{var['measure_zh']}"
+    return line + (f"〔第 {var['page']} 页〕" if var.get("page") else "")
+
+
+def sheet_rows(items: List[Dict[str, Any]], names: Dict[str, str]) -> List[List[str]]:
+    rows = []
+    for n, it in enumerate(items, 1):
+        full = it.get("data_full") or {}
+        if full.get("v") != VERSION:
+            full = {}
+        variables = full.get("variables", [])
+        of = lambda *roles: "\n".join(variable_line(v, len(roles) > 1) for v in variables if v["role"] in roles)
+        rows.append([
+            str(n), names.get(it["src"], it["src"]), it["title"], it["url"], full.get("sample_zh", ""), full.get("period_zh", ""),
+            "\n".join(full.get("filters_zh", [])), of("dependent"), of("explanatory"), of("mechanism", "moderator", "instrument", "other"),
+            "、".join(c["name_zh"] + (f"（{c['symbol']}）" if c.get("symbol") else "") for c in full.get("controls", [])),
+            "\n".join(s["name"] + (f"：{s['provides_zh']}" if s.get("provides_zh") else "") + (f"〔第 {s['page']} 页〕" if s.get("page") else "")
+                      for s in full.get("sources", [])),
+            full.get("quote", ""), str(full.get("page", "")), (it.get("tags") or {}).get("data_zh", ""), "", ""])
+    return rows
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--fetch", metavar="DIR")
+    parser.add_argument("--export", metavar="DIR")
+    parser.add_argument("--import", dest="import_dir", metavar="DIR")
+    parser.add_argument("--sheet", metavar="FILE")
+    parser.add_argument("--only", default="", help="journal ids, comma separated")
+    parser.add_argument("--ids", metavar="FILE", help="a JSON list of paper ids: only these papers")
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--batch", type=int, default=3)
+    parser.add_argument("--tag", default="", help="a label for this round's batch and answer files (r2)")
+    parser.add_argument("--by", default="claude-haiku (agent)")
+    args = parser.parse_args(argv)
+    journals = {j["id"]: j for j in collect.load_sources()}
+    names = {j["id"]: j["name"] for j in journals.values()}
+    store = collect.load_store()
+    chosen = [it for it in store["items"] if it.get("keep") is True]
+    if args.only:
+        chosen = [it for it in chosen if it["src"] in set(args.only.split(","))]
+    if args.ids:
+        order = {pid: n for n, pid in enumerate(json.loads(Path(args.ids).read_text(encoding="utf-8")))}
+        chosen = sorted((it for it in chosen if it["id"] in order), key=lambda it: order[it["id"]])
+    if args.fetch:
+        todo = [it for it in chosen if needs(it)]
+        got = fetch(todo[:args.limit] if args.limit else todo, journals, Path(args.fetch))
+        print(f"fetched {got['fetched']}, already there {got['had']}, no address {got['no_address']}, failed {got['failed']}")
+    elif args.export:
+        texts = load_texts(Path(args.export))
+        todo = [it for it in chosen if needs(it) and it["id"] in texts]
+        print(f"{len(todo)} papers in {export_batches(todo, texts, Path(args.export), args.batch, args.tag)} batches -> {args.export}")
+    elif args.import_dir:
+        got = import_answers(store, load_texts(Path(args.import_dir)), Path(args.import_dir), args.by)
+        collect.save_store(store)
+        print(f"kept {got['kept']}, rejected {got['rejected']}, unknown ids {got['unknown']}")
+    elif args.sheet:
+        done = chosen if args.ids else [it for it in chosen if not needs(it)]  # a given list: every paper, kept or not
+        path = Path(args.sheet)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(SHEET_HEAD)
+            writer.writerows(sheet_rows(done, names))
+        print(f"{len(done)} papers -> {args.sheet}")
+    else:
+        parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

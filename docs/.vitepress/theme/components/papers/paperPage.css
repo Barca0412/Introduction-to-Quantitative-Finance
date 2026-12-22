@@ -1,0 +1,40 @@
+/* The page of one paper that is not on the radar: LibraryPaperPage.vue (/paper/<slug>/) and
+   library/JournalPaperPage.vue (/library/paper/<slug>/). Each loads it as a scoped style. */
+.paper-page { max-inline-size: 760px; padding-block: 40px 64px; color: var(--ink); }
+.paper-page :where(p, h1, h2, dl, dd, ul) { margin: 0; }
+.paper-page ul { list-style: none; padding: 0; }
+.paper-page a { color: inherit; text-decoration: underline; text-decoration-color: var(--control, var(--rule)); text-underline-offset: 4px; }
+.paper-page a:hover { text-decoration-color: currentColor; }
+.pp-vh { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pp-crumbs { font-size: 13.5px; color: var(--muted); }
+.pp-crumbs a { color: var(--muted); }
+.pp-meta { margin-block-start: 20px !important; color: var(--muted); font-size: 14px; line-height: 22px; }
+.pp-meta a { color: var(--muted); }
+.pp-title { margin-block-start: 8px !important; font-family: var(--font-serif, 'Source Serif 4', Georgia, serif); font-size: clamp(26px, 4vw, 34px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
+.pp-title-zh { margin-block-start: 8px !important; font-size: 18px; line-height: 28px; font-weight: 600; }
+.pp-authors { margin-block-start: 14px !important; font-size: 15px; line-height: 24px; }
+.paper-page h2 { font-size: 13.5px; line-height: 20px; font-weight: 600; margin-block-end: 8px; }
+.pp-summary { margin-block-start: 28px; padding: 20px 22px; border-radius: 8px; background: var(--surface); }
+.pp-tldr { font-size: 17px; line-height: 28px; }
+.pp-tldr.is-missing { color: var(--muted); font-size: 15px; line-height: 24px; }
+.pp-gen { margin-block-start: 10px !important; color: var(--muted); font-size: 13px; line-height: 20px; }
+.pp-section { margin-block-start: 28px; }
+.pp-kvs { display: grid; gap: 6px; }
+.pp-kvs > div { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 16px; font-size: 14.5px; line-height: 23px; }
+.pp-kvs dt { color: var(--muted); }
+.pp-code { overflow-wrap: anywhere; }
+.pp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 28px !important; }
+.pp-actions a { display: inline-flex; align-items: center; block-size: 38px; padding-inline: 18px; border-radius: 999px; background: var(--surface); font-size: 14px; text-decoration: none; }
+.pp-actions a:hover { background: color-mix(in srgb, var(--surface) 88%, var(--ink)); }
+.pp-actions .pp-primary { background: var(--ink); color: var(--bg); }
+.pp-similar li + li { border-block-start: 1px solid var(--rule); }
+.pp-similar a, .pp-similar-plain { display: grid; padding-block: 10px; text-decoration: none; }
+.pp-similar-title { font-family: var(--font-serif, 'Source Serif 4', Georgia, serif); font-size: 16px; line-height: 23px; font-weight: 600; }
+.pp-similar a:hover .pp-similar-title { text-decoration: underline; text-underline-offset: 4px; }
+.pp-similar small { color: var(--muted); font-size: 13.5px; line-height: 21px; }
+.pp-note { margin-block-start: 36px !important; color: var(--muted); font-size: 13.5px; line-height: 22px; }
+@media (max-width: 640px) {
+  .paper-page { padding-block: 24px 48px; }
+  .pp-kvs > div { grid-template-columns: minmax(0, 1fr); }
+  .pp-summary { padding: 16px; }
+}

@@ -6,7 +6,7 @@
 - **仓库里提交过的 PDF**：从 AtomGit 上的镜像仓库拉（GitHub Actions 会自动把 main 同步过去）；
 - **不进 Git 的 1393 个文件**：从 Hugging Face 的国内镜像 hf-mirror.com 下载私有数据集 `Barca21412/iqf-library`，每个文件都按 `data/library/external.json` 里的 SHA-256 校验。
 
-脚本是 `scripts/site/server_library_sync.py`。它只写 `/var/www/quant/files/` 和自己的工作目录 `~/iqf-library-sync/`：只复制新增或改动的文件；网站不再列出的文件，只在 `files/` 下面删除；以前从 GitHub 上传中断后留下的 `.~tmp~` 临时目录也会顺带清掉。
+脚本是 `scripts/site/server_library_sync.py`。它只写 `/var/www/quant/files/` 和自己的工作目录 `~/iqf-library-sync/`：只复制新增或改动的文件；网站不再列出的文件，只在 `files/` 下面删除；`files/journals/`（期刊论文的数据、代码和附录，由 `server_journal_sync.py` 下载）整个目录不碰；以前从 GitHub 上传中断后留下的 `.~tmp~` 临时目录也会顺带清掉。
 
 ## 第一次设置（在服务器上，用对 `/var/www/quant` 有写权限的用户执行）
 

@@ -86,9 +86,21 @@ export function paperCatalog(list = reproList()) {
  * tz, u, k, z, e }] } with d the date, s the institution, t the title and tz its Chinese translation,
  * u the link, k the type, z the description in Chinese and e one line in English.
  */
-/** 顶刊新论文 (scripts/journals/, data/journals/site.json): same shape, sources carry their group. */
+/**
+ * 顶刊新论文 (scripts/journals/, data/journals/site.json): same shape, sources carry their group.
+ * Papers tagged by scripts/journals/tag.py also carry f / m / dt / r (ids of field, method, data,
+ * region), th / the (theory in Chinese / English), ds (named datasets), nd (new data) and dz / de (which
+ * sample, period and source, in Chinese / English); `tags`
+ * lists the names and counts of the ids in use, or is null while no paper is tagged.
+ * Every paper has p, the slug of its own page (/library/paper/<p>/, scripts/site/journal_pages.mjs),
+ * and al, all its authors, when `a` shows only the first four. A paper whose data was read from
+ * its full text (scripts/journals/fulltext.py) carries df: the sample, the period, the sources'
+ * names and how many variables and controls its page lists.
+ */
 export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')) {
- return overseasResearch(file)
+ const out = overseasResearch(file)
+ const tags = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).tags : null
+ return { ...out, tags: tags && tags.tagged ? tags : null }
 }
 
 /**

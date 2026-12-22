@@ -1,0 +1,188 @@
+# 「顶刊新论文」的金融学标签词表（版本 t2，2026-12-21 初稿，待唐老师的学生核对后定稿）。
+# t2：试打 100 篇后改了四处（有设计名时不再叠「面板回归」；保荐承销等中介归公司金融；加保险数据；
+# 传导渠道不算理论）。
+#
+# 金融、经济学者找论文的四个角度：领域、方法、数据、研究对象（地区），再加两行短文字：
+# 依据的理论、点名的数据库。中文刊和英文刊用同一套词表，网站中英文页面各显示 zh / label_en。
+#
+#   zh        中文页面上的名字
+#   label_en  英文页面上的名字
+#   en        给模型的判断标准（英文写，里面带中文论文常见的说法）；改这一句会改变打出来的结果
+#
+# 这份文件同时是模型提示、答案校验和页面名字的唯一来源（scripts/journals/tag.py）。
+# 改 id 或判断标准后把 version 加一：旧标签带着旧版本号，可以挑出来重打。
+#
+# fields 里标了 radar: true 的 id 和论文雷达的「金融领域」相同
+# （scripts/arxiv_radar/vocab/taxonomy.yaml 的 finance_domains），两边可以合在一起数。
+# 雷达的 fin-nlp（文本本身是研究目标）和 general 这里不用：期刊论文里文本是一种方法、一种数据。
+# 雷达的「市场」（A 股、美股、债券……）在这里拆成两个角度：地区（regions）和数据（data）。
+# 对应关系：a-share = cn + stock-market；us = us + stock-market；bond = bond-credit；
+# options = derivatives；futures-commodity = derivatives 或 commodity；crypto = crypto；fx = fx-capital-flows。
+
+version: t2
+
+fields:
+  # 金融
+  - {id: asset-pricing, group: finance, radar: true, zh: 资产定价与因子, label_en: "Asset Pricing & Factors",
+     en: "Expected returns, factors and anomalies, return predictability, the equity premium, stochastic discount factors, valuation of stocks and other assets (股票收益、因子、异象、定价效率)."}
+  - {id: market-structure, group: finance, radar: true, zh: 市场结构与行为, label_en: "Market Structure & Behavior",
+     en: "Market microstructure, liquidity, price discovery, trading rules and frictions, short selling, investor behaviour and sentiment, behavioural finance, bubbles (微观结构、流动性、投资者行为、情绪)."}
+  - {id: trading, group: finance, radar: true, zh: 交易与执行, label_en: "Trading & Execution",
+     en: "Trading strategies, high-frequency and algorithmic trading, market making, order execution (高频、算法交易、做市)."}
+  - {id: portfolio-risk, group: finance, radar: true, zh: 组合与风险管理, label_en: "Portfolio & Risk",
+     en: "Portfolio choice and optimisation, risk measurement and management, volatility and tail risk, hedging, systemic-risk measures (资产配置、风险度量、波动率)."}
+  - {id: derivatives, group: finance, radar: true, zh: 衍生品与定价, label_en: "Derivatives",
+     en: "Options, futures and other derivatives: pricing, implied volatility, term-structure and interest-rate models (期权、期货、利率期限结构)."}
+  - {id: asset-management, group: finance, zh: 基金与机构投资者, label_en: "Funds & Institutional Investors",
+     en: "Mutual funds, hedge funds, ETFs, pension and insurance investors, private equity and venture capital as investors, fund managers and fund flows (公募私募基金、机构投资者、风险投资)."}
+  - {id: corporate-finance, group: finance, radar: true, zh: 公司金融与会计, label_en: "Corporate Finance & Accounting",
+     en: "Capital structure, investment, payout, IPOs and M&A, governance and executives, financial reporting, auditing, disclosure, ESG at the firm level; also securities regulation of issuers and the sponsors, underwriters, auditors and rating agencies that serve them (融资、投资、治理、信息披露、会计、审计、IPO 监管、保荐承销)."}
+  - {id: credit-banking, group: finance, radar: true, zh: 信用、银行与支付, label_en: "Credit, Banking & Payments",
+     en: "Banks and other lenders, lending and credit supply, credit risk and default, bond and loan credit spreads, shadow banking, bank regulation at the bank level, payments (银行、信贷、影子银行、违约、信用利差). Securities sponsors and underwriters are corporate-finance, not this."}
+  - {id: insurance-household, group: finance, radar: true, zh: 保险与个人金融, label_en: "Insurance & Personal Finance",
+     en: "Household saving, borrowing and portfolio choice, mortgages and housing as a household asset, retirement, financial literacy, insurance (家庭金融、住房贷款、养老、保险)."}
+  - {id: fintech, group: finance, zh: 金融科技与数字金融, label_en: "FinTech & Digital Finance",
+     en: "Digital lending and payments, big-tech credit, robo-advice, digital inclusive finance, AI and algorithms used by financial firms (数字金融、数字普惠金融、金融科技). Crypto assets go to crypto-defi."}
+  - {id: crypto-defi, group: finance, radar: true, zh: 加密资产与 DeFi, label_en: "Crypto & DeFi",
+     en: "Cryptocurrencies, stablecoins, blockchains, decentralised finance, central bank digital currency (加密货币、稳定币、数字货币)."}
+  - {id: macro-policy, group: finance, radar: true, zh: 宏观与政策, label_en: "Macro & Policy",
+     en: "Monetary policy and central banks, financial regulation and stability, macro-finance, business cycles, inflation, sovereign and government debt markets (货币政策、金融监管、金融稳定、经济周期、通胀)."}
+  # 经济
+  - {id: international, group: economics, zh: 国际贸易与国际金融, label_en: "International Trade & Finance",
+     en: "Trade, tariffs, global value chains, foreign direct investment, exchange rates, capital flows, capital-account opening (贸易、关税、全球价值链、外资、汇率、资本流动)."}
+  - {id: public, group: economics, zh: 财政、税收与政府, label_en: "Public Finance & Government",
+     en: "Taxation, government spending and transfers, local-government finance and debt, industrial policy, state ownership, political economy, corruption (税收、财政、地方政府债务、产业政策、国有企业)."}
+  - {id: firms-innovation, group: economics, zh: 产业、企业与创新, label_en: "Industry, Firms & Innovation",
+     en: "Industrial organisation, competition and market power, productivity, supply chains, firm entry and growth, R&D, patents and innovation (产业组织、竞争、生产率、供应链、企业创新)."}
+  - {id: digital-economy, group: economics, zh: 数字经济与人工智能, label_en: "Digital Economy & AI",
+     en: "The economics of AI, robots, data and platforms; digital transformation of firms; effects of automation on jobs and productivity (数字化转型、数据要素、平台经济、机器人与就业)."}
+  - {id: labor, group: economics, zh: 劳动、人口与教育, label_en: "Labor, Demographics & Education",
+     en: "Employment and wages, human capital, education, health, migration, ageing, fertility, income and wealth inequality (就业、工资、人力资本、人口老龄化、收入分配)."}
+  - {id: development-regional, group: economics, zh: 增长、发展与区域, label_en: "Growth, Development & Regions",
+     en: "Economic growth, poverty and rural development, urbanisation, regional and urban economics, infrastructure, land and housing markets as a regional question (经济增长、减贫、乡村振兴、城市化、基础设施、土地)."}
+  - {id: environment-energy, group: economics, zh: 环境、能源与气候, label_en: "Environment, Energy & Climate",
+     en: "Pollution and environmental regulation, carbon markets, energy, climate risk, green finance and green innovation (环境规制、碳排放、碳市场、绿色金融、气候风险)."}
+  - {id: micro-theory, group: economics, zh: 微观理论与行为经济, label_en: "Micro Theory & Behavioral Economics",
+     en: "Game theory, contracts, information and mechanism design, auctions, matching, decision theory, behavioural and experimental economics that is not about a financial market (博弈、契约、机制设计、行为经济学)."}
+  - {id: econometrics, group: economics, zh: 计量与统计方法, label_en: "Econometric Methods",
+     en: "The paper's contribution is an econometric or statistical method itself: an estimator, a test, an identification result (计量方法、估计量、检验)."}
+  - {id: other, group: economics, zh: 其他, label_en: "Other",
+     en: "None of the above fits. Use alone."}
+
+methods:
+  - {id: panel-regression, zh: 面板与截面回归, label_en: "Panel & Cross-Section Regressions",
+     en: "Regressions on a firm-year, bank-quarter, region-year or similar observational sample, usually with fixed effects, and no quasi-experimental design (以某年至某年的上市公司、城市为样本做回归；固定效应；空间计量)."}
+  - {id: did, zh: 双重差分与准自然实验, label_en: "Difference-in-Differences",
+     en: "Difference-in-differences around a policy, reform or shock, staggered or triple differences, synthetic control, 'quasi-natural experiment' (双重差分、多期DID、三重差分、合成控制、准自然实验、政策试点)."}
+  - {id: event-study, zh: 事件研究, label_en: "Event Studies",
+     en: "Abnormal returns or other outcomes in a short window around announcements or events (事件研究法、公告效应、累计超额收益 CAR). A dynamic DiD plot is did, not this."}
+  - {id: iv, zh: 工具变量, label_en: "Instrumental Variables",
+     en: "Instrumental variables, two-stage least squares, shift-share (Bartik) instruments (工具变量、两阶段最小二乘)."}
+  - {id: rdd, zh: 断点回归, label_en: "Regression Discontinuity",
+     en: "Regression discontinuity or kink designs, bunching at a threshold (断点回归、聚束)."}
+  - {id: asset-pricing-tests, zh: 资产定价检验, label_en: "Asset-Pricing Tests",
+     en: "Portfolio sorts, Fama-MacBeth regressions, factor models and alphas, spanning or GRS tests, return-predictability regressions (组合排序、Fama-MacBeth、因子模型、超额收益)."}
+  - {id: time-series, zh: 时间序列与波动率模型, label_en: "Time Series & Volatility Models",
+     en: "VAR, local projections, cointegration, GARCH and stochastic volatility, state-space and regime-switching models, forecasting comparisons (VAR、局部投影、GARCH、时变参数)."}
+  - {id: structural, zh: 结构估计, label_en: "Structural Estimation",
+     en: "An economic model whose parameters are ESTIMATED on data (GMM, SMM, maximum likelihood, demand estimation, estimated DSGE) and often used for counterfactuals (结构估计、反事实分析)."}
+  - {id: quantitative-model, zh: 数值模拟与校准, label_en: "Calibrated & Simulated Models",
+     en: "A model solved numerically and CALIBRATED or simulated rather than estimated: calibrated DSGE or heterogeneous-agent models, Monte Carlo, agent-based simulation (DSGE 校准、数值模拟、蒙特卡洛)."}
+  - {id: theory, zh: 理论模型, label_en: "Theory",
+     en: "A model solved analytically; propositions and proofs (理论模型、数理推导). Add an empirical method too when the paper also tests the model on data."}
+  - {id: ml, zh: 机器学习, label_en: "Machine Learning",
+     en: "Machine learning or deep learning as a research tool: trees and boosting, LASSO, neural networks, reinforcement learning (机器学习、深度学习、神经网络)."}
+  - {id: text, zh: 文本分析与大语言模型, label_en: "Text Analysis & LLMs",
+     en: "Dictionaries, topic models, embeddings, BERT, large language models applied to text, audio or images (文本分析、大语言模型)."}
+  - {id: experiment, zh: 实验, label_en: "Experiments",
+     en: "Randomised controlled trials, field or laboratory experiments, survey experiments run by the authors (随机对照实验、田野实验、实验室实验)."}
+  - {id: survey, zh: 问卷调查, label_en: "Surveys",
+     en: "Evidence from a survey or interviews the authors ran themselves (自行开展的问卷调查、访谈). Using a public household survey such as CHFS is data = household, not this."}
+  - {id: measurement, zh: 测度构建与事实描述, label_en: "Measurement & Descriptive Facts",
+     en: "The main contribution is a new measure, index, decomposition or a set of documented facts (构建指标、测算、分解、典型事实)."}
+  - {id: review, zh: 综述, label_en: "Literature Review",
+     en: "Literature review or survey article (文献综述、研究述评)."}
+  - {id: empirical-unstated, zh: 实证（摘要未说明方法）, label_en: "Empirical (Method Not Stated)",
+     en: "The paper is empirical but the title and abstract give neither the design nor the sample structure. Use alone."}
+
+data:
+  - {id: stock-market, zh: 股票行情与收益, label_en: "Stock Prices & Returns",
+     en: "Stock prices, returns, volume, daily or monthly market data (CRSP, CSMAR or Wind 行情, Datastream)."}
+  - {id: firm-financials, zh: 上市公司财务与治理, label_en: "Listed-Firm Financials & Governance",
+     en: "Financial statements, ownership, boards, executives, M&A and issuance records of listed firms (Compustat, CSMAR or Wind 财务, ExecuComp, SDC; 'A股上市公司' samples)."}
+  - {id: firm-micro, zh: 非上市企业与工商税收数据, label_en: "Private-Firm & Administrative Firm Data",
+     en: "Firm or plant data beyond listed firms: census and survey of firms, business registry, tax records (中国工业企业数据库、全国税收调查、工商注册、Orbis, US Census LBD)."}
+  - {id: bond-credit, zh: 债券与信用, label_en: "Bonds & Credit Markets",
+     en: "Corporate, government or municipal bonds, credit ratings, CDS, yields and spreads (公司债、国债、城投债、地方债、信用评级; TRACE, Mergent)."}
+  - {id: derivatives, zh: 期权、期货等衍生品, label_en: "Options, Futures & Derivatives",
+     en: "Option, futures or swap prices and positions (OptionMetrics, 期权期货行情)."}
+  - {id: commodity, zh: 大宗商品与能源价格, label_en: "Commodities & Energy Prices",
+     en: "Commodity, oil, electricity or carbon prices and quantities (大宗商品、原油、电力、碳价)."}
+  - {id: fund-holdings, zh: 基金与机构持仓, label_en: "Fund & Institutional Holdings",
+     en: "Fund returns, flows and holdings, 13F and other institutional positions, PE/VC deals (基金持仓、基金净值、机构持股; Morningstar, 13F, 清科)."}
+  - {id: bank-loan, zh: 银行与信贷, label_en: "Banks & Loans",
+     en: "Bank balance sheets, loan-level or credit-registry data, syndicated loans, mortgages, online lending records (银行财务、贷款合同、征信、网贷; Call Reports, DealScan, HMDA)."}
+  - {id: insurance, zh: 保单与保险公司, label_en: "Insurance Policies & Insurers",
+     en: "Insurance policies, claims and premiums, insurers' balance sheets and ratings (保单、理赔、保费、保险公司财务)."}
+  - {id: text, zh: 文本与披露, label_en: "Text & Disclosures",
+     en: "Annual reports and filings read as text, earnings calls, news, analyst reports, social media, policy documents, job postings (年报文本、业绩说明会、新闻、股吧、政府工作报告、招聘文本)."}
+  - {id: analyst-expectations, zh: 分析师预测与预期调查, label_en: "Analyst Forecasts & Expectation Surveys",
+     en: "Analyst forecasts and recommendations, surveys of expectations of professionals, firms or households (I/B/E/S, Survey of Professional Forecasters, 分析师预测)."}
+  - {id: household, zh: 家庭、个人与劳动力, label_en: "Households, Individuals & Workers",
+     en: "Household or individual surveys and administrative records, brokerage or bank account records, employer-employee data (CHFS、CFPS、CHARLS、人口普查; SCF, PSID, 券商账户数据)."}
+  - {id: macro, zh: 宏观与政策, label_en: "Macro & Policy Series",
+     en: "National macro series, interest and policy rates, central-bank actions and communication, country-level panels (GDP、CPI、利率、货币供应量、央行沟通)."}
+  - {id: regional, zh: 地区与城市统计, label_en: "Regional & City Statistics",
+     en: "Province, city or county panels, statistical yearbooks, local-government budgets and debt, land sales (省级、地级市、县域面板，统计年鉴，土地出让，地方政府债务)."}
+  - {id: trade, zh: 贸易与海关, label_en: "Trade & Customs",
+     en: "Customs transactions, bilateral trade flows, tariffs, input-output tables, FDI records (海关数据、进出口、关税、投入产出表)."}
+  - {id: fx-capital-flows, zh: 汇率与跨境资本, label_en: "FX & Cross-Border Capital",
+     en: "Exchange rates, currency returns, cross-border capital flows and holdings (汇率、跨境资本流动、陆股通)."}
+  - {id: patent, zh: 专利与创新, label_en: "Patents & Innovation",
+     en: "Patent filings and citations, R&D records, scientific publications (专利申请、专利引用、研发投入)."}
+  - {id: real-estate, zh: 房地产与土地, label_en: "Real Estate & Land",
+     en: "House prices and transactions, commercial property, land prices (房价、住房交易、土地价格)."}
+  - {id: high-frequency, zh: 高频与逐笔, label_en: "High-Frequency & Tick Data",
+     en: "Intraday trades and quotes, order books, order-level or account-level trading records from an exchange (高频、逐笔委托、订单簿; TAQ)."}
+  - {id: alternative, zh: 另类数据, label_en: "Alternative Data",
+     en: "Satellite images, web traffic and search, mobile location, card or e-commerce transactions, app usage, images, audio or video (卫星、搜索指数、消费流水、手机定位)."}
+  - {id: crypto, zh: 加密资产与链上数据, label_en: "Crypto & On-Chain Data",
+     en: "Cryptocurrency prices, exchange and on-chain transaction data."}
+  - {id: experimental, zh: 实验与自建调查数据, label_en: "Experimental & Own-Survey Data",
+     en: "Data produced by the authors' own experiment or survey."}
+  - {id: none, zh: 无数据（纯理论）, label_en: "No Data (Pure Theory)",
+     en: "A purely theoretical or methodological paper with no data. Use alone."}
+  - {id: unstated, zh: 未说明, label_en: "Not Stated",
+     en: "The paper uses data but the title and abstract do not say what kind. Use alone."}
+
+regions:
+  - {id: cn, zh: 中国, label_en: "China",
+     en: "Mainland China (中国、我国、A股、人民币、省市县)."}
+  - {id: us, zh: 美国, label_en: "United States",
+     en: "The United States."}
+  - {id: europe, zh: 欧洲, label_en: "Europe",
+     en: "European countries, the euro area, the UK."}
+  - {id: asia-pacific, zh: 亚太其他, label_en: "Other Asia-Pacific",
+     en: "Hong Kong, Taiwan, Japan, Korea, India, Southeast Asia, Australia and other Asia-Pacific economies."}
+  - {id: other-regions, zh: 其他地区, label_en: "Other Regions",
+     en: "Latin America, Africa, the Middle East, Canada and anywhere else named."}
+  - {id: global, zh: 跨国与全球, label_en: "Cross-Country / Global",
+     en: "A sample of many countries, or a question about the world economy or global markets (跨国样本、全球). Add a country only when the paper singles it out."}
+  - {id: none, zh: 无或未说明, label_en: "None / Not Stated",
+     en: "Pure theory or method with no setting, or the setting is not stated. Use alone."}
+
+# 判断时容易混的地方。原样写进提示。
+rules:
+  - "Tag only what the title and abstract say. Do not guess a method, a data source or a country that is not stated or clearly implied."
+  - "Region. Papers in Chinese-language journals: a sample described without a country (上市公司、城市、家庭、银行) is Chinese, use cn. Papers in English-language journals: never assume the US; use us only when the US, a US institution or market, or a US-only dataset (CRSP, Compustat, TRACE, 13F, Call Reports, HMDA) is named. Otherwise none."
+  - "Method. A paper that only says it uses a sample of firms, banks, funds, cities or households over some years and 'finds that…' is panel-regression. Use empirical-unstated only when even the sample is not described. Add did, iv, rdd or event-study only when the design is named or a policy, reform or shock is plainly used as one."
+  - "Method. When the paper names a design (did, iv, rdd, event-study, asset-pricing-tests, structural, experiment), give that design and do NOT add panel-regression as well: panel-regression is only for papers with no named design."
+  - "Method. theory is for analytical models; structural when the model is estimated; quantitative-model when it is calibrated or simulated. A paper can carry theory plus one empirical method."
+  - "Method. ml and text are for papers that USE those tools. A paper about the effects of AI on firms or workers that uses regressions is panel-regression (or did), with field digital-economy."
+  - "Data. Listed firms' accounting, ownership or governance variables are firm-financials; their stock returns are stock-market. A typical 'A股上市公司' corporate paper is firm-financials only, unless returns matter to the question."
+  - "Data. City- or province-level outcomes are regional; national series are macro. Digital-finance or policy indexes measured by city or province are regional."
+  - "Field. Choose by the paper's question, not by its data. Firm innovation explained by financing, governance or investors is corporate-finance (add firms-innovation only when innovation or productivity itself is the question). Green finance and climate risk in asset prices: the finance field first, environment-energy second."
+  - "Field. Local-government debt and 城投债: public (add credit-banking or asset-pricing when the question is about pricing or default). Monetary policy transmission through banks: macro-policy and credit-banking."
+  - "theory_zh / theory_en: a theory, hypothesis or named model that the title or abstract names or plainly builds on (信号理论、代理成本、有限关注、融资约束、中介资产定价; limits to arbitrage, q-theory). Empty when none is named. Not the paper's topic, not its finding, not a method, and not a transmission channel or effect (…渠道、…效应、…机制)."
+  - "datasets: only names written in the title or abstract, copied exactly as written (CRSP, CSMAR, Wind, 中国家庭金融调查, 中国工业企业数据库). A description such as 'A股上市公司数据' or 'loan-level data' is not a name: leave it out."
+  - "new_data: copy the words from the abstract that say the data are hand-collected, newly built, proprietary or used for the first time (手工收集、自建、独家、首次使用; hand-collected, novel dataset, proprietary). Empty when the abstract does not say so."
