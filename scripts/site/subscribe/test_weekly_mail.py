@@ -189,7 +189,9 @@ class RenderTest(unittest.TestCase):
         self.assertNotIn("/api/subscribe/go", mail["text"])
         self.assertNotIn("记录您点击", mail["text"])
         done = wm.personalize(mail, {"unsub": "u", "topics": "t", "feedback": "f", "reader": "Ab-_9"})
-        self.assertEqual(done["html"].count("&amp;r=Ab-_9\""), 23)
+        self.assertEqual(done["html"].count("&amp;r=Ab-_9\""), 23 + 1)  # the links, and the picture that notes the mail was loaded
+        self.assertIn('<img src="https://site.test/api/subscribe/open?w=2026-w50&amp;r=Ab-_9"', done["html"])
+        self.assertNotIn("/api/subscribe/open", plain["html"])  # a mail that notes nothing has no picture either
         self.assertNotIn("{{", done["html"] + done["text"])
         # every address a mail can lead to has a name for the summary
         names = wm.link_names(issue(), "https://site.test")
@@ -494,6 +496,58 @@ class SendTest(unittest.TestCase):
         self.assertEqual(self.follow(base, story)[0], 302)  # the old mail's links still lead somewhere
         self.assertEqual(len(self.store.clicks(WEEK)), 1)
 
+    def load(self, base, src, ua="Mozilla/5.0 (Macintosh) AppleWebKit Thunderbird", ip="203.0.113.7", method="GET"):
+        req = urllib.request.Request(src.replace("https://site.test", base), method=method, headers={"User-Agent": ua, "X-Real-IP": ip})
+        with urllib.request.urlopen(req) as r:
+            return r.status, r.headers.get("Content-Type"), r.read()
+
+    def pixel_of(self, address):
+        page = next(m for m in self.mails() if m["To"] == address).get_body(("html",)).get_content()
+        return html.unescape(re.search(r'<img src="([^"]+/api/subscribe/open\?[^"]+)"', page).group(1))
+
+    def test_a_mail_loaded_is_noted_with_where_it_came_from(self):
+        base = self.serve()
+        self.assertEqual(self.run_send()[0], 0)
+        a, b = self.pixel_of("a@example.com"), self.pixel_of("b@example.com")
+        status, kind, body = self.load(base, a)
+        self.assertEqual((status, kind, body[:6]), (200, "image/gif", b"GIF89a"))
+        self.load(base, a, ua="Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)", ip="66.249.0.1")
+        self.load(base, b, ua="Mozilla/5.0", ip="17.0.0.9")
+        self.load(base, b, method="HEAD")  # a checker: answered, nothing noted
+        self.load(base, re.sub(r"r=[^&]+", "r=sample", a))  # a sample mail, or a forwarded one: nobody known
+        self.load(base, a.replace(WEEK, "2026-w99x"))  # not an issue
+        opens = {r["email"]: r["n"] for r in self.store.opens(WEEK)}
+        self.assertEqual(opens, {"a@example.com": 2, "b@example.com": 1})
+        hits = [(h["email"], h["ip"], h["proxy"]) for h in self.store.hits(WEEK, "open")]
+        self.assertEqual(hits, [("a@example.com", "203.0.113.7", ""), ("a@example.com", "66.249.0.1", "gmail"),
+                                ("b@example.com", "17.0.0.9", "apple")])
+        self.assertIn("Thunderbird", self.store.hits(WEEK, "open")[0]["ua"])
+        # a click keeps its IP and User-Agent too
+        story = next(h for h in self.links_of("a@example.com") if "news.example%2F1&" in h)
+        req = urllib.request.Request(story.replace("https://site.test", base), headers={"User-Agent": "Mobile Safari", "X-Real-IP": "198.51.100.4"})
+        class Stay(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        with self.assertRaises(urllib.error.HTTPError):
+            urllib.request.build_opener(Stay).open(req)
+        click = self.store.hits(WEEK, "click")
+        self.assertEqual([(h["email"], h["url"], h["ip"], h["ua"]) for h in click],
+                         [("a@example.com", "https://news.example/1", "198.51.100.4", "Mobile Safari")])
+        # who unsubscribes takes opens and their details along
+        token = next(r["unsub_token"] for r in self.store.subscribed() if r["email"] == "a@example.com")
+        self.store.unsubscribe(token)
+        self.assertEqual([r["email"] for r in self.store.opens(WEEK)], ["b@example.com"])
+        self.assertEqual({h["email"] for h in self.store.hits(WEEK)}, {"b@example.com"})
+
+    def test_details_stop_growing_but_the_count_goes_on(self):
+        base = self.serve()
+        self.run_send()
+        a = self.pixel_of("a@example.com")
+        for _ in range(ss.HITS_PER_READER + 5):
+            self.load(base, a)
+        self.assertEqual(self.store.opens(WEEK)[0]["n"], ss.HITS_PER_READER + 5)
+        self.assertEqual(len(self.store.hits(WEEK, "open")), ss.HITS_PER_READER)
+
     def test_a_sample_mail_and_the_previews_use_the_same_kind_of_links_and_note_nothing(self):
         base = self.serve()  # the service made the key the links are signed with
         with redirect_stdout(io.StringIO()):
@@ -504,7 +558,7 @@ class SendTest(unittest.TestCase):
         self.assertTrue(all(h.endswith("&r=sample") for h in links))
         self.assertEqual(self.follow(base, links[0]), (302, "https://news.example/1"))
         self.assertEqual(self.store.clicks(WEEK), [])
-        self.assertEqual((Path(self.tmp.name) / "p" / f"{WEEK}-00.html").read_text(encoding="utf-8").count("&amp;r=sample\""), 23)
+        self.assertEqual((Path(self.tmp.name) / "p" / f"{WEEK}-00.html").read_text(encoding="utf-8").count("&amp;r=sample\""), 23 + 1)
 
     def click(self, address, url, at, again=None):
         self.store.db.execute("INSERT INTO clicks (week, email, url, first_at, last_at, n) VALUES (?, ?, ?, ?, ?, ?)",

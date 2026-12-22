@@ -5,8 +5,11 @@ A tiny HTTP service (standard library + SQLite) that listens on 127.0.0.1 only; 
 https://quant.hfthnu.com/api/subscribe/ to it. See README.md in this folder.
 
 What it stores, and nothing else: email, chosen finance domains (up to 3), status
-(pending / subscribed / unsubscribed), two random tokens (confirm, unsubscribe) and timestamps;
-what a reader wrote as a suggestion; and which links of a weekly mail a reader followed, and when.
+(pending / subscribed / unsubscribed), two random tokens (confirm, unsubscribe) and timestamps,
+the language of the mails and the page the sign-up came from; what a reader wrote as a suggestion
+or as the reason for leaving; and, for each weekly mail, when a reader's mail program loaded it
+and which links the reader followed, each with the IP address and User-Agent it came with.
+A reader who unsubscribes takes the opens and clicks along.
 
 Flow (double opt-in):
   POST /api/subscribe/              {"email", "domains": [...], "website": ""}  -> sends a confirm email
@@ -21,6 +24,9 @@ Flow (double opt-in):
   GET  /api/subscribe/go?w=…&u=…&s=…&r=… -> a link in a weekly mail: notes that reader r followed it,
                                         then sends the reader on to u. s signs w and u, so the service
                                         forwards only to addresses a mail really held
+  GET  /api/subscribe/open?w=…&r=…   -> the 1×1 picture at the end of a weekly mail: notes that the mail of
+                                        reader r was loaded (by the reader, or by a mail service's picture proxy)
+  POST /api/subscribe/leaving        {"t", "reason", "text"} -> why a reader unsubscribed (the page after it asks)
 The POST answer never says whether an address was already known, and neither does the status answer.
 
 Mail modes (MAIL_MODE, or picked automatically):
@@ -89,6 +95,14 @@ REMIND_AFTER_DAYS = 3  # one reminder, this long after the confirm mail, then no
 WATCH_TTL = 3600  # seconds for which the page that took a sign-up may ask whether the link was clicked
 WATCH_MAX = 5000  # sign-ups being watched at one time; beyond that the oldest are forgotten
 MAX_LINK = 2000  # characters of an address a weekly mail's link may lead to
+MAX_UA = 400  # characters of a User-Agent kept
+HITS_PER_READER = 30  # rows of detail kept per reader, issue and kind (opens, clicks); the counts go on
+LEAVING_REASONS = ("too-often", "not-relevant", "language", "other")  # the choices on the page after unsubscribing
+LEAVING_REASON_NAMES = {"too-often": "太频繁", "not-relevant": "内容不相关", "language": "语言不合适", "other": "其他"}
+LEAVING_MAX_CHARS = 300
+SOURCE_MAX = 200  # characters of the sign-up page's path kept
+# The picture at the end of a weekly mail: a transparent GIF of one pixel.
+PIXEL = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
 REPORT_AFTER_DAYS = 3  # `clicks --due`: an issue's clicks are summed up this long after it went out
 # A mail gateway that checks links opens all of them at once; nobody reads that fast. This many links
 # within this many seconds are not counted (a link the reader follows again later is).
@@ -130,7 +144,9 @@ CREATE TABLE IF NOT EXISTS subscribers (
   unsubscribed_at TEXT,
   reminded_at    TEXT,
   lang           TEXT NOT NULL DEFAULT 'zh',  -- the language of the reader's mails: zh | en (chosen when signing up)
-  page_lang      TEXT                         -- the language of the page the reader signed up on; NULL before 2026-12-22
+  page_lang      TEXT,                        -- the language of the page the reader signed up on; NULL before 2026-12-22
+  source_page    TEXT,                        -- the path of the page whose subscribe box took the sign-up; NULL before 2026-12-23
+  source         TEXT                         -- which button opened the box (header, menu, auto, weekly, …)
 );
 -- one row per weekly mail and reader, so that no issue reaches anybody twice
 CREATE TABLE IF NOT EXISTS sends (
@@ -156,6 +172,35 @@ CREATE TABLE IF NOT EXISTS clicks (
   last_at  TEXT NOT NULL,
   n        INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (week, email, url)
+);
+-- when a reader's weekly mail was loaded (the picture at its end): one row per issue and reader
+CREATE TABLE IF NOT EXISTS opens (
+  week     TEXT NOT NULL,
+  email    TEXT NOT NULL,
+  first_at TEXT NOT NULL,
+  last_at  TEXT NOT NULL,
+  n        INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (week, email)
+);
+-- every open and click, with where it came from; at most HITS_PER_READER rows per kind, issue and reader
+CREATE TABLE IF NOT EXISTS hits (
+  id     INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind   TEXT NOT NULL CHECK (kind IN ('open', 'click')),
+  week   TEXT NOT NULL,
+  email  TEXT NOT NULL,
+  url    TEXT,
+  at     TEXT NOT NULL,
+  ip     TEXT,
+  ua     TEXT,
+  proxy  TEXT              -- a mail service that fetched the picture for the reader: gmail, apple, yahoo, … ('' when none is known)
+);
+CREATE INDEX IF NOT EXISTS hits_reader ON hits (email, week, kind);
+-- why readers left: what they ticked on the page after unsubscribing (one answer per address, the last one)
+CREATE TABLE IF NOT EXISTS leaving (
+  email   TEXT PRIMARY KEY,
+  reason  TEXT NOT NULL,
+  text    TEXT NOT NULL DEFAULT '',
+  at      TEXT NOT NULL
 );
 -- the service's own notes: the key that signs the links of the weekly mails, which issues' clicks were posted
 CREATE TABLE IF NOT EXISTS meta (
@@ -225,10 +270,14 @@ class Store:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN lang TEXT NOT NULL DEFAULT 'zh'")
         if "page_lang" not in columns:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN page_lang TEXT")
+        for column in ("source_page", "source"):  # databases made before the sign-up's page was noted
+            if column not in columns:
+                self.db.execute(f"ALTER TABLE subscribers ADD COLUMN {column} TEXT")
         self.lock = threading.Lock()
 
     def subscribe(self, email: str, domains: List[str], send: bool = True, lang: str = "zh",
-                  page_lang: Optional[str] = None) -> Optional[Dict]:
+                  page_lang: Optional[str] = None, source_page: Optional[str] = None,
+                  source: Optional[str] = None) -> Optional[Dict]:
         """Store or refresh a subscription. Returns {"email", "confirm_token"} when this is a new or
         renewed sign-up (send a confirm mail if `send`, and notify), or None when nothing changed
         that needs a mail or a notification.
@@ -237,7 +286,8 @@ class Store:
         `pending_unsent()` + `mark_sent()` mail it later.
 
         lang: the language the reader chose for the mails (a new choice replaces the old one);
-        page_lang: the language of the page the form was on, kept to see where readers come from.
+        page_lang: the language of the page the form was on, kept to see where readers come from;
+        source_page and source: the page whose subscribe box it was and the button that opened the box.
         """
         with self.lock:
             row = self.db.execute("SELECT status, confirm_sent_at, domains FROM subscribers WHERE email=?", (email,)).fetchone()
@@ -249,9 +299,9 @@ class Store:
             sent_at = ts if send else None
             if row is None:
                 self.db.execute(
-                    "INSERT INTO subscribers (email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at, lang, page_lang)"
-                    " VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?)",
-                    (email, json.dumps(domains), token, secrets.token_urlsafe(24), ts, sent_at, lang, page_lang),
+                    "INSERT INTO subscribers (email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at, lang,"
+                    " page_lang, source_page, source) VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (email, json.dumps(domains), token, secrets.token_urlsafe(24), ts, sent_at, lang, page_lang, source_page, source),
                 )
             elif row[0] == "subscribed" or (row[0] == "pending" and not send and row[1] is None):
                 # already in, or already queued: just update topics and language, no mail, no notification
@@ -265,8 +315,8 @@ class Store:
                     return None
                 self.db.execute(
                     "UPDATE subscribers SET domains=?, status='pending', confirm_token=?, confirm_sent_at=?, lang=?,"
-                    " page_lang=COALESCE(?, page_lang) WHERE email=?",
-                    (json.dumps(domains), token, sent_at, lang, page_lang, email),
+                    " page_lang=COALESCE(?, page_lang), source_page=COALESCE(?, source_page), source=COALESCE(?, source) WHERE email=?",
+                    (json.dumps(domains), token, sent_at, lang, page_lang, source_page, source, email),
                 )
             return {"email": email, "confirm_token": token}
 
@@ -346,7 +396,8 @@ class Store:
                 "UPDATE subscribers SET status='unsubscribed', unsubscribed_at=?, confirm_token=NULL WHERE email=?",
                 (now_iso(), row[0]),
             )
-            self.db.execute("DELETE FROM clicks WHERE email=?", (row[0],))  # who leaves takes the reading history along
+            for table in ("clicks", "opens", "hits"):  # who leaves takes the reading history along
+                self.db.execute(f"DELETE FROM {table} WHERE email=?", (row[0],))
             return row[0]
 
     def set_domains(self, token: str, domains: List[str]) -> bool:
@@ -415,11 +466,22 @@ class Store:
             self.db.execute("INSERT OR IGNORE INTO meta (key, value, at) VALUES ('link-key', ?, ?)", (secrets.token_hex(32), now_iso()))
         return bytes.fromhex(self.note("link-key")[0])
 
-    def add_click(self, links: "Links", reader: str, week: str, url: str) -> bool:
+    def _reader(self, links: "Links", reader: str) -> Optional[str]:
+        """The confirmed reader's address that a mark in a weekly mail stands for."""
+        return next((e for (e,) in self.db.execute("SELECT email FROM subscribers WHERE status='subscribed'")
+                     if hmac.compare_digest(links.reader(e).encode(), reader.encode())), None)
+
+    def _hit(self, kind: str, week: str, email: str, url: Optional[str], now: str, ip: str, ua: str) -> None:
+        """One row of detail, while the reader has fewer than HITS_PER_READER of this kind in this issue."""
+        (n,) = self.db.execute("SELECT count(*) FROM hits WHERE email=? AND week=? AND kind=?", (email, week, kind)).fetchone()
+        if n < HITS_PER_READER:
+            self.db.execute("INSERT INTO hits (kind, week, email, url, at, ip, ua, proxy) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (kind, week, email, url, now, (ip or "")[:64], (ua or "")[:MAX_UA], mail_proxy(ua, ip)))
+
+    def add_click(self, links: "Links", reader: str, week: str, url: str, ip: str = "", ua: str = "") -> bool:
         """Note that the confirmed reader whom `reader` stands for followed a link of an issue."""
         with self.lock:
-            email = next((e for (e,) in self.db.execute("SELECT email FROM subscribers WHERE status='subscribed'")
-                          if hmac.compare_digest(links.reader(e).encode(), reader.encode())), None)
+            email = self._reader(links, reader)
             if not email:
                 return False
             now = now_iso()
@@ -427,7 +489,39 @@ class Store:
             if not again.rowcount:
                 self.db.execute("INSERT INTO clicks (week, email, url, first_at, last_at, n) VALUES (?, ?, ?, ?, ?, 1)",
                                 (week, email, url, now, now))
+            self._hit("click", week, email, url, now, ip, ua)
             return True
+
+    def add_open(self, links: "Links", reader: str, week: str, ip: str = "", ua: str = "") -> bool:
+        """Note that the weekly mail of the confirmed reader whom `reader` stands for was loaded."""
+        with self.lock:
+            email = self._reader(links, reader)
+            if not email:
+                return False
+            now = now_iso()
+            again = self.db.execute("UPDATE opens SET last_at=?, n=n+1 WHERE week=? AND email=?", (now, week, email))
+            if not again.rowcount:
+                self.db.execute("INSERT INTO opens (week, email, first_at, last_at, n) VALUES (?, ?, ?, ?, 1)", (week, email, now, now))
+            self._hit("open", week, email, None, now, ip, ua)
+            return True
+
+    def opens(self, week: str) -> List[Dict]:
+        rows = self.db.execute("SELECT email, first_at, last_at, n FROM opens WHERE week=? ORDER BY first_at", (week,))
+        return [{"email": e, "first_at": a, "last_at": b, "n": n} for e, a, b, n in rows]
+
+    def hits(self, week: str, kind: Optional[str] = None) -> List[Dict]:
+        rows = self.db.execute("SELECT kind, email, url, at, ip, ua, proxy FROM hits WHERE week=? AND (? IS NULL OR kind=?) ORDER BY at",
+                               (week, kind, kind))
+        return [dict(zip(("kind", "email", "url", "at", "ip", "ua", "proxy"), r)) for r in rows]
+
+    def add_leaving(self, token: str, reason: str, text: str) -> Optional[str]:
+        """Why a reader who has unsubscribed left; the address, or None for a token of nobody who left."""
+        with self.lock:
+            row = self.db.execute("SELECT email FROM subscribers WHERE unsub_token=? AND status='unsubscribed'", (token,)).fetchone()
+            if not row:
+                return None
+            self.db.execute("INSERT OR REPLACE INTO leaving (email, reason, text, at) VALUES (?, ?, ?, ?)", (row[0], reason, text, now_iso()))
+            return row[0]
 
     def clicks(self, week: str) -> List[Dict]:
         rows = self.db.execute("SELECT email, url, first_at, last_at, n FROM clicks WHERE week=? ORDER BY email, first_at, url", (week,))
@@ -537,25 +631,25 @@ def confirm_words(lang: str, host: str, names: List[str], day: str, reminder: bo
     """Everything the confirm mail says, in the reader's language (Chinese: formal, "您")."""
     if lang == "en":
         return {
-            "html": "en", "greeting": "Hello,", "h1": "Confirm your subscription to the AI × Finance Weekly",
-            "subject": ("Reminder: please confirm your subscription to the AI × Finance Weekly" if reminder
+            "html": "en", "greeting": "Hi there!", "h1": "Confirm your subscription to AI × Finance Weekly",
+            "subject": ("Reminder: please confirm your subscription to AI × Finance Weekly" if reminder
                         else "Please confirm your subscription: AI × Finance Weekly"),
-            "lead": (f"You recently subscribed to the AI × Finance Weekly at {host} but have not yet confirmed your email address. "
+            "lead": (f"You recently subscribed to AI × Finance Weekly at {host} but have not yet confirmed your email address. "
                      "Please click the button below to complete your subscription. If you no longer wish to subscribe, simply ignore "
                      "this email; we will not remind you again." if reminder else
-                     "Thank you for subscribing to the AI × Finance Weekly. Please click the button below to confirm that this email "
-                     "address is yours. Once confirmed, you will receive a new issue every week."),
+                     "Thank you for subscribing to AI × Finance Weekly. Please click the button below to confirm your email. "
+                     "Once confirmed, you will receive a new issue every week."),
             "late": (f"When you subscribed on {day}, our mailing service was not yet set up, so this confirmation comes late. "
                      "We apologise for the delay.") if day else "",
             "button": "Confirm subscription", "link_word": "link",
             "topics_head": "Your topics",
-            "topics": ("You chose: " + ", ".join(names) + ". Each issue picks papers from these topics first and fills the rest "
-                       "from other topics." if names else "You did not choose any topics, so each issue's papers are spread evenly "
-                       "across all topics."),
-            "topics_more": " You can change them at any time from the link at the bottom of each issue.",
+            "topics": ("You chose: " + ", ".join(names) + "." if names
+                       else "You did not choose any topics, so each issue's papers are spread evenly across all topics."),
+            "topics_more": ("Each issue picks papers from these topics first and fills the rest from other topics. " if names else "")
+                           + "You can change your topics at any time from the link at the bottom of each issue.",
             "issue_head": "What you will get",
-            "issue": ("Each issue brings 5 top stories, several more news items and about 10 new AI × finance papers, each with a "
-                      "short English summary and a link to the original. "),
+            "issue": ("The week's 5 biggest AI × finance stories, a handful of other news worth reading and about 10 new "
+                      "papers, each with a short summary and a link to the original source."),
             "sample_text": "Read the latest issue",
             "valid": (f"This link is valid for {CONFIRM_TTL_DAYS} days. If you did not sign up, please ignore this email; we will "
                       "not email this address again."),
@@ -573,9 +667,9 @@ def confirm_words(lang: str, host: str, names: List[str], day: str, reminder: bo
         "late": f"您于 {day}提交订阅时，我们的发信邮箱尚未开通，确认邮件因此延迟至今，敬请谅解。" if day else "",
         "button": "确认订阅", "link_word": "链接",
         "topics_head": "关注方向",
-        "topics": ("您选择的方向：" + "、".join(names) + "。每期论文将优先从上述方向中选取，其余由其他方向补充。" if names
+        "topics": ("您选择的方向：" + "、".join(names) + "。" if names
                    else "您未选择关注方向，每期论文将在各方向中均衡选取。"),
-        "topics_more": "您可随时通过周报邮件底部的链接调整。",
+        "topics_more": ("每期论文将优先从上述方向中选取，其余由其他方向补充。" if names else "") + "您可随时通过周报邮件底部的链接调整。",
         "issue_head": "周报内容",
         "issue": "每期周报汇总本周 5 条头条、数条其他要闻，以及约 10 篇 AI × 金融领域的新论文，均附中文摘要与原文链接。",
         "sample_text": "查看最近一期",
@@ -615,7 +709,7 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
 
     text = "\n".join([
         w["greeting"], "", lead_text, *([late] if late else []), "", f"{w['button']}{w['colon']}{link}", "",
-        f"{w['topics_head']}{w['colon']}{topics}{topics_more}", "",
+        f"{w['topics_head']}{w['colon']}{topics}", topics_more, "",
         f"{w['issue_head']}{w['colon']}{issue.strip()}", f"{w['sample_text']}{w['colon']}{sample}", "", valid, "",
         w["site_name"], home,
     ]) + "\n"
@@ -659,9 +753,11 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
 {rule}
 <tr><td class="px" style="padding:20px 32px 0;">
   <p style="{head}">{e(w['topics_head'])}</p>
-  <p style="{para}">{e(topics)}{e(topics_more)}</p>
+  <p style="{para}margin-bottom:8px;">{e(topics)}</p>
+  <p style="{para}">{e(topics_more)}</p>
   <p style="{head}">{e(w['issue_head'])}</p>
-  <p style="{para}">{e(issue)}<a href="{e(sample)}" style="color:{MAIL_INK};font-weight:700;white-space:nowrap;">{e(w['sample_text'])}</a></p>
+  <p style="{para}margin-bottom:10px;">{e(issue)}</p>
+  <p style="margin:0 0 22px;font-size:15px;line-height:25px;"><a href="{e(sample)}" style="color:{MAIL_INK};font-weight:700;white-space:nowrap;">{e(w['sample_text'])} →</a></p>
   <p style="{small}">{e(valid)}</p>
 </td></tr>
 <tr><td class="px" align="right" style="padding:26px 32px 30px;text-align:right;">
@@ -780,6 +876,26 @@ def clean_feedback(raw) -> Optional[str]:
     text = "".join(ch for ch in raw.replace("\r\n", "\n").replace("\r", "\n") if ch in "\n\t" or ch.isprintable())
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text if 0 < len(text) <= FEEDBACK_MAX_CHARS else None
+
+
+def mail_proxy(ua: str, ip: str = "") -> str:
+    """The mail service that fetched a weekly mail's picture on the reader's behalf, from the User-Agent;
+    '' when it looks like the reader's own mail program. Such fetches say that the mail arrived and was
+    (or may soon be) shown, not who read it, and their IP address is the service's, not the reader's:
+      gmail   Gmail loads pictures through its proxy (GoogleImageProxy) when the mail is opened;
+      apple   Apple Mail's privacy protection loads every picture of a mail in advance, opened or not,
+              and says only "Mozilla/5.0";
+      yahoo, outlook, qq, netease, feishu: the same for these services' proxies, where they name themselves."""
+    ua = ua or ""
+    low = ua.lower()
+    for needle, name in (("googleimageproxy", "gmail"), ("ggpht.com", "gmail"), ("yahoomailproxy", "yahoo"),
+                         ("outlook", "outlook"), ("ms-office", "outlook"), ("qqmail", "qq"), ("netease", "netease"),
+                         ("mail.163", "netease"), ("feishu", "feishu"), ("lark", "feishu")):
+        if needle in low:
+            return name
+    if ua.strip() == "Mozilla/5.0":
+        return "apple"
+    return ""
 
 
 class Links:
@@ -906,15 +1022,31 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                     and not re.search(r"[\x00-\x20\x7f]", url) and links.signed(week, url, signature)):
                 return self._redirect("/")
             if note and reader:
-                store.add_click(links, reader, week, url)
+                store.add_click(links, reader, week, url, self._ip(), self.headers.get("User-Agent") or "")
             self.send_response(302)
             self.send_header("Location", quote(url, safe=":/?#[]@!$&'()*+,;=%~-._"))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
 
+        def _pixel(self, note: bool):
+            """The picture at the end of a weekly mail; on GET it notes that the reader's mail was loaded."""
+            q = parse_qs(urlsplit(self.path).query)
+            week, reader = ((q.get(k) or [""])[0] for k in ("w", "r"))
+            if note and reader and WEEK_RE.match(week) and len(reader) <= 64:
+                store.add_open(links, reader, week, self._ip(), self.headers.get("User-Agent") or "")
+            self.send_response(200)
+            self.send_header("Content-Type", "image/gif")
+            self.send_header("Content-Length", str(len(PIXEL)))
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, private")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(PIXEL)
+
         def do_HEAD(self):  # link checkers: where the link leads, and nothing is noted
             if self._route()[0] == "/api/subscribe/go":
                 return self._go(note=False)
+            if self._route()[0] == "/api/subscribe/open":
+                return self._pixel(note=False)
             self.send_response(405)
             self.end_headers()
 
@@ -949,6 +1081,8 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             path, token = self._route()
             if path == "/api/subscribe/go":
                 return self._go(note=True)
+            if path == "/api/subscribe/open":
+                return self._pixel(note=True)
             if path == "/api/subscribe/confirm":
                 en = self._english(token)
                 ok = bool(token) and store.confirm(token)
@@ -958,7 +1092,9 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 gone = store.unsubscribe(token) if token else None
                 if gone:
                     feishu.notify(f"退订：{gone}｜现有 {store.active_count()} 人")
-                return self._redirect(("/en" if en else "") + ("/subscribe/unsubscribed" if gone else "/subscribe/invalid"))
+                # the page after it asks why, and sends the answer with the token it finds after the #
+                return self._redirect(("/en" if en else "") + (f"/subscribe/unsubscribed#{urlencode({'t': token})}" if gone
+                                                                else "/subscribe/invalid"))
             if path == "/api/subscribe/domains":  # the page that changes topics shows the current ones first
                 domains = store.domains_by_token(token) if token else None
                 return self._json(200 if domains is not None else 404, {"ok": domains is not None, "domains": domains or []})
@@ -985,6 +1121,17 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 if domains is None or not isinstance(body.get("t"), str):
                     return self._json(400, {"ok": False, "error": "bad-request"})
                 return self._json(200, {"ok": store.set_domains(body["t"], domains)})
+            if path == "/api/subscribe/leaving":
+                body = self._body() or {}
+                reason, text = body.get("reason"), body.get("text") or ""
+                if reason not in LEAVING_REASONS or not isinstance(body.get("t"), str) or not isinstance(text, str):
+                    return self._json(400, {"ok": False, "error": "bad-request"})
+                text = re.sub(r"\s+", " ", text).strip()[:LEAVING_MAX_CHARS] if reason == "other" else ""
+                who = store.add_leaving(body["t"], reason, text)
+                if not who:
+                    return self._json(404, {"ok": False, "error": "unknown-reader"})
+                feishu.notify(f"退订原因：{who}｜{LEAVING_REASON_NAMES[reason]}" + (f"｜{text}" if text else ""))
+                return self._json(200, {"ok": True})
             if path == "/api/subscribe/feedback":
                 body = self._body() or {}
                 text = clean_feedback(body.get("text"))
@@ -1015,8 +1162,13 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             # the language the reader chose for the mails, and that of the page the form was on
             page_lang = body.get("page") if body.get("page") in LANGS else None
             lang = body.get("lang") if body.get("lang") in LANGS else (page_lang or "zh")
+            # the page whose subscribe box it was (a path on the site), and the button that opened the box
+            source_page = body.get("from") if isinstance(body.get("from"), str) and body["from"].startswith("/") else None
+            source_page = re.sub(r"[\x00-\x20\x7f]", "", source_page)[:SOURCE_MAX] if source_page else None
+            source = body.get("source") if isinstance(body.get("source"), str) and re.fullmatch(r"[a-z-]{1,20}", body["source"]) else None
             watch = watchers.add(email)  # before the mail goes out: a click can come at any time after it
-            pending = store.subscribe(email, domains, send=mailer.sends_now, lang=lang, page_lang=page_lang)
+            pending = store.subscribe(email, domains, send=mailer.sends_now, lang=lang, page_lang=page_lang,
+                                      source_page=source_page, source=source)
             if pending:
                 if mailer.sends_now:
                     try:
@@ -1026,6 +1178,7 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                         sys.stderr.write(f"{now_iso()} confirm mail failed: {type(exc).__name__}\n")
                         return self._json(502, {"ok": False, "error": "mail-failed"})
                 where = f"（在{'英文站' if page_lang == 'en' else '中文站'}订阅）" if page_lang else ""
+                where += f"｜来自 {source_page}" if source_page else ""
                 feishu.notify(f"新订阅：{email}｜关心：{domain_label(domains)}｜周报语言：{LANG_NAMES[lang]}{where}"
                               f"｜现有 {store.active_count()} 人"
                               + ("" if mailer.sends_now else "（确认信待发）"))
