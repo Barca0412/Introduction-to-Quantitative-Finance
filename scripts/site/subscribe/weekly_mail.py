@@ -38,6 +38,7 @@ N_PAPERS = 10      # papers per mail (the WeChat edition has 5)
 N_FOCUS = 6        # at most this many of them from the reader's interests
 N_OTHERS = 6       # "其他值得一看"
 N_FOCUS_NEWS = 3   # at most this many of those from the reader's fields
+N_SITE = 4         # at most this many items of "本站新内容"
 MAX_LABELS = 2     # field labels per story or paper
 UNSUB, TOPICS, FEEDBACK = "{{UNSUB_URL}}", "{{TOPICS_URL}}", "{{FEEDBACK_URL}}"
 READER = "{{READER}}"  # in the links that note a click: stands for the reader, and can do nothing else
@@ -64,6 +65,8 @@ SERIF = "Georgia,'Times New Roman','Songti SC',SimSun,serif"
 FOOT_TEXT = "资讯和论文总结由大模型整理，引用请以原文为准。"
 NOTED_TEXT = "为改进选题，本站会记录您点击了信中的哪些链接。"
 SITE_NAME = "AI+金融与量化研究资源站"
+# The site's vision, as settled with the editor on 2026-12-19 (the home page has the same words): not to be reworded.
+VISION = "致力于成为 AI × 金融领域的开放研究基础设施，让人类研究者和 AI Agent 都能够发现、理解、验证已有研究，并拓展研究前沿。"
 # The two QR codes at the end of a mail travel inside it (as inline parts, "cid:" in the page), so they show
 # without the reader allowing remote pictures and nothing is fetched when a mail is opened. A file that is
 # missing is simply left out: mail-assets/wechat-qr.png (the WeChat account) and mail-assets/site-qr.png.
@@ -190,6 +193,8 @@ class Mail:
         self.full = self.url(links.get("issue") or f"/news/{self.week}/")
         self.radar = self.url(links.get("radar") or "/arxiv/")
         self.papers = view["focus"] + view["rest"]
+        # "本站新内容": what the site itself gained that week, written by the editors, the same for every reader
+        self.site_news = [x for x in (data.get("site") or []) if x.get("title") and x.get("url")][:N_SITE]
         names = view["names"]
         if not view["picked"]:
             self.note, self.note_link = "", ""  # nothing to say: the footer has the link for choosing topics
@@ -230,6 +235,9 @@ def link_names(data: Dict, site: str) -> Dict[str, Tuple[str, str]]:
     links = data.get("links") or {}
     names[site_url(site, data["id"], links.get("issue") or f"/news/{data['id']}/")] = ("按钮", "看完整一期")
     names[site_url(site, data["id"], links.get("radar") or "/arxiv/")] = ("按钮", "更多论文")
+    for x in (data.get("site") or [])[:N_SITE]:
+        if x.get("title") and x.get("url"):
+            names[site_url(site, data["id"], x["url"])] = ("本站新内容", x["title"])
     return names
 
 
@@ -339,10 +347,12 @@ def build_page(mail: Mail) -> str:
     view = mail.view
 
     def section_title(text: str, count: Optional[int] = None) -> str:
-        badge = (f'&nbsp;<span style="display:inline-block;background:{ACCENT};color:{INK};border-radius:6px;padding:0 7px;'
-                 f'font-size:12px;line-height:20px;font-weight:700;">{count}</span>') if count else ""
-        return (f'<tr><td class="px" style="padding:24px 32px 8px;font-family:{SANS};font-size:13px;line-height:20px;'
-                f'font-weight:600;letter-spacing:1px;color:{MUTED};">{e(text)}{badge}</td></tr>')
+        # A heading a reader finds at a glance: large, dark, with a short yellow rule under it (no coloured side bar).
+        badge = (f'&nbsp;<span style="display:inline-block;vertical-align:3px;background:{ACCENT};color:{INK};border-radius:6px;padding:0 8px;'
+                 f'font-size:14px;line-height:22px;font-weight:700;">{count}</span>') if count else ""
+        return (f'<tr><td class="px" style="padding:30px 32px 6px;font-family:{SANS};">'
+                f'<div style="font-size:20px;line-height:28px;font-weight:700;color:{INK};">{e(text)}{badge}</div>'
+                f'<div style="width:32px;height:3px;line-height:3px;font-size:0;background:{ACCENT};margin-top:8px;">&nbsp;</div></td></tr>')
 
     top = ""
     for i, x in enumerate(view["top"], 1):
@@ -361,12 +371,24 @@ def build_page(mail: Mail) -> str:
                  f'<td valign="top" style="padding:8px 0;font-family:{SANS};font-size:15px;line-height:24px;color:{INK};">'
                  f'{e(x["text"])}&nbsp; {sources(mail, x, 1)}</td></tr></table></td></tr>')
 
+    site = ""
+    for i, x in enumerate(mail.site_news):
+        border = "" if i == 0 else f"border-top:1px solid {RULE};"
+        site += (f'<tr><td class="px" style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="{border}">'
+                 f'<tr><td valign="top" style="padding:10px 0;font-family:{SANS};">'
+                 f'<div style="font-size:15.5px;line-height:25px;font-weight:600;">'
+                 f'<a href="{e(mail.go(mail.url(x["url"])))}" style="color:{INK};text-decoration:underline;">{e(x["title"])}</a></div>'
+                 f'<div style="font-size:14.5px;line-height:24px;color:{INK};padding-top:2px;">{e(x.get("text") or "")}</div>'
+                 f'</td></tr></table></td></tr>')
+    if site:
+        site = section_title('本站新内容') + site + f'<tr><td class="px" style="padding:14px 32px 0;"><div style="border-bottom:1px solid {RULE};"></div></td></tr>'
+
     note = (f'<tr><td class="px" style="padding:0 32px 4px;font-family:{SANS};font-size:13.5px;line-height:22px;color:{MUTED};">'
             f'{e(mail.note)} <span style="white-space:nowrap;">{link(TOPICS, mail.note_link, INK, 13.5)}</span></td></tr>') if mail.note else ""
     pp = ""
     for name, group in mail.groups:
         if name:
-            pp += (f'<tr><td class="px" style="padding:14px 32px 0;font-family:{SANS};font-size:14px;line-height:22px;font-weight:700;color:{INK};">'
+            pp += (f'<tr><td class="px" style="padding:16px 32px 0;font-family:{SANS};font-size:15.5px;line-height:24px;font-weight:700;color:{INK};">'
                    f'{e(name)} · {len(group)} 篇</td></tr>')
         for i, p in enumerate(group):
             border = "" if i == 0 else f"border-top:1px solid {RULE};"
@@ -381,11 +403,12 @@ def build_page(mail: Mail) -> str:
 <tr><td bgcolor="{INK}" class="px" style="background:{INK};border-radius:8px 8px 0 0;padding:24px 32px 22px;font-family:{SANS};">
   <div class="h1" style="font-size:26px;line-height:34px;font-weight:700;color:{BG};"><span style="color:{ACCENT};">●</span>&nbsp;{e(mail.title)}</div>
   <div style="font-size:14px;line-height:22px;color:#b9c3bd;padding-top:2px;">{mail.dates}</div>
+  <div style="font-size:13px;line-height:21px;color:#b9c3bd;padding-top:12px;margin-top:12px;border-top:1px solid #2c4a3b;">{e(VISION)}</div>
 </td></tr>
 <tr><td bgcolor="{PAPER}" style="background:{PAPER};border-radius:0 0 8px 8px;padding:0 0 8px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td class="px" style="padding:18px 32px;font-family:{SANS};font-size:14.5px;line-height:24px;color:{MUTED};border-bottom:1px solid {RULE};">{e(mail.summary)}</td></tr>
-{section_title('本周要闻', len(view['top']))}{top}
+{site}{section_title('本周要闻', len(view['top']))}{top}
 {section_title('其他值得一看')}{more}
 {section_title('本周论文', len(mail.papers))}{note}{pp}
 <tr><td class="px" style="padding:22px 32px 18px;">{button(mail.go(mail.full), f"看完整一期（{mail.events} 件事）")}{button(mail.go(mail.radar), '更多论文', SURFACE)}{button(FEEDBACK, '反馈与建议', SURFACE)}</td></tr>
@@ -399,7 +422,13 @@ def build_page(mail: Mail) -> str:
 
 def build_text(mail: Mail) -> str:
     view = mail.view
-    lines = [f"{mail.title}（{mail.dates}）", "", mail.summary, "", "【本周要闻】"]
+    lines = [f"{mail.title}（{mail.dates}）", VISION, "", mail.summary, ""]
+    if mail.site_news:
+        lines.append("【本站新内容】")
+        for x in mail.site_news:
+            lines += [f"· {x['title']}：{x.get('text') or ''}", f"  {mail.url(x['url'])}"]
+        lines.append("")
+    lines.append("【本周要闻】")
     for i, x in enumerate(view["top"], 1):
         lines.append(f"{i}. {x['text']}")
         if x.get("links"):

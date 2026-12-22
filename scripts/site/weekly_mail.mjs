@@ -8,8 +8,14 @@
 // only the server knows the readers. Everything in these files is already public on the site:
 // the news issue (/news/<week>/) and the radar's paper pages.
 //
+// "本站新内容" (what the site itself gained, shown to every reader between the week's summary and its top
+// stories) is written by the editors in data/weekly-mail/site-news.json: one entry per item, with the day it
+// went live, a short title, one sentence for readers and the page on the site. A week's mail carries the
+// entries whose day falls in that week, at most four, in the file's order. Only what readers can use goes
+// in: new sections, pages, sources, lessons; not deployment, search metadata or the admin pages.
+//
 // Overrides for tests: WEEKLY_MAIL_OUT_DIR.
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DATA_DIR, loadRadar } from './paper_pages.mjs'
@@ -21,9 +27,11 @@ import { newsRange, newsWeekNo, newsWeekPath } from '../../docs/.vitepress/theme
 export const MAIL = {
   version: 1,
   others: 14, // more stories than one mail shows (6): the sender moves a reader's fields to the front
+  site: 4, // items of "本站新内容" per mail
   orgs: 2, // institutions per paper
   links: 3, // sources per story
 }
+export const SITE_NEWS_FILE = fileURLToPath(new URL('../../data/weekly-mail/site-news.json', import.meta.url))
 export const OUT_DIR = process.env.WEEKLY_MAIL_OUT_DIR || fileURLToPath(new URL('../../docs/public/weekly-mail/', import.meta.url))
 
 const ids = (list) => (list || []).filter((id) => id && id !== 'none')
@@ -49,8 +57,24 @@ function paper({ record, detail }) {
   }
 }
 
-/** Everything one week's mail can draw on: the issue's top stories, more stories by score, all the week's papers. */
-export function mailData(week, news, dir = DATA_DIR) {
+/** The editors' list of what the site gained (see the top of this file); [] when there is none. */
+export function loadSiteNews(file = SITE_NEWS_FILE) {
+  if (!existsSync(file)) return []
+  const items = JSON.parse(readFileSync(file, 'utf8'))
+  if (!Array.isArray(items)) throw new Error(`${file}: expected a list`)
+  items.forEach((x, i) => {
+    for (const key of ['date', 'title', 'text', 'url']) {
+      if (typeof x?.[key] !== 'string' || !x[key].trim()) throw new Error(`${file}: item ${i + 1} needs "${key}"`)
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) throw new Error(`${file}: item ${i + 1}: date is YYYY-MM-DD`)
+    if (!x.url.startsWith('/')) throw new Error(`${file}: item ${i + 1}: url is a path on the site, starting with /`)
+  })
+  return items
+}
+
+/** Everything one week's mail can draw on: the issue's top stories, more stories by score, all the week's papers,
+ *  and what the site itself gained that week. */
+export function mailData(week, news, dir = DATA_DIR, siteNews = []) {
   const own = news.events.filter((e) => e.week === week.id)
   const byKey = new Map(own.map((e) => [e.key, e]))
   const top = week.picks.map((k) => byKey.get(k)).filter(Boolean).map(story).filter(Boolean)
@@ -70,17 +94,20 @@ export function mailData(week, news, dir = DATA_DIR) {
       papers: papers.length, core: papers.filter((p) => p.r === 3).length },
     links: { issue: newsWeekPath('zh', week.id), weekly: weeklyPath(week.id), radar: '/arxiv/' },
     top, others, papers,
+    site: siteNews.filter((x) => x.date >= week.from && x.date <= week.to).slice(0, MAIL.site)
+      .map(({ date, title, text, url }) => ({ date, title, text, url })),
   }
 }
 
 /** One file per news week; weeks that are gone lose their file. Returns the ids written. */
-export function writeMailData(outDir = OUT_DIR, file = NEWS_FILE, hiddenFile = HIDDEN_FILE, dir = DATA_DIR) {
+export function writeMailData(outDir = OUT_DIR, file = NEWS_FILE, hiddenFile = HIDDEN_FILE, dir = DATA_DIR, siteFile = SITE_NEWS_FILE) {
   rmSync(outDir, { recursive: true, force: true })
   const news = loadNews(file, hiddenFile)
   if (!news) return []
+  const siteNews = loadSiteNews(siteFile)
   mkdirSync(outDir, { recursive: true })
   return news.weeks.map((week) => {
-    writeFileSync(join(outDir, `${week.id}.json`), JSON.stringify(mailData(week, news, dir)))
+    writeFileSync(join(outDir, `${week.id}.json`), JSON.stringify(mailData(week, news, dir, siteNews)))
     return week.id
   })
 }

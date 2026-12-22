@@ -57,6 +57,12 @@ def fields(papers):
     return Counter(p["fd"][0] for p in papers)
 
 
+def e_url(url):
+    """How a link address looks inside a mail's page that sends links through the site (quoted in the u= part)."""
+    from urllib.parse import quote_plus
+    return quote_plus(url)
+
+
 class SelectTest(unittest.TestCase):
     def test_no_interests_spreads_papers_over_the_fields(self):
         view = wm.select(issue())
@@ -191,6 +197,28 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(names["https://news.example/1"], ("要闻", "第 1 条要闻（彭博）"))
         self.assertEqual(names["https://site.test/arxiv/paper/p0/?utm_source=weekly-mail&utm_medium=email&utm_campaign=2026-w50"], ("论文", "Paper 0"))
         self.assertEqual(sorted(n for k, n in names.values() if k == "按钮"), ["更多论文", "看完整一期"])
+
+    def test_the_vision_heads_every_mail(self):
+        mail = wm.render(issue(), [], "https://site.test")
+        self.assertIn(wm.VISION, mail["html"])
+        self.assertIn(wm.VISION, mail["text"].splitlines()[1])
+
+    def test_site_news_sits_between_the_summary_and_the_top_stories_and_is_noted_when_followed(self):
+        site = [{"date": "2026-12-08", "title": f"新内容 {i}", "text": f"第 {i} 条说明。", "url": f"/page-{i}/"} for i in range(5)]
+        plain = wm.render(issue(), [], "https://site.test")
+        self.assertNotIn("本站新内容", plain["html"] + plain["text"])  # an issue without the list mails as before
+        mail = wm.render({**issue(), "site": site}, ["d:credit-banking"], "https://site.test", sign=lambda week, url: "sig")
+        page = mail["html"]
+        self.assertLess(page.index("本站新内容"), page.index("新内容 0"))
+        self.assertLess(page.index("新内容 3"), page.index("本周要闻&nbsp;"))  # the heading, not the preheader
+        self.assertNotIn("新内容 4", page)  # four at most
+        self.assertIn("第 0 条说明。", page)
+        self.assertIn(e_url("https://site.test/page-0/?utm_source=weekly-mail&utm_medium=email&utm_campaign=2026-w50"), page)
+        text = mail["text"]
+        self.assertLess(text.index("【本站新内容】"), text.index("【本周要闻】"))
+        self.assertIn("https://site.test/page-1/?utm_source=weekly-mail", text)
+        names = wm.link_names({**issue(), "site": site}, "https://site.test")
+        self.assertEqual(names["https://site.test/page-2/?utm_source=weekly-mail&utm_medium=email&utm_campaign=2026-w50"], ("本站新内容", "新内容 2"))
 
     def test_the_ending_signs_off_in_two_lines_and_shows_only_the_qr_codes_there_are(self):
         with tempfile.TemporaryDirectory() as tmp:
