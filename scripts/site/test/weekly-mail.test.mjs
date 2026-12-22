@@ -78,7 +78,7 @@ test('one file per news week, with what the mail says about the week', () => {
   assert.deepEqual([w50.id, w50.weekNo, w50.from, w50.to, w50.current], ['2026-w50', 50, '2026-12-07', '2026-12-13', false])
   assert.equal(w50.title, 'AI × 金融周报 第 50 周')
   assert.deepEqual(w50.stats, { sources: 46, collected: 2451, relevant: 160, events: 24, papers: 4, core: 3 })
-  assert.deepEqual(w50.links, { issue: '/news/2026-w50/', weekly: '/weekly/2026-w50/', radar: '/arxiv/' })
+  assert.deepEqual(w50.links, { issue: '/news/2026-w50/', weekly: '/weekly/2026-w50/', radar: '/arxiv/', issueEn: '/en/news/2026-w50/', radarEn: '/en/arxiv/' })
   assert.equal(read('2026-w51').current, true) // the sender refuses to mail a week that is still running
 })
 
@@ -88,7 +88,8 @@ test('top stories in the issue order; more stories by score, repeats of a top st
   assert.deepEqual(w50.top.map((s) => s.text), ['据报Nscale因融资问题暂缓数据中心项目。', '摩根大通建AI实验室训练基础模型。'])
   assert.deepEqual(w50.top[1].domains, ['asset-pricing', 'trading'])
   assert.deepEqual(w50.top[0].domains, ['credit-banking']) // 'none' is not a field
-  assert.deepEqual(w50.top[0].links, [{ name: '甲', url: 'https://example.com/nscale' }, { name: '乙', url: 'https://example.org/nscale' }])
+  // a source without an English name keeps its own name in the English mail
+  assert.deepEqual(w50.top[0].links, [{ name: '甲', nameEn: '甲', url: 'https://example.com/nscale' }, { name: '乙', nameEn: '乙', url: 'https://example.org/nscale' }])
   assert.equal(w50.top[0].kind, '融资与资本市场')
   // more than one mail shows, so the sender can move a reader's fields up
   assert.equal(w50.others.length, MAIL.others)
@@ -121,13 +122,14 @@ test('without news data nothing is written, and old files do not stay', () => {
 })
 
 test('"本站新内容": the entries that went live in the week, at most four, in the file\'s order', () => {
-  const item = (date, n) => ({ date, title: `新内容 ${n}`, text: `第 ${n} 条的说明。`, url: `/page-${n}/`, note: 'not mailed' })
+  const item = (date, n) => ({ date, title: `新内容 ${n}`, text: `第 ${n} 条的说明。`, url: `/page-${n}/`, note: 'not mailed',
+    ...(n === 1 ? { title_en: `New ${n}`, text_en: `About item ${n}.` } : {}) })
   const siteFile = siteFixture([item('2026-12-06', 0), item('2026-12-07', 1), item('2026-12-13', 2), item('2026-12-09', 3),
     item('2026-12-10', 4), item('2026-12-11', 5), item('2026-12-14', 6)])
   const { read } = build(newsFixture(), radarFixture(), siteFile)
   const w50 = read('2026-w50')
   assert.deepEqual(w50.site.map((x) => x.title), ['新内容 1', '新内容 2', '新内容 3', '新内容 4'])
-  assert.deepEqual(w50.site[0], { date: '2026-12-07', title: '新内容 1', text: '第 1 条的说明。', url: '/page-1/' })
+  assert.deepEqual(w50.site[0], { date: '2026-12-07', title: '新内容 1', text: '第 1 条的说明。', url: '/page-1/', titleEn: 'New 1', textEn: 'About item 1.' })
   assert.deepEqual(read('2026-w51').site.map((x) => x.title), ['新内容 6'])
 })
 

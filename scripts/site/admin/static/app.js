@@ -358,17 +358,20 @@ function pageSubscribe() {
     tile('今天的发信', s.mail_today.recipients, { sub: `个收件人，上限 ${s.mail_today.limit}；共 ${s.mail_today.mails} 封` })))
 
   // the reader list, filterable
-  const filt = S.readerFilter || (S.readerFilter = { status: 'all', q: '' }) // kept across the once-a-minute refresh
+  const filt = S.readerFilter || (S.readerFilter = { status: 'all', lang: 'all', q: '' }) // kept across the once-a-minute refresh
+  if (!filt.lang) filt.lang = 'all'
   const holder = h('div', {})
   const draw = () => {
     const q = filt.q.trim().toLowerCase()
-    const rows = s.readers.filter((r) => (filt.status === 'all' || r.status === filt.status) &&
+    const rows = s.readers.filter((r) => (filt.status === 'all' || r.status === filt.status) && (filt.lang === 'all' || r.lang === filt.lang) &&
       (!q || r.email.toLowerCase().includes(q) || r.school.toLowerCase().includes(q)))
     holder.replaceChildren(table([
       { t: '邮箱', f: (r) => r.email },
       { t: '学校', f: (r) => r.school },
       { t: '状态', f: (r) => h('span', { class: 'tag ' + r.status, text: { subscribed: '已订阅', pending: '待确认', unsubscribed: '已退订' }[r.status] }) },
       { t: '关心的方向', f: (r) => r.topics },
+      { t: '周报语言', nw: true, f: (r) => ({ zh: '中文', en: '英文' }[r.lang] || r.lang) },
+      { t: '订阅页面', nw: true, f: (r) => ({ zh: '中文站', en: '英文站' }[r.page_lang] || '—') },
       { t: '订阅时间', nw: true, f: (r) => bj(r.created_at) },
       { t: '确认信发出', nw: true, f: (r) => (r.waiting_for_mail ? '还没发' : bj(r.confirm_sent_at)) },
       { t: '确认时间', nw: true, f: (r) => bj(r.confirmed_at) },
@@ -380,18 +383,30 @@ function pageSubscribe() {
   const cnt = (k) => s.readers.filter((r) => r.status === k).length
   const status = dropdown('状态', [['all', `全部（${s.readers.length}）`], ['subscribed', `已订阅（${cnt('subscribed')}）`],
     ['pending', `待确认（${cnt('pending')}）`], ['unsubscribed', `已退订（${cnt('unsubscribed')}）`]], filt.status, (k) => { filt.status = k; draw() })
+  const lcnt = (k) => s.readers.filter((r) => r.lang === k).length
+  const lang = dropdown('周报语言', [['all', '全部语言'], ['zh', `中文（${lcnt('zh')}）`], ['en', `英文（${lcnt('en')}）`]], filt.lang, (k) => { filt.lang = k; draw() })
   draw()
-  out.push(h('div', { class: 'grid' }, card(`读者（${s.readers.length} 个邮箱）`, { full: true, src: '订阅库', note: '发提醒信、补发确认信、发周报，仍然在服务器上用命令行做；看板只看不发。' }, h('div', { class: 'filters' }, search, status), holder)))
+  out.push(h('div', { class: 'grid' }, card(`读者（${s.readers.length} 个邮箱）`, { full: true, src: '订阅库', note: '发提醒信、补发确认信、发周报，仍然在服务器上用命令行做；看板只看不发。「订阅页面」从 12 月 22 日起才记，之前订阅的是「—」，周报语言都是中文。' }, h('div', { class: 'filters' }, search, status, lang), holder)))
 
   const grid = h('div', { class: 'grid' })
   const g = s.growth.slice(-90)
   grid.append(card('人数变化', { full: true, src: '订阅库', note: '每天结束时的人数。' },
     lineChart(g.map((r) => r.day), [{ name: '已订阅', values: g.map((r) => r.subscribed) }, { name: '待确认', values: g.map((r) => r.pending) }, { name: '已退订', values: g.map((r) => r.unsubscribed) }])))
+  if (s.langs) {
+    grid.append(card('按周报语言', { src: '订阅库', note: '读者订阅时自己选的周报语言。' }, table([
+      { t: '语言', f: (r) => r.lang }, { t: '已订阅', n: true, f: (r) => r.subscribed }, { t: '待确认', n: true, f: (r) => r.pending },
+      { t: '已退订', n: true, f: (r) => r.unsubscribed }], s.langs, { empty: '还没有读者' })))
+    grid.append(card('在哪个站订阅的', { src: '订阅库', note: '只算已订阅和待确认的读者；12 月 22 日以前订阅的没有记录。' }, bars(s.page_langs)))
+  }
   grid.append(card('读者来自哪里', { src: '按邮箱后缀认学校' }, bars(s.schools)))
   grid.append(card('读者选的方向', { src: '订阅库', note: '只算已订阅和待确认的读者。' }, bars(s.topics)))
   const t = T()
   const fun = t ? t.funnels.find((f) => f.name === '订阅框') : null
   if (fun) grid.append(card(`订阅框转化（近 ${S.period} 天）`, { src: 'Umami 事件', umami: 'events', note: '同一位访客在这段时间里先后做到哪一步。最后一步只算在订阅框上等到确认的人；在别的设备点确认的不在这里，看上面的「新确认」。' }, funnel(fun.steps)))
+  for (const site of ['中文站', '英文站']) {
+    const f = t ? t.funnels.find((x) => x.name === `订阅框（${site}）`) : null
+    if (f) grid.append(card(`订阅框转化 · ${site}（近 ${S.period} 天）`, { src: 'Umami 事件', umami: 'events', note: site === '英文站' ? '订阅框出现在 /en/ 开头的页面上。' : '订阅框出现在中文页面上。' }, funnel(f.steps)))
+  }
   out.push(grid)
 
   out.push(h('h2', { text: '每期周报' }))
@@ -574,7 +589,7 @@ function pagePaths() {
     tile('算得出时长的访问', sm.timed_visits, { sub: sm.visits ? `占全部访问的 ${Math.round((100 * sm.timed_visits) / sm.visits)}%` : '' })))
   const grid = h('div', { class: 'grid' })
   grid.append(card('一次访问看了几页', { src: '访问次数' }, bars(Object.entries(ppv).filter(([k]) => k !== '0').map(([k, n]) => [k === '6' ? '6 页及以上' : `${k} 页`, n]), { share: true })))
-  for (const f of t.funnels.filter((f) => f.name !== '订阅框')) {
+  for (const f of t.funnels.filter((f) => !f.name.startsWith('订阅框'))) {
     grid.append(card(`${f.name}漏斗`, { src: '访客在这段时间里先后做到哪一步', umami: 'funnels' }, funnel(f.steps)))
   }
   grid.append(card('最常见的浏览路径', { full: true, src: '每次访问的前三步', umami: 'journeys' }, bars(t.journeys, { limit: 20 })))
