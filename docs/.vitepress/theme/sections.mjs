@@ -1,0 +1,48 @@
+// 全站栏目（2026-12-22 定的结构，见 reports/site-roadmap/站点结构与访问路径_2026-12-22.md）。
+// 页头的一级栏目和下拉、手机底栏和「更多」面板都从这一份清单取；以后各页顶上的栏目条也用它。
+//
+// 每个栏目：
+//   key    栏目名的文案 key（site.<key>）
+//   href   点栏目名去的页面。研究、开源与数据的总览页还没做，先指向各自最主要的一页
+//   split  页头里在它前面画一道竖线：左边四个是“看内容”的，右边两个是“拿来用”的
+//   groups 下拉里的二级栏目：[文案 key, 路径, 只在哪种语言显示]；路径为 null 的是“开发中”，不能点
+//   match  当前页属于这个栏目时，页头里这一项加粗（路径已去掉语言前缀）
+//   ready  false 时先不显示：资本与产业等资本页合并后再打开
+export const SECTIONS = [
+  {
+    id: 'research', key: 'navResearch', href: '/arxiv/',
+    groups: [
+      { key: 'secAcademic', items: [['secRadar', '/arxiv/'], ['secJournal', '/library/papers'], ['secConferences', '/library/conferences'], ['secScholars', '/library/scholars']] },
+      { key: 'secIndustry', items: [['secReports', '/library/'], ['secOverseas', '/library/overseas']] },
+    ],
+    match: /^\/(?:arxiv|paper|library(?!\/(?:opensource|code)(?:\/|$)))(?:\/|$)/,
+  },
+  {
+    id: 'capital', key: 'navCapital', href: '/capital/', ready: false,
+    groups: [{ items: [['secDeals', '/capital/'], ['secIndustryTopics', '/industry/']] }],
+    match: /^\/(?:capital|industry)(?:\/|$)/,
+  },
+  {
+    id: 'news', key: 'navNews', href: '/news/',
+    groups: [{ items: [['secDaily', '/news/'], ['secWeekly', '/weekly/', 'zh'], ['secRegulation', '/regulation/'], ['secEvents', '/events/']] }],
+    match: /^\/(?:news|weekly|events|regulation)(?:\/|$)/,
+  },
+  { id: 'atlas', key: 'navAtlas', href: '/atlas/', match: /^\/atlas(?:\/|$)/ },
+  {
+    id: 'open', key: 'navOpen', href: '/library/opensource', split: true,
+    groups: [{ items: [['secOpensource', '/library/opensource'], ['secRepro', null], ['secData', null], ['secFactors', null], ['secTutorials', '/tutorials/']] }],
+    match: /^\/(?:library\/(?:opensource|code)|tutorials|wiki|resources)(?:\/|$)/,
+  },
+  { id: 'agent', key: 'navAgent', href: '/agent/', match: /^\/agent(?:\/|$)/ },
+]
+
+// 当前语言下要显示的栏目（去掉还没上线的栏目和别的语言才有的条目）
+export function sectionsFor(code) {
+  return SECTIONS.filter((s) => s.ready !== false).map((s) => ({
+    ...s,
+    groups: s.groups?.map((g) => ({ ...g, items: g.items.filter(([, , only]) => !only || only === code) })),
+  }))
+}
+
+// 当前页属于哪个栏目；不属于任何栏目（首页、投稿与联系、关于）时返回 undefined
+export const sectionOf = (path) => SECTIONS.find((s) => s.ready !== false && s.match.test(path))?.id

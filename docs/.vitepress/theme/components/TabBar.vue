@@ -1,51 +1,40 @@
 <script setup>
-// 手机宽度（≤ 760px）的底部标签栏：首页、论文、资讯、研报、更多。桌面上不显示（tokens.css 里
-// 也把右上角的菜单按钮在手机上藏掉，栏目都从这里进）。「更多」从底部拉出一张卡片，放其余栏目、
-// 订阅和搜索。用户 12-12 在预览里选的 A 浅色底栏。
+// 手机宽度（≤ 760px）的底部标签栏。2026-12-22 起按页头的一级栏目排：研究、资本与产业、资讯、全景图、更多
+// （资本与产业上线前，这一格先放开源与数据）。桌面上不显示。「更多」从底部拉出一张卡片，按栏目列出全部二级栏目，
+// 再放投稿与联系、关于与引用和订阅。用户 12-12 在预览里选的 A 浅色底栏。栏目清单在 ../sections.mjs。
 import { computed } from 'vue'
 import { useResponsiveMenu } from '../useResponsiveMenu.js'
 import { useI18n } from '../i18n/index.js'
 import { openSubscribe } from '../subscribe.js'
-import { NEWS_LIVE } from './news/newsText.mjs'
+import { sectionsFor, sectionOf } from '../sections.mjs'
 
 const { t, link, path, code } = useI18n()
 const { open, close, toggle } = useResponsiveMenu()
 
 const ICON = {
-  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  papers: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  research: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  capital: '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
   news: '<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>',
-  library: '<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>',
+  atlas: '<path d="M14.1 5.55a2 2 0 0 0 1.8 0l3.65-1.83A1 1 0 0 1 21 4.62v12.76a1 1 0 0 1-.55.9l-4.55 2.27a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.65 1.83A1 1 0 0 1 3 19.38V6.62a1 1 0 0 1 .55-.9L8.1 3.45a2 2 0 0 1 1.8 0z"/><path d="M15 5.76v15"/><path d="M9 3.24v15"/>',
+  open: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
   more: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
 }
 
-const tabs = [
-  ['home', 'tabHome', '/'],
-  ['papers', 'tabPapers', '/arxiv/'],
-  ...(NEWS_LIVE ? [['news', 'tabNews', '/news/']] : []),
-  ['library', 'tabLibrary', '/library/'],
-]
-// 「更多」里的栏目；周报只有中文版。
-const more = computed(() => [
-  ['navAtlas', '/atlas/'],
-  ['navEvents', '/events/'],
-  ['navAgent', '/agent/'],
-  ['navTutorials', '/tutorials/'],
-  ...(code.value === 'zh' ? [['tabWeekly', '/weekly/']] : []),
-  ['navContact', '/contact'],
-  ['footAboutCite', '/about'],
-])
-const inMore = computed(() => more.value.some(([, url]) => current(url)))
-const current = p => p === '/' ? path.value === '/' : path.value.startsWith(p.replace(/\/$/, ''))
+const sections = computed(() => sectionsFor(code.value))
+const here = computed(() => sectionOf(path.value))
+// 底栏放前四个看内容的栏目；资本与产业还没上线时，开源与数据补上第四格
+const tabs = computed(() => sections.value.filter((s) => s.id !== 'agent').slice(0, 4))
+const inMore = computed(() => !!here.value && !tabs.value.some((s) => s.id === here.value))
+const other = [['navContact', '/contact'], ['footAboutCite', '/about']]
+const isPage = (url) => path.value.replace(/\.html$/, '') === url.replace(/\/$/, '') || path.value === url
 
 function subscribe() { close(); openSubscribe('tabbar') }
-function search() { close(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })) }
 </script>
 
 <template>
   <nav class="tab-bar" :aria-label="t('site.navLabel')">
-    <a v-for="[icon, key, url] in tabs" :key="url" :href="link(url)" :class="{ on: current(url) }" :aria-current="current(url) ? 'page' : undefined">
-      <svg viewBox="0 0 24 24" aria-hidden="true" v-html="ICON[icon]"></svg><span>{{ t(`site.${key}`) }}</span>
+    <a v-for="s in tabs" :key="s.id" :href="link(s.href)" :class="{ on: here === s.id }" :aria-current="here === s.id ? 'page' : undefined">
+      <svg viewBox="0 0 24 24" aria-hidden="true" v-html="ICON[s.id]"></svg><span>{{ t(`site.${s.key}`) }}</span>
     </a>
     <button type="button" :class="{ on: open || inMore }" :aria-expanded="open" aria-controls="tab-sheet" @click="toggle" @keydown.esc="close">
       <svg viewBox="0 0 24 24" aria-hidden="true" v-html="ICON.more"></svg><span>{{ t('site.tabMore') }}</span>
@@ -59,8 +48,18 @@ function search() { close(); window.dispatchEvent(new KeyboardEvent('keydown', {
       <p class="tab-sheet-title">{{ t('site.tabAll') }}</p>
     </div>
     <div class="tab-sheet-list">
-      <a v-for="[key, url] in more" :key="url" :href="link(url)" :aria-current="current(url) ? 'page' : undefined">{{ t(`site.${key}`) }}<span aria-hidden="true">›</span></a>
-      <button type="button" class="row" @click="search">{{ t('site.search') }}<span aria-hidden="true">›</span></button>
+      <template v-for="s in sections" :key="s.id">
+        <a class="sec" :href="link(s.href)" :aria-current="here === s.id ? 'page' : undefined">{{ t(`site.${s.key}`) }}<span aria-hidden="true">›</span></a>
+        <div v-if="s.groups" class="sec-items">
+          <template v-for="(g, gi) in s.groups" :key="gi">
+            <template v-for="[key, url] in g.items" :key="key">
+              <a v-if="url" :href="link(url)" :aria-current="isPage(url) ? 'page' : undefined">{{ t(`site.${key}`) }}</a>
+              <span v-else class="soon">{{ t(`site.${key}`) }}<small>{{ t('site.inDev') }}</small></span>
+            </template>
+          </template>
+        </div>
+      </template>
+      <a v-for="[key, url] in other" :key="url" :href="link(url)" :aria-current="isPage(url) ? 'page' : undefined">{{ t(`site.${key}`) }}<span aria-hidden="true">›</span></a>
       <button type="button" class="sub" @click="subscribe">{{ t('site.subscribeMenu') }}</button>
     </div>
   </div>
@@ -86,10 +85,13 @@ function search() { close(); window.dispatchEvent(new KeyboardEvent('keydown', {
   .tab-sheet a, .tab-sheet .row { display: flex; align-items: center; justify-content: space-between; min-block-size: 52px; padding: 0 4px; border: 0; border-block-end: 1px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 1rem; text-align: start; text-decoration: none; cursor: pointer; }
   .tab-sheet a span, .tab-sheet .row span { color: var(--muted); }
   .tab-sheet a[aria-current] { font-weight: 600; }
+  .tab-sheet a.sec { font-weight: 600; border-block-end: 0; }
+  /* 每个栏目下面的二级栏目：一行排几个，可换行 */
+  .tab-sheet .sec-items { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px 14px; border-block-end: 1px solid var(--rule); }
+  .tab-sheet .sec-items a, .tab-sheet .sec-items .soon { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 12px; border: 1px solid var(--control); border-radius: 999px; font-size: 0.875rem; }
+  .tab-sheet .sec-items .soon { color: var(--muted); }
+  .tab-sheet .sec-items .soon small { font-size: 0.6875rem; }
   .tab-sheet .sub { min-block-size: 46px; margin-block-start: 16px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
-  /* 右上角的菜单按钮交给底栏；首页上的深绿顶栏不变。 */
-  #site-header .site-menu { display: none; }
-  #site-header .site-nav > .gh-star { margin-inline-end: 0; }
 }
 @media print { .tab-bar, .tab-sheet, .tab-scrim { display: none !important; } }
 </style>

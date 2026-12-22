@@ -45,15 +45,41 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
 #site-header { position: sticky; inset-block-start: 0; z-index: 35; background: var(--bg); }
 
 /* 顶栏：站名、栏目、GitHub */
-.site-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 28px; min-block-size: 60px; padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; min-block-size: 60px; padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; }
 .site-name { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; letter-spacing: -0.01em; }
+/* 站名的短名只在放不下全名时用（下面的断点和手机宽度）；这条要写在断点前面，不然会把断点里的设置盖掉 */
+.site-name .name-short { display: none; }
+.sub-btn .sub-short { display: none; }
 .site-name i, .dot-mark { inline-size: 14px; block-size: 14px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); flex: none; display: inline-block; }
-.site-menu-panel { display: contents; }
-.site-links { display: flex; gap: 26px; margin-inline-start: auto; }
-.site-links a { color: var(--muted); white-space: nowrap; transition: color 120ms ease-out; }
-.site-links a:hover, .site-links a[aria-current] { color: var(--ink); }
-.site-links a[aria-current] { font-weight: 600; }
-.site-links .sub { font-size: var(--step-small); margin-inline-start: 4px; letter-spacing: 0; }
+/* 栏目（2026-12-22）：六个一级栏目排成一行、靠右，紧挨着右边的按钮（用户 12-22 定），第四、五个之间一道竖线；有二级栏目的带小箭头，下拉只列名称。
+   栏目清单在 sections.mjs。宽于 760px 时始终全部显示，放不下就先收间距、再收站名和 GitHub 上的字，不收进菜单按钮。 */
+.site-links { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+.nav-item { position: relative; }
+.nav-item > a { display: inline-flex; align-items: center; gap: 4px; block-size: 36px; padding-inline: 10px; border-radius: var(--radius); color: var(--muted); white-space: nowrap; transition: color 120ms ease-out, background-color 120ms ease-out; }
+.nav-item > a:hover, .nav-item.open > a { color: var(--ink); background: var(--surface); }
+.nav-item > a[aria-current] { color: var(--ink); font-weight: 600; }
+.nav-item .chev { inline-size: 10px; block-size: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; transition: transform 120ms ease-out; }
+.nav-item.open .chev { transform: rotate(180deg); }
+.site-sep { flex: none; inline-size: 1px; block-size: 18px; margin-inline: 8px; background: var(--control); }
+.nav-dd { position: absolute; inset-inline-start: 0; inset-block-start: calc(100% + 8px); z-index: 36; display: none; min-inline-size: 184px; padding: 6px; border: 1px solid var(--control); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 0.9375rem; }
+.nav-dd::before { content: ''; position: absolute; inset-inline: 0; inset-block-start: -10px; block-size: 10px; } /* 鼠标从栏目名移到下拉时不断开 */
+.nav-item.open .nav-dd { display: block; }
+.nav-dd a, .nav-dd .dd-soon { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 36px; padding: 6px 10px; border-radius: 4px; white-space: nowrap; }
+.nav-dd a:hover { background: var(--surface); }
+.nav-dd a[aria-current] { font-weight: 600; }
+.nav-dd .dd-g { margin: 10px 10px 2px; color: var(--muted); font-size: 0.75rem; }
+.nav-dd .dd-g:first-child { margin-block-start: 4px; }
+.nav-dd .dd-soon { color: var(--muted); cursor: default; }
+.nav-dd .dd-soon small { padding: 1px 7px; border: 1px solid var(--control); border-radius: 4px; font-size: 0.75rem; line-height: 1.5; }
+/* 右边：GitHub、语言、深浅色、订阅 */
+.site-acts { display: flex; align-items: center; gap: 18px; margin-inline-start: 8px; }
+/* 深浅色：和地球一样不套圆环、和文字一样高，线宽 1.5px；浅色时是月亮，深色时是太阳 */
+.theme-switch { position: relative; display: block; inline-size: 1.125em; block-size: 1.125em; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; font-size: inherit; }
+.theme-switch::before { content: ''; position: absolute; inset: -10px; }
+.theme-switch svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+.theme-switch svg * { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.theme-switch:hover { color: var(--ink-hover); }
+.theme-switch:active { transform: scale(0.94); }
 .gh-star { display: inline-flex; align-items: center; gap: 8px; block-size: 36px; padding-inline: 14px 4px; border-radius: var(--radius); background: var(--ink); color: var(--bg); font-weight: 600; font-size: 0.9375rem; white-space: nowrap; transition: background-color 120ms ease-out, transform 120ms ease-out; }
 .gh-star:hover { background: var(--ink-hover); }
 .gh-star:active { transform: scale(0.97); }
@@ -64,9 +90,7 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
 .sub-btn { display: inline-flex; align-items: center; gap: 8px; block-size: 36px; padding-inline: 14px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 0.9375rem; white-space: nowrap; transition: background-color 120ms ease-out, transform 120ms ease-out; }
 .sub-btn:hover { background: var(--accent-hover); }
 .sub-btn:active { transform: scale(0.97); }
-.sub-btn i, .sub-menu-item i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--accent-ink); flex: none; } /* 深绿色，深色模式下也不变 */
-.sub-menu-item { display: none; }
-.site-menu { display: none; block-size: 44px; padding-inline: 12px; margin-inline-end: -12px; white-space: nowrap; flex: none; }
+.sub-btn i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--accent-ink); flex: none; } /* 深绿色，深色模式下也不变 */
 
 /* 雷达自己的页面切换：顶栏下面一条细线，和站点导航用同一套字，只是更小、用下划线标出当前页；不再重复雷达的名字和小球 */
 #site-header { border-block-end: 1px solid var(--rule); }
@@ -117,41 +141,19 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
 .site-foot .foot-filing a { color: rgba(247, 247, 247, 0.6); text-decoration: none; }
 .site-foot .foot-filing a:hover { color: var(--bg); text-decoration: underline; }
 
-@media (max-width: 1080px) {
-  .site-links { gap: 18px; }
-  .site-links .sub { display: none; }
-}
-/* 顶栏有 9 个栏目，而内容区最宽只有 1440px，按原来的间距一行放不下：桌面宽度下收紧间距，并省掉"首页"（左边的站名本来就回首页）。
-   1380px 以下仍然收进"菜单"按钮，菜单里保留"首页"。 */
-@media (min-width: 1381px) {
-  .site-nav { column-gap: 18px; }
-  .site-links { gap: 16px; }
-  .site-links a:first-of-type { display: none; }
-}
-@media (min-width: 1381px) and (max-width: 1439px) { .site-links .sub, .site-nav .gh-star .label { display: none; } } /* 再窄一点：省掉论文雷达后面的英文名和 GitHub 按钮上的字 */
-/* 顶栏：放不下一行时改用"菜单"按钮，避免 GitHub 按钮掉到第二行（宽度说明见 style.css 顶栏部分） */
-@media (max-width: 1380px) {
-  .site-links { display: none; }
-  .site-nav { gap: 12px; }
-  .site-nav .gh-star { margin-inline-start: auto; }
-  .site-menu { display: inline-flex; align-items: center; }
-  .site-menu-panel { display: none; }
-  #site-header.has-radar-nav { --head-h: 106px; }
-  .site-nav.open .site-menu-panel {
-    display: block;
-    order: 9;
-    flex-basis: 100%;
-    max-block-size: calc(100svh - var(--head-h) - 12px - env(safe-area-inset-bottom));
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .site-nav.open .site-links { display: flex; flex-direction: column; gap: 0; margin-inline-start: 0; padding-block: 4px 16px; }
-  .site-nav.open .site-links a { display: flex; align-items: center; min-block-size: 44px; border-block-start: 1px solid var(--rule); }
-  .site-nav.open .site-links .sub { display: inline; }
-  .site-nav .sub-btn { display: none; }
-  .site-nav.open .sub-menu-item { display: flex; align-items: center; gap: 10px; min-block-size: 44px; font-weight: 600; color: var(--ink); text-align: start; }
-  .site-nav.open .sub-menu-item i { background: var(--accent); border: 1.5px solid var(--ink); }
-}
+/* 放不下一行时依次收，站名最后才动（用户 12-22：站名不能先没；GitHub 只有带星数时是深色按钮，去掉星数后就是手机上那样 22px 的标志）：先去掉 GitHub 上的字和星数，
+   再收栏目间距、去掉小箭头，然后站名换短名，再把“一键订阅”缩成“订阅”、继续收间距。中文到 761px 都留着短名；
+   英文栏目名长，每一步都比中文早，910px 以下只留小圆点。断点是逐 5px 量出来的（见 style.css 顶栏部分）。 */
+@media (max-width: 1360px) { .nav-item > a { padding-inline: 8px; } .site-acts { gap: 16px; } .site-nav .gh-star .label { display: none; } }
+@media (max-width: 1250px) { html:not([lang="zh-CN"]) .site-nav .gh-star .count { display: none; } html:not([lang="zh-CN"]) .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } html:not([lang="zh-CN"]) .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
+@media (max-width: 1180px) { html:not([lang="zh-CN"]) .site-name .name-full { display: none; } html:not([lang="zh-CN"]) .site-name .name-short { display: inline; } }
+@media (max-width: 1060px) { .site-nav .gh-star .count { display: none; } .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
+@media (max-width: 990px) { .site-sep { margin-inline: 4px; } .nav-item > a { padding-inline: 6px; } }
+@media (max-width: 960px) { .nav-item .chev { display: none; } .site-acts { gap: 14px; } }
+@media (max-width: 940px) { .site-name .name-full { display: none; } .site-name .name-short { display: inline; } }
+@media (max-width: 1020px) { html:not([lang="zh-CN"]) .sub-btn .sub-long { display: none; } html:not([lang="zh-CN"]) .sub-btn .sub-short { display: inline; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } }
+@media (max-width: 910px) { html:not([lang="zh-CN"]) .site-name .name-short { display: none; } }
+@media (max-width: 900px) { .sub-btn .sub-long { display: none; } .sub-btn .sub-short { display: inline; } .site-acts { gap: 12px; } .nav-item > a { padding-inline: 4px; } .site-sep { margin-inline: 2px; } }
 @media (max-width: 860px) {
   :root { --margin: 20px; }
   .radar-tabs { gap: 22px; overflow-x: auto; scrollbar-width: none; }
@@ -164,19 +166,15 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-nav .gh-star .label { display: none; }
   .site-name { font-size: 0.9375rem; gap: 8px; }
   .site-nav { column-gap: 8px; }
-  .site-menu { padding-inline: 8px; margin-inline-end: -8px; }
-  .site-nav > .gh-star { padding-inline: 4px; }
-  .site-nav > .gh-star > svg { display: none; }
 }
 
 /* 手机宽度（≤ 760px）：顶栏只占一行 52px。站名用短名，EN 不加框，GitHub 只留图标，菜单用三条线。
    首页上顶栏是深绿色，和手机封面（components/home-cover.css）连成一块。 */
-.site-name .name-short, .site-menu .menu-icon { display: none; }
 @media (max-width: 760px) {
   .site-nav { min-block-size: 52px; flex-wrap: wrap; column-gap: 6px; }
   .site-name { font-size: 0.9375rem; gap: 8px; }
   .site-name .name-full { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .site-name .name-short { display: inline; }
+  .site-name .name-short, html:not([lang="zh-CN"]) .site-name .name-short { display: inline; }
   .site-name i { inline-size: 12px; block-size: 12px; }
   /* 语言（地球，外面不套圆环、和文字一样高，用户 12-20 定；大小在 LangSwitch.vue 里按字号算）。 */
   /* 语言菜单：手机上按钮不在最右边，菜单改成贴着顶栏右边缘，不跟着按钮走，免得出屏幕 */
@@ -184,25 +182,20 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   #site-header .site-nav .lang-menu > ul { inset-inline-end: 12px; inset-block-start: calc(100% - 6px); }
   /* GitHub：22px 的圆（用户 12-12 定）。GitHub 的标志本身就是一个圆，里面的猫下方开口，再套一个深色圆
      看起来会偏（量出来四边各 3.5px，是居中的，但下边显得厚）。所以不另画圆，让标志自己铺满 22px。 */
-  #site-header .site-nav > .gh-star { flex: 0 0 22px; inline-size: 22px; min-inline-size: 22px; block-size: 22px; min-block-size: 0; margin-inline: auto 6px; background: none; color: var(--ink); }
-  #site-header .site-nav > .gh-star:hover { background: none; }
-  #site-header .site-nav > .gh-star > svg { inline-size: 22px; block-size: 22px; }
-  .site-menu { block-size: 40px; padding-inline: 8px; margin-inline-end: -8px; }
-  .site-menu .menu-icon { display: grid; gap: 4px; }
-  .site-menu .menu-icon i { display: block; inline-size: 18px; block-size: 2px; border-radius: 2px; background: currentColor; }
-  .site-menu .menu-text { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .site-nav.open .site-menu .menu-icon i:nth-child(2) { opacity: 0; }
-  .site-nav .site-tools summary { padding-inline: 4px; }
+  #site-header .site-acts > .gh-star { flex: 0 0 22px; inline-size: 22px; min-inline-size: 22px; block-size: 22px; min-block-size: 0; margin-inline: 0; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); }
+  #site-header .site-acts > .gh-star:hover { background: none; }
+  #site-header .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; }
+  /* 栏目交给底部标签栏（TabBar.vue），订阅在它的「更多」里 */
+  .site-links, .site-nav .sub-btn { display: none; }
+  .site-acts { margin-inline-start: auto; gap: 16px; }
   #site-header.on-home { background: var(--ink); color: var(--bg); border-block-end-color: rgba(247, 247, 247, 0.12); }
   /* 深色模式下 --ink 和 --bg 对调，这里固定成和首页封面一样的深底浅字 */
   .dark #site-header.on-home { --ink: #07160f; --bg: #f7f7f7; }
-  #site-header.on-home .site-name, #site-header.on-home .site-menu, #site-header.on-home .site-tools summary { color: var(--bg); }
+  #site-header.on-home .site-name, #site-header.on-home .theme-switch { color: var(--bg); }
   #site-header.on-home .site-name i { border-color: var(--accent); }
   /* 深绿顶栏上的地球：浅色线条，不用半透明灰（看不清） */
   #site-header.on-home .site-nav .lang-switch, #site-header.on-home .site-nav .lang-switch:hover, #site-header.on-home .site-nav .lang-menu[open] > .lang-switch { color: var(--bg); }
   #site-header.on-home .gh-star, #site-header.on-home .gh-star:hover { background: none; color: var(--accent); }
-  #site-header.on-home .site-nav.open .site-links a, #site-header.on-home .site-nav.open .sub-menu-item { color: var(--bg); border-block-start-color: rgba(247, 247, 247, 0.14); }
-  #site-header.on-home .site-nav.open .sub-menu-item i { border-color: var(--accent); }
 }
 /* 文档页顶上那条「菜单 / 回到顶部」只在 959px 以下出现：这时「回到顶部」一律不显示；只剩它时整条不显示，
    带侧栏的页面留下「菜单」（打开侧栏导航）。用户 12-12 定：手机端整体都不要出现「回到顶部」。 */
