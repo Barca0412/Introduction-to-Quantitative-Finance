@@ -62,7 +62,11 @@ async function send() {
 fieldset { margin: 0; padding: 0; border: 0; }
 .lv-q { margin-block-end: 12px; color: var(--ink); font-weight: 600; }
 .lv-opt { display: flex; align-items: center; gap: 10px; min-block-size: 40px; color: var(--ink); cursor: pointer; }
-.lv-opt input { inline-size: 18px; block-size: 18px; accent-color: #0d2a1c; }
+.lv-opt input { appearance: none; flex: none; inline-size: 18px; block-size: 18px; margin: 0; border: 1.5px solid #6b7670; border-radius: 50%; background: #fff; display: grid; place-content: center; cursor: pointer; }
+.lv-opt input::before { content: ''; inline-size: 8px; block-size: 8px; border-radius: 50%; background: #0d2a1c; transform: scale(0); transition: transform 0.12s ease-out; }
+.lv-opt input:checked { border-color: #0d2a1c; }
+.lv-opt input:checked::before { transform: scale(1); }
+.lv-opt input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lv-text { display: block; inline-size: 100%; margin-block-start: 8px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 8px; background: #fff; color: #0d2a1c; font: inherit; line-height: 1.6; resize: vertical; }
 .lv-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .lv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-block-start: 16px; }
