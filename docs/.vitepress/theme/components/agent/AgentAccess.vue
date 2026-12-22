@@ -6,7 +6,7 @@ import { data as initial } from '../../agent.data.js'
 import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './access.mjs'
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
-import { ArrowUpRight, Check, Copy, Search } from 'lucide-vue-next'
+import { Check, Copy, Search } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
 const { t, code, fmt, link } = useI18n()
@@ -104,7 +104,7 @@ async function run(value, from = 'typed') {
           <p ref="text" class="prompt">{{ prompt }}</p>
         </details>
         <p v-if="local && !setup" class="note">{{ t('agent.preview') }}</p>
-        <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }} ↗</a>
+        <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }}</a>
           </component>
     <details class="fold trial" @toggle="opened('trial')($event)">
       <summary>{{ t('agent.trial') }}</summary>
@@ -129,7 +129,7 @@ async function run(value, from = 'typed') {
           <template v-else>
             <article v-for="item in active.items" :key="item.id">
               <small>{{ [item.broker || item.provider || item.name || item.venue?.name || item.sources?.join(' / '), selected === 'meetings' && t('agent.scheduled'), recordDate(selected, item) || t('agent.notDated'), item.has_code && t('agent.withCode')].filter(Boolean).join(' · ') }}</small>
-              <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer" @click="track('agent-result', { dataset: selected })">{{ title(item) }} <ArrowUpRight :size="15" aria-hidden="true" /></a>
+              <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer" @click="track('agent-result', { dataset: selected })">{{ title(item) }}</a>
             </article>
             <p v-if="active.next_offset !== null" class="note">{{ t('agent.showing', { shown: active.items.length, count: fmt.number(active.total) }) }}</p>
           </template>
@@ -144,18 +144,18 @@ async function run(value, from = 'typed') {
       
       <div class="collections">
         <div v-for="name in collections" :key="name">
-          <a :href="link(pages[name])">{{ t('agent.' + name) }} ↗</a>
+          <a :href="link(pages[name])">{{ t('agent.' + name) }}</a>
           <strong>{{ fmt.number(initial.groups[name]?.count ?? '—') }}</strong>
           <p>{{ t('agent.' + name + 'Info') }}</p>
         </div>
       </div>
       <p class="note"><a :href="link('/arxiv/topic/')">{{ t('agent.topics') }}</a></p>
-          <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }} ↗</a></p>
+          <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
     </details>
     <details v-if="HOSTED.live" class="fold" @toggle="opened('api')($event)">
       <summary>{{ t('agent.hostedApi') }}</summary>
       <p class="note"><code>{{ HOSTED.example }}</code></p>
-      <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }} ↗</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI ↗</a></p>
+      <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }}</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI</a></p>
     </details>
     <details id="record" class="fold record" @toggle="opened('record')($event)">
       <summary>{{ t('agent.recordTitle') }}</summary>

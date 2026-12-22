@@ -44,8 +44,8 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
     </header>
     <p class="sw-links">
       <span class="sw-count">{{ t(cs ? 'resources.slCountCs' : 'resources.slCount', { nf: cs ? person.nx : person.nf, n: person.n }) }}</span>
-      <a v-if="person.home" :href="person.home" target="_blank" rel="noopener">{{ t('resources.slHome') }} ↗</a>
-      <a v-if="person.url && person.field !== 'cs'" :href="person.url" target="_blank" rel="noopener">{{ t('resources.slProfile') }} ↗</a>
+      <a v-if="person.home" :href="person.home" target="_blank" rel="noopener">{{ t('resources.slHome') }}</a>
+      <a v-if="person.url && person.field !== 'cs'" :href="person.url" target="_blank" rel="noopener">{{ t('resources.slProfile') }}</a>
     </p>
 
     <p v-if="failed" class="rc-note">{{ t('resources.slWorksFailed') }} <button type="button" class="rc-more" @click="emit('retry')">↻</button></p>

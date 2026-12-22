@@ -37,6 +37,8 @@ const destinations = {
   '/news/': () => import('./components/news/NewsPage.vue'),
   '/events/': () => import('./components/events/EventsPage.vue'),
   '/regulation/': () => import('./components/regulation/RegulationPage.vue'),
+  '/capital/': () => import('./components/capital/CapitalPage.vue'),
+  '/industry/': () => import('./components/industry/IndustryPage.vue'),
   '/agent/': () => import('./components/agent/AgentAccess.vue'),
   '/contact': () => import('./components/SiteArticle.vue'),
 }

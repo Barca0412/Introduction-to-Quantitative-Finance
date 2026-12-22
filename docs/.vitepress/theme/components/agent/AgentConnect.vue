@@ -6,7 +6,7 @@ import { computed, nextTick, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { connectors, copyText, HOSTED } from './access.mjs'
-import { ArrowUpRight, Check, Copy } from 'lucide-vue-next'
+import { Check, Copy } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
 const props = defineProps({ stats: { type: Object, required: true } })
@@ -104,7 +104,7 @@ async function copy(key, value, element, what) {
       </ol>
       <div class="actions" :class="{ linkFirst: tool.how === 'link' }">
         <a v-if="tool.open" class="btn" :class="tool.how === 'link' ? 'btn-accent' : 'btn-line'" :href="tool.open" target="_blank" rel="noopener" @click="track('agent-open', { tool: tool.id })">
-          {{ t(`agent.open.${tool.id}`) }} <ArrowUpRight :size="16" aria-hidden="true" />
+          {{ t(`agent.open.${tool.id}`) }}
         </a>
         <div class="snippet" :class="{ wide: isMessage(tool) }">
           <code ref="snippet">{{ text(tool) }}</code>

@@ -374,7 +374,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
                   <a class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="isOpen ? 'en' : undefined">{{ oname(it) }}</a>
                   <span class="rc-note">{{ onote(it) }}</span>
                 </div>
-                <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${visit(it)}: ${oname(it)}`">{{ visit(it) }} ↗</a></span>
+                <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${visit(it)}: ${oname(it)}`">{{ visit(it) }}</a></span>
               </li>
             </ol>
             <template v-else-if="s.subs">

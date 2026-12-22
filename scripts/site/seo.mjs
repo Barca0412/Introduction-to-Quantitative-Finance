@@ -26,6 +26,8 @@ const ROOT_PAGES = [
   ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期']] : []),
   ['会议、征稿与竞赛', '/events/', '金融学、计算机和 AI × 金融方向的学术会议、专题研讨会与竞赛的截稿、报名和会期，取自主办方官网并写明核对日期，截稿时刻换算成北京时间，可订阅 .ics 日历'],
   ['监管原文与时间线', '/regulation/', '各地金融监管机构关于人工智能的原文（法律、规章、指引、通函、征求意见稿、报告），按议题串成时间线，标出约束力、生效日和征求意见截止日，附机构原文链接和核对日期'],
+  ['资本：AI × 金融的融资与交易', '/capital/', 'AI 投研、量化与资管、银行与信贷、风控与合规、支付、保险六个方向的 AI 公司的股权融资、并购、上市、战略投资和 AI 专项基金，按季度、方向和地区统计，每笔附公告原文链接和核对日期'],
+  ['产业专题', '/industry/', '做金融 AI 的科技企业与金融机构、实验室与行业人物、金融 AI 应用（标出依据是研究论文、供应商案例还是使用机构披露）、智能体商务与支付协议对照和样本指标，每条附原始出处和核对日期'],
   ['投稿与联系', '/contact', '推荐资源、投稿和合作的方式'],
   ['关于与引用', '/about', '谁在维护、内容授权、如何引用本项目和数据集'],
 ]
@@ -53,6 +55,8 @@ export const LLMS_SECTIONS = {
       ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week']] : []),
       ['Conferences, calls & competitions', '/events/', 'Paper deadlines, registration and event dates of conferences, workshops and competitions in finance, computer science and AI × finance, from the organizers’ websites with the date checked; deadlines also in Beijing time; .ics calendar'],
       ['Regulatory sources & timeline', '/regulation/', 'Financial regulators’ original documents on AI (laws, rules, guidance, circulars, consultations, reports), linked into timelines by topic, with how binding each is, effective dates, comment deadlines, the official link and the date checked'],
+      ['Capital: AI × finance funding and deals', '/capital/', 'Equity rounds, acquisitions, IPOs, strategic investments and AI funds of AI companies in research, quant and asset management, banking, risk and compliance, payments and insurance, by quarter, area and region, each linked to the announcement and dated when checked'],
+      ['Industry', '/industry/', 'Companies and financial institutions working on AI in finance, labs and people, financial AI applications marked by the kind of evidence (research, vendor case study or user disclosure), agentic commerce and payment protocols compared, and sample indicators, each with its source and the date checked'],
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
       ['About and citation', '/about', 'Who maintains the site, licenses, and how to cite the project and the dataset'],
     ],

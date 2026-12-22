@@ -1,0 +1,844 @@
+{
+ "checked": "2026-12-20",
+ "companies": [
+  {
+   "id": "rogo",
+   "zh": "Rogo",
+   "en": "Rogo",
+   "role": "vendor",
+   "region": "US",
+   "task": "research",
+   "tech": "agents",
+   "summary": [
+    "为投行和投资团队提供资料检索、分析和文档处理。",
+    "Research and document workflows for investment teams."
+   ],
+   "source": "https://rogo.com/blog/rogo-series-e-100m-arr-ai-for-finance"
+  },
+  {
+   "id": "alphasense",
+   "zh": "AlphaSense",
+   "en": "AlphaSense",
+   "role": "vendor",
+   "region": "US",
+   "task": "research",
+   "tech": "nlp",
+   "summary": [
+    "用企业披露和研究资料检索市场信息。",
+    "Search across company disclosures and research."
+   ],
+   "source": "https://www.alpha-sense.com/press/alphasense-raises-350m-at-7-5b-valuation-and-surpasses-600m-in-annual-recurring-revenue/"
+  },
+  {
+   "id": "bloomberg",
+   "zh": "彭博",
+   "en": "Bloomberg",
+   "role": "vendor",
+   "region": "US",
+   "task": "research",
+   "tech": "nlp",
+   "summary": [
+    "金融文本模型研究，代表工作为 BloombergGPT。",
+    "Financial language modeling, including BloombergGPT."
+   ],
+   "source": "https://bloomberg.com/company/press/bloomberggpt-50-billion-parameter-llm-tuned-finance",
+   "entity": "02rdpzb15"
+  },
+  {
+   "id": "google",
+   "zh": "谷歌",
+   "en": "Google",
+   "role": "vendor",
+   "region": "US",
+   "task": "payment",
+   "tech": "agents",
+   "summary": [
+    "参与智能体授权与商务流程的协议设计。",
+    "Agent authorization and commerce standards."
+   ],
+   "source": "https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol",
+   "entity": "00njsd438"
+  },
+  {
+   "id": "openai",
+   "zh": "OpenAI",
+   "en": "OpenAI",
+   "role": "vendor",
+   "region": "US",
+   "task": "payment",
+   "tech": "agents",
+   "summary": [
+    "与 Stripe 共同发布智能体结账协议。",
+    "Agent checkout interfaces developed with Stripe."
+   ],
+   "source": "https://openai.com/index/buy-it-in-chatgpt/"
+  },
+  {
+   "id": "stripe",
+   "zh": "Stripe",
+   "en": "Stripe",
+   "role": "payment",
+   "region": "US",
+   "task": "payment",
+   "tech": "agents",
+   "summary": [
+    "为对话内结账提供支付受理工具。",
+    "Payment acceptance for in-chat checkout."
+   ],
+   "source": "https://stripe.com/newsroom/news/stripe-openai-instant-checkout",
+   "story": "stripe-vault-agentic-payments"
+  },
+  {
+   "id": "visa",
+   "zh": "Visa",
+   "en": "Visa",
+   "role": "payment",
+   "region": "US",
+   "task": "payment",
+   "tech": "identity",
+   "summary": [
+    "帮助商家识别代表消费者发起操作的智能体。",
+    "Merchant recognition of shopping agents."
+   ],
+   "source": "https://corporate.visa.com/en/sites/visa-perspectives/newsroom/visa-unveils-trusted-agent-protocol-for-ai-commerce.html"
+  },
+  {
+   "id": "mastercard",
+   "zh": "万事达卡",
+   "en": "Mastercard",
+   "role": "payment",
+   "region": "US",
+   "task": "payment",
+   "tech": "identity",
+   "summary": [
+    "Agent Pay 涉及智能体身份和支付凭证。",
+    "Agent identity and payment credentials with Agent Pay."
+   ],
+   "source": "https://www.mastercard.com/global/en/news-and-trends/press/2025/april/mastercard-unveils-agent-pay-pioneering-agentic-payments-technology-to-power-commerce-in-the-age-of-ai.html"
+  },
+  {
+   "id": "coinbase",
+   "zh": "Coinbase",
+   "en": "Coinbase",
+   "role": "payment",
+   "region": "US",
+   "task": "payment",
+   "tech": "api",
+   "summary": [
+    "x402 支持按次付费访问网络资源。",
+    "Request-based access to paid resources via x402."
+   ],
+   "source": "https://docs.cdp.coinbase.com/x402/how-it-works"
+  },
+  {
+   "id": "enbd-capital",
+   "zh": "Emirates NBD Capital",
+   "en": "Emirates NBD Capital",
+   "role": "bank",
+   "region": "AE",
+   "task": "research",
+   "tech": "nlp",
+   "summary": [
+    "AlphaSense 案例中提及的投行业务团队。",
+    "Investment banking team profiled in an AlphaSense case study."
+   ],
+   "source": "https://www.alpha-sense.com/resources/case-studies/emirates-nbd-capital-accelerates-deal-execution-with-alphasense/"
+  },
+  {
+   "id": "jpmorgan",
+   "zh": "摩根大通",
+   "en": "JPMorgan Chase",
+   "role": "bank",
+   "region": "US",
+   "task": "research",
+   "tech": "agents",
+   "summary": [
+    "旗下 AI Research 团队从事人工智能与金融研究。",
+    "AI Research team working on financial applications."
+   ],
+   "source": "https://www.jpmorgan.com/about-us/corporate-news/2022/manuela-veloso-head-of-ai-research-elected-to-national-academy-of-engineering",
+   "entity": "01x3kkr08",
+   "story": "jpmorgan-wealth-advisor-ai-agents"
+  },
+  {
+   "id": "microsoft",
+   "zh": "微软",
+   "en": "Microsoft",
+   "role": "vendor",
+   "region": "US",
+   "task": "investment",
+   "tech": "ml",
+   "summary": [
+    "微软亚洲研究院的 Qlib 提供量化研究工具。",
+    "Qlib, a quantitative research platform from Microsoft Research Asia."
+   ],
+   "source": "https://www.microsoft.com/en-us/research/group/machine-learning-research-group/research/",
+   "entity": "00d0nc645"
+  },
+  {
+   "id": "ant",
+   "zh": "蚂蚁集团",
+   "en": "Ant Group",
+   "role": "vendor",
+   "region": "CN",
+   "task": "banking",
+   "tech": "nlp",
+   "summary": [
+    "百灵大模型的应用方向包括金融服务。",
+    "Ling language models for financial services and other uses."
+   ],
+   "source": "https://www.antgroup.com/technology/new-tech-Technology-Antfocuses-Tabcomnent-detail/20241028001",
+   "entity": "00g5w7n47"
+  },
+  {
+   "id": "tencent",
+   "zh": "腾讯",
+   "en": "Tencent",
+   "role": "vendor",
+   "region": "CN",
+   "task": "risk",
+   "tech": "ml",
+   "summary": [
+    "腾讯云天御为企业提供反欺诈服务。",
+    "Risk detection through Tencent Cloud’s anti-fraud service."
+   ],
+   "source": "https://intl.cloud.tencent.com/zh/products/tcrsaf",
+   "entity": "00hhjss72",
+   "paper": "2608.02168"
+  },
+  {
+   "id": "cmb",
+   "zh": "招商银行",
+   "en": "China Merchants Bank",
+   "role": "bank",
+   "region": "CN",
+   "task": "banking",
+   "tech": "nlp",
+   "summary": [
+    "在年度报告中披露大模型在金融市场业务中的应用。",
+    "Annual reporting describes model use in financial markets activities."
+   ],
+   "source": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225047590.PDF#page=59"
+  },
+  {
+   "id": "alibaba",
+   "zh": "阿里巴巴",
+   "en": "Alibaba Group",
+   "role": "vendor",
+   "region": "CN",
+   "task": "investment",
+   "tech": "agents",
+   "summary": [
+    "论文作者研究自动化因子挖掘流程。",
+    "Affiliated authors study automated factor discovery."
+   ],
+   "source": "https://arxiv.org/abs/2611.25732",
+   "entity": "00k642b80",
+   "paper": "2611.25732"
+  },
+  {
+   "id": "blackrock",
+   "zh": "贝莱德",
+   "en": "BlackRock",
+   "role": "investor",
+   "region": "US",
+   "task": "investment",
+   "tech": "ml",
+   "summary": [
+    "论文作者研究如何用强化学习优化主动权重。",
+    "Affiliated authors study reinforcement learning for active portfolio weights."
+   ],
+   "source": "https://arxiv.org/abs/2612.04137",
+   "entity": "031dc4703",
+   "paper": "2612.04137"
+  },
+  {
+   "id": "kakao",
+   "zh": "KakaoBank",
+   "en": "KakaoBank",
+   "role": "bank",
+   "region": "KR",
+   "task": "banking",
+   "tech": "nlp",
+   "summary": [
+    "论文作者参与韩语金融问答幻觉检测评测。",
+    "Affiliated authors evaluate hallucinations in Korean financial answers."
+   ],
+   "source": "https://doi.org/10.18653/2026.findings-emnlp.2053",
+   "entity": "01r9jj364",
+   "paper": "doi:10.18653/2026.findings-emnlp.2053"
+  },
+  {
+   "id": "barclays",
+   "zh": "巴克莱",
+   "en": "Barclays",
+   "role": "bank",
+   "region": "GB",
+   "task": "risk",
+   "tech": "ml",
+   "summary": [
+    "论文作者研究气候情景下的衍生品风险对冲。",
+    "Affiliated authors study climate scenarios in derivatives hedging."
+   ],
+   "source": "https://arxiv.org/abs/2608.01208",
+   "entity": "01few5909",
+   "paper": "2608.01208"
+  },
+  {
+   "id": "lgai",
+   "zh": "LG AI 研究院",
+   "en": "LG AI Research",
+   "role": "lab",
+   "region": "KR",
+   "task": "risk",
+   "tech": "ml",
+   "summary": [
+    "研究财报发布带来的分布变化与隐含波动率预测。",
+    "Implied volatility surface forecasts around earnings announcements."
+   ],
+   "source": "https://arxiv.org/abs/2612.21344",
+   "entity": "00nt82y31",
+   "paper": "2612.21344"
+  }
+ ],
+ "labs": [
+  {
+   "id": "lfe",
+   "name": "Laboratory for Financial Engineering",
+   "owner": "MIT",
+   "kind": "university",
+   "task": "investment",
+   "person": "Andrew W. Lo",
+   "role": [
+    "实验室主任",
+    "Director"
+   ],
+   "source": "https://www.csail.mit.edu/person/andrew-lo",
+   "entity": "042nb2s44",
+   "scholar": "andrew_lo"
+  },
+  {
+   "id": "crfm",
+   "name": "Center for Research on Foundation Models",
+   "owner": "Stanford University",
+   "kind": "university",
+   "task": "research",
+   "person": "Percy Liang",
+   "role": [
+    "中心主任",
+    "Director"
+   ],
+   "source": "https://www.cs.stanford.edu/people/percy-liang",
+   "entity": "00f54p054",
+   "scholar": "percy-liang",
+   "project": "HELM Finance",
+   "projectURL": "https://crfm.stanford.edu/helm/finance/latest/?group=financebench"
+  },
+  {
+   "id": "ntu-aix",
+   "name": "Centre of AI-for-X",
+   "owner": "Nanyang Technological University",
+   "kind": "university",
+   "task": "research",
+   "person": "Bo An",
+   "role": [
+    "中心主任",
+    "Director"
+   ],
+   "source": "https://www.ntu.edu.sg/ai-x",
+   "entity": "02e7b5302",
+   "scholar": "bo-an"
+  },
+  {
+   "id": "tuml",
+   "name": "Machine Learning Group",
+   "owner": "Tsinghua University",
+   "kind": "university",
+   "task": "research",
+   "person": "Mingsheng Long",
+   "role": [
+    "清华大学软件学院机器学习课题组负责人",
+    "Research group lead"
+   ],
+   "source": "https://www.thss.tsinghua.edu.cn/faculty/longmingsheng.htm",
+   "entity": "03cve4549",
+   "scholar": "mingsheng-long"
+  },
+  {
+   "id": "nactem",
+   "name": "National Centre for Text Mining",
+   "owner": "University of Manchester",
+   "kind": "university",
+   "task": "research",
+   "person": "Sophia Ananiadou",
+   "role": [
+    "中心主任",
+    "Director"
+   ],
+   "source": "https://research.manchester.ac.uk/en/persons/sophia.ananiadou",
+   "entity": "027m9bs27",
+   "scholar": "sophia-ananiadou"
+  },
+  {
+   "id": "mila",
+   "name": "Mila · Quebec Artificial Intelligence Institute",
+   "owner": "Mila",
+   "kind": "institute",
+   "task": "research",
+   "person": "Yoshua Bengio",
+   "role": [
+    "创始人、科学顾问",
+    "Founder and scientific advisor"
+   ],
+   "source": "https://mila.quebec/en/directory/yoshua-bengio",
+   "scholar": "yoshua-bengio"
+  },
+  {
+   "id": "jp-ai",
+   "name": "AI Research",
+   "owner": "JPMorgan Chase",
+   "kind": "firm",
+   "task": "research",
+   "person": "Manuela Veloso",
+   "role": [
+    "2022 年公告列为 AI 研究负责人",
+    "Head of AI Research in the 2022 announcement"
+   ],
+   "source": "https://www.jpmorgan.com/about-us/corporate-news/2022/manuela-veloso-head-of-ai-research-elected-to-national-academy-of-engineering",
+   "entity": "01x3kkr08",
+   "company": "jpmorgan"
+  },
+  {
+   "id": "bbg-ml",
+   "name": "ML Product and Research",
+   "owner": "Bloomberg",
+   "kind": "firm",
+   "task": "research",
+   "person": "Gideon Mann",
+   "role": [
+    "BloombergGPT 公告中的团队负责人",
+    "Team lead in the BloombergGPT announcement"
+   ],
+   "source": "https://bloomberg.com/company/press/bloomberggpt-50-billion-parameter-llm-tuned-finance",
+   "company": "bloomberg",
+   "entity": "02rdpzb15",
+   "project": "BloombergGPT",
+   "projectURL": "https://bloomberg.com/company/press/bloomberggpt-50-billion-parameter-llm-tuned-finance"
+  },
+  {
+   "id": "msra",
+   "name": "Machine Learning Group",
+   "owner": "Microsoft Research Asia",
+   "kind": "firm",
+   "task": "investment",
+   "person": "Weiqing Liu",
+   "role": [
+    "Qlib 论文作者之一",
+    "Qlib coauthor"
+   ],
+   "source": "https://www.microsoft.com/en-us/research/publication/qlib-an-ai-oriented-quantitative-investment-platform-2/",
+   "entity": "0300m5276",
+   "company": "microsoft",
+   "project": "Qlib",
+   "projectURL": "https://www.microsoft.com/en-us/research/group/machine-learning-research-group/research/"
+  },
+  {
+   "id": "finos",
+   "name": "FINOS Labs · AI Evaluation Framework",
+   "owner": "FINOS",
+   "kind": "community",
+   "task": "risk",
+   "person": "Luca Borella",
+   "role": [
+    "FINOS 人工智能治理文章作者",
+    "Author of a FINOS AI governance article"
+   ],
+   "source": "https://www.finos.org/blog/next-phase-finos-ai",
+   "project": "AI Evaluation Framework",
+   "projectURL": "https://www.finos.org/blog/building-trustworthy-agents-ai-evaluation-framework"
+  },
+  {
+   "id": "hai",
+   "name": "Institute for Human-Centered Artificial Intelligence",
+   "owner": "Stanford University",
+   "kind": "university",
+   "task": "research",
+   "person": "Fei-Fei Li",
+   "role": [
+    "联合主任",
+    "Co-director"
+   ],
+   "source": "https://hai.stanford.edu/people/fei-fei-li",
+   "entity": "00f54p054",
+   "scholar": "fei-fei-li"
+  }
+ ],
+ "applications": [
+  {
+   "id": "deal-research",
+   "title": [
+    "投行交易资料检索",
+    "Deal research"
+   ],
+   "task": "research",
+   "level": "vendor",
+   "companies": [
+    "alphasense",
+    "enbd-capital"
+   ],
+   "summary": [
+    "供应商案例介绍投行团队如何查找行业与公司资料。案例没有给出独立对照实验。",
+    "The vendor describes research workflows at an investment bank. No independent comparison is given."
+   ],
+   "source": "https://www.alpha-sense.com/resources/case-studies/emirates-nbd-capital-accelerates-deal-execution-with-alphasense/"
+  },
+  {
+   "id": "markets-support",
+   "title": [
+    "金融市场业务中的大模型",
+    "Models for markets teams"
+   ],
+   "task": "banking",
+   "level": "user",
+   "companies": [
+    "cmb"
+   ],
+   "summary": [
+    "银行在年报中说明大模型的业务应用，效果与使用范围以原披露为限。",
+    "The bank reports financial markets uses. The disclosure sets the limits of the claim."
+   ],
+   "source": "https://static.cninfo.com.cn/finalpage/2026-03-28/1225047590.PDF#page=59"
+  },
+  {
+   "id": "reports",
+   "title": [
+    "金融文本处理",
+    "Financial text analysis"
+   ],
+   "task": "research",
+   "level": "research",
+   "companies": [
+    "bloomberg"
+   ],
+   "summary": [
+    "模型论文与机构介绍可用于核对研究方向，实际产品覆盖需另查产品文档。",
+    "Research describes the model. Product coverage requires separate evidence."
+   ],
+   "source": "https://bloomberg.com/company/press/bloomberggpt-50-billion-parameter-llm-tuned-finance"
+  },
+  {
+   "id": "qlib",
+   "title": [
+    "因子与组合研究",
+    "Signal and portfolio research"
+   ],
+   "task": "investment",
+   "level": "implementation",
+   "companies": [
+    "microsoft"
+   ],
+   "summary": [
+    "Qlib 提供数据处理、模型训练和策略评估工具，研究者可核查项目代码。",
+    "Qlib provides tools for data, models and evaluation."
+   ],
+   "source": "https://www.microsoft.com/en-us/research/group/machine-learning-research-group/research/"
+  },
+  {
+   "id": "risk",
+   "title": [
+    "企业反欺诈",
+    "Business fraud detection"
+   ],
+   "task": "risk",
+   "level": "product",
+   "companies": [
+    "tencent"
+   ],
+   "summary": [
+    "产品页说明风险识别服务，未据此估算拦截率或市场份额。",
+    "The provider describes risk detection. The page does not establish independent performance."
+   ],
+   "source": "https://intl.cloud.tencent.com/zh/products/tcrsaf"
+  },
+  {
+   "id": "checkout",
+   "title": [
+    "对话内下单与付款",
+    "In-chat checkout"
+   ],
+   "task": "payment",
+   "level": "implementation",
+   "companies": [
+    "openai",
+    "stripe"
+   ],
+   "summary": [
+    "产品方介绍在对话中选择商品并发起结账，商家负责履约。",
+    "The product announcement describes in-chat checkout and merchant fulfillment."
+   ],
+   "source": "https://openai.com/index/buy-it-in-chatgpt/"
+  },
+  {
+   "id": "x402",
+   "title": [
+    "按次购买数据接口访问权",
+    "Pay for an API request"
+   ],
+   "task": "payment",
+   "level": "implementation",
+   "companies": [
+    "coinbase"
+   ],
+   "summary": [
+    "开发文档演示如何通过付款获取受限的接口响应。",
+    "Developer documentation describes payment for access to an API response."
+   ],
+   "source": "https://docs.cdp.coinbase.com/x402/how-it-works"
+  },
+  {
+   "id": "research-alibaba",
+   "title": [
+    "自动化因子研究",
+    "Automated factor research"
+   ],
+   "task": "investment",
+   "level": "research",
+   "companies": [
+    "alibaba"
+   ],
+   "summary": [
+    "论文作者研究自动化因子挖掘流程。",
+    "Affiliated authors study automated factor discovery."
+   ],
+   "source": "https://arxiv.org/abs/2611.25732"
+  },
+  {
+   "id": "research-blackrock",
+   "title": [
+    "主动投资权重优化",
+    "Active portfolio weights"
+   ],
+   "task": "investment",
+   "level": "research",
+   "companies": [
+    "blackrock"
+   ],
+   "summary": [
+    "论文作者研究如何用强化学习优化主动权重。",
+    "Affiliated authors study reinforcement learning for active portfolio weights."
+   ],
+   "source": "https://arxiv.org/abs/2612.04137"
+  },
+  {
+   "id": "research-kakao",
+   "title": [
+    "金融问答幻觉检测",
+    "Hallucination testing"
+   ],
+   "task": "banking",
+   "level": "research",
+   "companies": [
+    "kakao"
+   ],
+   "summary": [
+    "论文作者参与韩语金融问答幻觉检测评测。",
+    "Affiliated authors evaluate hallucinations in Korean financial answers."
+   ],
+   "source": "https://doi.org/10.18653/2026.findings-emnlp.2053"
+  },
+  {
+   "id": "research-barclays",
+   "title": [
+    "气候风险对冲",
+    "Climate hedging"
+   ],
+   "task": "risk",
+   "level": "research",
+   "companies": [
+    "barclays"
+   ],
+   "summary": [
+    "论文作者研究气候情景下的衍生品风险对冲。",
+    "Affiliated authors study climate scenarios in derivatives hedging."
+   ],
+   "source": "https://arxiv.org/abs/2608.01208"
+  },
+  {
+   "id": "research-lgai",
+   "title": [
+    "隐含波动率曲面预测",
+    "Implied volatility forecasting"
+   ],
+   "task": "risk",
+   "level": "research",
+   "companies": [
+    "lgai"
+   ],
+   "summary": [
+    "研究财报发布带来的分布变化与隐含波动率预测。",
+    "Implied volatility surface forecasts around earnings announcements."
+   ],
+   "source": "https://arxiv.org/abs/2612.21344"
+  }
+ ],
+ "protocols": [
+  {
+   "id": "ucp",
+   "name": "UCP",
+   "kind": "spec",
+   "companies": [
+    "google"
+   ],
+   "steps": [
+    "discover",
+    "order",
+    "after"
+   ],
+   "summary": [
+    "连接商业能力、结账和订单管理。覆盖取消与退货流程，具体争议责任需另查商家和支付服务条款。",
+    "Merchant capabilities, checkout and order management. Cancellation and return flows do not determine liability for disputes."
+   ],
+   "source": "https://ucp.dev/specification/shopping/checkout/",
+   "more": [
+    "https://ucp.dev/2026-04-08/specification/order/",
+    "https://blog.google/company-news/inside-google/message-ceo/nrf-2026-remarks/"
+   ]
+  },
+  {
+   "id": "acp",
+   "name": "ACP",
+   "kind": "spec",
+   "companies": [
+    "stripe",
+    "openai"
+   ],
+   "steps": [
+    "order",
+    "pay"
+   ],
+   "summary": [
+    "由商家向智能体提供结账接口，支持传递支付信息。",
+    "Merchant checkout interfaces and delegated payment information."
+   ],
+   "source": "https://www.agenticcommerce.dev/docs",
+   "more": [
+    "https://stripe.com/newsroom/news/stripe-openai-instant-checkout",
+    "https://openai.com/index/buy-it-in-chatgpt/"
+   ]
+  },
+  {
+   "id": "ap2",
+   "name": "AP2",
+   "kind": "spec",
+   "companies": [
+    "google"
+   ],
+   "steps": [
+    "authorize",
+    "pay"
+   ],
+   "summary": [
+    "记录用户委托与支付意图，便于交易参与方核对授权范围。",
+    "Records payment intent and mandates so participants can check authority."
+   ],
+   "source": "https://ap2-protocol.org/ap2/specification/",
+   "more": [
+    "https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol"
+   ]
+  },
+  {
+   "id": "tap",
+   "name": "Visa Trusted Agent Protocol",
+   "kind": "spec",
+   "companies": [
+    "visa"
+   ],
+   "steps": [
+    "discover",
+    "order"
+   ],
+   "summary": [
+    "帮助商家识别受信任的智能体，是否有付款授权仍需单独核实。",
+    "Agent recognition for merchants. Payment authorization is a separate check."
+   ],
+   "source": "https://developer.visa.com/docs/trusted-agent-protocol/merchant-specifications",
+   "more": [
+    "https://corporate.visa.com/en/sites/visa-perspectives/newsroom/visa-unveils-trusted-agent-protocol-for-ai-commerce.html"
+   ]
+  },
+  {
+   "id": "agentpay",
+   "name": "Mastercard Agent Pay",
+   "kind": "product",
+   "companies": [
+    "mastercard"
+   ],
+   "steps": [
+    "authorize",
+    "pay"
+   ],
+   "summary": [
+    "卡组织公布的智能体支付方案，使用支付令牌。",
+    "A card network payment offering for agents using payment tokens."
+   ],
+   "source": "https://www.mastercard.com/global/en/news-and-trends/press/2025/april/mastercard-unveils-agent-pay-pioneering-agentic-payments-technology-to-power-commerce-in-the-age-of-ai.html",
+   "more": []
+  },
+  {
+   "id": "x402",
+   "name": "x402",
+   "kind": "spec",
+   "companies": [
+    "coinbase"
+   ],
+   "steps": [
+    "pay"
+   ],
+   "summary": [
+    "按 HTTP 请求发起付款，应用于数据、接口或资源访问。",
+    "HTTP-based payments for data, APIs and digital resources."
+   ],
+   "source": "https://docs.cdp.coinbase.com/x402/how-it-works",
+   "more": []
+  }
+ ],
+ "deals": [
+  {
+   "id": "rogo-e",
+   "company": "rogo",
+   "type": "equity",
+   "round": "E",
+   "announced": "2026-12-10",
+   "closed": null,
+   "stage": "announced",
+   "currency": "USD",
+   "amount": 400000000,
+   "valuation": 3750000000,
+   "lead": [
+    "Bessemer Venture Partners",
+    "General Catalyst"
+   ],
+   "source": "https://rogo.com/blog/rogo-series-e-100m-arr-ai-for-finance"
+  },
+  {
+   "id": "alphasense-jun-2026",
+   "company": "alphasense",
+   "type": "funding",
+   "round": "",
+   "announced": "2026-06-03",
+   "closed": null,
+   "stage": "closed",
+   "currency": "USD",
+   "amount": 350000000,
+   "valuation": 7500000000,
+   "lead": [
+    "Vitruvian Partners",
+    "Accenture Ventures",
+    "J.P. Morgan Asset Management",
+    "D. E. Shaw Ventures",
+    "Pinegrove Opportunity Partners"
+   ],
+   "source": "https://www.alpha-sense.com/press/alphasense-raises-350m-at-7-5b-valuation-and-surpasses-600m-in-annual-recurring-revenue/"
+  }
+ ]
+}

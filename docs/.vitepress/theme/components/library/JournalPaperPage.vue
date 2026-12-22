@@ -139,7 +139,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
     </section>
 
     <p class="pp-actions">
-      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }} ↗</a>
+      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }}</a>
       <a :href="`${list}#paper=${encodeURIComponent(paper.slug)}`">{{ t('resources.jpOpenInList') }}</a>
     </p>
 

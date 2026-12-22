@@ -3,11 +3,11 @@
 //
 // 每个栏目：
 //   key    栏目名的文案 key（site.<key>）
-//   href   点栏目名去的页面：研究、开源与数据去各自的总览页（/research/、/open/），资讯去每日资讯
+//   href   点栏目名去的页面：研究、开源与数据去各自的总览页（/research/、/open/），资讯去每日资讯，资本与产业去融资与交易
 //   split  页头里在它前面画一道竖线：左边四个是“看内容”的，右边两个是“拿来用”的
 //   groups 下拉里的二级栏目：[文案 key, 路径, 只在哪种语言显示]；路径为 null 的是“开发中”，不能点
 //   match  当前页属于这个栏目时，页头里这一项加粗（路径已去掉语言前缀）
-//   ready  false 时先不显示：资本与产业等资本页合并后再打开
+//   ready  false 时先不显示（还没上线的栏目）
 export const SECTIONS = [
   {
     id: 'research', key: 'navResearch', href: '/research/',
@@ -18,7 +18,7 @@ export const SECTIONS = [
     match: /^\/(?:research|arxiv|paper|library(?!\/(?:opensource|code)(?:\/|$)))(?:\/|$)/,
   },
   {
-    id: 'capital', key: 'navCapital', href: '/capital/', ready: false,
+    id: 'capital', key: 'navCapital', href: '/capital/',
     groups: [{ items: [['secDeals', '/capital/'], ['secIndustryTopics', '/industry/']] }],
     match: /^\/(?:capital|industry)(?:\/|$)/,
   },

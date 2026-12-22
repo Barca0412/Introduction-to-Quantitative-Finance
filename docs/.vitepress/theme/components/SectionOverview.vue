@@ -28,41 +28,51 @@ const ready = (id) => SECTIONS.find((x) => x.id === id)?.ready !== false
 
 // 一块：id、图标、标题（site.<key>）、去哪、说明、数字、入口 [[文字, 网址]]；soon=开发中（不可点，只留入口）
 const card = (id, icon, key, href, desc, metric, links = [], soon = false) => ({ id, icon, title: t(`site.${key}`), href, desc, metric, links, soon })
+// 论文雷达在中文站标题后面带上英文名 FinPaperRadar（英文站标题本身就是这个名字）
+const tagOf = (id) => (id === 'radar' ? s('radarTag') : '')
 
+// 融资与交易是否已经上线：sections.mjs 里它的路径从 null 改成 /capital/ 时自动切换
+const dealsLive = SECTIONS.find((x) => x.id === 'capital')?.groups?.[0].items.some(([k, href]) => k === 'secDeals' && href)
+const ind = dash.industry
 const cards = computed(() => {
   const news = dash.news?.[code.value]
   const radar = num(snapshot?.total)
   const research = {
     radar: card('radar', Radar, 'secRadar', '/arxiv/', s('radarDesc'), radar && s('radarN', { n: radar }),
       [[s('allPapers'), '/arxiv/papers'], [s('trends'), '/arxiv/trends'], [s('accepted'), '/arxiv/papers?range=all&pub=accepted']]),
-    journal: card('journal', BookOpen, 'secJournal', '/library/papers', s('journalDesc'), lib.journals ? s('journalN', { n: num(lib.journals), k: lib.journalCount }) : '',
-      [[s('nber'), '/arxiv/nber']]),
+    journal: card('journal', BookOpen, 'secJournal', '/library/papers', s('journalDesc', { k: lib.journalCount }), lib.journals ? s('journalN', { n: num(lib.journals), k: lib.journalCount }) : '',
+      [[s('jLatest'), '/library/papers'], [s('jSelected'), '/library/papers?view=links'], [s('nber'), '/arxiv/nber']]),
     conferences: card('conferences', Presentation, 'secConferences', '/library/conferences', s('conferencesDesc'), lib.conferences ? s('conferencesN', { n: num(lib.conferences) }) : '',
-      [[t('site.secEvents'), '/events/']]),
+      [[s('cFinance'), '/library/conferences'], [s('cCs'), '/library/conferences?kind=cs'], [s('nextDeadline'), '/events/']]),
     scholars: card('scholars', Users, 'secScholars', '/library/scholars', s('scholarsDesc'), lib.scholars ? s('scholarsN', { n: num(lib.scholars) }) : '',
-      [[s('people'), '/arxiv/people']]),
-    reports: card('reports', Files, 'secReports', '/library/', s('reportsDesc'), lib.reports ? s('reportsN', { n: num(lib.reports), k: lib.brokers }) : '',
-      lib.withCode ? [[s('withCode'), '/library/?code=1']] : []),
-    overseas: card('overseas', Globe, 'secOverseas', '/library/overseas', s('overseasDesc'), lib.overseas ? s('overseasN', { n: num(lib.overseas), k: lib.institutions }) : ''),
+      [[s('sFinance'), '/library/scholars'], [s('sAi'), '/library/scholars?kind=ai'], [s('people'), '/arxiv/people']]),
+    reports: card('reports', Files, 'secReports', '/library/', s('reportsDesc', { k: lib.brokers }), lib.reports ? s('reportsN', { n: num(lib.reports), k: lib.brokers }) : '',
+      [[s('rByDate'), '/library/?view=date'], ...(lib.withCode ? [[s('withCode'), '/library/?code=1']] : [])]),
+    overseas: card('overseas', Globe, 'secOverseas', '/library/overseas', s('overseasDesc', { k: lib.institutions }), lib.overseas ? s('overseasN', { n: num(lib.overseas), k: lib.institutions }) : '',
+      [[s('oWhite'), '/library/overseas?type=whitepaper'], [s('oSources'), '/library/overseas?view=links']]),
   }
   if (props.section === 'research') return [
     { key: 'secAcademic', sub: s('academicSub'), cards: [research.radar, research.journal, research.conferences, research.scholars] },
     { key: 'secIndustry', sub: s('industrySub'), cards: [research.reports, research.overseas] },
   ]
+  // 开源与数据：各块内容还不全，底部只留数字，暂不放链接（12-23 用户定）
   if (props.section === 'open') return [{ cards: [
     card('opensource', Code, 'secOpensource', '/library/opensource', s('opensourceDesc'), s('opensourceN', { n: siteMeta.resources, k: siteMeta.categories })),
-    card('repro', FileCode, 'secRepro', null, s('reproDesc'), s('reproN'), lib.withCode ? [[s('reproDone', { n: lib.withCode }), '/library/?code=1']] : [], true),
-    card('data', Database, 'secData', null, s('dataDesc'), '', [[s('dataNote'), '/resources/method-data']], true),
-    card('factors', Sigma, 'secFactors', null, s('factorsDesc'), '', [[s('factorsNote'), '/resources/method-factors']], true),
-    card('tutorials', GraduationCap, 'secTutorials', '/tutorials/', s('tutorialsDesc'), s('tutorialsN', { l: lectures.length, m: siteMeta.methods }),
-      [[s('lectures'), '/tutorials/'], [s('framework'), '/resources/method-framework']]),
+    card('repro', FileCode, 'secRepro', null, s('reproDesc'), s('reproN'), [], true),
+    card('data', Database, 'secData', null, s('dataDesc'), '', [], true),
+    card('factors', Sigma, 'secFactors', null, s('factorsDesc'), '', [], true),
+    card('tutorials', GraduationCap, 'secTutorials', '/tutorials/', s('tutorialsDesc'), s('tutorialsN', { l: lectures.length, m: siteMeta.methods })),
   ] }]
-  // 首页：一级栏目各一块，顺序同页头；资本与产业上线（sections.mjs 里 ready）后自动出现
+  // 首页：一级栏目各一块，顺序同页头。融资与交易（/capital/）上线前，资本与产业这块先讲产业专题
+  const industryN = ind ? s('industryN', { c: ind.companies, a: ind.applications, l: ind.labs }) : ''
   return [{ cards: [
     card('research', Telescope, 'navResearch', '/research/', s('homeResearchDesc'), radar && lib.reports ? s('homeResearchN', { p: radar, r: num(lib.reports) }) : '',
       [[t('site.secRadar'), '/arxiv/'], [t('site.secReports'), '/library/']]),
-    ready('capital') && card('capital', Landmark, 'navCapital', '/capital/', s('homeCapitalDesc'), '',
-      [[t('site.secDeals'), '/capital/'], [t('site.secIndustryTopics'), '/industry/']]),
+    ready('capital') && (dealsLive
+      ? card('capital', Landmark, 'navCapital', '/capital/', s('homeCapitalDesc'), industryN,
+        [[t('site.secDeals'), '/capital/'], [t('site.secIndustryTopics'), '/industry/']])
+      : card('capital', Landmark, 'navCapital', '/industry/', s('homeIndustryDesc'), industryN,
+        [[s('industryCompanies'), '/industry/companies/'], [s('industryAgentic'), '/industry/agentic-commerce/']])),
     card('news', Newspaper, 'navNews', '/news/', s('homeNewsDesc'), news ? s('homeNewsN', { day: news.label, n: news.count }) : '',
       [[t('site.secRegulation'), '/regulation/'], [t('site.secEvents'), '/events/']]),
     card('atlas', Map, 'navAtlas', '/atlas/', s('homeAtlasDesc'), '', [[s('flow'), '/atlas/#flow'], [s('map'), '/atlas/#map']]),
@@ -96,12 +106,12 @@ const layout = (n) => (n === 5 ? 'five' : n === 6 || n === 3 ? 'three' : '')
           <component :is="section === 'open' ? 'h2' : 'h3'" class="so-title">
             <a v-if="c.href" :href="link(c.href)">
               <component :is="c.icon" :size="24" :stroke-width="1.7" aria-hidden="true" />
-              <span>{{ c.title }}</span>
+              <span>{{ c.title }}<small v-if="tagOf(c.id)" class="so-tag">{{ tagOf(c.id) }}</small></span>
               <ArrowRight class="so-arrow" :size="20" aria-hidden="true" />
             </a>
             <span v-else class="so-off">
               <component :is="c.icon" :size="24" :stroke-width="1.7" aria-hidden="true" />
-              <span>{{ c.title }}</span>
+              <span>{{ c.title }}<small v-if="tagOf(c.id)" class="so-tag">{{ tagOf(c.id) }}</small></span>
               <small>{{ t('site.inDev') }}</small>
             </span>
           </component>
@@ -133,6 +143,7 @@ const layout = (n) => (n === 5 ? 'five' : n === 6 || n === 3 ? 'three' : '')
 .so-title a::after { content: ''; position: absolute; inset: 0; border-radius: var(--box); }
 .so-title a:focus-visible::after { outline: 2px solid var(--focus); }
 .so-title svg { flex: none; }
+.so-tag { margin-inline-start: 10px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
 .so-arrow { margin-inline-start: auto; box-sizing: content-box; border-radius: 50%; padding: 6px; border: 1px solid var(--control); transition: background-color 0.15s, border-color 0.15s; }
 .so-cards article:hover .so-arrow, .so-cards article:focus-within .so-arrow { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .so-off small { margin-inline-start: auto; padding: 2px 8px; border: 1px solid var(--control); border-radius: 6px; color: var(--muted); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; }

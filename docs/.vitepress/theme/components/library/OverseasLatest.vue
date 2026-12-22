@@ -232,7 +232,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
                 <span v-if="it.ds" class="ol-fact"><i>{{ t('resources.jlDatasets') }}</i>{{ it.ds.join(isZh ? '、' : ', ') }}</span>
               </span>
             </div>
-            <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }} ↗</a></span>
+            <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }}</a></span>
           </li>
         </ol>
       </section>

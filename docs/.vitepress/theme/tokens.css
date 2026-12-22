@@ -54,8 +54,8 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
    栏目清单在 sections.mjs。宽于 760px 时始终全部显示，放不下就先收间距、再收站名和 GitHub 上的字，不收进菜单按钮。 */
 .site-links { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
 .nav-item { position: relative; }
-.nav-item > a { display: inline-flex; align-items: center; gap: 4px; block-size: 36px; padding-inline: 10px; border-radius: var(--radius); color: var(--muted); white-space: nowrap; transition: color 120ms ease-out, background-color 120ms ease-out; }
-.nav-item > a:hover, .nav-item.open > a { color: var(--ink); background: var(--surface); }
+.nav-item > a { display: inline-flex; align-items: center; gap: 4px; block-size: 36px; padding-inline: 10px; border-radius: 6px; color: var(--muted); white-space: nowrap; transition: color 120ms ease-out, background-color 120ms ease-out; }
+.nav-item > a:hover, .nav-item.open > a { color: var(--ink); background: var(--surface); } /* 悬停灰底用 6px 小圆角，不用胶囊形（12-23 用户定） */
 .nav-item > a[aria-current] { color: var(--ink); font-weight: 600; }
 .nav-item .chev { inline-size: 10px; block-size: 10px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; transition: transform 120ms ease-out; }
 .nav-item.open .chev { transform: rotate(180deg); }
