@@ -1,6 +1,6 @@
 /* The page of one paper that is not on the radar: LibraryPaperPage.vue (/paper/<slug>/) and
    library/JournalPaperPage.vue (/library/paper/<slug>/). Each loads it as a scoped style. */
-.paper-page { max-inline-size: 760px; padding-block: 40px 64px; color: var(--ink); }
+.paper-page { max-inline-size: 1160px; padding-block: 40px 64px; color: var(--ink); }
 .paper-page :where(p, h1, h2, dl, dd, ul) { margin: 0; }
 .paper-page ul { list-style: none; padding: 0; }
 .paper-page a { color: inherit; text-decoration: underline; text-decoration-color: var(--control, var(--rule)); text-underline-offset: 4px; }

@@ -11,8 +11,8 @@ The model reads the journal, the title and the abstract, and returns:
     finance: strict (economics journals, Journal of Econometrics) keep only papers with a finance question;
   - ai: whether the paper uses or studies AI (machine learning, LLMs, text analysis …), shown as a tag.
 Terms follow the glossary of scripts/overseas/describe.py. Every number must appear in the title or
-abstract, else the answer goes back once. After a good answer the abstract is deleted from the data:
-the site never shows it.
+abstract, else the answer goes back once. A paper that is kept keeps its abstract: the paper page shows
+it under these lines (scripts/journals/abstracts.py). A paper that is dropped loses it.
 """
 
 from __future__ import annotations
@@ -131,7 +131,8 @@ async def describe_one(client, item: Dict[str, Any], journal: Dict[str, Any], mo
             item["by"] = model
             item.pop("tries", None)
             item.pop("error", None)
-            item.pop("abstract", None)  # used only to write the lines above; never shown
+            if not item.get("keep"):
+                item.pop("abstract", None)  # a dropped paper is not shown: its abstract is not kept
             return
         except DescribeError as exc:
             hint, error = f"\n\nYour previous answer was rejected: {exc}. Fix it.", str(exc)

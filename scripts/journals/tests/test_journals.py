@@ -1,5 +1,6 @@
 """python3 -m unittest scripts.journals.tests.test_journals -v"""
 
+import os
 import unittest
 from datetime import date
 
@@ -43,6 +44,77 @@ class Magtech(unittest.TestCase):
         self.assertEqual(r["date"], "2026-09-25")  # the printed date when the metadata leaves it empty
         self.assertEqual(r["abstract"], "政府债券增持改变银行资产配置结构。")
         self.assertIsNone(collect.magtech_article("<html></html>", "u", "jryj"))
+        self.assertNotIn("orgs", r, "the page names no institution: nothing is kept")
+
+    BIO = ('<span class="J_zhaiyao"> <STRONG>通讯作者:&nbsp;</STRONG> 白 鸽,管理学博士,讲师,贵州财经大学会计学院,E-mail:baige@mail. x.edu.cn.&nbsp; </span>'
+           '<td><span class="J_zhaiyao"><STRONG>作者简介:&nbsp;</STRONG> 江轩宇,管理学博士,教授,中央财经大学会计学院,E-mail:j@163.com.<br/>'
+           '许心缘,博士研究生,中央财经大学 会计学院,E-mail:x@email.cufe.edu.cn.<br/>王五,经济学博士,E-mail:w@x.cn.<br/>'
+           '梁正一,经济学博士,中共临沂市委政策研究室,E-mail:l@x.cn.</span></td>')
+
+    def test_the_authors_institutions_come_from_the_page_in_the_authors_order(self):
+        authors = ["江轩宇", " 白鸽", "柯俊强", "许心缘", "王五", "梁正一"]
+        orgs = collect.author_orgs(self.BIO, authors)
+        self.assertEqual(orgs, ["中央财经大学会计学院", "贵州财经大学会计学院", "", "中央财经大学会计学院", "", "中共临沂市委政策研究室"],
+                         "names matched without spaces; an author the page says nothing of, or gives no institution for, stays empty")
+        self.assertNotIn("@", "".join(orgs), "e-mail addresses are never kept")
+        page = self.PAGE + self.BIO.replace("江轩宇", "战明华")
+        self.assertEqual(collect.magtech_article(page, "http://x/CN/abstract/abstract1.shtml", "jryj")["orgs"], ["中央财经大学会计学院", "", ""])
+
+    def test_overseas_institutions_come_from_openalex_by_position_or_by_name(self):
+        class Response:
+            def __init__(self, data): self.data = data
+            def json(self): return self.data
+        ship = lambda name, *orgs: {"author": {"display_name": name}, "institutions": [{"display_name": o} for o in orgs]}
+        asked = []
+        def http(url):
+            asked.append(url)
+            return Response({"results": [
+                {"doi": "https://doi.org/10.1/A", "authorships": [ship("Jose Olea", "Cornell University"), ship("Chen Qiu", "Cornell University", "NBER", "Cornell University")]},
+                {"doi": "https://doi.org/10.1/b", "authorships": [ship("Jörg Stoye", "Yale University"), ship("Extra Person", "MIT")]},
+                {"doi": "https://doi.org/10.1/c", "authorships": [ship("No One")]}]})
+        items = [{"doi": "10.1/a", "authors": ["José Olea", "Chen Qiu"]},
+                 {"doi": "10.1/b", "authors": ["Jorg Stoye"]},
+                 {"doi": "10.1/c", "authors": ["No One"]},
+                 {"doi": "10.1/d", "authors": ["Not There"]},
+                 {"doi": "10.1/e", "authors": ["Done"], "orgs": ["X"]},
+                 {"doi": "", "url": "http://x", "authors": ["国内"]}]
+        old = os.environ.pop("OPENALEX_API_KEY", None)
+        try:
+            got = collect.openalex_orgs(items, http=http)
+        finally:
+            if old is not None:
+                os.environ["OPENALEX_API_KEY"] = old
+        self.assertEqual(got, {"asked": 4, "with_orgs": 2})
+        self.assertEqual(items[0]["orgs"], ["Cornell University", "Cornell University / NBER"], "same number of authors: by position; a repeated institution once")
+        self.assertEqual(items[1]["orgs"], ["Yale University"], "a different number: by name, accents aside")
+        self.assertNotIn("orgs", items[2], "no institution: left to be asked again")
+        self.assertNotIn("orgs", items[3])
+        self.assertEqual(len(asked), 1)
+        self.assertNotIn("api_key", asked[0])
+
+    def test_institutions_are_filled_in_once_for_papers_collected_before(self):
+        class Response:
+            text, apparent_encoding = None, "utf-8"
+        asked = []
+        def http(url, ua):
+            asked.append(url)
+            r = Response()
+            r.text = self.BIO if url.endswith("1.shtml") else "<html>no bio</html>"
+            return r
+        old_delay, collect.DELAY = collect.DELAY, 0
+        try:
+            items = [{"src": "jryj", "url": "http://x/1.shtml", "title": "有单位", "authors": ["江轩宇", "白鸽"]},
+                     {"src": "jryj", "url": "http://x/2.shtml", "title": "没写单位", "authors": ["甲"]},
+                     {"src": "jryj", "url": "http://x/3.shtml", "title": "读过了", "authors": ["乙"], "orgs": []},
+                     {"src": "jf", "url": "https://doi.org/10.1/x", "title": "Overseas", "authors": ["A B"]}]
+            journals = [{"id": "jryj", "kind": "magtech"}, {"id": "jf", "kind": "crossref"}]
+            got = collect.fill_orgs(items, journals, http=http)
+            self.assertEqual(got, {"read": 2, "with_orgs": 1, "failed": 0})
+            self.assertEqual([it.get("orgs") for it in items], [["中央财经大学会计学院", "贵州财经大学会计学院"], [], [], None])
+            self.assertEqual(asked, ["http://x/1.shtml", "http://x/2.shtml"], "a paper already read, or of a journal without such pages, is not asked")
+            self.assertEqual(collect.fill_orgs(items, journals, http=http)["read"], 0)
+        finally:
+            collect.DELAY = old_delay
 
 
 class Describe(unittest.TestCase):

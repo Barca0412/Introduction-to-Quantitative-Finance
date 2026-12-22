@@ -77,6 +77,14 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
         run: python -m scripts.journals.describe --limit 1500 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Translate the abstracts of new journal papers
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+        run: |
+          python -m scripts.journals.abstracts --english | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m scripts.journals.abstracts --translate --limit 200 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the journal page data
         run: python -m scripts.journals.site_data --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the journal data in the journals-data release

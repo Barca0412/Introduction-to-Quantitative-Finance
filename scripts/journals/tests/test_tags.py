@@ -246,6 +246,11 @@ class Slugs(unittest.TestCase):
         first, second = site_data.build({"items": [many, few]}, [journal], date(2026, 12, 13))["items"]
         self.assertEqual((first["p"], first["a"], first["al"]), (site_data.slug(many), "A, B, C, D 等", ["A", "B", "C", "D", "E"]))
         self.assertEqual(second["p"], site_data.slug(few))
+        # Institutions go along in the authors' order, only where there are any.
+        self.assertNotIn("ao", first)
+        with_orgs, without = site_data.build({"items": [dict(many, orgs=["甲大学", "", "乙大学", "", ""]), dict(few, orgs=[])]}, [journal], date(2026, 12, 13))["items"]
+        self.assertEqual(with_orgs["ao"], ["甲大学", "", "乙大学", "", ""])
+        self.assertNotIn("ao", without)
         self.assertNotIn("al", second)
 
 
