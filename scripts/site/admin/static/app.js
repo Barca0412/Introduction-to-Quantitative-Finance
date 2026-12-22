@@ -398,10 +398,22 @@ function pageSubscribe() {
       { t: '已退订', n: true, f: (r) => r.unsubscribed }], s.langs, { empty: '还没有读者' })))
     grid.append(card('在哪个站订阅的', { src: '订阅库', note: '只算已订阅和待确认的读者；12 月 22 日以前订阅的没有记录。' }, bars(s.page_langs)))
   }
+  if (s.source_pages) {
+    grid.append(card('从哪个页面订阅的', { src: '订阅库', note: '订阅框所在的页面。只算已订阅和待确认的读者；12 月 23 日以前订阅的没有记录。' }, bars(s.source_pages)))
+    grid.append(card('订阅框怎么打开的', { src: '订阅库', note: '读者点的是哪个按钮，或者订阅框自己弹出来。' }, bars(s.sources)))
+  }
   grid.append(card('读者来自哪里', { src: '按邮箱后缀认学校' }, bars(s.schools)))
   grid.append(card('读者选的方向', { src: '订阅库', note: '只算已订阅和待确认的读者。' }, bars(s.topics)))
   const t = T()
   const fun = t ? t.funnels.find((f) => f.name === '订阅框') : null
+  const db = (s.signup_funnel || {})[String(S.period)]
+  if (db) {
+    // the first two steps are Umami events (visitors, no addresses); the rest are rows in the readers' database
+    const steps = [...(fun ? fun.steps.slice(0, 2).map((st) => [st.step, st.n]) : []),
+      ['新的订阅记录', db.signups], ['确认信发出', db.confirm_sent], ['点了确认', db.confirmed]]
+    grid.append(card(`订阅漏斗（近 ${S.period} 天）`, { full: true, src: 'Umami 事件 + 订阅库', note: '前两步是 Umami 里的访客数，只计数、不记个人信息；后三步是订阅库里这段时间发生的数，同一个人可能跨了时段（例如上周提交、这周确认）。' },
+      bars(steps, { cls: 'funnel' })))
+  }
   if (fun) grid.append(card(`订阅框转化（近 ${S.period} 天）`, { src: 'Umami 事件', umami: 'events', note: '同一位访客在这段时间里先后做到哪一步。最后一步只算在订阅框上等到确认的人；在别的设备点确认的不在这里，看上面的「新确认」。' }, funnel(fun.steps)))
   for (const site of ['中文站', '英文站']) {
     const f = t ? t.funnels.find((x) => x.name === `订阅框（${site}）`) : null
@@ -412,12 +424,38 @@ function pageSubscribe() {
   out.push(h('h2', { text: '每期周报' }))
   out.push(h('div', { class: 'grid wide' }, ...(s.issues.length ? s.issues.map((i) => card(i.week, { src: i.first_sent_at ? `第一封 ${bj(i.first_sent_at)}` : '' },
     h('div', { class: 'tiles' }, tile('发出', i.sent), tile('被拒', i.failed), tile('不确定', i.unknown),
-      tile('点了链接的读者', i.readers_clicked, { sub: i.sent ? `占 ${Math.round((100 * i.readers_clicked) / i.sent)}%` : '' })),
+      tile('打开的读者', i.readers_opened == null ? null : i.readers_opened, { sub: i.sent ? `占 ${Math.round((100 * (i.readers_opened || 0)) / i.sent)}%；其中 ${i.readers_opened_own || 0} 人有自己邮件程序的打开` : '' }),
+      tile('打开次数', i.opens == null ? null : i.opens),
+      tile('点了链接的读者', i.readers_clicked, { sub: i.sent ? `占 ${Math.round((100 * i.readers_clicked) / i.sent)}%` : '' }),
+      tile('点击次数', i.clicks)),
+    i.open_proxies && i.open_proxies.length ? h('p', { class: 'note', text: `邮箱服务代取图片的读者：${i.open_proxies.map((r) => `${r[0]} ${r[1]} 人`).join('，')}。苹果邮件会在收信时预先加载图片，不管有没有打开；Gmail 打开时经它自己的服务器取图，IP 是 Google 的。QQ、163 等邮箱常默认不显示外部图片，这些读者打开了也记不到。` }) : null,
     bars(i.links.map((l) => [l.text, l.readers, l.url]), { label: (r) => r[0], suffix: () => ' 人', empty: '还没有人点' }),
     i.by_reader.length ? h('details', {}, h('summary', { text: `每位读者点了什么（${i.by_reader.length} 人）` }),
       table([{ t: '读者', f: (r) => r.email }, { t: '点了', f: (r) => r.links.map((l) => `${bj(l.at)} ${l.text}`).join('\n') }], i.by_reader)) : null,
+    i.opened_by && i.opened_by.length ? h('details', {}, h('summary', { text: `谁打开了（${i.opened_by.length} 人）` }),
+      table([{ t: '读者', f: (r) => r.email }, { t: '第一次', nw: true, f: (r) => bj(r.first_at) }, { t: '最近一次', nw: true, f: (r) => bj(r.last_at) },
+        { t: '次数', n: true, f: (r) => r.n }], i.opened_by)) : null,
     i.gateway_checks ? h('p', { class: 'note', text: `另有 ${i.gateway_checks} 次像是邮箱安全检查在逐条打开链接，没算进去。` }) : null))
     : [h('p', { class: 'empty', text: '还没发过周报' })])))
+
+  const fm = t && t.from_mail
+  if (fm) {
+    out.push(h('h2', { text: `从周报点进网站（近 ${S.period} 天）` }))
+    out.push(h('div', { class: 'tiles' }, tile('访问', fm.visits), tile('访客', fm.visitors), tile('每次看了几页', fm.pages_per_visit)))
+    out.push(h('div', { class: 'grid' },
+      card('按期', { src: 'Umami，utm_campaign', note: '链接里带 utm_source=weekly-mail 的访问，按周报期号分。' }, bars(fm.issues, { empty: '这段时间没有' })),
+      card('落在哪一页', { src: 'Umami，每次访问的第一页' }, bars(fm.landing, { empty: '这段时间没有' }))))
+  }
+
+  if (s.leaving) {
+    out.push(h('h2', { text: '退订原因' }))
+    out.push(h('div', { class: 'grid' },
+      card('选了哪一项', { src: '订阅库', note: '退订后的页面上一道选填题，不选的不在这里。' }, bars(s.leaving.reasons, { empty: '还没有人填' })),
+      card('写了什么', { src: '订阅库' }, s.leaving.recent.filter((x) => x.text).length
+        ? h('ul', { class: 'feedback' }, ...s.leaving.recent.filter((x) => x.text).map((x) => h('li', {},
+          h('div', { class: 'note', text: `${bj(x.at)} · ${x.email}` }), h('div', { text: x.text }))))
+        : h('p', { class: 'empty', text: '还没有' }))))
+  }
 
   out.push(h('h2', { text: '读者反馈' }))
   out.push(s.feedback.length ? h('ul', { class: 'feedback' }, ...s.feedback.map((f) => h('li', {},

@@ -140,7 +140,7 @@ class FlowTest(unittest.TestCase):
         code, body, _ = self.post("/api/subscribe/domains", {"t": subs[0]["unsub_token"], "domains": ["asset-pricing"]})
         self.assertTrue(body["ok"])
         self.assertEqual(self.get(f"/api/subscribe/unsubscribe?t={subs[0]['unsub_token']}")[1],
-                         "https://site.test/subscribe/unsubscribed")
+                         f"https://site.test/subscribe/unsubscribed#t={subs[0]['unsub_token']}")
         self.assertEqual(self.store.subscribed(), [])
         self.assertEqual(self.store.counts(), {"unsubscribed": 1})
         self.assertEqual(self.feishu.texts(2), ["新订阅：reader@example.com｜关心：交易与执行（整行）｜周报语言：中文｜现有 1 人", "退订：reader@example.com｜现有 0 人"])
@@ -162,7 +162,8 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.get(f"/api/subscribe/confirm?t={token}&l=en")[1], "https://site.test/en/subscribe/invalid")
         reader = self.store.subscribed()[0]
         self.assertEqual(reader["lang"], "en")
-        self.assertEqual(self.get(f"/api/subscribe/unsubscribe?t={reader['unsub_token']}")[1], "https://site.test/en/subscribe/unsubscribed")
+        self.assertEqual(self.get(f"/api/subscribe/unsubscribe?t={reader['unsub_token']}")[1],
+                         f"https://site.test/en/subscribe/unsubscribed#t={reader['unsub_token']}")
         self.assertIn("周报语言：英文（在英文站订阅）", self.feishu.texts(2)[0])
 
     def test_the_language_chosen_last_wins_and_the_page_is_noted(self):
@@ -177,6 +178,40 @@ class FlowTest(unittest.TestCase):
         rows = dict(self.store.db.execute("SELECT email, lang FROM subscribers").fetchall())
         self.assertEqual(rows["odd@example.com"], "en")
 
+    def test_the_page_and_button_of_the_sign_up_are_noted(self):
+        self.post("/api/subscribe/", {"email": "p@example.com", "from": "/en/arxiv/", "source": "header"})
+        self.post("/api/subscribe/", {"email": "q@example.com", "from": "https://evil.example/x", "source": "<script>"})
+        rows = {e: (p, s) for e, p, s in self.store.db.execute("SELECT email, source_page, source FROM subscribers")}
+        self.assertEqual(rows, {"p@example.com": ("/en/arxiv/", "header"), "q@example.com": (None, None)})
+        texts = self.feishu.texts(2)  # two sign-ups, told in whatever order the notes arrive
+        self.assertEqual(sum("来自 /en/arxiv/" in x for x in texts), 1)
+        self.assertFalse(any("evil.example" in x for x in texts))
+
+    def test_a_reader_who_left_can_say_why_once(self):
+        self.post("/api/subscribe/", {"email": "l@example.com"})
+        token = self.outbox_tokens()[-1]
+        self.get(f"/api/subscribe/confirm?t={token}")
+        unsub = self.store.subscribed()[0]["unsub_token"]
+        # still subscribed: nothing to say yet
+        self.assertEqual(self.post("/api/subscribe/leaving", {"t": unsub, "reason": "too-often"})[0], 404)
+        self.get(f"/api/subscribe/unsubscribe?t={unsub}")
+        self.assertEqual(self.post("/api/subscribe/leaving", {"t": unsub, "reason": "boring"})[0], 400)
+        self.assertEqual(self.post("/api/subscribe/leaving", {"t": "nobody-token", "reason": "other"})[0], 404)
+        self.assertEqual(self.post("/api/subscribe/leaving", {"t": unsub, "reason": "too-often", "text": "kept only for other"})[1], {"ok": True})
+        self.assertEqual(self.post("/api/subscribe/leaving", {"t": unsub, "reason": "other", "text": "  想要  英文版 " + "x" * 400})[1], {"ok": True})
+        row = self.store.db.execute("SELECT email, reason, text FROM leaving").fetchall()
+        self.assertEqual(len(row), 1)
+        self.assertEqual(row[0][:2], ("l@example.com", "other"))
+        self.assertTrue(row[0][2].startswith("想要 英文版 x") and len(row[0][2]) == ss.LEAVING_MAX_CHARS)
+        self.assertTrue(any(t.startswith("退订原因：l@example.com｜其他｜想要 英文版") for t in self.feishu.texts(4)))
+
+    def test_mail_services_that_fetch_pictures_are_named(self):
+        self.assertEqual(ss.mail_proxy("Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)"), "gmail")
+        self.assertEqual(ss.mail_proxy("Mozilla/5.0"), "apple")
+        self.assertEqual(ss.mail_proxy("YahooMailProxy; https://help.yahoo.com/kb/yahoo-mail-proxy-SLN28749.html"), "yahoo")
+        self.assertEqual(ss.mail_proxy("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"), "")
+        self.assertEqual(ss.mail_proxy(""), "")
+
     def test_a_database_from_before_languages_gets_the_columns_and_reads_chinese(self):
         path = Path(self.tmp.name) / "old.db"
         db = sqlite3.connect(path)
@@ -190,6 +225,8 @@ class FlowTest(unittest.TestCase):
         store = ss.Store(str(path))
         self.assertEqual([(r["email"], r["lang"]) for r in store.subscribed()], [("a@example.com", "zh")])
         self.assertIsNone(store.db.execute("SELECT page_lang FROM subscribers").fetchone()[0])
+        self.assertEqual(store.db.execute("SELECT source_page, source FROM subscribers").fetchone(), (None, None))
+        self.assertEqual((store.opens("2026-w51"), store.hits("2026-w51")), ([], []))  # the new tables are there, empty
 
     def test_the_sign_up_page_learns_that_the_link_was_clicked(self):
         """The reader signs up on one device and clicks the link on another: the first page asks and is told."""
@@ -360,6 +397,9 @@ class QueueModeTest(FlowTest):
         self.post("/api/subscribe/", {"email": "c@example.com", "lang": "en", "page": "zh"})
         self.post("/api/subscribe/", {"email": "c@example.com", "lang": "zh"})
         self.assertEqual(tuple(self.store.db.execute("SELECT lang, page_lang FROM subscribers").fetchone()), ("zh", "zh"))
+
+    def test_a_reader_who_left_can_say_why_once(self):  # no confirm mail yet: the flow above covers it
+        pass
 
     def test_the_sign_up_page_learns_that_the_link_was_clicked(self):  # no mail yet, so no link to click
         pass

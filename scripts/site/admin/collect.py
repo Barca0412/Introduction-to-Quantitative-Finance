@@ -739,6 +739,11 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         channels: Counter = Counter()
         referrers: Counter = Counter()
         utm: Counter = Counter()
+        # visits that came from a link in the weekly mail (utm_source=weekly-mail): by issue and landing page
+        mail_visits = mail_pages = 0
+        mail_visitors: set = set()
+        mail_issues: Counter = Counter()
+        mail_landing: Counter = Counter()
         for vid in vids:
             vpages = [e for e in visits[vid] if e["event_type"] == "1"]
             if not vpages:
@@ -752,6 +757,12 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 referrers[first["referrer_domain"].lower().removeprefix("www.")] += 1
             if first.get("utm_source"):
                 utm[" / ".join(x for x in (first.get("utm_source"), first.get("utm_medium"), first.get("utm_campaign")) if x)] += 1
+            if ch == "周报邮件":
+                mail_visits += 1
+                mail_pages += len(vpages)
+                mail_visitors.add(first["session_id"])
+                mail_issues[first.get("utm_campaign") or "（没标期号）"] += 1
+                mail_landing[clean_path(first["url_path"])] += 1
 
         # what readers did: custom events and their properties
         custom = [e for e in evs if e["event_type"] == "2" and e.get("event_name")]
@@ -836,6 +847,9 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             "channels": top(channels, 20),
             "referrers": top(referrers, 30),
             "utm": top(utm, 20),
+            "from_mail": {"visits": mail_visits, "visitors": len(mail_visitors),
+                          "pages_per_visit": round(mail_pages / mail_visits, 1) if mail_visits else None,
+                          "issues": [list(x) for x in sorted(mail_issues.items(), reverse=True)[:12]], "landing": top(mail_landing, 15)},
             "browsers": top(_per_visitor(lambda s: s.get("browser") or "未知", sids, sessions), 15),
             "os": top(_per_visitor(lambda s: s.get("os") or "未知", sids, sessions), 15),
             "devices": top(_per_visitor(lambda s: DEVICE_NAMES.get(s.get("device") or "", s.get("device") or "未知"), sids, sessions), 10),
@@ -1071,6 +1085,11 @@ def _picks(raw: str) -> List[str]:
 
 
 LANG_NAMES = {"zh": "中文", "en": "英文"}
+SOURCE_NAMES = {"header": "页头按钮", "menu": "手机菜单", "auto": "自动弹出", "news": "资讯页", "rss": "RSS 旁",
+                "tabbar": "手机底栏", "weekly": "周报页", "": "没记录"}
+LEAVING_NAMES = {"too-often": "太频繁", "not-relevant": "内容不相关", "language": "语言不合适", "other": "其他"}
+PROXY_NAMES = {"gmail": "Gmail 代取", "apple": "苹果邮件预取", "yahoo": "Yahoo 代取", "outlook": "Outlook 代取",
+               "qq": "QQ 邮箱代取", "netease": "网易邮箱代取", "feishu": "飞书邮箱代取"}
 PAGE_NAMES = {"zh": "中文站", "en": "英文站"}
 
 
@@ -1085,6 +1104,12 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         sends = [dict(r) for r in db.execute("SELECT week, email, status, at FROM sends")]
         feedback = [dict(r) for r in db.execute("SELECT email, text, at FROM feedback ORDER BY at DESC LIMIT 100")]
         clicks = [dict(r) for r in db.execute("SELECT week, email, url, first_at, last_at, n FROM clicks")]
+        # tables a service from before 2026-12-23 did not make yet
+        tables = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        opens = [dict(r) for r in db.execute("SELECT week, email, first_at, last_at, n FROM opens")] if "opens" in tables else []
+        open_hits = ([dict(r) for r in db.execute("SELECT week, email, proxy FROM hits WHERE kind='open'")] if "hits" in tables else [])
+        leaving = ([dict(r) for r in db.execute("SELECT email, reason, text, at FROM leaving ORDER BY at DESC")]
+                   if "leaving" in tables else [])
     finally:
         db.close()
 
@@ -1112,6 +1137,8 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
             "can_remind": can_remind,
             # the language of the reader's mails, and of the page they signed up on (not recorded before 2026-12-22)
             "lang": s.get("lang") or "zh", "page_lang": s.get("page_lang"),
+            # the page whose subscribe box took the sign-up and the button that opened it (not recorded before 2026-12-23)
+            "source_page": s.get("source_page"), "source": s.get("source"),
         })
 
     counts = Counter(r["status"] for r in readers)
@@ -1166,6 +1193,22 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         row[r["status"]] = row.get(r["status"], 0) + 1
     page_langs = Counter(PAGE_NAMES.get(r["page_lang"], "没记录（12-22 前订阅）") for r in readers if r["status"] != "unsubscribed")
 
+    # where sign-ups came from: the page of the subscribe box, and the button that opened it
+    live = [r for r in readers if r["status"] != "unsubscribed"]
+    source_pages = top(Counter(r["source_page"] or "没记录（12-23 前订阅）" for r in live), 20)
+    sources = top(Counter(SOURCE_NAMES.get(r["source"] or "", r["source"] or "没记录") for r in live), 10)
+
+    # the sign-up funnel from the database: signed up, confirm mail sent, confirmed (the steps before, box
+    # seen and email submitted, are Umami events: the dashboard puts them in front)
+    def between(field: str, n: int) -> int:
+        lo = (today - timedelta(days=n - 1)).isoformat()
+        return sum(1 for r in readers if (t := parse_time(r.get(field))) and lo <= bj_day(t) <= today_s)
+    signup_funnel = {str(n): {"signups": between("created_at", n), "confirm_sent": between("confirm_sent_at", n),
+                              "confirmed": between("confirmed_at", n)} for n in (1, 7, 30, 90)}
+
+    # why readers left
+    leaving_reasons = top(Counter(LEAVING_NAMES.get(x["reason"], x["reason"]) for x in leaving), 10)
+
     # mails sent today by the Feishu mailbox (Beijing day)
     mails_today = 0
     recipients_today = set()
@@ -1189,7 +1232,13 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
     clicks_by_week: Dict[str, List[Dict]] = defaultdict(list)
     for c in clicks:
         clicks_by_week[c["week"]].append(c)
-    for week in sorted(set(by_week) | set(clicks_by_week), reverse=True)[:20]:
+    opens_by_week: Dict[str, List[Dict]] = defaultdict(list)
+    for o in opens:
+        opens_by_week[o["week"]].append(o)
+    proxies_by_week: Dict[str, Dict[str, set]] = defaultdict(lambda: defaultdict(set))
+    for h in open_hits:
+        proxies_by_week[h["week"]][h["proxy"] or ""].add(h["email"])
+    for week in sorted(set(by_week) | set(clicks_by_week) | set(opens_by_week), reverse=True)[:20]:
         st = Counter(s["status"] for s in by_week.get(week, []))
         firsts = sorted(s["at"] for s in by_week.get(week, []) if s["status"] == "sent")
         read: Dict[str, List[Tuple[str, str]]] = {}
@@ -1201,14 +1250,24 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
                 read.setdefault(c["email"], []).append((c["first_at"], c["url"]))
         names = _link_names(cfg, sm, week)
         links: Counter = Counter(url for own in read.values() for _t, url in own)
+        # opens: whose mail was loaded; "by the reader" leaves out loads only a mail service's proxy made
+        # (Apple Mail loads every picture in advance; Gmail through its own server), which say less
+        loaded = {o["email"]: o for o in opens_by_week.get(week, [])}
+        by_proxy = proxies_by_week.get(week, {})
+        own = by_proxy.get("", set())
         issues.append({
             "week": week, "sent": st.get("sent", 0), "failed": st.get("failed", 0),
             "unknown": st.get("unknown", 0) + st.get("sending", 0), "first_sent_at": firsts[0] if firsts else None,
             "readers_clicked": len(read), "clicks": sum(links.values()), "gateway_checks": sum(checked.values()),
+            "readers_opened": len(loaded), "opens": sum(o["n"] for o in loaded.values()),
+            "readers_opened_own": len(own & set(loaded)),
+            "open_proxies": top(Counter({PROXY_NAMES.get(k, k): len(v) for k, v in by_proxy.items() if k}), 10),
             "links": [{"url": u, "kind": names.get(u, ("链接", u))[0], "text": names.get(u, ("链接", u))[1], "readers": n}
                       for u, n in top(links, 15)],
-            "by_reader": [{"email": e, "links": [{"at": t, "text": names.get(u, ("链接", u))[1]} for t, u in own]}
-                          for e, own in sorted(read.items(), key=lambda kv: kv[1][0][0])],
+            "by_reader": [{"email": e, "links": [{"at": t, "text": names.get(u, ("链接", u))[1]} for t, u in mine]}
+                          for e, mine in sorted(read.items(), key=lambda kv: kv[1][0][0])],
+            "opened_by": [{"email": e, "first_at": o["first_at"], "last_at": o["last_at"], "n": o["n"]}
+                          for e, o in sorted(loaded.items(), key=lambda kv: kv[1]["first_at"])],
         })
 
     return {
@@ -1222,6 +1281,10 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         "periods": periods,
         "topics": top(topic_counts, 40),
         "schools": top(Counter(r["school"] for r in readers if r["status"] != "unsubscribed"), 30),
+        "source_pages": source_pages,
+        "sources": sources,
+        "signup_funnel": signup_funnel,
+        "leaving": {"reasons": leaving_reasons, "recent": leaving[:30]},
         "langs": [{"lang": k, **v} for k, v in sorted(by_lang.items(), key=lambda kv: (-sum(kv[1].values()), kv[0] != "中文"))],
         "page_langs": top(page_langs),
         "feedback": feedback,
