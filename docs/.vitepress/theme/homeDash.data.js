@@ -66,9 +66,16 @@ export function radarFacets(file = join(ROOT, 'docs', 'public', 'arxiv-data', 's
   }
 }
 
+function industryCounts() {
+  const file = join(ROOT, 'data/industry/industry.json')
+  if (!existsSync(file)) return null
+  const d = JSON.parse(readFileSync(file, 'utf8'))
+  return { companies: d.companies.length, applications: d.applications.length, labs: d.labs.length, protocols: d.protocols.length }
+}
+
 export default {
   watch: ['../../../data/news/site.json', '../../../data/news/hidden.yaml', '../../../data/library/external.json', '../../../data/overseas/site.json',
-    '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json', '../../../data/research/scholars.json', '../../public/arxiv-data/stats.json', '../../public/arxiv-data/manifest.json'],
+    '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json', '../../../data/research/scholars.json', '../../../data/industry/industry.json', '../../public/arxiv-data/stats.json', '../../public/arxiv-data/manifest.json'],
   load() {
     const reports = reportCatalog().items
     const journals = journalPapers()
@@ -83,6 +90,8 @@ export default {
         conferences: conf.count, boards: conf.boards.length,
         scholars: researchSummary().scholars?.count || 0,
       },
+      // 产业专题的条数（首页「资本与产业」块用；整份数据只放在 /industry/ 各页）
+      industry: industryCounts(),
       accepted: acceptedAtConferences(),
       ai: aiShare(),
       ...radarFacets(),

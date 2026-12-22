@@ -1,4 +1,5 @@
 <script setup>
+import RadarNav from '../RadarNav.vue'
 import { computed, onMounted, ref } from 'vue'
 import { loadManifest, loadStats } from '../../radarData.js'
 import { data as snapshot } from '../../radarSnapshot.data.js'
@@ -20,6 +21,7 @@ onMounted(load)
 <template>
   <div class="page doc radar-about">
     <div class="doc-head"><h1>{{ t('radarAbout.title') }}</h1><p class="doc-lead">{{ t('radarAbout.lead') }}</p></div>
+    <RadarNav />
     <nav class="toc" :aria-label="t('radarAbout.tocLabel')"><a v-for="[id,name] in contents" :key="id" :href="`#${id}`">{{ name }}</a></nav>
     <div class="doc-body">
       <section aria-labelledby="what-h"><h2 id="what-h">{{ t('radarAbout.tocWhat') }}</h2><p>{{ t('radarAbout.what') }}{{ t('radarAbout.countBefore') }}<span class="num">{{ stats?.summary?.total_papers ?? snapshot?.total ?? '—' }}</span>{{ t('radarAbout.countMiddle') }}<span class="num">{{ stats?.summary?.core_papers ?? snapshot?.core ?? '—' }}</span>{{ t('radarAbout.countAfter') }}<template v-if="snapshot?.generated || manifest?.generated_at">{{ ' ' + t('paperPage.dataDate', { date: zhDate(String(manifest?.generated_at || snapshot.generated).slice(0, 10), true, code) }) }}</template></p><p v-if="error" class="count-error" role="status">{{ error }} <button type="button" @click="load">{{ t('radarAbout.retry') }}</button></p><p>{{ t('radarAbout.audience') }}</p></section>

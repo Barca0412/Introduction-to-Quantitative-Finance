@@ -11,7 +11,7 @@ export default {
   zh: {
     crumb: '研究方向',
     listTitle: '按研究方向和研究问题看论文',
-    listLead: '把论文雷达里的 AI × 金融论文按方向和问题各整理成一页：有多少篇、最近每周多少、代表论文、哪些公开了代码、哪些券商研报和会议报告提到它。每页另有 Markdown 和 JSON 两种格式，方便 AI 工具直接读取。',
+    listLead: '把论文雷达里的 AI × 金融论文按方向和问题各整理成一页：有多少篇、最近每周多少、代表论文、哪些公开了代码、哪些卖方投研报告和会议报告提到它。每页另有 Markdown 和 JSON 两种格式，方便 AI 工具直接读取。',
     domains: '金融领域',
     methods: '方法',
     questions: '研究问题',
@@ -38,7 +38,7 @@ export default {
     latest: '最新论文',
     codePapers: '有代码的论文',
     code: '代码',
-    reports: '提到这个主题的券商研报',
+    reports: '提到这个主题的卖方投研报告',
     talks: '即将召开的会议上的相关报告',
     matchedByName: '按名称匹配，未经人工核对。',
     conclusions: '不同结论',

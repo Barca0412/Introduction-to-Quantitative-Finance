@@ -6,7 +6,7 @@ import { data as initial } from '../../agent.data.js'
 import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './access.mjs'
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
-import { ArrowUpRight, Check, Copy, Search } from 'lucide-vue-next'
+import { Check, Copy, Search } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
 const { t, code, fmt, link } = useI18n()
@@ -129,7 +129,7 @@ async function run(value, from = 'typed') {
           <template v-else>
             <article v-for="item in active.items" :key="item.id">
               <small>{{ [item.broker || item.provider || item.name || item.venue?.name || item.sources?.join(' / '), selected === 'meetings' && t('agent.scheduled'), recordDate(selected, item) || t('agent.notDated'), item.has_code && t('agent.withCode')].filter(Boolean).join(' · ') }}</small>
-              <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer" @click="track('agent-result', { dataset: selected })">{{ title(item) }} <ArrowUpRight :size="15" aria-hidden="true" /></a>
+              <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer" @click="track('agent-result', { dataset: selected })">{{ title(item) }}</a>
             </article>
             <p v-if="active.next_offset !== null" class="note">{{ t('agent.showing', { shown: active.items.length, count: fmt.number(active.total) }) }}</p>
           </template>

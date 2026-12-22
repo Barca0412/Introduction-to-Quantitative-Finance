@@ -1,0 +1,115 @@
+/* 资本（/capital/）自己的部分；页头、筛选、区块和右栏用 events.css。
+   规矩照 tokens.css：墨绿 + 亮黄，不用蓝色；不用渐变、阴影和左侧彩色竖线；圆角 6–8px。
+   交易类型的颜色只用在走势图和列表的类型标签上：股权融资 = 墨绿，并购 = 灰绿，上市 = 亮黄，战略投资 = 浅灰绿，专项基金 = 浅黄，债务与授信 = 灰。 */
+
+.capital { --t-equity: var(--ink); --t-acquisition: color-mix(in srgb, var(--ink) 55%, var(--bg)); --t-ipo: var(--accent);
+  --t-strategic: color-mix(in srgb, var(--ink) 28%, var(--bg)); --t-fund: color-mix(in srgb, var(--accent) 45%, var(--bg)); --t-debt: color-mix(in srgb, var(--muted) 45%, var(--bg));
+  --t-total: var(--ink); }
+.capital .cp-t-equity { fill: var(--t-equity); background: var(--t-equity); }
+.capital .cp-t-acquisition { fill: var(--t-acquisition); background: var(--t-acquisition); }
+.capital .cp-t-ipo { fill: var(--t-ipo); background: var(--t-ipo); }
+.capital .cp-t-strategic { fill: var(--t-strategic); background: var(--t-strategic); }
+.capital .cp-t-fund { fill: var(--t-fund); background: var(--t-fund); }
+.capital .cp-t-debt { fill: var(--t-debt); background: var(--t-debt); }
+.capital .cp-t-total { fill: var(--t-total); }
+.capital :is(.cp-band, .cp-money, .cp-date, .cp-task-num, .cp-count) { font-variant-numeric: tabular-nums; }
+
+/* 近 12 个月 */
+.cp-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-block-start: 20px; }
+.cp-band dt { font-size: 13px; color: var(--muted); }
+.cp-band dd { display: grid; gap: 4px; }
+.cp-band b { font-size: 28px; line-height: 1.25; font-weight: 600; }
+.cp-band small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.cp-band a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 季度走势 */
+.cp-head-row { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 24px; }
+.cp-switch { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.cp-switch button { block-size: 32px; padding-inline: 14px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13.5px; cursor: pointer; }
+.cp-switch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.cp-chart { margin: 20px 0 0; padding: 16px 16px 12px; border-radius: 8px; background: var(--surface); }
+.cp-chart svg { display: block; inline-size: 100%; block-size: auto; }
+.cp-grid line { stroke: var(--rule); stroke-width: 1; }
+.cp-grid text, .cp-tick { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.cp-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-block-start: 10px; font-size: 13px; color: var(--muted); }
+.cp-chart-note { margin-block-start: 10px; font-size: 13px; color: var(--muted); }
+.cp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cp-legend i { inline-size: 10px; block-size: 10px; border-radius: 2px; display: inline-block; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 25%, transparent); }
+
+/* 业务方向 */
+.cp-map { margin: 0; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--rule) 35%, transparent); }
+.cp-map svg { display: block; inline-size: 100%; block-size: auto; }
+.cp-land { fill: color-mix(in srgb, var(--ink) 14%, var(--bg)); stroke: var(--bg); stroke-width: 0.6; stroke-linejoin: round; }
+.cp-dot { cursor: pointer; outline: none; }
+.cp-dot circle { fill: color-mix(in srgb, var(--ink) 80%, transparent); stroke: var(--bg); stroke-width: 1; transition: fill 0.15s; }
+.cp-dot:hover circle, .cp-dot:focus-visible circle { fill: var(--ink); stroke: var(--ink); stroke-width: 2; }
+.cp-dot.on circle { fill: var(--accent); stroke: var(--ink); stroke-width: 1.5; }
+.cp-map-labels text { font-size: 13px; font-weight: 600; fill: var(--bg); stroke: var(--ink); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; pointer-events: none; font-variant-numeric: tabular-nums; }
+.cp-map-labels text.on { fill: var(--accent-ink); stroke: var(--accent); }
+.cp-eu-frame { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-dasharray: 3 3; opacity: 0.55; }
+.cp-eu-bg { fill: var(--bg); stroke: color-mix(in srgb, var(--ink) 30%, transparent); stroke-width: 1; }
+.cp-eu .cp-land { stroke-width: 0.8; }
+.cp-eu .cp-dot circle { stroke-width: 1; }
+.cp-eu-name { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.cp-map figcaption { margin-block-start: 8px; font-size: 12px; color: var(--muted); }
+.cp-tasks { display: grid; }
+.cp-tasks button { display: grid; grid-template-columns: 11em minmax(0, 1fr) 9em; align-items: center; gap: 16px; inline-size: 100%; padding-block: 12px; border: 0; border-block-end: 1px solid var(--rule); background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.cp-tasks button:hover .cp-task-name { text-decoration: underline; text-underline-offset: 3px; }
+.cp-tasks button[aria-pressed="true"] .cp-task-name { font-weight: 600; }
+.cp-tasks button[aria-pressed="true"] .cp-task-bar i { background: var(--accent); }
+.cp-task-name { font-size: 15px; }
+.cp-task-bar { block-size: 10px; border-radius: 2px; background: color-mix(in srgb, var(--rule) 60%, transparent); overflow: hidden; }
+.cp-task-bar i { display: block; block-size: 100%; border-radius: 2px; background: var(--ink); }
+.cp-task-num { display: grid; justify-items: end; font-size: 14px; }
+.cp-task-num small { font-size: 12.5px; color: var(--muted); }
+
+/* 交易列表 */
+.cp-count { margin-inline-start: 12px; font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.cp-deals > li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 11em; gap: 20px; padding-block: 18px; border-block-end: 1px solid var(--rule); }
+.cp-date { display: grid; align-content: start; gap: 2px; }
+.cp-date b { font-size: 15px; font-weight: 600; }
+.cp-date span { font-size: 12.5px; color: var(--muted); }
+.cp-body { display: grid; gap: 6px; min-inline-size: 0; }
+.cp-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--muted); }
+.cp-type { display: inline-flex; align-items: center; block-size: 22px; padding-inline: 8px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); font-size: 12.5px; }
+.cp-type.cp-k-ipo { background: var(--accent); color: var(--accent-ink); }
+.cp-type.cp-k-acquisition { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.cp-type.cp-k-debt { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); color: var(--muted); }
+.cp-body h3 { font-size: 17px; line-height: 1.4; font-weight: 600; }
+.cp-body h3 a { text-decoration: none; }
+.cp-body h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cp-sum { font-size: 14.5px; line-height: 1.6; color: var(--muted); }
+.cp-who { font-size: 13.5px; line-height: 1.6; }
+.cp-who .lead { font-weight: 600; }
+.cp-lead { margin-inline-start: 4px; font-size: 11.5px; color: var(--muted); }
+.cp-note { font-size: 13px; color: var(--muted); }
+.cp-src { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--muted); }
+.cp-src a { text-decoration: underline; text-underline-offset: 3px; }
+.cp-level { display: inline-flex; align-items: center; block-size: 20px; padding-inline: 7px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--rule); font-size: 12px; }
+.cp-level.official { box-shadow: none; background: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent-ink); }
+.cp-money { display: grid; align-content: start; justify-items: end; gap: 3px; text-align: end; }
+.cp-money b { font-size: 18px; font-weight: 600; }
+.cp-money b.muted { font-size: 14px; font-weight: 400; color: var(--muted); }
+.cp-money small { font-size: 12.5px; color: var(--muted); }
+.cp-more { margin-block-start: 20px; block-size: 40px; padding-inline: 18px; border: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.cp-more:hover { border-color: var(--control); }
+
+/* 活跃投资方 */
+.cp-investors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.cp-investors li { display: grid; gap: 4px; padding-block: 12px; border-block-end: 1px solid var(--rule); }
+.cp-inv-name { font-size: 15px; font-weight: 600; }
+.cp-inv-name small { margin-inline-start: 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.cp-inv-cos { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+.cp-inv-cos a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .cp-map { padding: 6px; }
+  .cp-map-labels { display: none; }
+  .cp-band { grid-template-columns: 1fr; gap: 16px; }
+  .cp-head-row { grid-template-columns: 1fr; row-gap: 12px; }
+  .cp-tasks button { grid-template-columns: minmax(0, 1fr) 7em; }
+  .cp-task-bar { grid-column: 1 / -1; grid-row: 2; }
+  .cp-deals > li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+  .cp-date { grid-column: 1 / -1; grid-auto-flow: column; justify-content: start; gap: 8px; }
+  .cp-investors { grid-template-columns: 1fr; }
+}

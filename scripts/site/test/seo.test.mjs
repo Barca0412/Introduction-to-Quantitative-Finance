@@ -84,7 +84,7 @@ test('every non-root language has an llms.txt section and library page text', ()
 })
 test('library pages: one ReportCatalog per part, and the old report index sends readers on', () => {
   const papers = renderCatalogPage(LIBRARY_TEXT.en.papers, 'papers')
-  assert.match(papers, /^title: Journal & selected papers$/m)
+  assert.match(papers, /^title: Finance & economics journals$/m)
   assert.match(renderCatalogPage(LIBRARY_TEXT.zh.scholars, 'scholars'), /<ReportCatalog kind="scholars" \/>/)
   assert.match(papers, /^seoTitle: /m)
   assert.match(papers, /<ReportCatalog kind="papers" \/>/)

@@ -12,6 +12,7 @@ import { data as dash } from '../homeDash.data.js'
 import './home-dash.css'
 import { paperSitePath } from './radar/paperLinks.mjs'
 import SiteLiveStats from './SiteLiveStats.vue'
+import SectionOverview from './SectionOverview.vue'
 import { useLiveStats } from '../liveStats.js'
 import RadarNotice from './radar/RadarNotice.vue'
 import { useI18n } from '../i18n/index.js'
@@ -112,6 +113,7 @@ watch(code, async c => {
 <a :href="link('/library/opensource')"><b class="num">{{ siteMeta.resources }}</b><span>{{ t('home.ribbonResources') }}</span></a>
 </div></div>
 </div>
+<SectionOverview section="home" />
 <div class="d-grid page">
 <section class="d-panel d-papers" aria-labelledby="h-radar">
 <header class="d-head"><div><h2 id="h-radar">{{ t('home.papersTitle') }}</h2><p class="d-sub">{{ t('home.papersSub', { n: count }) }}</p></div><a class="d-more" :href="link('/arxiv/papers')">{{ t('home.papersMore') }} →</a></header>
@@ -134,7 +136,7 @@ watch(code, async c => {
 </section>
 </div>
 <section class="d-panel d-lib" aria-labelledby="h-lib">
-<header class="d-head"><div><h2 id="h-lib">{{ t('home.libTitle') }}</h2><p class="d-sub">{{ t('home.libSub') }}</p></div><a class="d-more" :href="link('/library/')">{{ t('home.libMore') }} →</a></header>
+<header class="d-head"><div><h2 id="h-lib">{{ t('home.libTitle') }}</h2><p class="d-sub">{{ t('home.libSub') }}</p></div><a class="d-more" :href="link('/research/')">{{ t('home.libMore') }} →</a></header>
 <ul class="d-rows">
 <li v-if="lib.reports"><a :href="link('/library/')"><span class="d-row-name">{{ t('home.libReports') }}</span><span class="d-row-note">{{ t('home.libReportsNote', { brokers: lib.brokers, code: lib.withCode }) }}</span><b class="num">{{ num(lib.reports) }}</b></a></li>
 <li v-if="lib.overseas"><a :href="link('/library/overseas')"><span class="d-row-name">{{ t('home.libOverseas') }}</span><span class="d-row-note">{{ t('home.libOverseasNote', { n: lib.institutions }) }}</span><b class="num">{{ num(lib.overseas) }}</b></a></li>

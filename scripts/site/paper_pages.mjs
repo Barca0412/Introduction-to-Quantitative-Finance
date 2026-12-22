@@ -57,7 +57,9 @@ export function loadRadar(dir = DATA_DIR) {
       for (const part of group.vectors || []) {
         if (!dim || !existsSync(join(dir, part.bin.file))) continue
         const index = readJson(dir, part.index.file)
-        const data = new Int8Array(readFileSync(join(dir, part.bin.file)).buffer.slice(0))
+        // 小文件的 Buffer 可能来自 Node 的共享内存池，要按 byteOffset 截出自己那一段，不能直接用整个 .buffer
+        const raw = readFileSync(join(dir, part.bin.file))
+        const data = new Int8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength))
         index.ids.forEach((id, row) => {
           const vector = new Float32Array(dim)
           for (let k = 0; k < dim; k += 1) vector[k] = data[row * dim + k] * index.scales[row]

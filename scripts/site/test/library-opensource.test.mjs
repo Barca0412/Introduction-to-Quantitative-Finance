@@ -57,11 +57,16 @@ test('the library has a fifth part, 开源项目, at /library/opensource, in eve
   }
   assert.equal(TEXT.zh.library, '资料库')
   const catalog = source('../../../docs/.vitepress/theme/components/library/ReportCatalog.vue')
-  assert.match(catalog, /kind: 'opensource', href: '\/library\/opensource'/)
-  // The header has one entry for both: 资料库 (/library/), no separate open-source list.
-  const header = source('../../../docs/.vitepress/theme/components/SiteHeader.vue')
-  assert.match(header, /\['navLibrary', '\/library\/'\]/)
-  assert.doesNotMatch(header, /navResources|'\/resources\/'/)
+  // Since step 2 (12-22) the catalog has no tab row; its title is the part's name from sections.mjs.
+  assert.match(catalog, /opensource: 'secOpensource'/)
+  assert.doesNotMatch(catalog, /rc-types/)
+  // Since 2026-12-22 the header lists sections (sections.mjs): the reports under 研究, the
+  // open-source list under 开源与数据, and no link to the old /resources/ page.
+  const sections = source('../../../docs/.vitepress/theme/sections.mjs')
+  assert.match(sections, /\['secReports', '\/library\/'\]/)
+  assert.match(sections, /\['secOpensource', '\/library\/opensource'\]/)
+  assert.doesNotMatch(sections, /navResources|'\/resources\/'/)
+  assert.doesNotMatch(source('../../../docs/.vitepress/theme/components/SiteHeader.vue'), /navResources|'\/resources\/'/)
   assert.doesNotMatch(source('../../../docs/.vitepress/theme/components/TabBar.vue'), /navResources|'\/resources\/'/)
 })
 

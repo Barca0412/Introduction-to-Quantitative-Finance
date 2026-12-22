@@ -1,4 +1,5 @@
 <script setup>
+import RadarNav from '../RadarNav.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { loadManifest, loadTaxonomy, loadAggregate } from '../../radarData.js'
 import { useI18n } from '../../i18n/index.js'
@@ -51,6 +52,7 @@ watch(code,()=>{if(typeof window!=='undefined')load()})
 <template>
   <div class="page people">
     <div class="head"><div><h1>{{ t('people.title') }}</h1><p class="finding">{{ finding }}</p></div><div class="seg" role="group" :aria-label="t('people.periodLabel')"><button v-for="item in options" :key="item.key" type="button" :aria-pressed="period===item.key" @click="selectPeriod(item.key)">{{ item.name }}</button></div></div>
+    <RadarNav />
     <p class="note">{{ t('people.scope') }}<a :href="link('/library/scholars')">{{ t('people.scopeLink') }}</a>{{ t('people.scopeEnd') }}</p>
     <p class="note">{{ t('people.collectionNote',{date:zhDate(manifest?.collection_since || COLLECTION_START, true, code),year:manifest?.latest_published_date?.slice(0,4)}) }}</p>
     <RadarLoadState :loading="loading" :error="error" @retry="load"/>

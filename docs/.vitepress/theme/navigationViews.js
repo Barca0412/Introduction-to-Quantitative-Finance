@@ -13,6 +13,14 @@ function catalog(kind, records) {
   }
 }
 
+// The research and open-source overviews (/research/, /open/) share one small component.
+function overview(section) {
+  return async () => {
+    const { default: View } = await import('./components/SectionOverview.vue')
+    return () => h(View, { section })
+  }
+}
+
 const destinations = {
   '/': () => import('./components/HomePage.vue'),
   '/tutorials/': () => import('./components/TutorialIndex.vue'),
@@ -22,11 +30,15 @@ const destinations = {
   '/library/opensource': catalog('opensource', () => import('./libraryOpensource.data.js')),
   '/library/conferences': catalog('conferences'),
   '/library/scholars': catalog('scholars'),
+  '/research/': overview('research'),
+  '/open/': overview('open'),
   '/arxiv/': () => import('./components/radar/RadarOverview.vue'),
   '/atlas/': () => import('./components/atlas/AtlasPage.vue'),
   '/news/': () => import('./components/news/NewsPage.vue'),
   '/events/': () => import('./components/events/EventsPage.vue'),
   '/regulation/': () => import('./components/regulation/RegulationPage.vue'),
+  '/capital/': () => import('./components/capital/CapitalPage.vue'),
+  '/industry/': () => import('./components/industry/IndustryPage.vue'),
   '/agent/': () => import('./components/agent/AgentAccess.vue'),
   '/contact': () => import('./components/SiteArticle.vue'),
 }

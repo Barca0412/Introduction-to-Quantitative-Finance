@@ -1,16 +1,10 @@
-/* 研报库（ReportCatalog）：国内券商研报、海外机构研究、学术论文三部分共用。只用 tokens.css 的变量。
-   标题下一排分类标签；左边一栏筛选，右边是工具条和账本式的列表；黄色只用在"有复现代码"这个信号上。 */
+/* 研报库（ReportCatalog）：卖方投研报告、海外机构研究、学术论文三部分共用。只用 tokens.css 的变量。
+   各部分之间靠页头下面的栏目条切换（12-22 第 2 步去掉了标题下那排分类标签）；左边一栏筛选，右边是工具条和账本式的列表；黄色只用在"有复现代码"这个信号上。 */
 .content-view .rc-page { padding-block-start: 32px; }
 .content-view .rc-head { margin-block-start: 20px; }
 .content-view .rc-head h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
 .content-view .rc-lead { margin-block-start: 16px; max-inline-size: 40em; font-size: var(--step-body); line-height: 1.7; color: var(--ink); }
 
-/* 三个分类：像标签页，当前一项下面一条墨绿线；手机上横滑 */
-.content-view .rc-types { display: flex; gap: 28px; margin-block-start: 22px; border-block-end: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
-.content-view .rc-types a { display: inline-flex; align-items: baseline; gap: 8px; flex: none; padding-block: 10px; margin-block-end: -1px; border-block-end: 2px solid transparent; color: var(--muted); font-size: 1.0625rem; font-weight: 500; white-space: nowrap; transition: color 100ms ease-out, border-color 100ms ease-out; }
-.content-view .rc-types a:hover { color: var(--ink); }
-.content-view .rc-types a[aria-current="page"] { color: var(--ink); font-weight: 600; border-block-end-color: var(--ink); }
-.content-view .rc-types .num { font-size: 0.8125rem; color: var(--muted); font-weight: 500; }
 
 /* 几个数字：一行排开，大数字在下 */
 .content-view .rc-stats { display: flex; flex-wrap: wrap; gap: 12px 56px; margin-block-start: 32px; padding-block: 20px; border-block: 1px solid var(--rule); }
@@ -151,9 +145,6 @@
 @media (max-width: 640px) {
   .content-view .rc-stats { gap: 12px 32px; }
   .content-view .rc-row, .content-view .rc-row-nodate, .content-view .rc-row-link, .content-view .ol-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-inline: 2px; }
-  .content-view .rc-types { gap: 14px; }
-  .content-view .rc-types a { gap: 5px; font-size: 0.875rem; padding-block: 12px; }
-  .content-view .rc-types .num { font-size: 0.75rem; }
   .content-view .rc-date { order: 0; }
   .content-view .rc-acts { min-inline-size: 0; justify-content: flex-start; }
   .content-view .rc-search { max-inline-size: none; flex-basis: 100%; }

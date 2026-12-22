@@ -1,4 +1,5 @@
 <script setup>
+import RadarNav from '../RadarNav.vue'
 import { computed, onMounted, ref } from 'vue'
 import { loadManifest, loadStats, loadTaxonomy, loadAggregate } from '../../radarData.js'
 import RadarLoadState from './RadarLoadState.vue'
@@ -58,6 +59,7 @@ onMounted(load)
 <template>
   <div class="page screen radar-trends">
     <div class="title-row"><div><h1>{{ t('trends.title') }}</h1><p class="title-sub">{{ t('trends.titleSub',{year:collectionStart.slice(0,4),date:zhDate(collectionStart),fullDate:fmt.date(collectionStart)}) }}</p></div></div>
+    <RadarNav />
     <p class="wip">{{ t('trends.wipBefore') }}<a class="text-link" :href="`${REPOSITORY}/issues`" target="_blank" rel="noopener">{{ t('trends.wipIssue') }}</a>{{ t('trends.wipMiddle') }}<a class="text-link" :href="REPOSITORY" target="_blank" rel="noopener">{{ t('trends.wipRepo') }}</a>{{ t('trends.wipAfter') }}</p>
     <RadarLoadState :loading="loading" :error="error" @retry="load"/>
     <template v-if="!loading && !error">

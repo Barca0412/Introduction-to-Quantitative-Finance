@@ -337,7 +337,7 @@ html:not([lang="zh-CN"]) .content-view .hero-main h1 .line > span { font-size: m
 }
 .content-view .doc-prose em { font-style: normal; }
 
-/* 讲义正文按券商研报的排版（用户定，第四轮）：正文用宋体类衬线字，两端对齐，字号比阅读页小一档；
+/* 讲义正文按卖方投研报告的排版（用户定，第四轮）：正文用宋体类衬线字，两端对齐，字号比阅读页小一档；
    标题仍用界面字体加粗，一级标题前一条短竖线，像研报的章节标；图下说明用小号无衬线字。只作用于教程讲义。 */
 .content-view body[data-section="tutorials"] .read .prose {
   --report-serif: "Source Serif 4", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;

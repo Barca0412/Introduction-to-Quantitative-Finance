@@ -3,21 +3,22 @@
 // issues, sources); otherwise one weekly issue from its route params (/news/<week>/).
 // Built at build time from data/news/site.json; the page is complete without JavaScript
 // (the day and kind filters only hide stories).
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { openSubscribe } from '../../subscribe.js'
 import { data as allNews } from '../../news.data.js'
 import NewsDash from './NewsDash.vue'
-import NewsSwitch from './NewsSwitch.vue'
 import NewsRow from './NewsRow.vue'
 import RssCard from './RssCard.vue'
 import { NEWS_KINDS, kindName, newsFeedPath, newsRange, newsWeekNo } from './newsText.mjs'
+import { data as soonDeadlines } from '../../eventsSoon.data.js'
+import { moments, startDay, upcoming, countdown } from '../events/events.mjs'
 import './news.css'
 
 const props = defineProps({ list: Boolean })
 const { params } = useData()
-const { t, link, code } = useI18n()
+const { t, link, code, fmt } = useI18n()
 const index = computed(() => allNews[code.value] || allNews.zh || { days: [], weeks: [], groups: [] })
 const week = computed(() => (props.list ? index.value.current : params.value?.news) || null)
 const weekHref = (id) => link(`/news/${id}/`)
@@ -34,11 +35,19 @@ const days = computed(() => index.value.days
   .map((d) => ({ ...d, events: d.events.filter((e) => !kind.value || e.kind === kind.value) }))
   .filter((d) => d.events.length))
 const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.length, 0))
+
+// 首屏左下角「最近截稿」（12-23）：接下来三个官方截稿，倒计时按当前时间算（静态 HTML 先按构建时间）
+const now = ref(soonDeadlines.built)
+onMounted(() => { now.value = Date.now() })
+const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, now.value)).slice(0, 3).map((r) => {
+  const c = countdown(r, now.value)
+  return { r, day: fmt.monthDay(startDay(r)), title: r.event.title[code.value === 'zh' ? 0 : 1], what: moments[r.kind][code.value === 'zh' ? 0 : 1],
+    left: c.days === 0 ? t('events.today') : t('events.nearLeft', { d: c.days }), hot: c.days < 7 }
+}))
 </script>
 
 <template>
   <div class="page news">
-    <NewsSwitch v-if="props.list" current="news" />
     <nav v-if="!props.list && week" class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><span>{{ t('news.issueCrumb', { n: newsWeekNo(week).no }) }}</span></nav>
 
     <!-- head: title, lead and actions on the left; this week at a glance on the right -->
@@ -58,6 +67,14 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
           <RssCard :feed="feed" />
           <a class="text-link" :href="props.list ? '#issues' : link('/news/')">{{ props.list ? t('news.issuesLink') : t('news.allIssues') }}</a>
         </div>
+        <section v-if="props.list && deadlines.length" class="nw-deadlines" aria-labelledby="nw-dl">
+          <h2 id="nw-dl"><span>{{ t('news.deadlinesTitle') }}</span><a :href="link('/events/')">{{ t('news.deadlinesAll') }} →</a></h2>
+          <ol>
+            <li v-for="d in deadlines" :key="d.r.id" :data-field="d.r.event.field">
+              <a :href="link('/events/')"><span class="nw-dl-day num">{{ d.day }}</span><span class="nw-dl-t">{{ d.title }}<small>{{ d.what }}</small></span><b class="nw-dl-left" :class="{ hot: d.hot }">{{ d.left }}</b></a>
+            </li>
+          </ol>
+        </section>
       </div>
       <NewsDash :week="week" :href="props.list && week ? weekHref(week.id) : ''" />
     </section>

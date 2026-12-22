@@ -8,7 +8,7 @@ export default {
   zh: {
     title: '论文作者与机构',
     scope: '按论文雷达收录的 AI × 金融论文统计作者与机构。金融学者和 AI × 金融学者的名录见',
-    scopeLink: '资料库 · 学者名录',
+    scopeLink: '研究 · 学者名录',
     scopeEnd: '。',
     periodLabel: '时间段',
     tryLater: '请稍后重试。',
@@ -97,7 +97,7 @@ export default {
   en: {
     title: 'Paper authors & institutions',
     scope: 'Authors and institutions counted from the AI × finance papers in the paper radar. For the directory of finance scholars and AI × finance scholars, see ',
-    scopeLink: 'Library · Scholar directory',
+    scopeLink: 'Research · Scholar directory',
     scopeEnd: '.',
     periodLabel: 'Time period',
     tryLater: 'Please try again later.',
