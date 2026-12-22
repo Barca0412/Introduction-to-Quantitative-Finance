@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MAIL, writeMailData } from '../weekly_mail.mjs'
+import { MAIL, SITE_NEWS_FILE, loadSiteNews, writeMailData } from '../weekly_mail.mjs'
 
 const link = (name, url) => ({ name, name_en: name, url, title: `${name} headline`, lang: 'zh', official: false })
 const event = (key, day, week, extra = {}) => ({
@@ -56,9 +56,15 @@ function radarFixture() {
   return dir
 }
 
-function build(news = newsFixture(), radar = radarFixture()) {
+function siteFixture(items = []) {
+  const file = join(mkdtempSync(join(tmpdir(), 'mail-site-')), 'site-news.json')
+  writeFileSync(file, JSON.stringify(items))
+  return file
+}
+
+function build(news = newsFixture(), radar = radarFixture(), siteFile = siteFixture()) {
   const out = join(mkdtempSync(join(tmpdir(), 'mail-out-')), 'weekly-mail')
-  const written = writeMailData(out, news.file, news.hiddenFile, radar)
+  const written = writeMailData(out, news.file, news.hiddenFile, radar, siteFile)
   const read = (id) => JSON.parse(readFileSync(join(out, `${id}.json`), 'utf8'))
   return { out, written, read }
 }
@@ -112,4 +118,28 @@ test('without news data nothing is written, and old files do not stay', () => {
   writeFileSync(join(stale, '2026-w01.json'), '{}')
   assert.deepEqual(writeMailData(stale, join(tmpdir(), 'no-such-news.json'), join(tmpdir(), 'no-such-hidden.yaml'), radarFixture()), [])
   assert.ok(!existsSync(join(stale, '2026-w01.json')))
+})
+
+test('"本站新内容": the entries that went live in the week, at most four, in the file\'s order', () => {
+  const item = (date, n) => ({ date, title: `新内容 ${n}`, text: `第 ${n} 条的说明。`, url: `/page-${n}/`, note: 'not mailed' })
+  const siteFile = siteFixture([item('2026-12-06', 0), item('2026-12-07', 1), item('2026-12-13', 2), item('2026-12-09', 3),
+    item('2026-12-10', 4), item('2026-12-11', 5), item('2026-12-14', 6)])
+  const { read } = build(newsFixture(), radarFixture(), siteFile)
+  const w50 = read('2026-w50')
+  assert.deepEqual(w50.site.map((x) => x.title), ['新内容 1', '新内容 2', '新内容 3', '新内容 4'])
+  assert.deepEqual(w50.site[0], { date: '2026-12-07', title: '新内容 1', text: '第 1 条的说明。', url: '/page-1/' })
+  assert.deepEqual(read('2026-w51').site.map((x) => x.title), ['新内容 6'])
+})
+
+test('"本站新内容": no file means no entries; a broken entry stops the build', () => {
+  assert.deepEqual(loadSiteNews(join(tmpdir(), 'no-such-site-news.json')), [])
+  assert.throws(() => loadSiteNews(siteFixture([{ date: '2026-12-07', title: 't', text: 'x', url: 'https://elsewhere.test/' }])), /path on the site/)
+  assert.throws(() => loadSiteNews(siteFixture([{ date: '12/7', title: 't', text: 'x', url: '/a/' }])), /YYYY-MM-DD/)
+  assert.throws(() => loadSiteNews(siteFixture([{ date: '2026-12-07', title: '', text: 'x', url: '/a/' }])), /needs "title"/)
+})
+
+test("the editors' list in the repository is well formed", () => {
+  const items = loadSiteNews(SITE_NEWS_FILE)
+  assert.ok(items.length > 0)
+  for (const x of items) assert.ok(x.text.length <= 220, `${x.title}: keep it to a few lines in the mail`)
 })
