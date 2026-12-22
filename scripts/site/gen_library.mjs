@@ -45,7 +45,7 @@ export const TEXT = {
     moved: '研报目录已经并入资料库，正在跳转。',
     library: '资料库',
     papers: {
-      title: '期刊与精选论文',
+      title: '金融经济期刊与工作论文',
       description: '金融学与经济学期刊近一年发表的新论文，以及按主题整理、可在本站在线阅读的精选论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向。',
     },
     conferences: {
@@ -72,7 +72,7 @@ export const TEXT = {
     moved: 'The report index is now part of the library. Taking you there.',
     library: 'Library',
     papers: {
-      title: 'Journal & selected papers',
+      title: 'Finance & economics journals',
       seoTitle: 'New Finance Journal Papers & Selected Quant Papers',
       description: 'New papers from finance and economics journals over the past year, and selected papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, readable online on this site.',
     },

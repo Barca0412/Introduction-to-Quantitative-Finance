@@ -155,19 +155,23 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
 .site-foot .foot-filing a { color: rgba(247, 247, 247, 0.6); text-decoration: none; }
 .site-foot .foot-filing a:hover { color: var(--bg); text-decoration: underline; }
 
-/* 放不下一行时依次收，站名最后才动（用户 12-22：站名不能先没；GitHub 只有带星数时是深色按钮，去掉星数后就是手机上那样 22px 的标志）：先去掉 GitHub 上的字和星数，
-   再收栏目间距、去掉小箭头，然后站名换短名，再把“一键订阅”缩成“订阅”、继续收间距。中文到 761px 都留着短名；
-   英文栏目名长，每一步都比中文早，910px 以下只留小圆点。断点是逐 5px 量出来的（见 style.css 顶栏部分）。 */
-@media (max-width: 1360px) { .nav-item > a { padding-inline: 8px; } .site-acts { gap: 16px; } .site-nav .gh-star .label { display: none; } }
-@media (max-width: 1250px) { html:not([lang="zh-CN"]) .site-nav .gh-star .count { display: none; } html:not([lang="zh-CN"]) .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } html:not([lang="zh-CN"]) .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
-@media (max-width: 1180px) { html:not([lang="zh-CN"]) .site-name .name-full { display: none; } html:not([lang="zh-CN"]) .site-name .name-short { display: inline; } }
-@media (max-width: 1060px) { .site-nav .gh-star .count { display: none; } .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
-@media (max-width: 990px) { .site-sep { margin-inline: 4px; } .nav-item > a { padding-inline: 6px; } }
-@media (max-width: 960px) { .nav-item .chev { display: none; } .site-acts { gap: 14px; } }
-@media (max-width: 940px) { .site-name .name-full { display: none; } .site-name .name-short { display: inline; } }
-@media (max-width: 1020px) { html:not([lang="zh-CN"]) .sub-btn .sub-long { display: none; } html:not([lang="zh-CN"]) .sub-btn .sub-short { display: inline; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } }
-@media (max-width: 910px) { html:not([lang="zh-CN"]) .site-name .name-short { display: none; } }
-@media (max-width: 900px) { .sub-btn .sub-long { display: none; } .sub-btn .sub-short { display: inline; } .site-acts { gap: 12px; } .nav-item > a { padding-inline: 4px; } .site-sep { margin-inline: 2px; } }
+/* 放不下一行时依次收，站名最后才动（用户 12-22：站名不能先没；GitHub 只有带星数时是深色按钮，去掉星数后就是手机上那样 22px 的标志）：
+   先去掉 GitHub 上的字，再去掉星数，然后收栏目间距、去掉小箭头，站名换短名，再把“一键订阅”缩成“订阅”、继续收间距，最后站名只留小圆点。
+   12-23 加了“资本与产业”一栏后重新量过：中文需要的宽度依次约 1258 / 1170 / 1081 / 987 / 938 / 874 / 850 / 684px，
+   英文约 1474 / 1387 / 1298 / 1147 / 1075 / 1019 / 850 / 760px（英文最宽时也超过 --max，GitHub 上的字始终不显示）；断点比所需宽度留十几像素余量，改栏目后用逐 3px 扫描重新核对。 */
+@media (min-width: 0px) { /* 英文页头在最宽（--max 1440px）时也放不下 GitHub 上的字，始终去掉 */ html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 8px; } html:not([lang="zh-CN"]) .site-acts { gap: 16px; } html:not([lang="zh-CN"]) .site-nav .gh-star .label { display: none; } }
+@media (max-width: 1385px) { html:not([lang="zh-CN"]) .site-nav .gh-star .count { display: none; } html:not([lang="zh-CN"]) .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } html:not([lang="zh-CN"]) .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
+@media (max-width: 1308px) { html:not([lang="zh-CN"]) .site-name .name-full { display: none; } html:not([lang="zh-CN"]) .site-name .name-short { display: inline; } }
+@media (max-width: 1262px) { .nav-item > a { padding-inline: 8px; } .site-acts { gap: 16px; } .site-nav .gh-star .label { display: none; } }
+@media (max-width: 1172px) { .site-nav .gh-star .count { display: none; } .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
+@media (max-width: 1145px) { html:not([lang="zh-CN"]) .sub-btn .sub-long { display: none; } html:not([lang="zh-CN"]) .sub-btn .sub-short { display: inline; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } }
+@media (max-width: 1083px) { .site-sep { margin-inline: 4px; } .nav-item > a { padding-inline: 6px; } .nav-item .chev { display: none; } .site-acts { gap: 14px; } }
+@media (max-width: 1083px) { html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } }
+@media (max-width: 1028px) { html:not([lang="zh-CN"]) .site-name .name-short { display: none; } }
+@media (max-width: 985px) { .site-name .name-full { display: none; } .site-name .name-short { display: inline; } }
+@media (max-width: 948px) { .sub-btn .sub-long { display: none; } .sub-btn .sub-short { display: inline; } .site-acts { gap: 12px; } .nav-item > a { padding-inline: 4px; } .site-sep { margin-inline: 2px; } }
+@media (max-width: 812px) { .site-name .name-short { display: none; } }
+@media (max-width: 882px) { .site-nav { column-gap: 10px; } .site-acts, html:not([lang="zh-CN"]) .site-acts { gap: 8px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 2px; } }
 @media (max-width: 860px) {
   :root { --margin: 20px; }
   .radar-tabs { gap: 22px; }

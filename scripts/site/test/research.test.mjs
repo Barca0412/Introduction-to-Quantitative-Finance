@@ -58,7 +58,7 @@ test('without restored data both parts are empty, not an error', () => {
 // The three fields keep one meaning across the site: 金融学, 计算机, AI × 金融.
 test('labels say both what the material is and which field it belongs to', () => {
   const zh = messages.zh
-  assert.equal(zh.typePapers, '期刊与精选论文')
+  assert.equal(zh.typePapers, '金融经济期刊与工作论文')
   assert.equal(zh.typeConferences, '会议论文')
   assert.equal(zh.typeScholars, '学者名录')
   assert.deepEqual([zh.cfKindFinance, zh.cfKindCs], ['金融学会议', '计算机会议 · 金融相关'])
