@@ -54,16 +54,24 @@ export function readState(store) {
   return { subscribed: false, round, seconds }
 }
 
-/** One second passes. Returns true when the card should open now. */
-export function tick(state, { visible, open }) {
+/**
+ * One second passes. Returns true when the card should open now.
+ * `hold`: the reader is in a PDF reader page. The time still counts, but a card that falls due
+ * waits until they leave it, and opens on the next page.
+ */
+export function tick(state, { visible, open, hold = false }) {
   if (state.subscribed || !visible || open) return false
-  state.seconds += 1
-  if (state.seconds >= delayFor(state.round)) {
+  const due = delayFor(state.round)
+  if (state.seconds < due) state.seconds += 1
+  if (state.seconds >= due && !hold) {
     state.seconds = 0
     return true
   }
   return false
 }
+
+/** The site's PDF reader pages (/library/read, /arxiv/read, any language or base): no card there. */
+export const isReaderPath = (path) => /\/(library|arxiv)\/read(\.html)?$/.test(String(path || ''))
 
 /** The reader closed the card: wait twice as long next time. */
 export function afterClose(state) {

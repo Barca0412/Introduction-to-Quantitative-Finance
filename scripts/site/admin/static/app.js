@@ -7,7 +7,7 @@ const $ = (sel) => document.querySelector(sel)
 const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d' }
 const TABS = [
   ['overview', '概览'], ['subscribe', '订阅'], ['visitors', '访客'],
-  ['paths', '停留与轨迹'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
+  ['paths', '停留与轨迹'], ['reading', '阅读'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
 ]
 // neutral lines, told apart by shade and by dash: black, light gray, mid-gray dashed
 const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)']
@@ -471,6 +471,7 @@ function pageVisitors() {
   grid.append(card('页面读到哪', { src: '滚动到页面的 50% / 90%', note: '只在讲义和知识库页面上记，论文页、研报页不记。' }, bars([['读到一半', depth['50']], ['读到 90%', depth['90']]])))
   for (const [key, rows] of Object.entries(t.event_props || {})) {
     const [ev, prop] = key.split('|')
+    if (ev.startsWith('reader-')) continue // the 阅读 tab shows these
     grid.append(card(`${eventName(ev)}：${propName(prop)}`, { src: '事件属性' }, bars(rows)))
   }
   const ret = v.retention
@@ -491,6 +492,8 @@ const EVENT_NAMES = {
   'agent-pick': '接入页：选了工具', 'agent-way': '接入页：切换接入方式', 'agent-copy': '接入页：点复制',
   'agent-open': '接入页：点打开', 'agent-local': '接入页：本地安装选项', 'agent-section': '接入页：展开一栏',
   'agent-try': '接入页：试搜', 'agent-tab': '接入页：切换结果', 'agent-result': '接入页：点开试搜结果',
+  'reader-ready': '阅读器：PDF 显示出来', 'reader-error': '阅读器：PDF 打不开', 'reader-abandon': '阅读器：没加载完就走了',
+  'reader-progress': '阅读器：读到某处', 'reader-time': '阅读器：读满某个时长', 'reader-exit': '阅读器：离开',
 }
 const eventName = (n) => EVENT_NAMES[n] || n
 const propName = (p) => ({ file: '文件', host: '去了哪个网站', target: '目标', lecture: '哪一讲', page: '页面',
@@ -646,7 +649,62 @@ function pageOps() {
 }
 
 // ---------------------------------------------------------------- frame
-const PAGES = { overview: pageOverview, subscribe: pageSubscribe, visitors: pageVisitors, paths: pagePaths, ai: pageAiAgent, ops: pageOps }
+// ---------------------------------------------------------------- 阅读: the site's PDF reader
+const SOURCE_NAMES = { arxiv: '从 arXiv 加载', site: '从本站服务器加载' }
+const LOAD_NAMES = { '<2s': '2 秒内', '2-5s': '2–5 秒', '5-15s': '5–15 秒', '15-60s': '15–60 秒', '>60s': '超过 1 分钟' }
+const TIME_NAMES = { '30s': '满 30 秒', '2m': '满 2 分钟', '5m': '满 5 分钟', '10m': '满 10 分钟' }
+const PCT_NAMES = { 25: '读到四分之一', 50: '读到一半', 75: '读到四分之三', 100: '读到最后一页' }
+const EXIT_NAMES = { back: '点「论文页 / 研报库」回到站内', source: '点「在 arXiv 打开」' }
+
+function pageReading() {
+  const t = T()
+  if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
+  const r = t.reading
+  const out = [sourceNote('umami'), periodSwitch()]
+  out.push(h('p', { class: 'note', text: '站内 PDF 阅读器（论文和研报）记下的数据：PDF 加载了多久、有没有人等不及就走了、读到哪、读了多久。每打开一次阅读器算一次阅读；进度和时长每次阅读每个档位只记一次，时长只算页面在前台的时间。' }))
+  if (!r || !r.tried) {
+    out.push(h('p', { class: 'empty', text: '这段时间还没有阅读器的数据。阅读埋点上线之后才开始记。' }))
+    return out
+  }
+  const prog = Object.fromEntries(r.progress)
+  const times = Object.fromEntries(r.time)
+  const share = (n) => (r.ready ? `占显示出来的 ${Math.round((100 * n) / r.ready)}%` : '')
+  out.push(h('div', { class: 'tiles' },
+    tile('打开阅读器', r.tried, { sub: `显示出来 ${num(r.ready)} 次，打不开 ${num(r.error)} 次` }),
+    tile('没加载完就走了', r.abandon, { sub: r.abandon_rate == null ? '' : `占打开的 ${r.abandon_rate}%` }),
+    tile('读到一半以上', prog['50'], { sub: share(prog['50'] || 0) }),
+    tile('读到最后一页', prog['100'], { sub: share(prog['100'] || 0) }),
+    tile('读满 2 分钟', times['2m'], { sub: share(times['2m'] || 0) }),
+    tile('页数中位数', r.median_pages)))
+  const grid = h('div', { class: 'grid' })
+  for (const [src, s] of Object.entries(r.sources)) {
+    grid.append(card(`加载用时：${SOURCE_NAMES[src] || src}`, { src: `显示出来的 ${num(s.ready)} 次`, note: src === 'arxiv' ? 'PDF 由读者的浏览器直接从 arXiv 下载，要整份下完才显示。慢的多半是国内读者。' : null },
+      bars(s.load.map(([b, n]) => [LOAD_NAMES[b] || b, n]), { share: true, limit: 5 })))
+    grid.append(card(`没加载完就走了：${SOURCE_NAMES[src] || src}`, { src: s.abandon_rate == null ? '' : `${num(s.abandon)} 次，占打开的 ${s.abandon_rate}%`, note: '走之前等了多久。' },
+      bars(s.waited.filter(([, n]) => n).map(([b, n]) => [LOAD_NAMES[b] || b, n]), { empty: '没有人等不及就走' })))
+  }
+  grid.append(card('读到哪', { src: '阅读次数', note: '按读到过的最远一页算：第 1 页是 0%，最后一页是 100%。' },
+    bars([['PDF 显示出来', r.ready], ...r.progress.map(([m, n]) => [PCT_NAMES[m] || `${m}%`, n])], { cls: 'funnel', limit: 5 })))
+  grid.append(card('读了多久', { src: '阅读次数', note: '只算页面在前台的时间，切到别的标签页不算。' },
+    bars([['PDF 显示出来', r.ready], ...r.time.map(([k, n]) => [TIME_NAMES[k] || k, n])], { cls: 'funnel', limit: 5 })))
+  grid.append(card('读完去了哪', { src: '次数', note: '关掉标签页、用浏览器后退离开的不在这里。' },
+    bars(r.exits.map(([k, n]) => [EXIT_NAMES[k] || k, n]), { empty: '这段时间没有' })))
+  out.push(grid)
+  out.push(card('每份 PDF', { full: true, src: '按显示出来的次数排，最多 40 份' },
+    table([
+      { t: '论文 / 研报', f: (x) => x.title },
+      { t: '来源', nw: true, f: (x) => (x.from === 'site' ? '本站' : 'arXiv') },
+      { t: '显示出来', n: true, f: (x) => num(x.ready) },
+      { t: '人数', n: true, f: (x) => num(x.readers) },
+      { t: '没加载完就走', n: true, f: (x) => num(x.abandon) },
+      { t: '读到一半', n: true, f: (x) => num(x.p50) },
+      { t: '读到最后', n: true, f: (x) => num(x.p100) },
+      { t: '读满 2 分钟', n: true, f: (x) => num(x.t2m) },
+    ], r.files)))
+  return out
+}
+
+const PAGES = { overview: pageOverview, subscribe: pageSubscribe, visitors: pageVisitors, paths: pagePaths, reading: pageReading, ai: pageAiAgent, ops: pageOps }
 
 function render() {
   const view = $('#view')

@@ -91,11 +91,11 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
+const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution|read)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
 // The PDF reader (/library/read?f=…), the code page (/library/code?d=…) and a conference session
 // (/library/session?m=…&s=…) show one item picked
 // by the address; /library/reports only sends readers on to /library/: noindex, out of the sitemap.
-const isReaderPage = (inside: string) => /^\/?library\/(read|code|reports|session)$/.test(String(inside))
+const isReaderPage = (inside: string) => /^\/?(library\/(read|code|reports|session)|arxiv\/read)$/.test(String(inside))
 // The condensed weekly digest (/weekly/, Chinese only): the full issue at /news/<week>/ is the
 // page for search, so the digest is noindex and left out of the sitemap (SITEMAP_SKIP).
 const isWeeklyPage = (inside: string) => /^\/?weekly(\/|$)/.test(String(inside))
@@ -109,6 +109,11 @@ const paperPageOf = (inside: string) => {
   return slug && PAPERS.has(slug) ? { slug, ...PAPERS.get(slug)! } : null
 }
 const paperIndexedIn = (code: string, inside: string) => Boolean(paperPageOf(inside)?.languages.includes(code))
+// Its share image, when scripts/site/paper_images.mjs has drawn one (both languages share it).
+const paperImageOf = (inside: string) => {
+  const slug = paperPageOf(inside)?.slug
+  return slug && existsSync(join(DOCS_DIR, 'public/og/paper', `${slug}.png`)) ? `${SITE}og/paper/${slug}.png` : ''
+}
 // The same rule for the pages of papers not on the radar: a language without a summary is noindex.
 const LIBRARY_PAPERS = libraryIndex()
 const libraryPageOf = (inside: string) => {
@@ -560,6 +565,10 @@ export default defineConfig({
     const inside = pagePath(rest)
     const home = `${SITE}${locale.prefix ? `${locale.prefix}/` : ''}`
     const isHome = inside === ''
+    // A paper page shows its own image (scripts/site/paper_images.mjs, built before the site).
+    const paperImage = paperImageOf(inside)
+    const image = paperImage || OG_IMAGE
+    const imageAlt = paperImage ? pageData.title : x.ogAlt
     const head: [string, Record<string, string>, string?][] = [
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }],
@@ -567,13 +576,15 @@ export default defineConfig({
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
       ['meta', { property: 'og:url', content: url }],
-      ['meta', { property: 'og:image', content: OG_IMAGE }],
-      ['meta', { property: 'og:image:alt', content: x.ogAlt }],
+      ['meta', { property: 'og:image', content: image }],
+      ['meta', { property: 'og:image:width', content: '1200' }],
+      ['meta', { property: 'og:image:height', content: '630' }],
+      ['meta', { property: 'og:image:alt', content: imageAlt }],
       ['meta', { property: 'og:locale', content: locale.og }],
       ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
-      ['meta', { name: 'twitter:image', content: OG_IMAGE }]
+      ['meta', { name: 'twitter:image', content: image }]
     ]
     // hreflang: this page in every language that has it. x-default is the language a
     // visitor from an unlisted country gets (FALLBACK_CODE, English), as the site does.
@@ -591,6 +602,10 @@ export default defineConfig({
     if (journalPage && !journalIndexedIn(locale.code, inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     const digest = pageData.params?.digest
     if (digest && !digest.indexable) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    // Large image previews (Google Discover shows a page only with them). A page with a robots rule of its
+    // own (noindex here or in its front matter) keeps that rule alone: VitePress keeps one meta per name.
+    const robotsSet = (tags: unknown) => Array.isArray(tags) && tags.some((t) => Array.isArray(t) && t[0] === 'meta' && t[1]?.name === 'robots')
+    if (!robotsSet(head) && !robotsSet(pageData.frontmatter?.head)) head.push(['meta', { name: 'robots', content: 'max-image-preview:large' }])
     // RSS of the newest papers in this page's language.
     if (SNAPSHOT) head.push(['link', { rel: 'alternate', type: 'application/rss+xml', title: locale.code === 'zh' ? 'FinPaperRadar 最新论文' : 'FinPaperRadar: new AI in finance papers', href: `${ORIGIN}${feedPath(locale.code)}` }])
     if (versions.length > 1) {
@@ -712,6 +727,7 @@ export default defineConfig({
         inLanguage: locale.lang,
         isPartOf: { '@id': `${home}#website` },
         publisher: { '@id': `${SITE}#org` },
+        ...(paperImage ? { primaryImageOfPage: { '@type': 'ImageObject', url: paperImage, width: 1200, height: 630 } } : {}),
         ...(topics.length ? { keywords: topics.join(', ') } : {}),
         about: {
           '@type': 'ScholarlyArticle',
