@@ -49,8 +49,11 @@ test('server verification compares the exact public manifest', () => {
   assert.doesNotMatch(deploy, /StrictHostKeyChecking=no|set -x/)
   // Every build rewrites every file: the site sync must compare contents, not modification times.
   const siteSyncs = deploy.split('\n').filter(line => /^rsync .*--exclude=\/files\//.test(line))
-  assert.equal(siteSyncs.length, 2)
-  for (const line of siteSyncs) assert.match(line, / --checksum /)
+  // One pass, no separate dry run; the change list still goes to the job log.
+  assert.equal(siteSyncs.length, 1)
+  assert.match(siteSyncs[0], / --checksum /)
+  assert.match(siteSyncs[0], / --itemize-changes /)
+  assert.doesNotMatch(deploy, /--dry-run/)
 })
 test('deployment verification rejects old UI even with the correct data manifest', async () => {
   const root = await mkdtemp(join(tmpdir(), 'quant-deploy-test-'))

@@ -40,7 +40,7 @@ npm run docs:build:dual
 2. 分别取得推送、开 PR、仓库配置修改、线上部署的明确授权；PR 由用户合并。
 3. 先保存旧站完整备份、文件清单及 SHA256，备份放在 webroot 之外。只写部署密钥不能直接通过 SSH 下载旧站，但可以从公开 HTTPS 保存静态文件：先用本地空目录作源执行 `rsync --dry-run --delete` 获取完整清单，逐项下载，再从备份向服务器执行 `rsync --checksum --dry-run --delete`。只有内容差异、新增和删除均为零，才能将该本地副本归档为可回滚版本。文件无法公开读取或校验不一致时，须由管理员归档 `/var/www/quant`；不能将部分下载视为完整备份。
 4. 用同一份候选产物执行 GNU rsync `--dry-run --delete --delay-updates --itemize-changes`，展示新增、覆盖和删除清单。预演不代表已经部署。
-5. 确认备份和具体部署授权后，再运行工作流。工作流日志保留一次同参数 dry-run，随后才上传。
+5. 确认备份和具体部署授权后，再运行工作流。工作流上传时带 `--checksum --itemize-changes`，日志里列出新增、覆盖和删除的文件（2026-12-22 起不再单独跑一遍 dry-run，省去一次全量比对）。
 6. `verify_deployment.py` 校验关键页面 HTML 的 SHA256、manifest 和 build-info，防止相同数据下旧 UI 被误认为发布成功。
 
 ## 自动运行
