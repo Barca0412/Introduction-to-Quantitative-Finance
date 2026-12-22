@@ -473,9 +473,14 @@ const EVENT_NAMES = {
   'read-50': '读到一半', 'read-90': '读到 90%', 'subscribe-shown': '看到订阅框',
   'subscribe-submit': '提交订阅', 'subscribe-close': '关掉订阅框', 'subscribe-confirmed-live': '订阅框上看到已确认',
   'subscribe-topics-saved': '改了关注方向', 'subscribe-feedback-sent': '提交反馈', engaged: '停留时间',
+  'agent-pick': '接入页：选了工具', 'agent-way': '接入页：切换接入方式', 'agent-copy': '接入页：点复制',
+  'agent-open': '接入页：点打开', 'agent-local': '接入页：本地安装选项', 'agent-section': '接入页：展开一栏',
+  'agent-try': '接入页：试搜', 'agent-tab': '接入页：切换结果', 'agent-result': '接入页：点开试搜结果',
 }
 const eventName = (n) => EVENT_NAMES[n] || n
-const propName = (p) => ({ file: '文件', host: '去了哪个网站', target: '目标', lecture: '哪一讲', page: '页面' }[p] || p)
+const propName = (p) => ({ file: '文件', host: '去了哪个网站', target: '目标', lecture: '哪一讲', page: '页面',
+  tool: '工具', way: '接入方式', button: '哪个按钮', what: '复制的是什么', result: '复制结果', client: '客户端', mode: '用途',
+  section: '哪一栏', from: '怎么搜的', dataset: '哪个库' }[p] || p)
 
 function pageAiAgent() {
   const s = S.snap
@@ -506,17 +511,50 @@ function pageAiAgent() {
   }
   const t = ag.totals
   out.push(h('p', { class: 'note', text: `${ag.period.from} 至 ${ag.period.to}，报告文件 ${ag.file_age_minutes} 分钟前导出。问题原文只在这里给你看，不公开。` }))
-  out.push(h('div', { class: 'tiles' }, tile('调用', t.calls), tile('带研究问题', t.questions), tile('没搜到', t.zero_results, { sub: `占 ${t.zero_share}%` }),
+  out.push(h('div', { class: 'tiles' }, tile('独立调用者', t.callers, { na: '还没有', sub: t.callers == null ? '新版服务上线后才有' : `新来 ${t.new_callers} · 来过不止一天 ${t.returning_callers}` }),
+    tile('调用', t.calls), tile('带研究问题', t.questions), tile('没搜到', t.zero_results, { sub: `占 ${t.zero_share}%` }),
     tile('只搜到近似结果', t.near_misses), tile('出错', t.errors), tile('客户端连接', t.connections)))
   const grid = h('div', { class: 'grid' })
-  grid.append(card('每天的调用', { full: true }, lineChart(ag.calls_by_day.map((r) => r.date), [{ name: '调用', values: ag.calls_by_day.map((r) => r.n) }])))
+  const byDay = new Map((ag.callers_by_day || []).map((r) => [r.date, r.n]))
+  grid.append(card('每天的调用', { full: true, note: '独立调用者按 IP 算：同一网络后面的几个人算一个；关闭记录的调用不算。' }, lineChart(ag.calls_by_day.map((r) => r.date),
+    [{ name: '调用', values: ag.calls_by_day.map((r) => r.n) }, { name: '独立调用者', values: ag.calls_by_day.map((r) => byDay.get(r.date) || 0) }])))
+  grid.append(card('调用者', { full: true, note: '按 IP 汇总，调用多的在前。时间是北京时间。' }, callers(ag.callers)))
   grid.append(card('用了哪些工具', {}, bars(ag.tools.map((r) => [r.tool, r.n]))))
   grid.append(card('从哪个客户端来', {}, bars((ag.connected_programs || []).map((r) => [r.client, r.n]))))
   grid.append(card('站里缺的关键词', { note: '读者问到、站里没有的词。' }, bars((ag.missing_keywords || []).map((r) => [r.keyword, r.n]))))
   grid.append(card('没搜到的问题', { full: true, note: '最值得看：这就是站里缺的内容。' }, questions(ag.zero_result_questions)))
   grid.append(card('最近的问题', { full: true }, questions(ag.recent_questions)))
   out.push(grid)
+  out.push(...agentPageClicks())
   return out
+}
+function callers(rows) {
+  if (!rows || !rows.length) return h('p', { class: 'empty', text: '新版服务上线后才有' })
+  const at = (v) => (v ? bj(v.replace(' ', 'T') + ':00Z') : '')
+  return table([{ t: 'IP', nw: true, f: (r) => r.ip + (r.new ? ' 新' : '') }, { t: '第一次', nw: true, f: (r) => at(r.first) }, { t: '最近', nw: true, f: (r) => at(r.last) },
+    { t: '天数', n: true, f: (r) => r.days }, { t: '调用', n: true, f: (r) => r.calls }, { t: '连接', n: true, f: (r) => r.connects }, { t: '提问', n: true, f: (r) => r.questions },
+    { t: '客户端', f: (r) => r.clients }, { t: '常用工具', f: (r) => r.tools }, { t: '最近问的或搜的', f: (r) => r.last_question || '' }, { t: '语言', f: (r) => r.lang || '' }], rows)
+}
+const AGENT_VALUES = { copied: '复制成功', manual: '浏览器没让复制，手动复制', command: '安装命令', address: '接入地址', message: '发给 AI 的一段话',
+  question: '示例问题', local: '装在自己电脑上', setup: '接入 MCP', ask: '直接提问', trial: '先在本站试搜', coverage: '覆盖范围', api: '用网址直接查', record: '我们记录什么' }
+const agentValue = (k) => AGENT_VALUES[k] || (/^ask\d+$/.test(k) ? `示例问题 ${Number(k.slice(3)) + 1}` : k)
+// What readers did on the Agent page itself, from the Umami events the page sends.
+function agentPageClicks() {
+  const t = T()
+  if (!t) return []
+  const evs = (t.events || []).filter((e) => e.name.startsWith('agent-'))
+  const grid = h('div', { class: 'grid' })
+  grid.append(card('各项操作', { src: `Umami 自定义事件，近 ${S.period} 天：次数（人数）` }, evs.length
+    ? bars([...evs].sort((x, y) => y.n - x.n).map((e) => [eventName(e.name).replace('接入页：', ''), e.n]), { suffix: (r) => `（${num((evs.find((e) => eventName(e.name).replace('接入页：', '') === r[0]) || {}).visitors)} 人）` })
+    : h('p', { class: 'empty', text: '还没有：新版接入页上线后才开始记' })))
+  for (const key of ['agent-copy|button', 'agent-copy|what', 'agent-copy|result', 'agent-pick|tool', 'agent-open|tool', 'agent-section|section']) {
+    const rows = (t.event_props || {})[key]
+    if (rows && rows.length) {
+      const [ev, prop] = key.split('|')
+      grid.append(card(`${eventName(ev).replace('接入页：', '')}：${propName(prop)}`, { src: '次数' }, bars(rows.map(([k, n]) => [agentValue(k), n]))))
+    }
+  }
+  return [h('h2', { text: '接入页上的操作' }), grid]
 }
 function questions(rows) {
   if (!rows || !rows.length) return h('p', { class: 'empty', text: '没有' })

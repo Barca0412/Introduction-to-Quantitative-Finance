@@ -50,8 +50,9 @@
 | --- | --- |
 | [实战一：计算 A 股个股与行业的 CAPM Beta](https://quant.hfthnu.com/tutorials/01-capm-beta/) | 按证监会行业估计行业和个股 Beta，画时变 Beta，比较个股与行业的差异 |
 | [实战二：中国股票市场的价值效应与规模效应](https://quant.hfthnu.com/tutorials/02-size-value-effects/) | 按账面市值比和市值分十组，检验价值效应与规模效应，讨论壳价值的影响 |
+| [实战三：中国股票市场的盈利溢价效应](https://quant.hfthnu.com/tutorials/03-profitability-premium/) | 按季度毛利润资产比分十组，检验盈利溢价；控制规模与价值后再检验，并讨论盈利与价值对冲和回撤 |
 
-这两讲使用 CSMAR 国泰安数据库（需要高校或机构账号）。更多讲义会陆续上线，见[教程页](https://quant.hfthnu.com/tutorials/)。
+这三讲都使用 CSMAR 国泰安数据库（需要高校或机构账号）。更多讲义会陆续上线，见[教程页](https://quant.hfthnu.com/tutorials/)。
 
 <a id="section-arxiv"></a>
 
@@ -63,10 +64,10 @@
 
 <!-- ARXIV_RADAR_STATUS:START -->
 <p align="center">
-  <a href="https://quant.hfthnu.com/arxiv/"><img src="./.github/assets/radar-snapshot.svg" width="100%" alt="论文雷达快照：网站收录 795 篇 AI × 金融论文，核心 573 篇，最新论文 2026-12-18。按金融领域：信用、银行与支付 144，资产定价与因子 137，组合与风险管理 132，交易与执行 125，金融文本与舆情 101，公司金融与会计 100。"></a>
+  <a href="https://quant.hfthnu.com/arxiv/"><img src="./.github/assets/radar-snapshot.svg" width="100%" alt="论文雷达快照：网站收录 1,346 篇 AI × 金融论文，核心 980 篇，最新论文 2026-12-21。按金融领域：信用、银行与支付 363，组合与风险管理 210，交易与执行 188，资产定价与因子 175，公司金融与会计 134，金融文本与舆情 112。"></a>
 </p>
 
-截至 2026-12-21，网站收录 795 篇 AI × 金融论文（核心 573 篇，2022 年起），最新一篇发表于 2026-12-18。
+截至 2026-12-22，网站收录 1,346 篇 AI × 金融论文（核心 980 篇，2022 年起），最新一篇发表于 2026-12-21。
 <!-- ARXIV_RADAR_STATUS:END -->
 
 <p align="center">
@@ -215,6 +216,17 @@
 ## 参与贡献
 
 欢迎修正错误、补充资料、改进讲义。怎么写一讲新讲义、资源清单收录什么样的项目，见 [CONTRIBUTING.md](./.github/CONTRIBUTING.md)。有想法可以先在 [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions) 交流。
+
+<!-- CORE_CONTRIBUTORS:START -->
+### 核心贡献者
+
+在主分支提交 5 次及以上的贡献者，每天自动更新。
+
+<p>
+  <a href="https://github.com/Barca0412"><img src="./.github/assets/contributors/Barca0412.svg" width="228" height="84" alt="Barca0412"></a>
+  <a href="https://github.com/Fynn-jx"><img src="./.github/assets/contributors/Fynn-jx.svg" width="228" height="84" alt="Fynn-jx"></a>
+</p>
+<!-- CORE_CONTRIBUTORS:END -->
 
 ## Star History
 

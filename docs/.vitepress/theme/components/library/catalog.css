@@ -158,3 +158,22 @@
   .content-view .rc-acts { min-inline-size: 0; justify-content: flex-start; }
   .content-view .rc-search { max-inline-size: none; flex-basis: 100%; }
 }
+
+/* 会议论文、学者名录：标签下面的「金融学 | 计算机」切换；说明里的链接 */
+.content-view .rc-field { margin-block-start: 20px; }
+/* 学者名录页首：左边说明和数字，宽度是普通页首说明（40em）的七成；其余给收录范围或论文主题的卡片 */
+/* 两栏同属一块：不加外框，顶端对齐，数字压到左栏底部和右栏底部齐平，整块下面共用一条细线 */
+.content-view .sl-head { display: grid; grid-template-columns: minmax(0, calc(28 * var(--step-body))) minmax(0, 1fr); gap: 56px; align-items: stretch; margin-block-start: 16px; padding-block-end: 24px; border-block-end: 1px solid var(--rule); }
+.content-view .sl-head.sl-solo { grid-template-columns: minmax(0, 1fr); }
+.content-view .sl-main { display: flex; flex-direction: column; }
+.content-view .sl-head .rc-lead { margin-block-start: 0; max-inline-size: none; }
+.content-view .sl-head .rc-stats { margin-block-start: auto; padding-block: 24px 0; border-block: 0; }
+@media (max-width: 900px) {
+  .content-view .sl-head { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+.content-view .rc-lead .rc-inline { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.content-view .rc-lead .rc-inline:hover { text-decoration-color: currentColor; }
+@media (max-width: 640px) {
+  .content-view .rc-field { display: flex; }
+  .content-view .rc-field button { flex: 1; padding-inline: 8px; }
+}

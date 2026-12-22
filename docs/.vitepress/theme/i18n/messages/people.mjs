@@ -6,7 +6,10 @@ const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join('
 
 export default {
   zh: {
-    title: '机构与作者',
+    title: '论文作者与机构',
+    scope: '按论文雷达收录的 AI × 金融论文统计作者与机构。金融学者和 AI × 金融学者的名录见',
+    scopeLink: '资料库 · 学者名录',
+    scopeEnd: '。',
     periodLabel: '时间段',
     tryLater: '请稍后重试。',
     unknownType: '类型未知',
@@ -92,7 +95,10 @@ export default {
     affiliationsTitle: '署名机构',
   },
   en: {
-    title: 'Institutions and authors',
+    title: 'Paper authors & institutions',
+    scope: 'Authors and institutions counted from the AI × finance papers in the paper radar. For the directory of finance scholars and AI × finance scholars, see ',
+    scopeLink: 'Library · Scholar directory',
+    scopeEnd: '.',
     periodLabel: 'Time period',
     tryLater: 'Please try again later.',
     unknownType: 'Unknown type',

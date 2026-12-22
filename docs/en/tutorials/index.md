@@ -2,8 +2,8 @@
 layout: page
 sidebar: false
 title: Tutorials
-seoTitle: "Quant Lectures: CAPM Beta, Size & Value Effects (Chinese)"
-description: "Two hands-on lectures in Chinese with Python: estimate CAPM beta for China A-shares and test size and value effects with portfolio sorts. English planned."
+seoTitle: "Quant Lectures: CAPM Beta, Size & Value, Profitability (Chinese)"
+description: "Three hands-on lectures in Chinese with Python: estimate CAPM beta for China A-shares, test size and value effects with portfolio sorts, and test the profitability premium. English planned."
 lead: "Lectures based on Prof. Tang Guohao's Quantitative Investment course at the School of Finance and Statistics, Hunan University. They go from data preparation to replicating a study, with example prompts for coding with AI. The lectures are in Chinese for now."
 ---
 

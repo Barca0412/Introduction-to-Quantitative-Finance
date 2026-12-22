@@ -1,7 +1,9 @@
 // Daily README refresh, for every README language in README_LANGS:
 //   - the language switch line at the top (<!-- LANG_SWITCH -->),
 //   - the FinPaperRadar status block (<!-- ARXIV_RADAR_STATUS -->),
-//   - that language's three images (hero, radar snapshot, pipeline).
+//   - that language's three images (hero, radar snapshot, pipeline),
+//   - the core contributors block (<!-- CORE_CONTRIBUTORS -->) and its cards, shared by all languages
+//     (readme_contributors.mjs). `--contributors-only` refreshes just this part and needs no stats file.
 // To add a language: add an entry to README_LANGS, its text table to STRINGS in
 // readme_svg.mjs and SUMMARY below (both fall back to English), and create its README
 // with both marker pairs. See .github/CONTRIBUTING.md, "添加一种新语言".
@@ -9,6 +11,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { CONTRIBUTORS, CONTRIBUTORS_DIR, contributorsBlock, loadCoreContributors, writeContributorCards } from './readme_contributors.mjs'
 import { esc, fmt, heroSvg, pauseLine, radarPipelineSvg, radarSnapshotSvg, snapshotDescription } from './readme_svg.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -140,8 +143,38 @@ export async function writeSvgs(stats, { lang = 'zh', dir, facts } = {}) {
   return facts
 }
 
-/** Refresh every README in `langs`; returns the files it rewrote. */
-export async function updateAll(stats, { baseDir = BASE_DIR, langs = README_LANGS } = {}) {
+/**
+ * One README with its core contributors block rewritten. The text comes back unchanged when there is
+ * no list (it could not be fetched) or when this README has no such block.
+ */
+export function withContributors(text, contributors, lang) {
+  if (!contributors) return text
+  const block = contributorsBlock(contributors, { lang: lang.code, imgDir: relLink(lang.file, CONTRIBUTORS_DIR) })
+  return replaceBlock(text, CONTRIBUTORS, block) ?? text
+}
+
+/** Refresh only the core contributors: the block in every README and the cards. Returns the files it rewrote. */
+export async function updateContributors(contributors, { baseDir = BASE_DIR, langs = README_LANGS } = {}) {
+  if (!contributors) return []
+  const done = []
+  for (const lang of langs) {
+    const file = path.join(baseDir, lang.file)
+    const original = await fs.readFile(file, 'utf8')
+    const next = withContributors(original, contributors, lang)
+    if (next !== original) {
+      await fs.writeFile(file, next)
+      done.push(lang.file)
+    }
+  }
+  await writeContributorCards(contributors, path.join(baseDir, CONTRIBUTORS_DIR))
+  return done
+}
+
+/**
+ * Refresh every README in `langs`; returns the files it rewrote. `contributors` is the list from
+ * loadCoreContributors(); without one the contributors block and its cards stay as they are.
+ */
+export async function updateAll(stats, { baseDir = BASE_DIR, langs = README_LANGS, contributors = null } = {}) {
   const facts = await readmeFacts(stats)
   const done = []
   for (const lang of langs) {
@@ -151,17 +184,29 @@ export async function updateAll(stats, { baseDir = BASE_DIR, langs = README_LANG
     if (withStatus == null) throw new Error(`${lang.file}: README status block markers not found`)
     const withSwitch = replaceBlock(withStatus, SWITCH, langSwitchBlock(lang, langs))
     if (withSwitch == null) throw new Error(`${lang.file}: language switch markers not found`)
-    await fs.writeFile(file, withSwitch)
+    await fs.writeFile(file, withContributors(withSwitch, contributors, lang))
     await writeSvgs(stats, { lang: lang.code, dir: path.join(baseDir, lang.assets), facts })
     done.push(lang.file)
   }
+  if (contributors) await writeContributorCards(contributors, path.join(baseDir, CONTRIBUTORS_DIR))
   return { files: done, facts }
 }
 
 async function main() {
+  // In Actions the job's own token lifts the rate limit; without one the public limit applies.
+  const contributors = await loadCoreContributors({
+    repo: process.env.GITHUB_REPOSITORY || undefined,
+    token: process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '',
+  })
+  const who = contributors ? contributors.map((c) => c.login).join(', ') || 'nobody' : 'left as they are'
+  if (process.argv.includes('--contributors-only')) {
+    const files = await updateContributors(contributors)
+    console.log(`Core contributors: ${who}. Rewrote ${files.join(', ') || 'no README'}`)
+    return
+  }
   const stats = JSON.parse(await fs.readFile(STATS_FILE, 'utf8'))
-  const { files, facts } = await updateAll(stats)
-  console.log(`Updated ${files.join(', ')} and their images (${JSON.stringify(facts)})`)
+  const { files, facts } = await updateAll(stats, { contributors })
+  console.log(`Updated ${files.join(', ')} and their images (${JSON.stringify(facts)}); core contributors: ${who}`)
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

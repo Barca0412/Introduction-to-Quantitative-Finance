@@ -7,6 +7,7 @@ import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './a
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
 import { ArrowUpRight, Check, Copy, Search } from 'lucide-vue-next'
+import { track } from '../../analytics.js'
 
 const { t, code, fmt, link } = useI18n()
 const collections = ['reports', 'news', 'papers', 'meetings']
@@ -28,13 +29,17 @@ onMounted(() => {
   if (local.value || location.protocol === 'https:') catalog.value = new URL(withBase('/data/v1/catalog.json'), location.origin).href
 })
 watch([client, prompt], () => { copied.value = '' })
+// Which folded section was opened (only when it opens, not when it closes).
+const opened = section => event => { if (event.target.open) track('agent-section', { section }) }
 // Copies the instructions. Where the clipboard is refused, the text is
 // selected instead so the reader can copy it by hand.
 async function copy(key, value, element) {
   try {
     await navigator.clipboard.writeText(value)
     if (key !== 'prompt' || value === prompt.value) copied.value = key
+    track('agent-copy', { button: 'local', what: setup.value ? 'setup' : 'ask', client: client.value, result: 'copied' })
   } catch {
+    track('agent-copy', { button: 'local', what: setup.value ? 'setup' : 'ask', client: client.value, result: 'manual' })
     if (key === 'prompt' && full.value) full.value.open = true
     await nextTick()
     const range = document.createRange()
@@ -45,9 +50,11 @@ async function copy(key, value, element) {
     copied.value = key + '-manual'
   }
 }
-async function run(value) {
+// The search on this page: counted, never what was typed (the page promises that).
+async function run(value, from = 'typed') {
   const q = value.trim()
   if (!q || busy.value) return
+  track('agent-try', { from })
   input.value = q
   busy.value = true
   failed.value = false
@@ -75,14 +82,14 @@ async function run(value) {
       <h1>{{ t('agent.title') }}</h1>
       <p>{{ t('agent.intro') }}</p>
     </header>
-    <component :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client">
+    <component :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client" @toggle="opened('local')($event)">
       <summary v-if="HOSTED.live">{{ t('agent.localTitle') }}</summary>
         <h2 id="client">{{ t('agent.clients') }}</h2>
         <div class="choices" role="group" aria-labelledby="client">
-          <button v-for="name in clients" :key="name" :aria-pressed="name === client" @click="client = name">{{ name }}</button>
+          <button v-for="name in clients" :key="name" :aria-pressed="name === client" @click="client = name; track('agent-local', { client: name })">{{ name }}</button>
         </div>
         <div class="modes" role="group" :aria-label="t('agent.action')">
-          <button v-for="mode in ['ask', 'setup']" :key="mode" :aria-pressed="setup === (mode === 'setup')" @click="setup = mode === 'setup'">{{ t('agent.' + mode) }}</button>
+          <button v-for="mode in ['ask', 'setup']" :key="mode" :aria-pressed="setup === (mode === 'setup')" @click="setup = mode === 'setup'; track('agent-local', { mode })">{{ t('agent.' + mode) }}</button>
         </div>
         <p class="note">{{ t(setup ? 'agent.setupNote' : 'agent.askNote') }}</p>
         <div class="actions">
@@ -99,7 +106,7 @@ async function run(value) {
         <p v-if="local && !setup" class="note">{{ t('agent.preview') }}</p>
         <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }} ↗</a>
           </component>
-    <details class="fold trial">
+    <details class="fold trial" @toggle="opened('trial')($event)">
       <summary>{{ t('agent.trial') }}</summary>
         <form role="search" @submit.prevent="run(input)">
           <Search :size="19" aria-hidden="true" />
@@ -107,11 +114,11 @@ async function run(value) {
           <button class="btn btn-ink" :disabled="busy || !input.trim()">{{ t(busy ? 'agent.trying' : 'agent.search') }}</button>
         </form>
         <div class="examples">
-          <button v-for="q in t('agent.suggested').split('|')" :key="q" :disabled="busy" @click="run(q)">{{ q }}</button>
+          <button v-for="q in t('agent.suggested').split('|')" :key="q" :disabled="busy" @click="run(q, 'example')">{{ q }}</button>
         </div>
         <p class="note">{{ t('agent.hint') }}</p>
         <div class="choices tabs" role="group" :aria-label="t('agent.results')">
-          <button v-for="name in collections" :key="name" :aria-pressed="selected === name" @click="selected = name">
+          <button v-for="name in collections" :key="name" :aria-pressed="selected === name" @click="selected = name; track('agent-tab', { dataset: name })">
             {{ t('agent.' + name) }} <span>{{ fmt.number(groups[name]?.total ?? '—') }}</span>
           </button>
         </div>
@@ -122,7 +129,7 @@ async function run(value) {
           <template v-else>
             <article v-for="item in active.items" :key="item.id">
               <small>{{ [item.broker || item.provider || item.name || item.venue?.name || item.sources?.join(' / '), selected === 'meetings' && t('agent.scheduled'), recordDate(selected, item) || t('agent.notDated'), item.has_code && t('agent.withCode')].filter(Boolean).join(' · ') }}</small>
-              <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer">{{ title(item) }} <ArrowUpRight :size="15" aria-hidden="true" /></a>
+              <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer" @click="track('agent-result', { dataset: selected })">{{ title(item) }} <ArrowUpRight :size="15" aria-hidden="true" /></a>
             </article>
             <p v-if="active.next_offset !== null" class="note">{{ t('agent.showing', { shown: active.items.length, count: fmt.number(active.total) }) }}</p>
           </template>
@@ -132,7 +139,7 @@ async function run(value) {
           <pre>{{ JSON.stringify({ tool: 'search_research', arguments: argsFor(topic), dataset: selected, ...active }, null, 2) }}</pre>
         </details>
           </details>
-    <details class="fold coverage">
+    <details class="fold coverage" @toggle="opened('coverage')($event)">
       <summary>{{ t('agent.scope') }}</summary>
       
       <div class="collections">
@@ -145,12 +152,12 @@ async function run(value) {
       <p class="note"><a :href="link('/arxiv/topic/')">{{ t('agent.topics') }}</a></p>
           <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }} ↗</a></p>
     </details>
-    <details v-if="HOSTED.live" class="fold">
+    <details v-if="HOSTED.live" class="fold" @toggle="opened('api')($event)">
       <summary>{{ t('agent.hostedApi') }}</summary>
       <p class="note"><code>{{ HOSTED.example }}</code></p>
       <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }} ↗</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI ↗</a></p>
     </details>
-    <details id="record" class="fold record">
+    <details id="record" class="fold record" @toggle="opened('record')($event)">
       <summary>{{ t('agent.recordTitle') }}</summary>
       <dl>
         <template v-if="HOSTED.live">

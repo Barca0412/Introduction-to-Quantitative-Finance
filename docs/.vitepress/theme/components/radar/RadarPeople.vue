@@ -6,7 +6,7 @@ import RadarLoadState from './RadarLoadState.vue'
 import RadarRankList from './RadarRankList.vue'
 import RadarEntityLink from './RadarEntityLink.vue'
 import { COLLECTION_START, label, shortLabel, periodOptions, zhDate } from './sectionData.js'
-const { t, code } = useI18n()
+const { t, code, link } = useI18n()
 const loading=ref(true),error=ref(''),manifest=ref(null),taxonomy=ref(null),leaders=ref(null),teams=ref([]),period=ref('30d'),showAll=ref(false)
 // Chinese pages show the data's own names; other languages the English name, else the original.
 const zh=computed(()=>code.value==='zh')
@@ -51,6 +51,7 @@ watch(code,()=>{if(typeof window!=='undefined')load()})
 <template>
   <div class="page people">
     <div class="head"><div><h1>{{ t('people.title') }}</h1><p class="finding">{{ finding }}</p></div><div class="seg" role="group" :aria-label="t('people.periodLabel')"><button v-for="item in options" :key="item.key" type="button" :aria-pressed="period===item.key" @click="selectPeriod(item.key)">{{ item.name }}</button></div></div>
+    <p class="note">{{ t('people.scope') }}<a :href="link('/library/scholars')">{{ t('people.scopeLink') }}</a>{{ t('people.scopeEnd') }}</p>
     <p class="note">{{ t('people.collectionNote',{date:zhDate(manifest?.collection_since || COLLECTION_START, true, code),year:manifest?.latest_published_date?.slice(0,4)}) }}</p>
     <RadarLoadState :loading="loading" :error="error" @retry="load"/>
     <template v-if="current && !loading && !error">

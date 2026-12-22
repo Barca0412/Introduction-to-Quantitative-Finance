@@ -22,7 +22,7 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-> The site has an English version at [quant.hfthnu.com/en](https://quant.hfthnu.com/en/). The two lectures are still in Chinese; their English translation is on the way.
+> The site has an English version at [quant.hfthnu.com/en](https://quant.hfthnu.com/en/). The lectures are still in Chinese; their English translation is on the way.
 
 ## What's here
 
@@ -53,8 +53,9 @@ The lectures follow Prof. Guohao Tang's *Quantitative Investment* course at the 
 | --- | --- |
 | [Lecture 1: CAPM beta for Chinese A-share stocks and industries](https://quant.hfthnu.com/tutorials/01-capm-beta/) | Estimate industry and stock betas using the CSRC industry classification, plot time-varying betas and compare stocks with their industries |
 | [Lecture 2: The value and size effects in the Chinese stock market](https://quant.hfthnu.com/tutorials/02-size-value-effects/) | Sort stocks into deciles by book-to-market and by size, test the value and size effects, and discuss the effect of shell value |
+| [Lecture 3: The profitability premium in the Chinese stock market](https://quant.hfthnu.com/tutorials/03-profitability-premium/) | Sort stocks into deciles by quarterly gross profitability, test the premium again after controlling for size and value, and look at profitability–value hedging and drawdowns |
 
-Both lectures use the CSMAR database (a university or institutional account is required). More lectures are on the way; see the [tutorials page](https://quant.hfthnu.com/en/tutorials/).
+All three lectures use the CSMAR database (a university or institutional account is required). More lectures are on the way; see the [tutorials page](https://quant.hfthnu.com/en/tutorials/).
 
 <a id="section-arxiv"></a>
 
@@ -66,10 +67,10 @@ The full history is published as Parquet in the [Hugging Face dataset](https://h
 
 <!-- ARXIV_RADAR_STATUS:START -->
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 795 AI × finance papers on the site, 573 of them core; newest paper 2026-12-18. By finance domain: Credit, Banking &amp; Payments 144, Asset Pricing &amp; Factors 137, Portfolio &amp; Risk 132, Trading &amp; Execution 125, Financial Text &amp; Sentiment 101, Corporate Finance &amp; Accounting 100."></a>
+  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 1,346 AI × finance papers on the site, 980 of them core; newest paper 2026-12-21. By finance domain: Credit, Banking &amp; Payments 363, Portfolio &amp; Risk 210, Trading &amp; Execution 188, Asset Pricing &amp; Factors 175, Corporate Finance &amp; Accounting 134, Financial Text &amp; Sentiment 112."></a>
 </p>
 
-As of 2026-12-21, the site lists 795 AI × finance papers (573 core, since 2022); the newest was published on 2026-12-18. The open dataset holds all 41,744 papers fetched so far, relevant or not.
+As of 2026-12-22, the site lists 1,346 AI × finance papers (980 core, since 2022); the newest was published on 2026-12-21. The open dataset holds all 44,137 papers fetched so far, relevant or not.
 <!-- ARXIV_RADAR_STATUS:END -->
 
 <p align="center">
@@ -222,6 +223,17 @@ Attribution, licensing and how to cite are on the [about page](https://quant.hft
 ## Contributing
 
 Fixes, new material and better lectures are all welcome. How to write a new lecture and what the resource list accepts are described in [CONTRIBUTING.md](../CONTRIBUTING.md) (Chinese). For ideas, start a thread in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions); English is fine.
+
+<!-- CORE_CONTRIBUTORS:START -->
+### Core contributors
+
+Contributors with 5 or more commits on the main branch. Updated daily.
+
+<p>
+  <a href="https://github.com/Barca0412"><img src="../assets/contributors/Barca0412.svg" width="228" height="84" alt="Barca0412"></a>
+  <a href="https://github.com/Fynn-jx"><img src="../assets/contributors/Fynn-jx.svg" width="228" height="84" alt="Fynn-jx"></a>
+</p>
+<!-- CORE_CONTRIBUTORS:END -->
 
 ## Star History
 

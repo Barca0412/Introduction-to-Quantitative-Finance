@@ -13,7 +13,7 @@ import { newsIndex } from '../../../scripts/site/news_pages.mjs'
 import { weeklyIndex, weeklyPath } from '../../../scripts/site/weekly_digest.mjs'
 import { loadRadar } from '../../../scripts/site/paper_pages.mjs'
 import { LOCALES } from '../locales.mjs'
-import { reportCatalog, conferenceSummary, journalPapers, overseasResearch } from './library.data.js'
+import { reportCatalog, conferenceSummary, journalPapers, overseasResearch, researchSummary } from './library.data.js'
 import { conferenceDashboards } from './conferences.data.js'
 
 const NEWS_SHOWN = 5
@@ -68,7 +68,7 @@ export function radarFacets(file = join(ROOT, 'docs', 'public', 'arxiv-data', 's
 
 export default {
   watch: ['../../../data/news/site.json', '../../../data/news/hidden.yaml', '../../../data/library/external.json', '../../../data/overseas/site.json',
-    '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json', '../../public/arxiv-data/stats.json', '../../public/arxiv-data/manifest.json'],
+    '../../../data/journals/site.json', '../../../data/conferences/site.json', '../../../data/conferences/dashboard.json', '../../../data/research/scholars.json', '../../public/arxiv-data/stats.json', '../../public/arxiv-data/manifest.json'],
   load() {
     const reports = reportCatalog().items
     const journals = journalPapers()
@@ -81,6 +81,7 @@ export default {
         overseas: overseas.items.length, institutions: overseas.sources.length,
         journals: journals.items.length, journalCount: journals.sources.length,
         conferences: conf.count, boards: conf.boards.length,
+        scholars: researchSummary().scholars?.count || 0,
       },
       accepted: acceptedAtConferences(),
       ai: aiShare(),

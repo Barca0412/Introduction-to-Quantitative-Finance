@@ -1,11 +1,12 @@
-// README 横幅、雷达快照卡和状态块（scripts/arxiv_radar/readme_svg.mjs、update_readme.mjs）。
+// README 横幅、雷达快照卡、状态块和核心贡献者名片（scripts/arxiv_radar/readme_svg.mjs、update_readme.mjs、readme_contributors.mjs）。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { enDay, esc, heroSvg, pauseLine, radarPipelineSvg, radarSnapshotSvg, strings, zhDay } from '../../arxiv_radar/readme_svg.mjs'
-import { README_LANGS, buildStatusBlock, langSwitchBlock, relLink, summaryText, updateAll, writeSvgs } from '../../arxiv_radar/update_readme.mjs'
+import { CONTRIBUTORS_DIR, CORE_MIN_COMMITS, contributorCardSvg, contributorsBlock, coreContributors, fetchAvatar, loadCoreContributors, writeContributorCards } from '../../arxiv_radar/readme_contributors.mjs'
+import { README_LANGS, buildStatusBlock, langSwitchBlock, relLink, summaryText, updateAll, updateContributors, withContributors, writeSvgs } from '../../arxiv_radar/update_readme.mjs'
 
 const HOLIDAY = {
   level: 'holiday',
@@ -157,5 +158,167 @@ test('updateAll fills every README and writes each language\'s images', async ()
     await assert.rejects(updateAll(stats(), { baseDir: dir }), /README\.en\.md: README status block markers not found/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// ---------------------------------------------------------------- core contributors
+
+const PNG = { mime: 'image/png', base64: 'iVBORw0KGgo=' }
+const ROWS = [
+  { login: 'github-actions[bot]', type: 'Bot', contributions: 193, avatar_url: 'https://avatars.githubusercontent.com/in/15368?v=4' },
+  { login: 'four', type: 'User', contributions: 4, avatar_url: 'https://avatars.githubusercontent.com/u/4?v=4' },
+  { login: 'zed', type: 'User', contributions: 5, avatar_url: 'https://avatars.githubusercontent.com/u/5?v=4' },
+  { login: 'Amy-01', type: 'User', contributions: 5, avatar_url: 'https://avatars.githubusercontent.com/u/6?v=4' },
+  { login: 'owner', type: 'User', contributions: 281, avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' },
+  { login: 'bad/../name', type: 'User', contributions: 50, avatar_url: '' },
+  { login: 'renovate[bot]', type: 'User', contributions: 50, avatar_url: '' },
+  null,
+]
+const CONTRIB_MARKERS = '<!-- CORE_CONTRIBUTORS:START -->\n<!-- CORE_CONTRIBUTORS:END -->'
+
+// A stand-in for fetch: the contributors list, then one small PNG per avatar.
+function fakeFetch(rows, { status = 200, avatarStatus = 200 } = {}) {
+  const calls = []
+  const impl = async (url, init = {}) => {
+    calls.push({ url, init })
+    if (url.startsWith('https://api.github.com/')) return { ok: status === 200, status, json: async () => rows }
+    return { ok: avatarStatus === 200, status: avatarStatus, headers: { get: () => 'image/png' }, arrayBuffer: async () => Buffer.from(PNG.base64, 'base64') }
+  }
+  return { impl, calls }
+}
+
+test('core contributors: people with 5 or more commits, most first, bots and odd logins left out', () => {
+  assert.equal(CORE_MIN_COMMITS, 5)
+  assert.deepEqual(coreContributors(ROWS).map((c) => [c.login, c.contributions]), [['owner', 281], ['Amy-01', 5], ['zed', 5]])
+  assert.deepEqual(coreContributors(ROWS, 6).map((c) => c.login), ['owner'])
+  assert.deepEqual(coreContributors(ROWS, 4).map((c) => c.login), ['owner', 'Amy-01', 'zed', 'four'])
+  assert.deepEqual(coreContributors(null), [])
+})
+
+test('contributor card: avatar drawn into the image with small rounded corners; long logins stay inside', () => {
+  const svg = contributorCardSvg({ login: 'Amy-01', avatar: PNG })
+  // The image is the 220 x 76 card plus 8px of transparent room on the right and below.
+  assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="228" height="84" viewBox="0 0 228 84"') && svg.trimEnd().endsWith('</svg>'))
+  for (const s of ['<title id="t">Amy-01</title>', `href="data:image/png;base64,${PNG.base64}"`, 'clip-path="url(#a)"', 'rx="6"', '<rect width="220" height="76" rx="8" fill="#0d2a1c"/>', '>Amy-01</text>']) {
+    assert.ok(svg.includes(s), s)
+  }
+  // Nothing is loaded from outside the file.
+  assert.doesNotMatch(svg, /href="https?:/)
+  assert.doesNotMatch(svg, /textLength/)
+
+  const long = contributorCardSvg({ login: 'a'.repeat(39), avatar: PNG })
+  assert.match(long, /font-size="10" font-weight="500" textLength="\d+" lengthAdjust="spacingAndGlyphs"/)
+
+  // No avatar: the first letter on a tile.
+  const bare = contributorCardSvg({ login: 'zed' })
+  assert.ok(!bare.includes('<image') && bare.includes('>Z</text>'))
+})
+
+test('contributors block: one linked card per person, paths as seen from each README', () => {
+  const list = coreContributors(ROWS)
+  const zh = contributorsBlock(list, { lang: 'zh', imgDir: relLink('README.md', CONTRIBUTORS_DIR) }).split('\n')
+  assert.deepEqual(zh.slice(0, 6), ['<!-- CORE_CONTRIBUTORS:START -->', '### 核心贡献者', '', '在主分支提交 5 次及以上的贡献者，每天自动更新。', '', '<p>'])
+  assert.equal(zh[6], '  <a href="https://github.com/owner"><img src="./.github/assets/contributors/owner.svg" width="228" height="84" alt="owner"></a>')
+  assert.equal(zh.length, 6 + 3 + 2)
+  assert.deepEqual(zh.slice(-2), ['</p>', '<!-- CORE_CONTRIBUTORS:END -->'])
+
+  const en = contributorsBlock(list, { lang: 'en', imgDir: relLink('.github/i18n/README.en.md', CONTRIBUTORS_DIR) })
+  assert.ok(en.includes('### Core contributors\n\nContributors with 5 or more commits on the main branch. Updated daily.'))
+  assert.ok(en.includes('<img src="../assets/contributors/Amy-01.svg" width="228" height="84" alt="Amy-01">'))
+  // A language without its own text uses English; the sentence follows the threshold it is given.
+  assert.ok(contributorsBlock(list, { lang: 'ja', imgDir: 'x', min: 8 }).includes('with 8 or more commits'))
+  // Nobody on the list: an empty block, no heading.
+  assert.equal(contributorsBlock([], { lang: 'zh', imgDir: 'x' }), CONTRIB_MARKERS)
+})
+
+test('loadCoreContributors: sends the token, asks for 104px avatars, and gives null when GitHub says no', async () => {
+  const ok = fakeFetch(ROWS)
+  const list = await loadCoreContributors({ repo: 'o/r', token: 'T', fetchImpl: ok.impl })
+  assert.deepEqual(list.map((c) => [c.login, c.avatar]), [['owner', PNG], ['Amy-01', PNG], ['zed', PNG]])
+  assert.equal(ok.calls[0].url, 'https://api.github.com/repos/o/r/contributors?per_page=100&page=1')
+  assert.equal(ok.calls[0].init.headers.Authorization, 'Bearer T')
+  assert.equal(ok.calls[1].url, 'https://avatars.githubusercontent.com/u/1?v=4&s=104')
+  assert.equal(ok.calls[1].init.headers.Authorization, undefined)
+
+  // No token: no Authorization header at all.
+  const anon = fakeFetch(ROWS)
+  await loadCoreContributors({ repo: 'o/r', fetchImpl: anon.impl })
+  assert.ok(!('Authorization' in anon.calls[0].init.headers))
+
+  const warnings = []
+  assert.equal(await loadCoreContributors({ repo: 'o/r', fetchImpl: fakeFetch(ROWS, { status: 403 }).impl, log: (m) => warnings.push(m) }), null)
+  assert.deepEqual(warnings, ['Core contributors not refreshed: GitHub contributors: HTTP 403'])
+
+  // One avatar missing does not drop the person.
+  const noPic = await loadCoreContributors({ repo: 'o/r', fetchImpl: fakeFetch(ROWS, { avatarStatus: 404 }).impl })
+  assert.deepEqual(noPic.map((c) => c.avatar), [null, null, null])
+  // Avatars come from GitHub's avatar host only.
+  assert.equal(await fetchAvatar('https://example.com/a.png', { fetchImpl: ok.impl }), null)
+  assert.equal(await fetchAvatar('not a url', { fetchImpl: ok.impl }), null)
+})
+
+test('contributor cards on disk: written per person, removed when someone leaves the list, kept when an avatar fails', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'readme-cards-'))
+  try {
+    await writeContributorCards([{ login: 'owner', avatar: PNG }, { login: 'zed', avatar: PNG }], dir)
+    assert.deepEqual(readdirSync(dir).sort(), ['owner.svg', 'zed.svg'])
+    const before = readFileSync(join(dir, 'owner.svg'), 'utf8')
+    writeFileSync(join(dir, 'notes.txt'), 'kept')
+    // zed leaves; owner's avatar fails this time, so the old card stays; a newcomer without an avatar gets the letter tile.
+    await writeContributorCards([{ login: 'owner', avatar: null }, { login: 'new-one', avatar: null }], dir)
+    assert.deepEqual(readdirSync(dir).sort(), ['new-one.svg', 'notes.txt', 'owner.svg'])
+    assert.equal(readFileSync(join(dir, 'owner.svg'), 'utf8'), before)
+    assert.ok(readFileSync(join(dir, 'new-one.svg'), 'utf8').includes('>N</text>'))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('README update with contributors: block and cards refreshed; left alone without a list or without markers', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'readme-contrib-'))
+  const body = `<!-- LANG_SWITCH:START -->\n<!-- LANG_SWITCH:END -->\n\n<!-- ARXIV_RADAR_STATUS:START -->\n<!-- ARXIV_RADAR_STATUS:END -->\n\n## 参与贡献\n\n${CONTRIB_MARKERS}\n\n## Star History\n`
+  const list = [{ login: 'owner', contributions: 281, avatar: PNG }, { login: 'zed', contributions: 5, avatar: PNG }]
+  const [zh, en] = README_LANGS
+  const read = (l) => readFileSync(join(dir, l.file), 'utf8')
+  try {
+    for (const l of README_LANGS) {
+      mkdirSync(join(dir, l.file, '..'), { recursive: true })
+      writeFileSync(join(dir, l.file), body)
+    }
+    // No list (GitHub did not answer): the block and the folder stay as they are.
+    await updateAll(stats(), { baseDir: dir })
+    assert.ok(read(zh).includes(CONTRIB_MARKERS) && !existsSync(join(dir, CONTRIBUTORS_DIR)))
+    assert.deepEqual(await updateContributors(null, { baseDir: dir }), [])
+
+    await updateAll(stats(), { baseDir: dir, contributors: list })
+    assert.ok(read(zh).includes('### 核心贡献者') && read(zh).includes('src="./.github/assets/contributors/zed.svg"'))
+    assert.ok(read(en).includes('### Core contributors') && read(en).includes('src="../assets/contributors/zed.svg"'))
+    assert.ok(read(zh).indexOf('## 参与贡献') < read(zh).indexOf('### 核心贡献者') && read(zh).indexOf('### 核心贡献者') < read(zh).indexOf('## Star History'))
+    assert.deepEqual(readdirSync(join(dir, CONTRIBUTORS_DIR)).sort(), ['owner.svg', 'zed.svg'])
+
+    // A later run without a list keeps what is there.
+    const kept = read(zh)
+    await updateAll(stats(), { baseDir: dir })
+    assert.equal(read(zh), kept)
+
+    // Contributors only: zed leaves; both READMEs rewritten, zed's card removed, running again changes nothing.
+    assert.deepEqual(await updateContributors(list.slice(0, 1), { baseDir: dir }), [zh.file, en.file])
+    assert.ok(!read(zh).includes('zed.svg') && !read(en).includes('zed.svg'))
+    assert.deepEqual(readdirSync(join(dir, CONTRIBUTORS_DIR)), ['owner.svg'])
+    assert.deepEqual(await updateContributors(list.slice(0, 1), { baseDir: dir }), [])
+
+    // A README without the markers is left as it is.
+    assert.equal(withContributors('no markers', list, zh), 'no markers')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('both READMEs carry the core contributors markers inside the contributing section', () => {
+  for (const l of README_LANGS) {
+    const text = readFileSync(new URL(`../../../${l.file}`, import.meta.url), 'utf8')
+    const at = text.indexOf('<!-- CORE_CONTRIBUTORS:START -->')
+    assert.ok(at > text.indexOf('<a id="contributing"></a>') && at < text.indexOf('## Star History'), l.file)
+    assert.ok(text.includes('<!-- CORE_CONTRIBUTORS:END -->'), l.file)
   }
 })

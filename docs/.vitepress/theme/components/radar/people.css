@@ -16,6 +16,8 @@
 .head h1 { font-size: 1.625rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
 .finding { font-size: 1.0625rem; margin-top: 8px; max-inline-size: 46em; }
 .note { color: var(--muted); font-size: var(--step-small); margin-top: 10px; max-inline-size: 62em; }
+.note a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.note a:hover { text-decoration-color: currentColor; }
 #missing { margin-top: 40px; }
 .seg { display: inline-flex; background: var(--surface); border-radius: var(--radius); padding: 3px; flex: none; }
 .seg button { min-block-size: 34px; padding-inline: 16px; border-radius: var(--radius); font-size: 0.9375rem; color: var(--muted); transition: color 120ms ease-out, background-color 120ms ease-out, transform 120ms ease-out; }

@@ -140,6 +140,7 @@ watch(code, async c => {
 <li v-if="lib.overseas"><a :href="link('/library/overseas')"><span class="d-row-name">{{ t('home.libOverseas') }}</span><span class="d-row-note">{{ t('home.libOverseasNote', { n: lib.institutions }) }}</span><b class="num">{{ num(lib.overseas) }}</b></a></li>
 <li v-if="lib.journals"><a :href="link('/library/papers')"><span class="d-row-name">{{ t('home.libJournals') }}</span><span class="d-row-note">{{ t('home.libJournalsNote', { n: lib.journalCount }) }}</span><b class="num">{{ num(lib.journals) }}</b></a></li>
 <li v-if="lib.conferences"><a :href="link('/library/conferences')"><span class="d-row-name">{{ t('home.libConferences') }}</span><span class="d-row-note">{{ t('home.libConferencesNote', { n: lib.boards }) }}</span><b class="num">{{ num(lib.conferences) }}</b></a></li>
+<li v-if="lib.scholars"><a :href="link('/library/scholars')"><span class="d-row-name">{{ t('home.libScholars') }}</span><span class="d-row-note">{{ t('home.libScholarsNote', { n: lib.scholars }) }}</span><b class="num">{{ num(lib.scholars) }}</b></a></li>
 </ul>
 </section>
 <section v-if="ai" class="d-panel d-ai" aria-labelledby="h-ai">
