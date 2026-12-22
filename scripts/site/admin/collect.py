@@ -507,6 +507,11 @@ def _funnel(visits_by_session: Dict[str, List[Dict]], steps: List[Tuple[str, Cal
     return out
 
 
+def _on_english(e: Dict) -> bool:
+    path = e.get("url_path") or ""
+    return path == "/en" or path.startswith("/en/")
+
+
 def _is_page(e: Dict, *sections: str) -> bool:
     return e["event_type"] == "1" and section_of(e["url_path"]) in sections
 
@@ -676,6 +681,12 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("提交邮箱", lambda e: e.get("event_name") == "subscribe-submit"),
                 ("在页面上看到已确认", lambda e: e.get("event_name") == "subscribe-confirmed-live"),
             ])},
+            # the same, split by the site the subscribe box was on (English pages are under /en/)
+            *({"name": f"订阅框（{site}）", "steps": _funnel(by_session, [
+                ("看到订阅框", lambda e, en=en: e.get("event_name") == "subscribe-shown" and _on_english(e) == en),
+                ("提交邮箱", lambda e, en=en: e.get("event_name") == "subscribe-submit" and _on_english(e) == en),
+                ("在页面上看到已确认", lambda e, en=en: e.get("event_name") == "subscribe-confirmed-live" and _on_english(e) == en),
+            ])} for site, en in (("中文站", False), ("英文站", True))),
             {"name": "研报", "steps": _funnel(by_session, [
                 ("首页", lambda e: _is_page(e, "首页")),
                 ("研报库", lambda e: _is_page(e, "研报库")),
@@ -954,6 +965,10 @@ def _picks(raw: str) -> List[str]:
         return []
 
 
+LANG_NAMES = {"zh": "中文", "en": "英文"}
+PAGE_NAMES = {"zh": "中文站", "en": "英文站"}
+
+
 def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
     path = Path(cfg["SUBSCRIBE_DB"])
     if not path.exists():
@@ -990,6 +1005,8 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
             "unsubscribed_at": s.get("unsubscribed_at"), "pending_days": pending_days,
             "waiting_for_mail": status == "pending" and not s.get("confirm_sent_at"),
             "can_remind": can_remind,
+            # the language of the reader's mails, and of the page they signed up on (not recorded before 2026-12-22)
+            "lang": s.get("lang") or "zh", "page_lang": s.get("page_lang"),
         })
 
     counts = Counter(r["status"] for r in readers)
@@ -1036,6 +1053,13 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         if r["status"] in ("pending", "subscribed"):
             for p in r["picks"] or ["(没选，各方向都要)"]:
                 topic_counts[label([p]) if p.startswith(("d:", "t:")) or ":" not in p else p] += 1
+
+    # languages: of the mails (what readers chose) and of the page they signed up on
+    by_lang: Dict[str, Dict[str, int]] = {}
+    for r in readers:
+        row = by_lang.setdefault(LANG_NAMES.get(r["lang"], r["lang"]), {"subscribed": 0, "pending": 0, "unsubscribed": 0})
+        row[r["status"]] = row.get(r["status"], 0) + 1
+    page_langs = Counter(PAGE_NAMES.get(r["page_lang"], "没记录（12-22 前订阅）") for r in readers if r["status"] != "unsubscribed")
 
     # mails sent today by the Feishu mailbox (Beijing day)
     mails_today = 0
@@ -1093,6 +1117,8 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         "periods": periods,
         "topics": top(topic_counts, 40),
         "schools": top(Counter(r["school"] for r in readers if r["status"] != "unsubscribed"), 30),
+        "langs": [{"lang": k, **v} for k, v in sorted(by_lang.items(), key=lambda kv: (-sum(kv[1].values()), kv[0] != "中文"))],
+        "page_langs": top(page_langs),
         "feedback": feedback,
         "issues": issues,
         "mail_today": {"mails": mails_today, "recipients": len(recipients_today),

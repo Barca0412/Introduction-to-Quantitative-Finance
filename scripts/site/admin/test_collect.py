@@ -111,6 +111,8 @@ class Umami(unittest.TestCase):
             ev("s3", "v3", 20, "/news/"),
             ev("s3", "v3", 19, "/news/", et=2, name="subscribe-shown"),
             ev("s3", "v3", 18, "/news/", et=2, name="subscribe-submit"),
+            # visit 2 also saw the subscribe box, on the English site
+            ev("s2", "v2", 29, "/en/arxiv/", et=2, name="subscribe-shown"),
         ]
         sessions = [sess("s1"), sess("s2", device="mobile", screen="390x844", region="CN-SH"), sess("s3", created_days_ago=40)]
         data = [{"event_id": "pdf1", "data_key": "file", "value": "报告.pdf"}]
@@ -127,7 +129,10 @@ class Umami(unittest.TestCase):
         self.assertEqual(t["entries"][0][1], 1)
         self.assertEqual(t["event_props"]["pdf-open|file"], [["报告.pdf", 1]])
         sub = next(f for f in t["funnels"] if f["name"] == "订阅框")["steps"]
-        self.assertEqual([s["n"] for s in sub], [1, 1, 0])
+        self.assertEqual([s["n"] for s in sub], [2, 1, 0])
+        zh = next(f for f in t["funnels"] if f["name"] == "订阅框（中文站）")["steps"]
+        en = next(f for f in t["funnels"] if f["name"] == "订阅框（英文站）")["steps"]
+        self.assertEqual(([s["n"] for s in zh], [s["n"] for s in en]), ([1, 1, 0], [1, 0, 0]))
         lib = next(f for f in t["funnels"] if f["name"] == "研报")["steps"]
         self.assertEqual([s["n"] for s in lib], [1, 1, 1])
         self.assertEqual(dict(t["screens"])["手机（< 768）"], 1)
@@ -196,12 +201,12 @@ class Subscriptions(unittest.TestCase):
         db = sqlite3.connect(self.db)
         db.executescript(sm.SCHEMA)
         rows = [
-            ("new@sufe.edu.cn", '["d:trading"]', "pending", "t1", "u1", (NOW - timedelta(hours=2)).isoformat(), (NOW - timedelta(hours=2)).isoformat(), None, None, None),
-            ("old@qq.com", "[]", "pending", "t2", "u2", (NOW - timedelta(days=5)).isoformat(), (NOW - timedelta(days=5)).isoformat(), None, None, None),
-            ("queued@hnu.edu.cn", "[]", "pending", "t3", "u3", (NOW - timedelta(days=30)).isoformat(), None, None, None, None),
-            ("in@ruc.edu.cn", "[]", "subscribed", None, "u4", (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=9)).isoformat(), None, None),
+            ("new@sufe.edu.cn", '["d:trading"]', "pending", "t1", "u1", (NOW - timedelta(hours=2)).isoformat(), (NOW - timedelta(hours=2)).isoformat(), None, None, None, "en", "en"),
+            ("old@qq.com", "[]", "pending", "t2", "u2", (NOW - timedelta(days=5)).isoformat(), (NOW - timedelta(days=5)).isoformat(), None, None, None, "zh", None),
+            ("queued@hnu.edu.cn", "[]", "pending", "t3", "u3", (NOW - timedelta(days=30)).isoformat(), None, None, None, None, "zh", None),
+            ("in@ruc.edu.cn", "[]", "subscribed", None, "u4", (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=9)).isoformat(), None, None, "en", "zh"),
         ]
-        db.executemany("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
+        db.executemany("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
         db.execute("INSERT INTO sends VALUES ('2026-w51','in@ruc.edu.cn','sent',?)", ((NOW - timedelta(days=2)).isoformat(),))
         db.execute("INSERT INTO clicks VALUES ('2026-w51','in@ruc.edu.cn','https://arxiv.org/abs/1',?,?,1)",
                    ((NOW - timedelta(days=1)).isoformat(), (NOW - timedelta(days=1)).isoformat()))
@@ -229,6 +234,25 @@ class Subscriptions(unittest.TestCase):
         self.assertEqual(out["issues"][0]["readers_clicked"], 1)
         self.assertEqual(out["feedback"][0]["text"], "多点做市")
         self.assertEqual(out["growth"][-1], {"day": "2026-12-18", "subscribed": 1, "pending": 3, "unsubscribed": 0})
+
+    def test_readers_by_language(self):
+        out = c.collect_subscribe(self.cfg, NOW)
+        by = {r["email"]: r for r in out["readers"]}
+        self.assertEqual((by["new@sufe.edu.cn"]["lang"], by["new@sufe.edu.cn"]["page_lang"]), ("en", "en"))
+        self.assertEqual((by["old@qq.com"]["lang"], by["old@qq.com"]["page_lang"]), ("zh", None))
+        self.assertEqual(out["langs"], [{"lang": "中文", "subscribed": 0, "pending": 2, "unsubscribed": 0},
+                                        {"lang": "英文", "subscribed": 1, "pending": 1, "unsubscribed": 0}])
+        self.assertEqual(dict(out["page_langs"]), {"没记录（12-22 前订阅）": 2, "英文站": 1, "中文站": 1})
+
+    def test_a_database_from_before_languages_reads_as_chinese(self):
+        db = sqlite3.connect(self.db)
+        db.executescript("CREATE TABLE old AS SELECT email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at,"
+                         " confirmed_at, unsubscribed_at, reminded_at FROM subscribers; DROP TABLE subscribers;"
+                         " ALTER TABLE old RENAME TO subscribers;")
+        db.close()
+        out = c.collect_subscribe(self.cfg, NOW)
+        self.assertEqual({r["lang"] for r in out["readers"]}, {"zh"})
+        self.assertEqual(out["langs"][0]["lang"], "中文")
 
     def test_database_is_opened_read_only(self):
         before = self.db.stat().st_mtime_ns

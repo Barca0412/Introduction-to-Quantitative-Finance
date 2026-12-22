@@ -2,6 +2,9 @@
 import email
 import email.policy
 import json
+from contextlib import redirect_stdout
+import sqlite3
+import io
 import re
 import time
 import sys
@@ -140,7 +143,53 @@ class FlowTest(unittest.TestCase):
                          "https://site.test/subscribe/unsubscribed")
         self.assertEqual(self.store.subscribed(), [])
         self.assertEqual(self.store.counts(), {"unsubscribed": 1})
-        self.assertEqual(self.feishu.texts(2), ["新订阅：reader@example.com｜关心：交易与执行（整行）｜现有 1 人", "退订：reader@example.com｜现有 0 人"])
+        self.assertEqual(self.feishu.texts(2), ["新订阅：reader@example.com｜关心：交易与执行（整行）｜周报语言：中文｜现有 1 人", "退订：reader@example.com｜现有 0 人"])
+
+    def test_an_english_reader_gets_english_mails_and_english_pages(self):
+        self.post("/api/subscribe/", {"email": "en@example.com", "domains": ["trading"], "lang": "en", "page": "en"})
+        mail = self.outbox_mails()[-1]
+        self.assertEqual(mail["Subject"], "Please confirm your subscription: AI × Finance Weekly")
+        self.assertIn("AI × Finance Weekly", mail["From"])
+        body = mail.get_body(("plain",)).get_content()
+        self.assertIn("You chose: Trading (all tasks).", body)
+        self.assertIn("https://site.test/en/news/", body)
+        self.assertIn("&l=en", body)  # the link knows the language even when it no longer works
+        self.assertNotRegex(body, r"[\u4e00-\u9fff]")  # not a word of Chinese
+        row = self.store.db.execute("SELECT lang, page_lang FROM subscribers WHERE email='en@example.com'").fetchone()
+        self.assertEqual(tuple(row), ("en", "en"))
+        token = self.outbox_tokens()[-1]
+        self.assertEqual(self.get(f"/api/subscribe/confirm?t={token}&l=en"), (303, "https://site.test/en/subscribe/confirmed"))
+        self.assertEqual(self.get(f"/api/subscribe/confirm?t={token}&l=en")[1], "https://site.test/en/subscribe/invalid")
+        reader = self.store.subscribed()[0]
+        self.assertEqual(reader["lang"], "en")
+        self.assertEqual(self.get(f"/api/subscribe/unsubscribe?t={reader['unsub_token']}")[1], "https://site.test/en/subscribe/unsubscribed")
+        self.assertIn("周报语言：英文（在英文站订阅）", self.feishu.texts(2)[0])
+
+    def test_the_language_chosen_last_wins_and_the_page_is_noted(self):
+        self.post("/api/subscribe/", {"email": "c@example.com", "lang": "en", "page": "zh"})
+        self.assertEqual(tuple(self.store.db.execute("SELECT lang, page_lang FROM subscribers").fetchone()), ("en", "zh"))
+        self.age_confirm_mail("c@example.com", 1)
+        self.post("/api/subscribe/", {"email": "c@example.com", "lang": "zh"})  # signs up again, now for Chinese
+        self.assertEqual(tuple(self.store.db.execute("SELECT lang, page_lang FROM subscribers").fetchone()), ("zh", "zh"))
+        self.assertEqual(self.outbox_mails()[-1]["Subject"], "请确认订阅：AI × 金融周报")
+        # a language that does not exist: the page's (a page without the choice at all: Chinese, as before)
+        self.post("/api/subscribe/", {"email": "odd@example.com", "lang": "fr", "page": "en"})
+        rows = dict(self.store.db.execute("SELECT email, lang FROM subscribers").fetchall())
+        self.assertEqual(rows["odd@example.com"], "en")
+
+    def test_a_database_from_before_languages_gets_the_columns_and_reads_chinese(self):
+        path = Path(self.tmp.name) / "old.db"
+        db = sqlite3.connect(path)
+        db.execute("CREATE TABLE subscribers (email TEXT PRIMARY KEY, domains TEXT NOT NULL DEFAULT '[]', status TEXT NOT NULL,"
+                   " confirm_token TEXT UNIQUE, unsub_token TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, confirm_sent_at TEXT,"
+                   " confirmed_at TEXT, unsubscribed_at TEXT, reminded_at TEXT)")
+        db.execute("INSERT INTO subscribers VALUES ('a@example.com','[]','subscribed',NULL,'u1','2026-12-01T00:00:00+00:00',NULL,"
+                   "'2026-12-01T01:00:00+00:00',NULL,NULL)")
+        db.commit()
+        db.close()
+        store = ss.Store(str(path))
+        self.assertEqual([(r["email"], r["lang"]) for r in store.subscribed()], [("a@example.com", "zh")])
+        self.assertIsNone(store.db.execute("SELECT page_lang FROM subscribers").fetchone()[0])
 
     def test_the_sign_up_page_learns_that_the_link_was_clicked(self):
         """The reader signs up on one device and clicks the link on another: the first page asks and is told."""
@@ -300,6 +349,18 @@ class QueueModeTest(FlowTest):
     def test_double_opt_in_then_unsubscribe(self):  # replaced by the queue-mode flow below
         pass
 
+    def test_an_english_reader_gets_english_mails_and_english_pages(self):  # no mail yet: see send-confirms below
+        self.post("/api/subscribe/", {"email": "en@example.com", "lang": "en", "page": "en"})
+        cfg = dict(self.cfg, MAIL_MODE="outbox")
+        with redirect_stdout(io.StringIO()):
+            ss.send_confirms(self.store, ss.Mailer(cfg), cfg, ss.Feishu({}))
+        self.assertEqual(self.outbox_mails()[-1]["Subject"], "Please confirm your subscription: AI × Finance Weekly")
+
+    def test_the_language_chosen_last_wins_and_the_page_is_noted(self):
+        self.post("/api/subscribe/", {"email": "c@example.com", "lang": "en", "page": "zh"})
+        self.post("/api/subscribe/", {"email": "c@example.com", "lang": "zh"})
+        self.assertEqual(tuple(self.store.db.execute("SELECT lang, page_lang FROM subscribers").fetchone()), ("zh", "zh"))
+
     def test_the_sign_up_page_learns_that_the_link_was_clicked(self):  # no mail yet, so no link to click
         pass
 
@@ -333,7 +394,7 @@ class QueueModeTest(FlowTest):
         self.assertEqual((code, body), (200, {"ok": True, "queued": True}))
         self.assertEqual(self.outbox_tokens(), [])  # nothing mailed
         self.assertEqual(self.store.counts(), {"pending": 1})
-        self.assertEqual(self.feishu.texts(1), ["新订阅：q@example.com｜关心：交易与执行（整行）、信用、银行与支付（整行）｜现有 1 人（确认信待发）"])
+        self.assertEqual(self.feishu.texts(1), ["新订阅：q@example.com｜关心：交易与执行（整行）、信用、银行与支付（整行）｜周报语言：中文｜现有 1 人（确认信待发）"])
         # same address again: same answer, no second notification
         self.assertEqual(set(self.post("/api/subscribe/", {"email": "q@example.com"})[1]), {"ok", "queued", "watch"})
         time.sleep(0.2)

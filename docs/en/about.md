@@ -74,9 +74,9 @@ The numbers on the home page (how many people and how many agents are reading ri
 
 ## Digest subscription and privacy
 
-The "Subscribe" button at the top right signs you up for a weekly digest of AI × finance news from around the world (in Chinese).
+The "Subscribe" button at the top right signs you up for a weekly digest of AI × finance news and new papers from around the world, in English or Chinese, whichever you choose.
 
-- When you subscribe, we collect only the email address you enter and the topics you choose (choosing topics is optional). We do not collect your name, phone number or anything else.
+- When you subscribe, we collect only the email address you enter, the topics you choose (choosing topics is optional), the language you want the digest in, and whether you signed up on the English or the Chinese site. We do not collect your name, phone number or anything else.
 - Your email is used only to send the digest and the confirmation email. It is never shared with third parties or used for advertising.
 - The subscription starts only after you click the link in the confirmation email, so nobody else can sign you up with your address.
 - Every issue has an unsubscribe link at the bottom. One click unsubscribes you, with no login needed.

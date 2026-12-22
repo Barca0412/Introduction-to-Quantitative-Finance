@@ -17,7 +17,7 @@ export const DIGEST = {
 }
 
 // A school or department alone ("School of Economics") does not say which university.
-const VAGUE_ORG = /^(school|department|dept\.?|faculty|college|institute|center|centre|division|graduate school|laboratory|lab)\b/i
+export const VAGUE_ORG = /^(school|department|dept\.?|faculty|college|institute|center|centre|division|graduate school|laboratory|lab)\b/i
 
 // Names too common to tell two stories apart (see sameStory).
 const COMMON = new Set(['openai', 'anthropic', 'google', 'amazon', 'microsoft', 'nvidia', 'meta', 'apple', 'deepseek',

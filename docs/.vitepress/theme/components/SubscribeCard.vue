@@ -3,6 +3,8 @@
 // 每关掉一次，下次要多读的时间翻倍，见 subscribeSchedule.mjs），
 // 在小卡片里点"选关心的方向"会换成正中的大框。
 // 提交到 /api/subscribe/（服务器上的 scripts/site/subscribe/subscribe_server.py）。
+// 填好邮箱点"订阅"后，先选周报语言（中文或 English，当前页面的语言排在前面），选完才提交、发确认信；
+// 订阅服务记下读者选的语言和订阅时所在页面的语言。
 // 提交后显示"还差一步：去邮箱点确认"；读者在别的设备上点了信里的链接，这里几秒内自己变成"订阅好了"（subscribeWatch.mjs）。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
@@ -14,6 +16,9 @@ import { useLiveStats } from '../liveStats.js'
 import { track } from '../analytics.js'
 import { useI18n } from '../i18n/index.js'
 const { t, link, isZh } = useI18n()
+const LANGS = [{ code: 'zh', name: '中文' }, { code: 'en', name: 'English' }]
+// the page's own language first
+const langChoices = computed(() => (isZh.value ? LANGS : [...LANGS].reverse()))
 
 // 公众号二维码：图片放到 docs/public/subscribe/wechat-qr.png 后把这里改成 true
 const HAS_WECHAT_QR = false
@@ -22,11 +27,13 @@ const email = ref('')
 const website = ref('') // 陷阱字段，真人看不到
 const picks = ref([]) // 读者在 TopicGrid.vue 里选的方向
 const expanded = ref(false)
-const state = ref('idle') // idle | sending | done | error
+const state = ref('idle') // idle | lang (choosing the digest's language) | sending | done | error
 const queued = ref(false) // 发信服务开通前：先登记，周报发出前再补发确认信
 const confirmed = ref(false) // 读者已经点了确认信里的链接（多半在手机上），这里跟着变
 let watcher = null
 const error = ref('')
+const chosen = ref('zh') // the language the reader chose: the "read the latest issue" link follows it
+const sendingLang = ref('') // while the sign-up with a chosen language is on its way
 const input = ref(null)
 
 const open = computed(() => subscribeState.open)
@@ -39,28 +46,41 @@ const MESSAGES = {
   'mail-failed': 'subscribe.mailFailed',
 }
 
-async function submit() {
+// step 1: a well-formed email address, then the choice of language
+function submit() {
   if (state.value === 'sending') return
   error.value = ''
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) { error.value = MESSAGES['bad-email']; return }
+  state.value = 'lang'
+}
+
+// step 2: the language chosen, the sign-up goes to the server, which sends the confirmation email in that language
+async function send(lang) {
+  if (state.value === 'sending') return
+  error.value = ''
   state.value = 'sending'
+  sendingLang.value = lang
   stopWatching(); confirmed.value = false
-  track('subscribe-submit', { source: subscribeState.source, picks: picks.value.length })
+  const page = isZh.value ? 'zh' : 'en'
+  track('subscribe-submit', { source: subscribeState.source, picks: picks.value.length, lang, page })
   try {
     const res = await fetch(subscribeEndpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.value.trim(), domains: picks.value, website: website.value }),
+      body: JSON.stringify({ email: email.value.trim(), domains: picks.value, website: website.value, lang, page }),
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok || !body.ok) throw new Error(body.error || 'failed')
     queued.value = Boolean(body.queued)
+    chosen.value = lang
     state.value = 'done'
     markSubscribed()
     if (!queued.value && typeof body.watch === 'string') startWatching(body.watch)
   } catch (e) {
-    state.value = 'error'
+    state.value = 'lang' // stay on the choice, with the error under it, so a second click can retry
     error.value = MESSAGES[e.message] || 'subscribe.network'
+  } finally {
+    sendingLang.value = ''
   }
 }
 
@@ -104,7 +124,17 @@ onBeforeUnmount(() => {
   <Transition :name="centered ? 'sub-pop' : 'sub'">
     <section v-if="open" class="sub-card" :class="{ centered }" role="dialog" :aria-modal="centered ? 'true' : 'false'" aria-labelledby="sub-title">
       <button type="button" class="sub-close" :aria-label="t('subscribe.close')" @click="close">×</button>
-      <template v-if="state !== 'done'">
+      <template v-if="sendingLang || state === 'lang'">
+        <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.langTitle') }}</h2>
+        <p class="sub-lead">{{ t('subscribe.langLead') }}<strong>{{ email.trim() }}</strong>{{ t('subscribe.langLeadAfter') }}</p>
+        <div class="sub-langs" role="group" :aria-label="t('subscribe.langTitle')">
+          <button v-for="(l, i) in langChoices" :key="l.code" type="button" class="btn sub-lang" :class="i === 0 ? 'btn-accent' : 'sub-lang-other'"
+            :lang="l.code === 'zh' ? 'zh-CN' : 'en'" :disabled="state === 'sending'" @click="send(l.code)">{{ state === 'sending' && sendingLang === l.code ? t('subscribe.sending') : l.name }}</button>
+        </div>
+        <p v-if="error" class="sub-error" role="alert">{{ t(error) }}</p>
+        <button type="button" class="sub-more" :disabled="state === 'sending'" @click="state = 'idle'; error = ''">{{ t('subscribe.langBack') }}</button>
+      </template>
+      <template v-else-if="state !== 'done'">
         <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i><span><span class="nb">{{ t('subscribe.titleA') }}</span>{{ isZh ? '' : ' ' }}<span class="nb">{{ t('subscribe.titleB') }}</span></span></h2>
         <p v-if="subscriberCount" class="sub-count">{{ subscriberCount }}</p>
         <p class="sub-lead">{{ t('subscribe.lead') }}</p>
@@ -128,8 +158,8 @@ onBeforeUnmount(() => {
         <template v-if="confirmed">
           <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.confirmedTitle') }}</h2>
           <p class="sub-lead" role="status"><strong>{{ email.trim() }}</strong>{{ t('subscribe.confirmedAfter') }}</p>
-          <!-- 周报只有中文版，英文页也链到同一页 -->
-          <a class="sub-more sub-next" :href="withBase('/weekly/')" @click="close">{{ t('subscribe.confirmedNext') }}</a>
+          <!-- 链到读者所选语言的最近一期 -->
+          <a class="sub-more sub-next" :href="withBase(chosen === 'en' ? '/en/news/' : '/weekly/')" @click="close">{{ t('subscribe.confirmedNext') }}</a>
         </template>
         <template v-else-if="queued">
           <h2 id="sub-title" class="sub-title"><i class="sub-dot" aria-hidden="true"></i>{{ t('subscribe.queuedTitle') }}</h2>
@@ -174,6 +204,10 @@ onBeforeUnmount(() => {
 .sub-submit:disabled { opacity: 0.6; }
 .sub-trap { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; pointer-events: none; }
 .sub-error { margin-block-start: 8px; color: #9a2b13; font-size: var(--step-small); }
+.sub-langs { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 16px; }
+.sub-lang { min-inline-size: 132px; justify-content: center; }
+.sub-lang-other { border: 1px solid var(--control); background: transparent; color: var(--ink); }
+.sub-lang-other:hover:not(:disabled) { border-color: var(--ink); }
 .sub-more { margin-block-start: 12px; min-block-size: 32px; color: var(--muted); font-size: var(--step-small); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
 .sub-more:hover { color: var(--ink); }
 .sub-next { display: inline-flex; align-items: center; }

@@ -177,11 +177,13 @@ def subscribers_db(path: Path, rng: random.Random, now: datetime) -> None:
         unsub = confirmed + timedelta(days=2) if status == "unsubscribed" else None
         reminded = sent + timedelta(days=3) if status == "pending" and now - sent > timedelta(days=5) and rng.random() < 0.5 else None
         email = f"reader{i:02d}@{rng.choice(domains)}"
-        db.execute("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?)",
+        lang = "en" if rng.random() < 0.2 else "zh"
+        page_lang = None if i < 18 else ("en" if lang == "en" or rng.random() < 0.1 else "zh")  # recorded only from 12-22
+        db.execute("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                    (email, json.dumps(rng.choice(picks)), status, None if status != "pending" else uuid.uuid4().hex,
                     uuid.uuid4().hex, created.isoformat(timespec="seconds"), sent.isoformat(timespec="seconds"),
                     confirmed and confirmed.isoformat(timespec="seconds"), unsub and unsub.isoformat(timespec="seconds"),
-                    reminded and reminded.isoformat(timespec="seconds")))
+                    reminded and reminded.isoformat(timespec="seconds"), lang, page_lang))
     readers = [r[0] for r in db.execute("SELECT email FROM subscribers WHERE status='subscribed'")]
     for week, ago in (("2026-w50", 9), ("2026-w51", 2)):
         for r in readers:

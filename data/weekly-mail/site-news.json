@@ -3,24 +3,32 @@
     "date": "2026-12-19",
     "title": "新版面「全景图」",
     "url": "/atlas/",
-    "text": "用四张图梳理 AI × 金融研究。「研究脉络」把实证资产定价与机器学习、金融大模型智能体等五条研究路线上的 270 项标志性工作按年份排开，并标出前后继承关系；「金融业务地图」按业务板块和业务环节统计论文数；「研究关系图」把 2020 年以来的 1600 多篇论文按内容远近排成一张可缩放的地图；「影响力」对比开源项目的 GitHub 星标数和论文的年均被引次数。"
+    "text": "用四张图梳理 AI × 金融研究。「研究脉络」把实证资产定价与机器学习、金融大模型智能体等五条研究路线上的 270 项标志性工作按年份排开，并标出前后继承关系；「金融业务地图」按业务板块和业务环节统计论文数；「研究关系图」把 2020 年以来的 1600 多篇论文按内容远近排成一张可缩放的地图；「影响力」对比开源项目的 GitHub 星标数和论文的年均被引次数。",
+    "title_en": "New: the AI × Finance Atlas",
+    "text_en": "Four views of AI × finance research. Lineage lays out 270 landmark works along five research lines, such as Empirical Asset Pricing & Machine Learning and LLM-Based Financial Agents, by year and shows which built on which. The business map counts papers by business area and stage. The research map places more than 1,600 papers since 2020 on one zoomable map, with related papers close together. The impact chart compares GitHub stars of open-source projects with yearly citations."
   },
   {
     "date": "2026-12-17",
     "title": "论文雷达新增 8 本金融期刊",
     "url": "/arxiv/",
-    "text": "除 arXiv、NBER 工作论文和 JF、JFE、RFS 三大刊外，论文雷达现在也收录 JFQA、Review of Finance、Management Science、Quantitative Finance、Mathematical Finance 等 8 本期刊上的新论文。只收用到机器学习、深度学习或大语言模型等方法的研究，每篇同样附中文总结。雷达收录的全部论文现在也可以按月份翻看。"
+    "text": "除 arXiv、NBER 工作论文和 JF、JFE、RFS 三大刊外，论文雷达现在也收录 JFQA、Review of Finance、Management Science、Quantitative Finance、Mathematical Finance 等 8 本期刊上的新论文。只收用到机器学习、深度学习或大语言模型等方法的研究，每篇同样附中文总结。雷达收录的全部论文现在也可以按月份翻看。",
+    "title_en": "Paper Radar adds 8 finance journals",
+    "text_en": "Besides arXiv, NBER working papers and the JF, JFE and RFS, the Paper Radar now covers new papers in 8 more journals, including the JFQA, Review of Finance, Management Science, Quantitative Finance and Mathematical Finance. It keeps only studies that use methods such as machine learning, deep learning or large language models, each with a one-sentence summary. All radar papers can now also be browsed by month."
   },
   {
     "date": "2026-12-17",
     "title": "在 AI 工具里直接查本站资料",
     "url": "/agent/",
-    "text": "在 Claude、ChatGPT、Cursor、Codex 等 8 款 AI 工具里添加本站的接入地址后，就可以让 AI 直接检索本站的研报、资讯、论文和会议议程。「Agent 接入」页有每款工具的分步说明。"
+    "text": "在 Claude、ChatGPT、Cursor、Codex 等 8 款 AI 工具里添加本站的接入地址后，就可以让 AI 直接检索本站的研报、资讯、论文和会议议程。「Agent 接入」页有每款工具的分步说明。",
+    "title_en": "Search this site from your AI tools",
+    "text_en": "Add this site's address to one of 8 AI tools, including Claude, ChatGPT, Cursor and Codex, and the assistant can search our reports, news, papers and conference programmes directly. The Agent access page gives step-by-step instructions for each tool."
   },
   {
     "date": "2026-12-18",
     "title": "研报库更名为「资料库」，并入开源项目清单",
     "url": "/library/opensource",
-    "text": "原来的研报库和开源资源清单合并为「资料库」。62 个量化与 AI 开源项目按回测框架等 18 个类别整理，可以在「开源项目」分栏里筛选和搜索，每个项目附一句推荐理由。"
+    "text": "原来的研报库和开源资源清单合并为「资料库」。62 个量化与 AI 开源项目按回测框架等 18 个类别整理，可以在「开源项目」分栏里筛选和搜索，每个项目附一句推荐理由。",
+    "title_en": "The report library is now the Library, with open-source projects",
+    "text_en": "The report library and the list of open-source resources are now one Library. Its Open source tab lists 62 quant and AI projects in 18 categories, such as backtesting frameworks, with a short note on each; you can filter and search them."
   }
 ]
