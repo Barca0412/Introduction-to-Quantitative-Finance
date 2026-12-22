@@ -8,19 +8,22 @@
 //
 // A page shows the title, the authors, our own one or two sentences and the tags and, for a paper
 // whose data was read from its full text, its sample, variables and sources
-// (data/journals/detail.json, same release); never the abstract or the full text. Without the data file, or with data written before papers had a slug
+// (data/journals/detail.json, same release), and the abstract as the journal published it; never the full text. Without the data file, or with data written before papers had a slug
 // (`p`), every function returns an empty result and the site builds without these pages.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import katex from 'katex'
 import { ROOT } from './lib.mjs'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 import { localizePath } from '../../docs/.vitepress/locales.mjs'
-import { fullData, journalView, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { abstractOf, fullData, journalView, studyOf, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 
 export const JOURNALS_FILE = join(ROOT, 'data', 'journals', 'site.json')
 export const DETAIL_FILE = join(ROOT, 'data', 'journals', 'detail.json')
 const LIBRARY_FILE = join(ROOT, 'data', 'papers', 'papers.json')
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
+// LaTeX in a paper's theory, model and methods is typeset here, at build time: the page carries the result.
+export const tex = (source, displayMode) => katex.renderToString(source, { displayMode, throwOnError: true, strict: 'ignore', output: 'htmlAndMathml' })
 
 const cache = new Map()
 /** site.json with only the papers that have a slug; { sources: [], items: [], tags: null } without the file. */
@@ -53,7 +56,7 @@ export function journalRoutes(code, file = JOURNALS_FILE, libraryFile = LIBRARY_
   return data.items.map((item) => {
     const view = journalView(item, data, code)
     const same = view.doi ? atlas.get(view.doi.toLowerCase()) : ''
-    const journalPaper = { ...view, data: fullData(detail[item.p], code), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
+    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), data: fullData(detail[item.p], code), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
     return { params: { id: item.p, journalPaper, description: journalDescription(journalPaper, code) } }
   })
 }

@@ -1,5 +1,5 @@
 // Text for subscribe. Keys are used as 'subscribe.<key>'; see ../core.mjs.
-// The weekly newsletter itself is written in Chinese; other languages say so.
+// Readers choose the language of the digest (Chinese or English) after entering their email.
 // Grid labels: 'domain.<id>' and 'task.<id>' use the radar's taxonomy ids
 // (scripts/arxiv_radar/vocab/taxonomy.yaml), shortened to fit the grid.
 export default {
@@ -37,6 +37,10 @@ export default {
     confirmedTitle: '订阅好了',
     confirmedAfter: ' 已确认。之后每周会有一期周报发到这个邮箱；每封信底部都有退订链接，随时可以退订。',
     confirmedNext: '先看最近一期周报',
+    langTitle: '周报想用哪种语言接收？',
+    langLead: '选好后，我们会把确认信发到 ',
+    langLeadAfter: '。',
+    langBack: '改邮箱',
     star: '觉得有用，去点个 Star',
     footBefore: '欢迎交流 AI + 金融的新想法和需求，也欢迎',
     footLink: '参与贡献',
@@ -87,7 +91,7 @@ export default {
     count: '{n} people have subscribed',
     titleA: 'Global AI × finance news,',
     titleB: 'one weekly digest',
-    lead: 'Industry news, regulation, and new research from top conferences, journals and leading institutions: every week we scan the web, pick out what matters and email it to you with short summaries and links to the originals. The digest is written in Chinese. It is free, and you can unsubscribe at any time.',
+    lead: 'Industry news, regulation, and new research from top conferences, journals and leading institutions: every week we scan the web, pick out what matters and email it to you with short summaries and links to the originals. It is free, and you can unsubscribe at any time.',
     emailLabel: 'Email',
     emailPlaceholder: 'Your email',
     sending: 'Sending…',
@@ -109,13 +113,17 @@ export default {
     wechatB: 'Scan to follow the association on WeChat; the digest is posted there every week (in Chinese).',
     queuedTitle: "You're subscribed",
     queuedBefore: "We've saved ",
-    queuedAfter: '. Before the first issue goes out, we will send a confirmation email to this address; click the link in it to confirm. The digest is written in Chinese.',
+    queuedAfter: '. Before the first issue goes out, we will send a confirmation email to this address; click the link in it to confirm.',
     confirmTitle: 'One more step: confirm in your inbox',
     confirmBefore: 'We sent a confirmation email to ',
-    confirmAfter: ". Click the link in it to finish subscribing. If it hasn't arrived, check your spam folder. The digest is written in Chinese.",
+    confirmAfter: ". Click the link in it to finish subscribing. If it hasn't arrived, check your spam folder.",
     confirmedTitle: 'Subscription confirmed',
-    confirmedAfter: ' is confirmed. A new issue will arrive in this inbox every week; every issue has an unsubscribe link. It is written in Chinese.',
-    confirmedNext: 'Read the latest issue (in Chinese)',
+    confirmedAfter: ' is confirmed. A new issue will arrive in this inbox every week; every issue has an unsubscribe link.',
+    confirmedNext: 'Read the latest issue',
+    langTitle: 'Which language would you like the digest in?',
+    langLead: 'Once you choose, we will send a confirmation email to ',
+    langLeadAfter: '.',
+    langBack: 'Change email',
     star: 'Find it useful? Star it on GitHub',
     footBefore: 'Have ideas or needs around AI × finance? ',
     footLink: 'Get in touch or contribute',
@@ -127,7 +135,7 @@ export default {
     topicsSaved: 'Saved. Your new topics apply from the next issue.',
     topicsSavedNone: 'Saved. From the next issue, papers will be spread evenly across all areas.',
     topicsInvalid: 'This link does not work. It is valid only for a confirmed subscription, and only when opened from a digest email.',
-    topicsInvalidHelp: 'Open your latest issue and click “修改关注方向” at the end. If that fails, ',
+    topicsInvalidHelp: 'Open your latest issue and click “Change topics” at the end. If that fails, ',
     topicsContact: 'tell us on the contact page',
     feedbackLoading: 'Opening…',
     feedbackLead: 'Your message goes to the digest’s maintainers, along with the email address you subscribed with, so they can reply.',

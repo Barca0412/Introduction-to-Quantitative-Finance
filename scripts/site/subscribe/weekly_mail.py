@@ -67,6 +67,60 @@ NOTED_TEXT = "为改进选题，本站会记录您点击了信中的哪些链接
 SITE_NAME = "AI+金融与量化研究资源站"
 # The site's vision, as settled with the editor on 2026-12-19 (the home page has the same words): not to be reworded.
 VISION = "致力于成为 AI × 金融领域的开放研究基础设施，让人类研究者和 AI Agent 都能够发现、理解、验证已有研究，并拓展研究前沿。"
+VISION_EN = ("We aim to be the open research infrastructure for AI × finance, where human researchers and AI agents can discover, "
+             "understand and verify existing research, and extend the research frontier.")
+SITE_NAME_EN = "AI + Finance & Quant Research Resources"
+LANGS = ("zh", "en")  # a reader chooses the language of the mail when signing up
+DOMAIN_EN = {
+    "asset-pricing": "Asset Pricing", "trading": "Trading", "portfolio-risk": "Portfolio & Risk", "derivatives": "Derivatives",
+    "credit-banking": "Credit & Banking", "corporate-finance": "Corporate Finance", "fin-nlp": "Text & Sentiment",
+    "crypto-defi": "Crypto & DeFi", "macro-policy": "Macro & Policy", "insurance-household": "Insurance & Personal",
+    "market-structure": "Market Structure", "general": "General Finance",
+}
+TASK_EN = {
+    "forecasting": "Forecasting", "pricing": "Pricing", "decision": "Trading Decisions", "signal-mining": "Factor Mining",
+    "understanding": "Understanding & QA", "risk-assessment": "Risk Assessment", "generation": "Generation",
+    "simulation": "Market Simulation", "multi-task": "Multi-Task",
+}
+# Every word a mail says, in both languages. The Chinese mail is formal ("您"); the English one plain and polite.
+WORDS = {
+    "zh": {
+        "html": "zh-CN", "title": "AI × 金融周报 第 {n} 周", "default_title": "AI × 金融周报", "vision": VISION, "site_name": SITE_NAME,
+        "preheader": "本周要闻：", "join": "；", "list": "、", "more": " 等", "authors": "作者：",
+        "site_news": "本站新内容", "top": "本周要闻", "others": "其他值得一看", "papers": "本周论文",
+        "focus": "您关注的方向", "rest": "其他方向", "count": "{n} 篇",
+        "sorted": "按您选择的方向排序：{names}。", "sorted_more": " 等 {n} 个", "edit": "修改",
+        "none_match": "本周您选择的方向暂无新论文，以下论文为各方向均衡选取。", "edit_topics": "修改方向",
+        "full": "看完整一期（{n} 件事）", "full_name": "看完整一期", "radar": "更多论文", "feedback": "反馈与建议",
+        "foot": FOOT_TEXT, "noted": NOTED_TEXT, "why": "您收到此邮件，是因为订阅了 AI × 金融周报。",
+        "change": "修改关注方向", "unsub": "退订", "sep": "　·　", "colon": "：", "bracket": "【{x}】", "group": "〔{x}〕",
+        "qr": {"wechat-qr": ("公众号", "微信扫码关注", "公众号二维码"), "site-qr": ("网站", "扫码用手机打开", "网站二维码")},
+        "kind_story": "要闻", "kind_paper": "论文", "kind_button": "按钮", "kind_site": "本站新内容",
+    },
+    "en": {
+        "html": "en", "title": "AI × Finance Weekly · Week {n}", "default_title": "AI × Finance Weekly", "vision": VISION_EN,
+        "site_name": SITE_NAME_EN, "preheader": "This week: ", "join": "; ", "list": ", ", "more": " et al.", "authors": "Authors: ",
+        "site_news": "New on the site", "top": "Top stories", "others": "Also worth reading", "papers": "Papers this week",
+        "focus": "Your topics", "rest": "Other topics", "count": "{n} papers",
+        "sorted": "Sorted by the topics you chose: {names}.", "sorted_more": " and {n} more", "edit": "Change",
+        "none_match": "There are no new papers in your topics this week, so these papers are spread across all topics.",
+        "edit_topics": "Change topics",
+        "full": "Read the full issue ({n} stories)", "full_name": "Read the full issue", "radar": "More papers", "feedback": "Feedback",
+        "foot": "News and paper summaries are written with the help of large language models; please cite the original sources.",
+        "noted": "To improve our selection, we record which links in this email you click. ",
+        "why": "You are receiving this email because you subscribed to the AI × Finance Weekly. ",
+        "change": "Change topics", "unsub": "Unsubscribe", "sep": " · ", "colon": ": ", "bracket": "[{x}]", "group": "({x})",
+        "qr": {"wechat-qr": ("WeChat", "Scan to follow us", "QR code of our WeChat account"),
+               "site-qr": ("Website", "Scan to open on your phone", "QR code of the website")},
+        "kind_story": "要闻", "kind_paper": "论文", "kind_button": "按钮", "kind_site": "本站新内容",
+    },
+}
+
+
+def lang_of(lang: Optional[str]) -> str:
+    return lang if lang in LANGS else "zh"
+
+
 # The two QR codes at the end of a mail travel inside it (as inline parts, "cid:" in the page), so they show
 # without the reader allowing remote pictures and nothing is fetched when a mail is opened. A file that is
 # missing is simply left out: mail-assets/wechat-qr.png (the WeChat account) and mail-assets/site-qr.png.
@@ -90,8 +144,13 @@ def parse_picks(picks: Optional[List[str]]) -> List[Tuple[Optional[str], Optiona
     return out
 
 
-def pick_names(picks: Optional[List[str]]) -> List[str]:
-    """'交易执行 × 预测', '衍生品（全部任务）', '预测（全部领域）'."""
+def pick_names(picks: Optional[List[str]], lang: str = "zh") -> List[str]:
+    """'交易执行 × 预测', '衍生品（全部任务）', '预测（全部领域）'; in English 'Trading × Forecasting',
+    'Derivatives (all tasks)', 'Forecasting (all domains)'."""
+    if lang_of(lang) == "en":
+        return [f"{DOMAIN_EN.get(d, d)} × {TASK_EN.get(t, t)}" if d and t
+                else (f"{DOMAIN_EN.get(d, d)} (all tasks)" if d else f"{TASK_EN.get(t, t)} (all domains)")
+                for d, t in parse_picks(picks)]
     return [f"{DOMAIN.get(d, d)} × {TASK.get(t, t)}" if d and t else (f"{DOMAIN.get(d, d)}（全部任务）" if d else f"{TASK.get(t, t)}（全部领域）")
             for d, t in parse_picks(picks)]
 
@@ -121,7 +180,7 @@ def spread(papers: List[Dict], n: int) -> List[Dict]:
     return sorted(out, key=lambda p: rank[id(p)])
 
 
-def select(data: Dict, picks: Optional[List[str]] = None) -> Dict:
+def select(data: Dict, picks: Optional[List[str]] = None, lang: str = "zh") -> Dict:
     """One reader's mail content: the same number of stories and papers whatever the interests."""
     parsed = parse_picks(picks)
     papers = data.get("papers") or []
@@ -142,7 +201,7 @@ def select(data: Dict, picks: Optional[List[str]] = None) -> Dict:
     others = near + [s for s in stories if not any(s is x for x in near)][: N_OTHERS - len(near)]
     return {
         "top": data.get("top") or [], "others": others, "focus": focus, "rest": rest,
-        "picked": bool(parsed), "names": pick_names(picks),
+        "picked": bool(parsed), "names": pick_names(picks, lang),
     }
 
 
@@ -167,45 +226,103 @@ def headline(text: str, limit: int = 26) -> str:
     return out if len(out) <= limit + 10 else out[:limit + 9] + "…"
 
 
+def headline_en(text: str, limit: int = 80) -> str:
+    """The start of an English story for a subject line: whole words, about as long as a phone shows."""
+    text = text.strip().rstrip(".")
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:")
+    return cut + "…"
+
+
+def english_story(x: Dict) -> Dict:
+    return {**x, "text": x.get("en") or x["text"],
+            "links": [{**l, "name": l.get("nameEn") or l["name"]} for l in x.get("links") or []]}
+
+
+def english_paper(p: Dict) -> Dict:
+    """A paper as the English mail shows it: the English one-line summary (none when it is not written yet),
+    the institutions under their English names, the paper's page on the English site."""
+    out = {**p, "summary": p.get("summaryEn") or "", "url": english_path(p["url"])}
+    if "orgsEn" in p:
+        out["orgs"], out["moreOrgs"] = p.get("orgsEn") or [], p.get("moreOrgsEn")
+    return out
+
+
+def english_path(path: str) -> str:
+    return path if path.startswith("/en/") or not path.startswith("/") else "/en" + path
+
+
+def site_items(data: Dict, lang: str) -> List[Dict]:
+    """"本站新内容" in the reader's language: [{title, text, url}], at most N_SITE."""
+    out = []
+    for x in data.get("site") or []:
+        if not (x.get("title") and x.get("url")):
+            continue
+        if lang == "en":
+            if x.get("titleEn") and x.get("textEn"):
+                out.append({"title": x["titleEn"], "text": x["textEn"], "url": x.get("urlEn") or english_path(x["url"])})
+        else:
+            out.append({"title": x["title"], "text": x.get("text") or "", "url": x["url"]})
+    return out[:N_SITE]
+
+
 class Mail:
     """One week's mail for one set of interests: the words both designs and the text version share."""
 
     def __init__(self, data: Dict, view: Dict, site: str, images: Optional[Dict[str, bytes]] = None,
-                 sign: Optional[Callable[[str, str], str]] = None):
+                 sign: Optional[Callable[[str, str], str]] = None, lang: str = "zh"):
+        self.lang = lang = lang_of(lang)
+        self.w = w = WORDS[lang]
+        if lang == "en":
+            view = {**view, "top": [english_story(x) for x in view["top"]], "others": [english_story(x) for x in view["others"]],
+                    "focus": [english_paper(p) for p in view["focus"]], "rest": [english_paper(p) for p in view["rest"]]}
         self.data, self.view, self.site = data, view, site.rstrip("/")
         self.images = images or {}
         self.sign = sign  # (week, address) -> signature; None: plain links, nothing is noted
         self.week = data["id"]
-        self.title = data.get("title") or "AI × 金融周报"
+        no = data.get("weekNo")
+        self.title = (w["title"].format(n=no) if no else w["default_title"]) if lang == "en" else (data.get("title") or w["default_title"])
         top = view["top"]
-        lead = headline(top[0]["text"]) if top else ""
-        self.subject = f"{self.title}｜{lead}" if lead else self.title
-        self.preheader = ("本周要闻：" + "；".join(s["text"].rstrip("。") for s in top[1:3])) if len(top) > 1 else self.title
+        lead = (headline_en if lang == "en" else headline)(top[0]["text"]) if top else ""
+        self.subject = f"{self.title}{' | ' if lang == 'en' else '｜'}{lead}" if lead else self.title
+        self.preheader = (w["preheader"] + w["join"].join(s["text"].rstrip("。.") for s in top[1:3])) if len(top) > 1 else self.title
         a, b = data["from"], data["to"]
         self.dates = f"{a[:4]}.{a[5:7]}.{a[8:10]} – {b[5:7]}.{b[8:10]}"
         st = data.get("stats") or {}
-        when = f"本周（截至 {int(data['today'][5:7])}/{int(data['today'][8:10])}）" if data.get("current") and data.get("today") else "这一周"
-        self.summary = (f"{when}从 {st.get('sources', 0)} 个信源收集 {st.get('collected', 0):,} 条新闻，筛出 {st.get('relevant', 0)} 条相关、"
-                        f"合并成 {st.get('events', 0)} 件事；论文雷达收录 {st.get('papers', 0)} 篇新论文，其中核心 {st.get('core', 0)} 篇。")
+        so_far = data.get("current") and data.get("today")
+        if lang == "en":
+            when = f"This week (to {int(data['today'][5:7])}/{int(data['today'][8:10])})" if so_far else "This week"
+            self.summary = (f"{when} we collected {st.get('collected', 0):,} news items from {st.get('sources', 0)} sources, kept "
+                            f"{st.get('relevant', 0)} relevant ones and merged them into {st.get('events', 0)} stories; the Paper Radar "
+                            f"added {st.get('papers', 0)} new papers, {st.get('core', 0)} of them core.")
+        else:
+            when = f"本周（截至 {int(data['today'][5:7])}/{int(data['today'][8:10])}）" if so_far else "这一周"
+            self.summary = (f"{when}从 {st.get('sources', 0)} 个信源收集 {st.get('collected', 0):,} 条新闻，筛出 {st.get('relevant', 0)} 条相关、"
+                            f"合并成 {st.get('events', 0)} 件事；论文雷达收录 {st.get('papers', 0)} 篇新论文，其中核心 {st.get('core', 0)} 篇。")
         self.stats = f"{st.get('sources', 0)} 个信源 · {st.get('events', 0)} 件事 · {st.get('papers', 0)} 篇论文"
         self.events = st.get("events", 0)
         links = data.get("links") or {}
-        self.full = self.url(links.get("issue") or f"/news/{self.week}/")
-        self.radar = self.url(links.get("radar") or "/arxiv/")
+        if lang == "en":
+            self.full = self.url(links.get("issueEn") or f"/en/news/{self.week}/")
+            self.radar = self.url(links.get("radarEn") or "/en/arxiv/")
+        else:
+            self.full = self.url(links.get("issue") or f"/news/{self.week}/")
+            self.radar = self.url(links.get("radar") or "/arxiv/")
         self.papers = view["focus"] + view["rest"]
         # "本站新内容": what the site itself gained that week, written by the editors, the same for every reader
-        self.site_news = [x for x in (data.get("site") or []) if x.get("title") and x.get("url")][:N_SITE]
+        self.site_news = site_items(data, lang)
         names = view["names"]
         if not view["picked"]:
             self.note, self.note_link = "", ""  # nothing to say: the footer has the link for choosing topics
         elif view["focus"]:
-            shown = "、".join(names[:2]) + (f" 等 {len(names)} 个" if len(names) > 2 else "")
-            self.note, self.note_link = f"按您选择的方向排序：{shown}。", "修改"
+            shown = w["list"].join(names[:2]) + (w["sorted_more"].format(n=len(names) - 2 if lang == "en" else len(names)) if len(names) > 2 else "")
+            self.note, self.note_link = w["sorted"].format(names=shown), w["edit"]
         else:
-            self.note, self.note_link = "本周您选择的方向暂无新论文，以下论文为各方向均衡选取。", "修改方向"
+            self.note, self.note_link = w["none_match"], w["edit_topics"]
         # two groups only when the reader's interests found something
-        self.groups = ([("您关注的方向", view["focus"]), ("其他方向", view["rest"])] if view["focus"] and view["rest"]
-                       else [("您关注的方向" if view["focus"] else "", self.papers)])
+        self.groups = ([(w["focus"], view["focus"]), (w["rest"], view["rest"])] if view["focus"] and view["rest"]
+                       else [(w["focus"] if view["focus"] else "", self.papers)])
 
     def url(self, path: str) -> str:
         return site_url(self.site, self.week, path)
@@ -235,22 +352,31 @@ def link_names(data: Dict, site: str) -> Dict[str, Tuple[str, str]]:
     links = data.get("links") or {}
     names[site_url(site, data["id"], links.get("issue") or f"/news/{data['id']}/")] = ("按钮", "看完整一期")
     names[site_url(site, data["id"], links.get("radar") or "/arxiv/")] = ("按钮", "更多论文")
-    for x in (data.get("site") or [])[:N_SITE]:
-        if x.get("title") and x.get("url"):
-            names[site_url(site, data["id"], x["url"])] = ("本站新内容", x["title"])
+    for x in site_items(data, "zh"):
+        names[site_url(site, data["id"], x["url"])] = ("本站新内容", x["title"])
+    # the English mail's links to the site's own pages: named in Chinese too, for the editors' summary
+    for p in data.get("papers") or []:
+        names[site_url(site, data["id"], english_path(p["url"]))] = ("论文", p["title"])
+    names[site_url(site, data["id"], links.get("issueEn") or f"/en/news/{data['id']}/")] = ("按钮", "看完整一期（英文）")
+    names[site_url(site, data["id"], links.get("radarEn") or "/en/arxiv/")] = ("按钮", "更多论文（英文）")
+    zh_titles = {x.get("titleEn"): x["title"] for x in data.get("site") or [] if x.get("titleEn")}
+    for x in site_items(data, "en"):
+        names[site_url(site, data["id"], x["url"])] = ("本站新内容", f"{zh_titles.get(x['title'], x['title'])}（英文）")
     return names
 
 
-def labels(ids: List[str]) -> str:
-    return " · ".join(DOMAIN.get(d, d) for d in (ids or [])[:MAX_LABELS])
+def labels(ids: List[str], lang: str = "zh") -> str:
+    names = DOMAIN_EN if lang == "en" else DOMAIN
+    return " · ".join(names.get(d, d) for d in (ids or [])[:MAX_LABELS])
 
 
-def who(p: Dict) -> str:
+def who(p: Dict, lang: str = "zh") -> str:
     """Institutions (the school or company, not the department), or the authors when none is known."""
+    w = WORDS[lang_of(lang)]
     if p.get("orgs"):
-        return "、".join(p["orgs"]) + (" 等" if p.get("moreOrgs") else "")
+        return w["list"].join(p["orgs"]) + (w["more"] if p.get("moreOrgs") else "")
     if p.get("authors"):
-        return "作者：" + "、".join(p["authors"]) + (" 等" if p.get("moreAuthors") else "")
+        return w["authors"] + w["list"].join(p["authors"]) + (w["more"] if p.get("moreAuthors") else "")
     return ""
 
 
@@ -259,8 +385,8 @@ def day_label(day: str) -> str:
     return f"{m}/{d} 周{WEEKDAYS[datetime.date(y, m, d).weekday()]}"
 
 
-def dot(*parts: str) -> str:
-    return "　·　".join(p for p in parts if p)
+def dot(*parts: str, sep: str = "　·　") -> str:
+    return sep.join(p for p in parts if p)
 
 
 def link(url: str, text: str, color: str = MUTED, size: float = 13) -> str:
@@ -268,7 +394,7 @@ def link(url: str, text: str, color: str = MUTED, size: float = 13) -> str:
 
 
 def sources(mail: "Mail", story: Dict, n: int = 2, size: float = 13) -> str:
-    return "、".join(link(mail.go(s["url"]), s["name"], size=size) for s in (story.get("links") or [])[:n])
+    return mail.w["list"].join(link(mail.go(s["url"]), s["name"], size=size) for s in (story.get("links") or [])[:n])
 
 
 def button(url: str, text: str, bg: str = ACCENT, color: str = INK) -> str:
@@ -287,25 +413,26 @@ def load_images(folder: Optional[Path] = None) -> Dict[str, bytes]:
 def ending(mail: Mail, size: int = 12) -> str:
     """The close of a mail, short and centred: the QR codes side by side, the two-line sign-off, the small print."""
     host = mail.site.split("://", 1)[-1]
+    home = "/en/" if mail.lang == "en" else "/"
     cells = "".join(
         f'<td align="center" valign="top" style="padding:0 16px;font-family:{SANS};text-align:center;">'
         f'<img src="cid:{cid}" width="{QR_SIZE}" height="{QR_SIZE}" alt="{e(alt)}" style="display:block;margin:0 auto;border:1px solid {RULE};border-radius:6px;">'
         f'<div style="padding-top:8px;font-size:13px;line-height:19px;font-weight:700;color:{INK};">{e(title)}</div>'
         f'<div style="font-size:12px;line-height:18px;color:{MUTED};">{e(hint)}</div></td>'
-        for cid, _, title, hint, alt in QR if cid in mail.images)
+        for cid, (title, hint, alt) in ((cid, mail.w["qr"][cid]) for cid, *_ in QR) if cid in mail.images)
     codes = (f'<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 16px;"><tr>{cells}</tr></table>'
              if cells else "")
     return (f'<div style="text-align:center;">{codes}'
-            f'<div style="font-size:13.5px;line-height:21px;font-weight:700;color:{INK};">{e(SITE_NAME)}</div>'
-            f'<div style="font-size:13px;line-height:21px;">{link(mail.site + "/", host, INK, 13)}</div>'
-            f'<div style="padding-top:10px;font-size:{size}px;line-height:20px;color:{MUTED};">{FOOT_TEXT}<br>'
-            f'您收到此邮件，是因为订阅了 AI × 金融周报。{NOTED_TEXT if mail.sign else ""}<span style="white-space:nowrap;">{link(TOPICS, "修改关注方向", MUTED, size)}　·　{link(UNSUB, "退订", MUTED, size)}</span></div></div>')
+            f'<div style="font-size:13.5px;line-height:21px;font-weight:700;color:{INK};">{e(mail.w["site_name"])}</div>'
+            f'<div style="font-size:13px;line-height:21px;">{link(mail.site + home, host + home.rstrip("/"), INK, 13)}</div>'
+            f'<div style="padding-top:10px;font-size:{size}px;line-height:20px;color:{MUTED};">{e(mail.w["foot"])}<br>'
+            f'{e(mail.w["why"])}{e(mail.w["noted"]) if mail.sign else ""}<span style="white-space:nowrap;">{link(TOPICS, mail.w["change"], MUTED, size)}{mail.w["sep"]}{link(UNSUB, mail.w["unsub"], MUTED, size)}</span></div></div>')
 
 
 def shell(body: str, mail: Mail) -> str:
     """The page around a design: preheader, centred 600px column, phone tweaks."""
     return f"""<!doctype html>
-<html lang="zh-CN" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="{mail.w['html']}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -361,7 +488,7 @@ def build_page(mail: Mail) -> str:
                 f'<tr><td width="26" valign="top" style="padding:12px 0;font-family:{SANS};font-size:16px;line-height:26px;font-weight:700;color:{INK};">{i}</td>'
                 f'<td valign="top" style="padding:12px 0;font-family:{SANS};">'
                 f'<div style="font-size:16px;line-height:26px;font-weight:600;color:{INK};">{e(x["text"])}</div>'
-                f'<div style="font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(labels(x.get("domains"))), sources(mail, x))}</div>'
+                f'<div style="font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(labels(x.get("domains"), mail.lang)), sources(mail, x), sep=mail.w["sep"])}</div>'
                 f'</td></tr></table></td></tr>')
 
     more = ""
@@ -381,7 +508,7 @@ def build_page(mail: Mail) -> str:
                  f'<div style="font-size:14.5px;line-height:24px;color:{INK};padding-top:2px;">{e(x.get("text") or "")}</div>'
                  f'</td></tr></table></td></tr>')
     if site:
-        site = section_title('本站新内容') + site + f'<tr><td class="px" style="padding:14px 32px 0;"><div style="border-bottom:1px solid {RULE};"></div></td></tr>'
+        site = section_title(mail.w['site_news']) + site + f'<tr><td class="px" style="padding:14px 32px 0;"><div style="border-bottom:1px solid {RULE};"></div></td></tr>'
 
     note = (f'<tr><td class="px" style="padding:0 32px 4px;font-family:{SANS};font-size:13.5px;line-height:22px;color:{MUTED};">'
             f'{e(mail.note)} <span style="white-space:nowrap;">{link(TOPICS, mail.note_link, INK, 13.5)}</span></td></tr>') if mail.note else ""
@@ -389,29 +516,29 @@ def build_page(mail: Mail) -> str:
     for name, group in mail.groups:
         if name:
             pp += (f'<tr><td class="px" style="padding:16px 32px 0;font-family:{SANS};font-size:15.5px;line-height:24px;font-weight:700;color:{INK};">'
-                   f'{e(name)} · {len(group)} 篇</td></tr>')
+                   f'{e(name)} · {e(mail.w["count"].format(n=len(group)))}</td></tr>')
         for i, p in enumerate(group):
             border = "" if i == 0 else f"border-top:1px solid {RULE};"
             pp += (f'<tr><td class="px" style="padding:0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="{border}">'
                    f'<tr><td style="padding:13px 0;">'
                    f'<a href="{e(mail.go(mail.url(p["url"])))}" style="font-family:{SERIF};font-size:16px;line-height:24px;font-weight:700;color:{INK};text-decoration:none;">{e(p["title"])}</a>'
-                   f'<div style="font-family:{SANS};font-size:14.5px;line-height:23px;color:{INK};padding-top:5px;">{e(p["summary"])}</div>'
-                   f'<div style="font-family:{SANS};font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(who(p)), e(labels(p.get("fd"))))}</div>'
+                   + (f'<div style="font-family:{SANS};font-size:14.5px;line-height:23px;color:{INK};padding-top:5px;">{e(p["summary"])}</div>' if p.get("summary") else "")
+                   + f'<div style="font-family:{SANS};font-size:13px;line-height:21px;color:{MUTED};padding-top:3px;">{dot(e(who(p, mail.lang)), e(labels(p.get("fd"), mail.lang)), sep=mail.w["sep"])}</div>'
                    f'</td></tr></table></td></tr>')
 
     body = f"""
 <tr><td bgcolor="{INK}" class="px" style="background:{INK};border-radius:8px 8px 0 0;padding:24px 32px 22px;font-family:{SANS};">
   <div class="h1" style="font-size:26px;line-height:34px;font-weight:700;color:{BG};"><span style="color:{ACCENT};">●</span>&nbsp;{e(mail.title)}</div>
   <div style="font-size:14px;line-height:22px;color:#b9c3bd;padding-top:2px;">{mail.dates}</div>
-  <div style="font-size:13px;line-height:21px;color:#b9c3bd;padding-top:12px;margin-top:12px;border-top:1px solid #2c4a3b;">{e(VISION)}</div>
+  <div style="font-size:13px;line-height:21px;color:#b9c3bd;padding-top:12px;margin-top:12px;border-top:1px solid #2c4a3b;">{e(mail.w["vision"])}</div>
 </td></tr>
 <tr><td bgcolor="{PAPER}" style="background:{PAPER};border-radius:0 0 8px 8px;padding:0 0 8px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td class="px" style="padding:18px 32px;font-family:{SANS};font-size:14.5px;line-height:24px;color:{MUTED};border-bottom:1px solid {RULE};">{e(mail.summary)}</td></tr>
-{site}{section_title('本周要闻', len(view['top']))}{top}
-{section_title('其他值得一看')}{more}
-{section_title('本周论文', len(mail.papers))}{note}{pp}
-<tr><td class="px" style="padding:22px 32px 18px;">{button(mail.go(mail.full), f"看完整一期（{mail.events} 件事）")}{button(mail.go(mail.radar), '更多论文', SURFACE)}{button(FEEDBACK, '反馈与建议', SURFACE)}</td></tr>
+{site}{section_title(mail.w['top'], len(view['top']))}{top}
+{section_title(mail.w['others'])}{more}
+{section_title(mail.w['papers'], len(mail.papers))}{note}{pp}
+<tr><td class="px" style="padding:22px 32px 18px;">{button(mail.go(mail.full), mail.w["full"].format(n=mail.events))}{button(mail.go(mail.radar), mail.w["radar"], SURFACE)}{button(FEEDBACK, mail.w["feedback"], SURFACE)}</td></tr>
 <tr><td class="px" align="center" style="padding:22px 32px 20px;border-top:1px solid {RULE};font-family:{SANS};text-align:center;">
   {ending(mail)}</td></tr>
 </table></td></tr>"""
@@ -421,39 +548,44 @@ def build_page(mail: Mail) -> str:
 # ---------------------------------------------------------------- plain text
 
 def build_text(mail: Mail) -> str:
-    view = mail.view
-    lines = [f"{mail.title}（{mail.dates}）", VISION, "", mail.summary, ""]
+    view, w = mail.view, mail.w
+    b = lambda x: w["bracket"].format(x=x)  # noqa: E731
+    head = f"{mail.title} ({mail.dates})" if mail.lang == "en" else f"{mail.title}（{mail.dates}）"
+    lines = [head, w["vision"], "", mail.summary, ""]
     if mail.site_news:
-        lines.append("【本站新内容】")
+        lines.append(b(w["site_news"]))
         for x in mail.site_news:
-            lines += [f"· {x['title']}：{x.get('text') or ''}", f"  {mail.url(x['url'])}"]
+            lines += [f"· {x['title']}{w['colon']}{x.get('text') or ''}", f"  {mail.url(x['url'])}"]
         lines.append("")
-    lines.append("【本周要闻】")
+    lines.append(b(w["top"]))
     for i, x in enumerate(view["top"], 1):
         lines.append(f"{i}. {x['text']}")
         if x.get("links"):
-            lines.append(f"   {x['links'][0]['name']}：{x['links'][0]['url']}")
-    lines += ["", "【其他值得一看】"] + [f"· {x['text']}" for x in view["others"]]
-    lines += ["", f"【本周论文 · {len(mail.papers)} 篇】"] + ([f"{mail.note}{mail.note_link}：{TOPICS}"] if mail.note else [])
+            lines.append(f"   {x['links'][0]['name']}{w['colon']}{x['links'][0]['url']}")
+    lines += ["", b(w["others"])] + [f"· {x['text']}" for x in view["others"]]
+    lines += ["", b(f"{w['papers']} · {w['count'].format(n=len(mail.papers))}")] + (
+        [f"{mail.note} {mail.note_link}{w['colon']}{TOPICS}" if mail.lang == "en" else f"{mail.note}{mail.note_link}：{TOPICS}"] if mail.note else [])
     for name, group in mail.groups:
         if name:
-            lines += ["", f"〔{name} · {len(group)} 篇〕"]
+            lines += ["", w["group"].format(x=f"{name} · {w['count'].format(n=len(group))}")]
         for p in group:
-            lines += [p["title"], f"  {p['summary']}", f"  {dot(who(p), labels(p.get('fd')))}", f"  {mail.url(p['url'])}"]
-    lines += ["", f"看完整一期：{mail.full}", f"更多论文：{mail.radar}", f"反馈与建议：{FEEDBACK}", "", SITE_NAME, f"{mail.site}/",
-              "", FOOT_TEXT, f"修改关注方向：{TOPICS}", f"退订：{UNSUB}"]
+            lines += [p["title"]] + ([f"  {p['summary']}"] if p.get("summary") else []) + [
+                f"  {dot(who(p, mail.lang), labels(p.get('fd'), mail.lang), sep=w['sep'])}", f"  {mail.url(p['url'])}"]
+    lines += ["", f"{w['full_name']}{w['colon']}{mail.full}", f"{w['radar']}{w['colon']}{mail.radar}", f"{w['feedback']}{w['colon']}{FEEDBACK}",
+              "", w["site_name"], f"{mail.site}/" if mail.lang == "zh" else f"{mail.site}/en/",
+              "", w["foot"], f"{w['change']}{w['colon']}{TOPICS}", f"{w['unsub']}{w['colon']}{UNSUB}"]
     return "\n".join(lines) + "\n"
 
 
 # ---------------------------------------------------------------- one mail
 
 def render(data: Dict, picks: Optional[List[str]], site: str, assets: Optional[Path] = None,
-           sign: Optional[Callable[[str, str], str]] = None) -> Dict:
+           sign: Optional[Callable[[str, str], str]] = None, lang: str = "zh") -> Dict:
     """{"subject", "text", "html", "images", "focus", "papers"} for one set of interests; links are still
     placeholders. `images` are the QR codes the page shows ({content id: PNG bytes}), to send along with it.
-    With `sign` the page's links note who follows them (see Mail.go)."""
+    With `sign` the page's links note who follows them (see Mail.go). `lang`: "zh" or "en", the reader's choice."""
     images = load_images(assets)
-    mail = Mail(data, select(data, picks), site, images, sign)
+    mail = Mail(data, select(data, picks, lang), site, images, sign, lang)
     return {"subject": mail.subject, "text": build_text(mail), "html": build_page(mail), "images": images,
             "focus": len(mail.view["focus"]), "papers": len(mail.papers)}
 

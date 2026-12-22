@@ -196,7 +196,7 @@ class RenderTest(unittest.TestCase):
         self.assertEqual({u for u in leads} - set(names), set())
         self.assertEqual(names["https://news.example/1"], ("要闻", "第 1 条要闻（彭博）"))
         self.assertEqual(names["https://site.test/arxiv/paper/p0/?utm_source=weekly-mail&utm_medium=email&utm_campaign=2026-w50"], ("论文", "Paper 0"))
-        self.assertEqual(sorted(n for k, n in names.values() if k == "按钮"), ["更多论文", "看完整一期"])
+        self.assertEqual(sorted(n for k, n in names.values() if k == "按钮"), ["更多论文", "更多论文（英文）", "看完整一期", "看完整一期（英文）"])
 
     def test_the_vision_heads_every_mail(self):
         mail = wm.render(issue(), [], "https://site.test")
@@ -322,7 +322,7 @@ class SendTest(unittest.TestCase):
         code, said = self.run_send(dry_run=True)
         self.assertEqual(code, 0)
         self.assertIn("3 位已确认的读者", said)
-        self.assertIn("这次要发 3 封（选了方向 2，没选 1）", said)
+        self.assertIn("这次要发 3 封（选了方向 2，没选 1；中文 3，英文 0）", said)
         self.assertEqual(self.mails(), [])  # a dry run mails nothing
         self.assertEqual(self.run_send()[0], 0)
         mails = self.mails()

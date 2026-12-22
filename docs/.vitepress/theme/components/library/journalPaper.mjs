@@ -4,7 +4,8 @@
 // The data is data/journals/site.json (scripts/journals/site_data.py): items carry p (the page's
 // slug), d, s, t, tz / te, u, a, al, z, e, ai and, once tagged, f / m / dt / r, th / the, ds, nd, dz / de.
 // A paper whose data was read from its full text also carries df ({ s, se, t, te, src, n }); the
-// rest of it is in data/journals/detail.json, which only the paper's own page gets (fullData).
+// rest of it is in data/journals/detail.json, which only the paper's own page gets (fullData), as
+// is the abstract (abstractOf) and what the paper studies, its theory and its methods (studyOf).
 import { localizePath } from '../../../locales.mjs'
 
 /** The page of one paper inside the site, without the base: '/en/library/paper/<slug>/'. */
@@ -26,6 +27,8 @@ export const summaryIn = (item, code) => (zh(code) ? item.z : item.e) || ''
 // the same way as the research map's paper pages (scripts/site/paper_library.mjs).
 const personName = (name) => (/\p{Ll}/u.test(name) || !/\p{Lu}/u.test(name) ? name : name.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, sep, c) => sep + c.toUpperCase()))
 /** All authors: the full list when the line was cut to four, else the line itself. */
+// item.ao: each author's institution in the authors' order ('' where the journal names none).
+export const peopleOf = (item) => authorsOf(item).map((name, i) => ({ name, org: item.ao?.[i] || '' }))
 export const authorsOf = (item) => (item.al || String(item.a || '').replace(/ 等$/, '').split(', ').filter(Boolean)).map(personName)
 
 /**
@@ -40,6 +43,22 @@ export function relatedPapers(item, items, n = 5) {
     .map((other) => ({ other, score: 3 * shared('f', other) + 2 * shared('m', other) + shared('dt', other) }))
     .sort((a, b) => b.score - a.score || (a.other.d < b.other.d ? 1 : a.other.d > b.other.d ? -1 : 0) || a.other.p.localeCompare(b.other.p))
     .slice(0, n).map(({ other }) => other)
+}
+
+/**
+ * The abstract a paper's page shows (one entry of detail.json: ab as published, abz its Chinese
+ * translation, abe the English abstract a Chinese journal publishes itself), as parts in reading
+ * order: [{ kind, lang, text }]. kind is 'original', 'translation' (ours, by a model) or 'journal'
+ * (the journal's own English abstract). The Chinese page of an overseas paper has the translation
+ * and then the original; the English page of a Chinese paper has the journal's English abstract,
+ * else the Chinese one. null without an abstract.
+ */
+export function abstractOf(detail, code = 'zh') {
+  if (!detail?.ab) return null
+  const chinese = /[\u4e00-\u9fff]/.test(detail.ab.slice(0, 200))
+  const original = { kind: 'original', lang: chinese ? 'zh' : 'en', text: detail.ab }
+  if (zh(code)) return chinese || !detail.abz ? [original] : [{ kind: 'translation', lang: 'zh', text: detail.abz }, original]
+  return chinese && detail.abe ? [{ kind: 'journal', lang: 'en', text: detail.abe }] : [original]
 }
 
 // The order variables are shown in, by the part they play in the paper.
@@ -64,6 +83,66 @@ export function fullData(detail, code = 'zh') {
   }
 }
 
+// The parts of a paper's analysis in the order shown (scripts/journals/study.py, STEPS).
+export const STEP_ORDER = ['estimation', 'baseline', 'identification', 'robustness', 'mechanism', 'heterogeneity', 'further', 'other']
+
+const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const MATH = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
+
+/**
+ * A text with paragraphs and LaTeX (the theory, the model and the methods of a paper read in full)
+ * as blocks for the page: { html } for a paragraph, with its symbols typeset, and { math } for an
+ * equation on a line of its own. Paragraphs are set apart by a blank line; an equation stands
+ * between $$ and $$, a symbol in a sentence between $ and $.
+ * `tex(source, display)` gives the HTML of one piece of LaTeX (KaTeX, at build time); without it,
+ * or when it throws, the source is shown as it was written.
+ */
+export function richBlocks(text, tex = null) {
+  const typeset = (source, display) => {
+    try { if (tex) return tex(source.trim(), display) } catch { /* shown as written */ }
+    return `<code class="pp-tex">${escapeHtml(source.trim())}</code>`
+  }
+  const words = (s) => escapeHtml(s).replace(/\n/g, '<br>')
+  const blocks = []
+  for (const paragraph of String(text || '').split(/\n{2,}/)) {
+    let at = 0
+    let html = ''
+    const close = () => { if (html.trim()) blocks.push({ html: html.trim() }); html = '' }
+    for (const m of paragraph.matchAll(MATH)) {
+      html += words(paragraph.slice(at, m.index))
+      at = m.index + m[0].length
+      if (m[1] !== undefined) { close(); blocks.push({ math: typeset(m[1], true) }) } else html += typeset(m[2], false)
+    }
+    html += words(paragraph.slice(at))
+    close()
+  }
+  return blocks
+}
+
+/**
+ * What a paper's page shows of what was read from its full text about the study itself (the
+ * `study` of one entry of detail.json), in the page's language:
+ * { question, object, theories: [{ name, use, page, coined }], model, hypotheses: [{ label, text, page }],
+ *   contributions: [text], steps: [{ step, items: [{ name, how }] }] }.
+ * A hypothesis is the paper's own sentence on the Chinese page and its translation elsewhere.
+ * null without an entry.
+ */
+export function studyOf(detail, code = 'zh', tex = null) {
+  const study = detail?.study
+  if (!study?.methods?.length) return null
+  const pick = (o, key) => (zh(code) ? o[`${key}_zh`] : o[`${key}_en`]) || ''
+  // English names come as the model wrote them, some in lower case: a name on a line of its own starts with a capital.
+  const named = (o) => { const name = pick(o, 'name') || o.name_zh || ''; return zh(code) ? name : name.charAt(0).toUpperCase() + name.slice(1) }
+  const methods = study.methods.map((m) => ({ step: STEP_ORDER.includes(m.step) ? m.step : 'other', name: named(m), how: richBlocks(pick(m, 'how'), tex) }))
+  return {
+    question: pick(study, 'question'), object: pick(study, 'object'), model: richBlocks(pick(study, 'model'), tex),
+    theories: (study.theories || []).map((t) => ({ name: named(t), use: richBlocks(pick(t, 'use'), tex), page: t.page || 0, coined: zh(code) && t.named === 'model' })),
+    hypotheses: (study.hypotheses || []).map((h) => ({ label: h.label, text: zh(code) ? h.zh : h.en || h.zh, page: h.page || 0 })),
+    contributions: (zh(code) ? study.contributions_zh : study.contributions_en) || [],
+    steps: STEP_ORDER.map((step) => ({ step, items: methods.filter((m) => m.step === step) })).filter((g) => g.items.length),
+  }
+}
+
 /**
  * Everything the page and the drawer show for one paper, in the page's language.
  * `data` is the whole site.json content ({ sources, items, tags }).
@@ -81,7 +160,7 @@ export function journalView(item, data, code = 'zh') {
   return {
     slug: item.p, date: item.d, journalId: item.s, journal: sourceName(source), journalEn: source.name_en,
     title, original: title !== item.t ? item.t : '', rawTitle: item.t,
-    authors: authorsOf(item), summary: summaryIn(item, code), ai: Boolean(item.ai),
+    authors: authorsOf(item), people: item.ao?.some(Boolean) ? peopleOf(item) : [], summary: summaryIn(item, code), ai: Boolean(item.ai),
     url: item.u || '', doi,
     tagged: Boolean(data.tags && item.f),
     // The data row also carries the description (which sample, period and source), when the abstract gave one.

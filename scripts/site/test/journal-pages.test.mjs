@@ -1,11 +1,11 @@
 // The site's own pages of journal papers (scripts/site/journal_pages.mjs, components/library/journalPaper.mjs).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { JOURNALS_FILE, journalIndex, journalPageContents, journalRoutes, loadJournals } from '../journal_pages.mjs'
-import { authorsOf, fullData, journalSitePath, journalSlugOfPath, journalView, relatedPapers } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
+import { abstractOf, authorsOf, fullData, richBlocks, studyOf, journalSitePath, journalSlugOfPath, journalView, relatedPapers } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 const SOURCES = [{ id: 'jf', name: 'Journal of Finance', name_en: 'Journal of Finance', group: 'overseas', count: 3 }, { id: 'jryj', name: '金融研究', name_en: 'Journal of Financial Research', group: 'domestic', count: 2 }]
@@ -175,3 +175,105 @@ test('a paper whose data was read from its full text: a short part in the panel,
   // The page's "last changed" date follows this data too.
   assert.ok(journalPageContents(['zh'], file).get(`/library/paper/${read.p}/`).paper.data.sample)
 })
+
+test('authors with the institutions the journal names: on the page and in its structured data', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'journal-orgs-'))
+  const file = join(dir, 'site.json')
+  writeFileSync(file, JSON.stringify({ sources: SOURCES, items: [{ ...ITEMS[1], ao: ['中央财经大学会计学院', ''] }, ITEMS[0]], tags: TAGS }))
+  const library = join(dir, 'papers.json')
+  writeFileSync(library, JSON.stringify({ papers: [] }))
+  const [withOrgs, without] = journalRoutes('zh', file, library).map((r) => r.params.journalPaper)
+  assert.deepEqual(withOrgs.people, [{ name: '张三', org: '中央财经大学会计学院' }, { name: '李四', org: '' }])
+  assert.deepEqual(withOrgs.authors, ['张三', '李四'])
+  assert.deepEqual(without.people, [], 'no institution known: the plain line of names')
+})
+
+test('the abstract on the page: translation then original in Chinese, the journal\'s own English for a Chinese paper', () => {
+  const overseas = { ab: 'We study fraud.', abz: '本文研究欺诈。' }
+  assert.deepEqual(abstractOf(overseas, 'zh'), [{ kind: 'translation', lang: 'zh', text: '本文研究欺诈。' }, { kind: 'original', lang: 'en', text: 'We study fraud.' }])
+  assert.deepEqual(abstractOf(overseas, 'en'), [{ kind: 'original', lang: 'en', text: 'We study fraud.' }])
+  assert.deepEqual(abstractOf({ ab: 'We study fraud.' }, 'zh'), [{ kind: 'original', lang: 'en', text: 'We study fraud.' }], 'not translated yet: the original alone')
+  const domestic = { ab: '本文研究政府债券。', abe: 'We study government bonds.' }
+  assert.deepEqual(abstractOf(domestic, 'zh'), [{ kind: 'original', lang: 'zh', text: '本文研究政府债券。' }])
+  assert.deepEqual(abstractOf(domestic, 'en'), [{ kind: 'journal', lang: 'en', text: 'We study government bonds.' }])
+  assert.deepEqual(abstractOf({ ab: '本文研究政府债券。' }, 'en'), [{ kind: 'original', lang: 'zh', text: '本文研究政府债券。' }])
+  assert.equal(abstractOf({ sample_zh: '样本' }, 'zh'), null)
+  assert.equal(abstractOf(undefined, 'zh'), null)
+
+  const dir = mkdtempSync(join(tmpdir(), 'journal-abstract-'))
+  const file = join(dir, 'site.json')
+  writeFileSync(file, JSON.stringify({ sources: SOURCES, items: ITEMS, tags: TAGS }))
+  writeFileSync(join(dir, 'detail.json'), JSON.stringify({ [ITEMS[0].p]: overseas }))
+  const library = join(dir, 'papers.json')
+  writeFileSync(library, JSON.stringify({ papers: [] }))
+  const routes = journalRoutes('zh', file, library).map((r) => r.params.journalPaper)
+  assert.equal(routes[0].abstract.length, 2)
+  assert.equal(routes[1].abstract, null)
+})
+
+test('what a paper studies, its theory and its methods: read from the full text, shown on its page only', () => {
+  const study = {
+    question_zh: '绿色债券是否降低经营风险', question_en: 'Do green bonds lower operating risk?', object_zh: '沪深 A 股上市公司', object_en: 'A-share listed firms',
+    theories: [{ name_zh: '信号传递理论', name_en: 'Signalling theory', use_zh: '发行传递信号', use_en: 'Issuance is a signal', page: 3 }, { name_zh: '风险分担机制', name_en: 'Risk sharing', use_zh: '长期投资者分担风险', use_en: 'Long-term holders share risk', named: 'model' }],
+    hypotheses: [{ label: 'H1', zh: '企业发行绿色债券能够降低其经营风险', en: 'Issuing green bonds lowers operating risk', page: 4 }],
+    contributions_zh: ['拓展了绿色债券经济后果的研究'], contributions_en: ['Extends work on the consequences of green bonds'],
+    methods: [
+      { step: 'robustness', name_zh: '安慰剂检验', name_en: 'Placebo test', how_zh: '随机抽取 500 次', how_en: 'Random assignment, 500 draws' },
+      { step: 'baseline', name_zh: '多期双重差分', name_en: 'staggered DID', how_zh: '控制公司和年份固定效应', how_en: 'Firm and year fixed effects' },
+      { step: 'new-kind', name_zh: '文本分析', name_en: 'Text analysis', how_zh: '读年报', how_en: 'Reads annual reports' },
+    ],
+  }
+  const zh = studyOf({ study }, 'zh')
+  assert.deepEqual([zh.question, zh.object, zh.model], ['绿色债券是否降低经营风险', '沪深 A 股上市公司', []])
+  assert.deepEqual(zh.theories, [{ name: '信号传递理论', use: [{ html: '发行传递信号' }], page: 3, coined: false }, { name: '风险分担机制', use: [{ html: '长期投资者分担风险' }], page: 0, coined: true }])
+  assert.deepEqual(zh.hypotheses, [{ label: 'H1', text: '企业发行绿色债券能够降低其经营风险', page: 4 }])
+  assert.deepEqual(zh.steps.map((g) => [g.step, g.items.map((m) => m.name)]), [['baseline', ['多期双重差分']], ['robustness', ['安慰剂检验']], ['other', ['文本分析']]], 'in the order an analysis runs, an unknown step last')
+  const en = studyOf({ study }, 'en')
+  assert.deepEqual([en.question, en.theories[1].coined, en.hypotheses[0].text, en.contributions[0]], ['Do green bonds lower operating risk?', false, 'Issuing green bonds lowers operating risk', 'Extends work on the consequences of green bonds'])
+  assert.deepEqual([en.steps[0].items[0].name, en.steps[0].items[0].how], ['Staggered DID', [{ html: 'Firm and year fixed effects' }]])
+  assert.equal(studyOf({ sample_zh: '样本' }, 'zh'), null)
+  assert.equal(studyOf(undefined, 'zh'), null)
+
+  const dir = mkdtempSync(join(tmpdir(), 'journal-study-'))
+  const file = join(dir, 'site.json')
+  writeFileSync(file, JSON.stringify({ sources: SOURCES, items: ITEMS.slice(0, 2), tags: TAGS }))
+  writeFileSync(join(dir, 'detail.json'), JSON.stringify({ [ITEMS[1].p]: { study } }))
+  const library = join(dir, 'papers.json')
+  writeFileSync(library, JSON.stringify({ papers: [] }))
+  const [plain, read] = journalRoutes('zh', file, library).map((r) => r.params.journalPaper)
+  assert.equal(plain.study, null)
+  assert.equal(read.study.steps.length, 3)
+})
+
+test('a text with paragraphs and equations: a block to a paragraph, an equation on a line of its own', () => {
+  const typeset = (source, display) => `<${display ? 'eq' : 'sym'}>${source}</${display ? 'eq' : 'sym'}>`
+  const text = '两地区的资本为 $K_i$ 和 $K_j$，<b>回报率</b>为：\n\n$$ R_j = \\alpha A_j K_j^{\\alpha-1} $$\n\n结果：资本流向地区 $j$。\n第二行'
+  assert.deepEqual(richBlocks(text, typeset), [
+    { html: '两地区的资本为 <sym>K_i</sym> 和 <sym>K_j</sym>，&lt;b&gt;回报率&lt;/b&gt;为：' },
+    { math: '<eq>R_j = \\alpha A_j K_j^{\\alpha-1}</eq>' },
+    { html: '结果：资本流向地区 <sym>j</sym>。<br>第二行' },
+  ])
+  // An equation written inside a paragraph still gets its own line.
+  assert.deepEqual(richBlocks('模型为 $$ y = x $$ 其中 x 为规模', typeset).map((b) => Object.keys(b)[0]), ['html', 'math', 'html'])
+  // LaTeX that cannot be typeset is shown as written, never dropped and never as raw HTML.
+  const failing = () => { throw new Error('bad') }
+  assert.deepEqual(richBlocks('系数 $\\bad{<x>}$ 显著', failing), [{ html: '系数 <code class="pp-tex">\\bad{&lt;x&gt;}</code> 显著' }])
+  assert.deepEqual(richBlocks('没有公式', null), [{ html: '没有公式' }])
+  assert.deepEqual(richBlocks('', typeset), [])
+  // The real typesetter (KaTeX): the page carries HTML and MathML.
+  assert.match(tex('K_i', false), /class="katex"/)
+  assert.match(tex('Y = A K^{\\alpha}', true), /katex-display/)
+  assert.throws(() => tex('\\notacommand{x}', false))
+})
+
+test('the journal papers data: every equation of a paper read in full can be typeset', { skip: !existsSync(DETAIL_FILE) }, () => {
+  const detail = JSON.parse(readFileSync(DETAIL_FILE, 'utf8'))
+  const failed = []
+  for (const [slug, entry] of Object.entries(detail)) {
+    if (!entry.study) continue
+    const texts = [entry.study.model_zh, entry.study.model_en, ...(entry.study.theories || []).flatMap((t) => [t.use_zh, t.use_en]), ...entry.study.methods.flatMap((m) => [m.how_zh, m.how_en])]
+    for (const text of texts) richBlocks(text, (source, display) => { try { return tex(source, display) } catch (error) { failed.push(`${slug}: ${source.slice(0, 60)}`); throw error } })
+  }
+  assert.deepEqual(failed, [])
+})
+

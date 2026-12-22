@@ -83,7 +83,8 @@ onBeforeUnmount(() => {
         <div class="rp-drawer-body">
           <h2 id="journal-paper-title" class="rp-drawer-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h2>
           <p v-if="paper.original" class="jp-original" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="rp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-          <div v-if="paper.authors.length" class="rp-drawer-authors"><p><span class="rp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p></div>
+          <ul v-if="paper.people.length" class="jp-people" :aria-label="t('resources.jpAuthors')"><li v-for="person in paper.people" :key="person.name"><span>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+          <div v-else-if="paper.authors.length" class="rp-drawer-authors"><p><span class="rp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p></div>
           <p class="rp-drawer-tldr" :class="{ 'is-missing': !paper.summary }"><span v-if="paper.ai" class="rp-core-mark">{{ t('resources.jpAi') }}</span>{{ paper.summary || t('resources.jpNoSummary') }}</p>
           <p v-if="paper.summary" class="rp-status">{{ t('resources.jpSummaryNote') }}</p>
           <p class="rp-drawer-actions"><a v-if="paper.url" class="rp-action-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }} ↗</a><a :href="pageHref(paper.slug)">{{ t('resources.jpOpenPage') }}</a></p>
@@ -108,6 +109,9 @@ onBeforeUnmount(() => {
 
 <style>
 /* Only what the radar's drawer has no rule for: the original title under the translated one, and tags as buttons. */
+.jp-overlay .jp-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; }
+.jp-overlay .jp-people li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 14px; line-height: 22px; }
+.jp-overlay .jp-people small { color: var(--muted); font-size: 13px; }
 .jp-overlay .jp-original { margin-block-start: 6px; color: var(--muted); font-size: 14.5px; line-height: 22px; }
 .jp-overlay .jp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .jp-overlay .jp-tags button { padding: 1px 8px; border: 1px solid var(--rule); border-radius: 6px; font-size: 13px; line-height: 20px; }

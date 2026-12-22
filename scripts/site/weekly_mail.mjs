@@ -10,7 +10,8 @@
 //
 // "本站新内容" (what the site itself gained, shown to every reader between the week's summary and its top
 // stories) is written by the editors in data/weekly-mail/site-news.json: one entry per item, with the day it
-// went live, a short title, one sentence for readers and the page on the site. A week's mail carries the
+// went live, a short title, one sentence for readers and the page on the site, and the same title and sentence
+// in English (title_en, text_en) for readers who get the English mail; the English mail leaves out an item without them. A week's mail carries the
 // entries whose day falls in that week, at most four, in the file's order. Only what readers can use goes
 // in: new sections, pages, sources, lessons; not deployment, search metadata or the admin pages.
 //
@@ -21,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 import { DATA_DIR, loadRadar } from './paper_pages.mjs'
 import { paperSitePath } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
 import { HIDDEN_FILE, NEWS_FILE, eventView, loadNews } from './news_pages.mjs'
-import { paperOrgs, sameStory, weeklyPath, weeklyTitle } from './weekly_digest.mjs'
+import { VAGUE_ORG, paperOrgs, sameStory, weeklyPath, weeklyTitle } from './weekly_digest.mjs'
 import { newsRange, newsWeekNo, newsWeekPath } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
 
 export const MAIL = {
@@ -36,20 +37,32 @@ export const OUT_DIR = process.env.WEEKLY_MAIL_OUT_DIR || fileURLToPath(new URL(
 
 const ids = (list) => (list || []).filter((id) => id && id !== 'none')
 
+// Readers choose the language of their mail (Chinese or English): every story, paper and site item carries both.
 function story(event) {
   const view = eventView(event, 'zh')
   if (!view) return null
+  const en = eventView(event, 'en')
   return {
     text: view.text, en: event.en || '', day: view.day, kind: view.kindName, domains: ids(event.domains),
-    score: event.score || 0, links: view.links.slice(0, MAIL.links).map(({ name, url }) => ({ name, url })),
+    score: event.score || 0,
+    links: view.links.slice(0, MAIL.links).map(({ name, url }, i) => ({ name, nameEn: en?.links[i]?.name || name, url })),
   }
+}
+
+/** The institutions under their English names, for the English mail. */
+function paperOrgsEn(record, detail) {
+  const fromDetail = (detail?.ins || []).filter((i) => (i?.ne || i?.n) && !VAGUE_ORG.test(i.ne || i.n)).map((i) => i.ne || i.n)
+  const list = fromDetail.length ? fromDetail : (record.f || []).filter((n) => n && !VAGUE_ORG.test(n))
+  return [...new Set(list)]
 }
 
 function paper({ record, detail }) {
   const orgs = paperOrgs(record, detail)
+  const orgsEn = paperOrgsEn(record, detail)
   const authors = (detail?.au?.length ? detail.au.map((a) => a.n) : record.a || []).filter(Boolean)
   return {
-    id: record.id, title: record.t || record.id, summary: record.tl || record.z || '', date: record.d || '',
+    id: record.id, title: record.t || record.id, summary: record.tl || record.z || '', summaryEn: record.te || '', date: record.d || '',
+    orgsEn: orgsEn.slice(0, MAIL.orgs), moreOrgsEn: orgsEn.length > MAIL.orgs,
     url: paperSitePath(record.id),
     orgs: orgs.slice(0, MAIL.orgs), moreOrgs: orgs.length > MAIL.orgs,
     authors: orgs.length ? [] : authors.slice(0, 2), moreAuthors: !orgs.length && authors.length > 2,
@@ -92,10 +105,11 @@ export function mailData(week, news, dir = DATA_DIR, siteNews = []) {
     current: Boolean(week.current), today: news.today || '', range: newsRange('zh', week), title: weeklyTitle(week),
     stats: { sources: week.sources, collected: week.collected, relevant: week.relevant, events: week.events,
       papers: papers.length, core: papers.filter((p) => p.r === 3).length },
-    links: { issue: newsWeekPath('zh', week.id), weekly: weeklyPath(week.id), radar: '/arxiv/' },
+    links: { issue: newsWeekPath('zh', week.id), weekly: weeklyPath(week.id), radar: '/arxiv/',
+      issueEn: newsWeekPath('en', week.id), radarEn: '/en/arxiv/' },
     top, others, papers,
     site: siteNews.filter((x) => x.date >= week.from && x.date <= week.to).slice(0, MAIL.site)
-      .map(({ date, title, text, url }) => ({ date, title, text, url })),
+      .map(({ date, title, text, url, title_en: titleEn, text_en: textEn }) => ({ date, title, text, url, titleEn: titleEn || '', textEn: textEn || '' })),
   }
 }
 

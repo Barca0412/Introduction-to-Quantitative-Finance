@@ -224,7 +224,9 @@ def _bigrams(text: str) -> set:
 
 
 def _numbers(text: str) -> List[str]:
-    return [n.replace(",", "") for n in re.findall(r"\d[\d,]*", clean(text or ""))]
+    """The whole numbers a text writes. A comma is part of a number only as a thousands mark ("13,591");
+    between numbers it is punctuation ("降至 1.23,2012 年前" has 23 and 2012, "n=-3,-2,0,1" four numbers)."""
+    return [n.replace(",", "") for n in re.findall(r"\d{1,3}(?:,\d{3})+(?!\d)|\d+", clean(text or ""))]
 
 
 class _Paper:
@@ -241,6 +243,8 @@ class _Paper:
         text = clean("".join(pages))
         joined = re.sub(r"(?<=\d)[,，](?=\d{3}(?!\d))", "", text)
         self.numbers = set(re.findall(r"\d+", text)) | set(re.findall(r"\d+", joined)) | set(re.findall(r"\d+", re.sub(r"\s+", "", joined)))
+        # "每百人" may be written "per 100 people" in English.
+        self.numbers |= {n for word, n in (("每百", "100"), ("每千", "1000"), ("每万", "10000")) if word in text}
 
     def has(self, name: str) -> bool:
         wanted = _letters(name)

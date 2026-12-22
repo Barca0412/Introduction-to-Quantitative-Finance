@@ -37,6 +37,7 @@ Commands besides `serve`:
   send-confirms --remind     one reminder to those who got a confirm mail 3+ days ago and did not click
   send-test --to ADDRESS     one sample confirm mail (--kind confirm | queued | remind); its link confirms nobody
   send-test --to ADDRESS --week 2026-w50 [--picks …]   one sample weekly mail
+  send-test … --lang en      the same in English (readers choose Chinese or English when signing up)
   preview-weekly --week 2026-w50 --out DIR   write the week's mails as files, one per set of interests; sends nothing
   send-weekly --week 2026-w50 [--dry-run]    the weekly mail to every confirmed reader, once (see weekly_mail.py)
   clicks --week 2026-w50 [--notify]          which links of that issue readers followed; --notify posts the short
@@ -127,7 +128,9 @@ CREATE TABLE IF NOT EXISTS subscribers (
   confirm_sent_at TEXT,
   confirmed_at   TEXT,
   unsubscribed_at TEXT,
-  reminded_at    TEXT
+  reminded_at    TEXT,
+  lang           TEXT NOT NULL DEFAULT 'zh',  -- the language of the reader's mails: zh | en (chosen when signing up)
+  page_lang      TEXT                         -- the language of the page the reader signed up on; NULL before 2026-12-22
 );
 -- one row per weekly mail and reader, so that no issue reaches anybody twice
 CREATE TABLE IF NOT EXISTS sends (
@@ -162,6 +165,9 @@ CREATE TABLE IF NOT EXISTS meta (
 );
 """
 WEEK_RE = re.compile(r"^\d{4}-w\d{2}$")
+LANGS = ("zh", "en")  # the languages a reader can get the mails in
+LANG_NAMES = {"zh": "中文", "en": "英文"}
+FROM_NAME_EN = "AI × Finance Weekly"  # the sender's name on English mails (MAIL_FROM_NAME is the Chinese one)
 # Errors that say the mail server took nothing: safe to try again later.
 NOT_SENT = (smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused, smtplib.SMTPDataError)
 # Errors that say no mail of this run can go out: stop the batch.
@@ -212,17 +218,26 @@ class Store:
         self.db = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
-        if "reminded_at" not in {row[1] for row in self.db.execute("PRAGMA table_info(subscribers)")}:
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(subscribers)")}
+        if "reminded_at" not in columns:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN reminded_at TEXT")  # databases made before reminders
+        if "lang" not in columns:  # databases made before readers chose a language: everyone so far reads Chinese
+            self.db.execute("ALTER TABLE subscribers ADD COLUMN lang TEXT NOT NULL DEFAULT 'zh'")
+        if "page_lang" not in columns:
+            self.db.execute("ALTER TABLE subscribers ADD COLUMN page_lang TEXT")
         self.lock = threading.Lock()
 
-    def subscribe(self, email: str, domains: List[str], send: bool = True) -> Optional[Dict]:
+    def subscribe(self, email: str, domains: List[str], send: bool = True, lang: str = "zh",
+                  page_lang: Optional[str] = None) -> Optional[Dict]:
         """Store or refresh a subscription. Returns {"email", "confirm_token"} when this is a new or
         renewed sign-up (send a confirm mail if `send`, and notify), or None when nothing changed
         that needs a mail or a notification.
 
         send=False (queue mode): the address is stored as pending with confirm_sent_at empty;
         `pending_unsent()` + `mark_sent()` mail it later.
+
+        lang: the language the reader chose for the mails (a new choice replaces the old one);
+        page_lang: the language of the page the form was on, kept to see where readers come from.
         """
         with self.lock:
             row = self.db.execute("SELECT status, confirm_sent_at, domains FROM subscribers WHERE email=?", (email,)).fetchone()
@@ -234,13 +249,14 @@ class Store:
             sent_at = ts if send else None
             if row is None:
                 self.db.execute(
-                    "INSERT INTO subscribers (email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at)"
-                    " VALUES (?, ?, 'pending', ?, ?, ?, ?)",
-                    (email, json.dumps(domains), token, secrets.token_urlsafe(24), ts, sent_at),
+                    "INSERT INTO subscribers (email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at, lang, page_lang)"
+                    " VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?)",
+                    (email, json.dumps(domains), token, secrets.token_urlsafe(24), ts, sent_at, lang, page_lang),
                 )
             elif row[0] == "subscribed" or (row[0] == "pending" and not send and row[1] is None):
-                # already in, or already queued: just update topics, no mail, no notification
-                self.db.execute("UPDATE subscribers SET domains=? WHERE email=?", (json.dumps(domains), email))
+                # already in, or already queued: just update topics and language, no mail, no notification
+                self.db.execute("UPDATE subscribers SET domains=?, lang=?, page_lang=COALESCE(?, page_lang) WHERE email=?",
+                                (json.dumps(domains), lang, page_lang, email))
                 return None
             else:
                 # pending or unsubscribed: (re)start double opt-in, at most one mail per 10 minutes
@@ -248,24 +264,25 @@ class Store:
                 if send and last and time.time() - datetime.fromisoformat(last).timestamp() < 600:
                     return None
                 self.db.execute(
-                    "UPDATE subscribers SET domains=?, status='pending', confirm_token=?, confirm_sent_at=? WHERE email=?",
-                    (json.dumps(domains), token, sent_at, email),
+                    "UPDATE subscribers SET domains=?, status='pending', confirm_token=?, confirm_sent_at=?, lang=?,"
+                    " page_lang=COALESCE(?, page_lang) WHERE email=?",
+                    (json.dumps(domains), token, sent_at, lang, page_lang, email),
                 )
             return {"email": email, "confirm_token": token}
 
     def pending_unsent(self) -> List[Dict]:
         """Addresses that signed up while there was no mail service: no confirm mail went out yet."""
-        rows = self.db.execute("SELECT email, domains, created_at FROM subscribers"
+        rows = self.db.execute("SELECT email, domains, created_at, lang FROM subscribers"
                                " WHERE status='pending' AND confirm_sent_at IS NULL ORDER BY created_at")
-        return [{"email": e, "domains": json.loads(d), "created_at": c} for e, d, c in rows]
+        return [{"email": e, "domains": json.loads(d), "created_at": c, "lang": lang} for e, d, c, lang in rows]
 
     def pending_to_remind(self, days: int = REMIND_AFTER_DAYS) -> List[Dict]:
         """Addresses whose confirm mail went out `days` or more ago, not confirmed, never reminded."""
         before = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
         rows = self.db.execute(
-            "SELECT email, domains, confirm_token FROM subscribers WHERE status='pending' AND confirm_token IS NOT NULL"
+            "SELECT email, domains, confirm_token, lang FROM subscribers WHERE status='pending' AND confirm_token IS NOT NULL"
             " AND confirm_sent_at IS NOT NULL AND confirm_sent_at <= ? AND reminded_at IS NULL ORDER BY confirm_sent_at", (before,))
-        return [{"email": e, "domains": json.loads(d), "confirm_token": t} for e, d, t in rows]
+        return [{"email": e, "domains": json.loads(d), "confirm_token": t, "lang": lang} for e, d, t, lang in rows]
 
     def mark_reminded(self, email: str) -> None:
         """The reminder carries the same link as the first mail; its 7 days start again now."""
@@ -291,6 +308,11 @@ class Store:
     def domains_of(self, email: str) -> List[str]:
         row = self.db.execute("SELECT domains FROM subscribers WHERE email=?", (email,)).fetchone()
         return json.loads(row[0]) if row else []
+
+    def lang_by_token(self, token: str) -> Optional[str]:
+        """The mail language of the reader a confirm or unsubscribe link belongs to; None for an unknown token."""
+        row = self.db.execute("SELECT lang FROM subscribers WHERE confirm_token=? OR unsub_token=?", (token, token)).fetchone()
+        return row[0] if row else None
 
     def confirm(self, token: str) -> bool:
         with self.lock:
@@ -358,9 +380,10 @@ class Store:
         rows = self.db.execute("SELECT at, email, text FROM feedback ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [{"at": at, "email": address, "text": text} for at, address, text in rows]
 
-    def all_picks(self) -> List[List[str]]:
-        """The topics of everyone who is in or still has to confirm, without the addresses (for previews)."""
-        return [json.loads(d) for (d,) in self.db.execute("SELECT domains FROM subscribers WHERE status IN ('pending', 'subscribed')")]
+    def all_picks(self) -> List[Tuple[str, List[str]]]:
+        """(language, topics) of everyone who is in or still has to confirm, without the addresses (for previews)."""
+        return [(lang if lang in LANGS else "zh", json.loads(d))
+                for d, lang in self.db.execute("SELECT domains, lang FROM subscribers WHERE status IN ('pending', 'subscribed')")]
 
     def sends(self, week: str) -> Dict[str, str]:
         return dict(self.db.execute("SELECT email, status FROM sends WHERE week=?", (week,)).fetchall())
@@ -374,8 +397,8 @@ class Store:
                 self.db.execute("INSERT OR REPLACE INTO sends (week, email, status, at) VALUES (?, ?, ?, ?)", (week, email, status, now_iso()))
 
     def subscribed(self) -> List[Dict]:
-        rows = self.db.execute("SELECT email, domains, unsub_token FROM subscribers WHERE status='subscribed' ORDER BY email")
-        return [{"email": e, "domains": json.loads(d), "unsub_token": t} for e, d, t in rows]
+        rows = self.db.execute("SELECT email, domains, unsub_token, lang FROM subscribers WHERE status='subscribed' ORDER BY email")
+        return [{"email": e, "domains": json.loads(d), "unsub_token": t, "lang": lang if lang in LANGS else "zh"} for e, d, t, lang in rows]
 
     def note(self, key: str) -> Optional[Tuple[str, str]]:
         """(value, when it was written) of one of the service's own notes."""
@@ -431,12 +454,13 @@ class Mailer:
         return self.mode in ("smtp", "outbox")
 
     def message(self, to: str, subject: str, text: str, html: Optional[str] = None, headers: Optional[Dict[str, str]] = None,
-                images: Optional[Dict[str, bytes]] = None) -> EmailMessage:
+                images: Optional[Dict[str, bytes]] = None, lang: str = "zh") -> EmailMessage:
         """`images` ({content id: PNG bytes}) travel inside the mail and show where the page says "cid:<id>"."""
         cfg = self.cfg
         msg = EmailMessage()
         msg["Subject"] = subject
-        msg["From"] = formataddr((cfg["MAIL_FROM_NAME"], cfg["MAIL_FROM"] or "noreply@localhost"))
+        name = (cfg.get("MAIL_FROM_NAME_EN") or FROM_NAME_EN) if lang == "en" else cfg["MAIL_FROM_NAME"]
+        msg["From"] = formataddr((name, cfg["MAIL_FROM"] or "noreply@localhost"))
         msg["To"] = to
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain=(cfg["MAIL_FROM"].split("@")[-1] or "localhost"))
@@ -453,9 +477,9 @@ class Mailer:
         return msg
 
     def send(self, to: str, subject: str, text: str, html: Optional[str] = None, headers: Optional[Dict[str, str]] = None,
-             images: Optional[Dict[str, bytes]] = None) -> None:
+             images: Optional[Dict[str, bytes]] = None, lang: str = "zh") -> None:
         cfg = self.cfg
-        msg = self.message(to, subject, text, html, headers, images)
+        msg = self.message(to, subject, text, html, headers, images, lang)
         if self.mode == "queue":
             raise RuntimeError("no mail service configured (MAIL_MODE=queue)")
         if self.mode == "outbox":
@@ -500,42 +524,100 @@ def beijing_day(iso: str) -> str:
     return f"{day.month} 月 {day.day} 日"
 
 
+def english_day(iso: str) -> str:
+    """'December 3' for a stored UTC timestamp, in Beijing time; '' when it cannot be read."""
+    try:
+        day = datetime.fromisoformat(iso).astimezone(BEIJING)
+    except (TypeError, ValueError):
+        return ""
+    return f"{day.strftime('%B')} {day.day}"
+
+
+def confirm_words(lang: str, host: str, names: List[str], day: str, reminder: bool) -> Dict[str, str]:
+    """Everything the confirm mail says, in the reader's language (Chinese: formal, "您")."""
+    if lang == "en":
+        return {
+            "html": "en", "greeting": "Hello,", "h1": "Confirm your subscription to the AI × Finance Weekly",
+            "subject": ("Reminder: please confirm your subscription to the AI × Finance Weekly" if reminder
+                        else "Please confirm your subscription: AI × Finance Weekly"),
+            "lead": (f"You recently subscribed to the AI × Finance Weekly at {host} but have not yet confirmed your email address. "
+                     "Please click the button below to complete your subscription. If you no longer wish to subscribe, simply ignore "
+                     "this email; we will not remind you again." if reminder else
+                     "Thank you for subscribing to the AI × Finance Weekly. Please click the button below to confirm that this email "
+                     "address is yours. Once confirmed, you will receive a new issue every week."),
+            "late": (f"When you subscribed on {day}, our mailing service was not yet set up, so this confirmation comes late. "
+                     "We apologise for the delay.") if day else "",
+            "button": "Confirm subscription", "link_word": "link",
+            "topics_head": "Your topics",
+            "topics": ("You chose: " + ", ".join(names) + ". Each issue picks papers from these topics first and fills the rest "
+                       "from other topics." if names else "You did not choose any topics, so each issue's papers are spread evenly "
+                       "across all topics."),
+            "topics_more": " You can change them at any time from the link at the bottom of each issue.",
+            "issue_head": "What you will get",
+            "issue": ("Each issue brings 5 top stories, several more news items and about 10 new AI × finance papers, each with a "
+                      "short English summary and a link to the original. "),
+            "sample_text": "Read the latest issue",
+            "valid": (f"This link is valid for {CONFIRM_TTL_DAYS} days. If you did not sign up, please ignore this email; we will "
+                      "not email this address again."),
+            "fallback": "If the button does not work, copy this link into your browser:",
+            "preheader": "Once confirmed, you will receive global AI × finance news and new papers every week.",
+            "site_name": "AI + Finance & Quant Research Resources", "colon": ": ",
+        }
+    return {
+        "html": "zh-CN", "greeting": "您好：", "h1": "确认订阅 AI × 金融周报",
+        "subject": "提醒：请确认订阅 AI × 金融周报" if reminder else "请确认订阅：AI × 金融周报",
+        "lead": ("您此前在 " + host + " 订阅了「AI × 金融周报」，目前尚未完成邮箱确认。"
+                 "请点击下方按钮完成订阅。如无需订阅，请忽略本邮件，我们不会再次提醒。" if reminder else
+                 "感谢您订阅「AI × 金融周报」。为确认该邮箱由您本人使用，请点击下方按钮完成确认。"
+                 "确认后，您将每周收到最新一期周报。"),
+        "late": f"您于 {day}提交订阅时，我们的发信邮箱尚未开通，确认邮件因此延迟至今，敬请谅解。" if day else "",
+        "button": "确认订阅", "link_word": "链接",
+        "topics_head": "关注方向",
+        "topics": ("您选择的方向：" + "、".join(names) + "。每期论文将优先从上述方向中选取，其余由其他方向补充。" if names
+                   else "您未选择关注方向，每期论文将在各方向中均衡选取。"),
+        "topics_more": "您可随时通过周报邮件底部的链接调整。",
+        "issue_head": "周报内容",
+        "issue": "每期周报汇总本周 5 条头条、数条其他要闻，以及约 10 篇 AI × 金融领域的新论文，均附中文摘要与原文链接。",
+        "sample_text": "查看最近一期",
+        "valid": f"本确认链接 {CONFIRM_TTL_DAYS} 天内有效。如非本人操作，请忽略本邮件，我们不会再向该地址发送邮件。",
+        "fallback": "如按钮无法点击，请将以下链接复制到浏览器中打开：",
+        "preheader": "确认后，您将每周收到全球 AI × 金融要闻与最新论文。",
+        "site_name": SITE_NAME, "colon": "：",
+    }
+
+
 def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = None,
-                 queued_since: Optional[str] = None, reminder: bool = False) -> Dict[str, str]:
-    """The confirm mail as {"subject", "text", "html"}.
+                 queued_since: Optional[str] = None, reminder: bool = False, lang: str = "zh") -> Dict[str, str]:
+    """The confirm mail as {"subject", "text", "html"}, in the language the reader chose.
 
     queued_since: the sign-up time of an address that waited for the mail service (`send-confirms`);
     the mail then says why it comes late. reminder: the one follow-up to an address that did not click.
     """
+    lang = lang if lang in LANGS else "zh"
     site = cfg["SITE_URL"].rstrip("/")
-    link = f"{site}/api/subscribe/confirm?{urlencode({'t': token})}"
-    sample = f"{site}/weekly/"
+    # the language travels in the link, so that even an expired link lands on a page in the reader's language
+    link = f"{site}/api/subscribe/confirm?{urlencode({'t': token, **({'l': 'en'} if lang == 'en' else {})})}"
+    sample = f"{site}/en/news/" if lang == "en" else f"{site}/weekly/"
     host = urlsplit(site).netloc or site
-    names = pick_names(picks or [])
-    if reminder:
-        subject = "提醒：请确认订阅 AI × 金融周报"
-        lead = ("您此前在 " + host + " 订阅了「AI × 金融周报」，目前尚未完成邮箱确认。"
-                "请点击下方按钮完成订阅。如无需订阅，请忽略本邮件，我们不会再次提醒。")
+    home = f"{site}/en/" if lang == "en" else site
+    host_shown = f"{host}/en" if lang == "en" else host
+    if lang == "en":
+        import weekly_mail as wm
+        names = wm.pick_names(picks or [], "en")
+        day = english_day(queued_since) if queued_since else ""
     else:
-        subject = "请确认订阅：AI × 金融周报"
-        lead = ("感谢您订阅「AI × 金融周报」。为确认该邮箱由您本人使用，请点击下方按钮完成确认。"
-                "确认后，您将每周收到最新一期周报。")
-    day = beijing_day(queued_since) if queued_since else ""
-    late = f"您于 {day}提交订阅时，我们的发信邮箱尚未开通，确认邮件因此延迟至今，敬请谅解。" if day else ""
-    if names:
-        topics = "您选择的方向：" + "、".join(names) + "。每期论文将优先从上述方向中选取，其余由其他方向补充。"
-    else:
-        topics = "您未选择关注方向，每期论文将在各方向中均衡选取。"
-    topics_more = "您可随时通过周报邮件底部的链接调整。"
-    issue = "每期周报汇总本周 5 条头条、数条其他要闻，以及约 10 篇 AI × 金融领域的新论文，均附中文摘要与原文链接。"
-    valid = f"本确认链接 {CONFIRM_TTL_DAYS} 天内有效。如非本人操作，请忽略本邮件，我们不会再向该地址发送邮件。"
-    fallback = "如按钮无法点击，请将以下链接复制到浏览器中打开："
+        names = pick_names(picks or [])
+        day = beijing_day(queued_since) if queued_since else ""
+    w = confirm_words(lang, host, names, day, reminder)
+    subject, lead, late, topics, topics_more, issue, valid, fallback = (
+        w["subject"], w["lead"], w["late"], w["topics"], w["topics_more"], w["issue"], w["valid"], w["fallback"])
+    lead_text = lead.replace("下方按钮", "下方链接").replace("the button below", "the link below")
 
     text = "\n".join([
-        "您好：", "", lead.replace("下方按钮", "下方链接"), *([late] if late else []), "", f"确认订阅：{link}", "",
-        f"关注方向：{topics}{topics_more}", "",
-        f"周报内容：{issue}", f"查看最近一期：{sample}", "", valid, "",
-        SITE_NAME, site,
+        w["greeting"], "", lead_text, *([late] if late else []), "", f"{w['button']}{w['colon']}{link}", "",
+        f"{w['topics_head']}{w['colon']}{topics}{topics_more}", "",
+        f"{w['issue_head']}{w['colon']}{issue.strip()}", f"{w['sample_text']}{w['colon']}{sample}", "", valid, "",
+        w["site_name"], home,
     ]) + "\n"
 
     e = html.escape
@@ -545,7 +627,7 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
     para = f"margin:0 0 16px;font-size:15px;line-height:25px;color:{MAIL_INK};"
     rule = f'<tr><td style="padding:8px 32px 0;" class="px"><div style="border-top:1px solid {MAIL_RULE};font-size:0;line-height:0;">&nbsp;</div></td></tr>'
     body = f"""<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{w['html']}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>{e(subject)}</title>
 <style>
   body {{ margin:0; padding:0; }}
@@ -556,35 +638,35 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
   }}
 </style></head>
 <body style="margin:0;padding:0;background:{MAIL_BG};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{MAIL_BG};">确认后，您将每周收到全球 AI × 金融要闻与最新论文。</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{MAIL_BG};">{e(w['preheader'])}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{MAIL_BG};font-family:{MAIL_SANS};">
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" class="wrap" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;background:{MAIL_PAPER};border:1px solid {MAIL_RULE};border-radius:16px;">
 <tr><td class="px" style="padding:32px 32px 0;">
-  <h1 class="h1" style="margin:0 0 18px;font-size:24px;line-height:34px;font-weight:700;color:{MAIL_INK};">确认订阅 AI × 金融周报</h1>
-  <p style="{p}">您好：</p>
+  <h1 class="h1" style="margin:0 0 18px;font-size:24px;line-height:34px;font-weight:700;color:{MAIL_INK};">{e(w['h1'])}</h1>
+  <p style="{p}">{e(w['greeting'])}</p>
   <p style="{p}">{e(lead)}</p>
   {f'<p style="{p}">{e(late)}</p>' if late else ''}
 </td></tr>
 <tr><td class="px" align="center" style="padding:10px 32px 0;text-align:center;">
   <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>
     <td align="center" bgcolor="{MAIL_ACCENT}" style="background:{MAIL_ACCENT};border-radius:999px;">
-      <a href="{e(link)}" style="display:inline-block;padding:13px 44px;font-size:16px;line-height:22px;font-weight:700;color:{MAIL_INK};text-decoration:none;font-family:{MAIL_SANS};">确认订阅</a>
+      <a href="{e(link)}" style="display:inline-block;padding:13px 44px;font-size:16px;line-height:22px;font-weight:700;color:{MAIL_INK};text-decoration:none;font-family:{MAIL_SANS};">{e(w['button'])}</a>
     </td></tr></table>
   <p style="{small}padding-top:16px;text-align:center;">{e(fallback)}<br><a href="{e(link)}" style="color:{MAIL_MUTED};word-break:break-all;">{e(link)}</a></p>
 </td></tr>
 <tr><td style="font-size:0;line-height:0;height:22px;">&nbsp;</td></tr>
 {rule}
 <tr><td class="px" style="padding:20px 32px 0;">
-  <p style="{head}">关注方向</p>
+  <p style="{head}">{e(w['topics_head'])}</p>
   <p style="{para}">{e(topics)}{e(topics_more)}</p>
-  <p style="{head}">周报内容</p>
-  <p style="{para}">{e(issue)}<a href="{e(sample)}" style="color:{MAIL_INK};font-weight:700;white-space:nowrap;">查看最近一期</a></p>
+  <p style="{head}">{e(w['issue_head'])}</p>
+  <p style="{para}">{e(issue)}<a href="{e(sample)}" style="color:{MAIL_INK};font-weight:700;white-space:nowrap;">{e(w['sample_text'])}</a></p>
   <p style="{small}">{e(valid)}</p>
 </td></tr>
 <tr><td class="px" align="right" style="padding:26px 32px 30px;text-align:right;">
-  <p style="margin:0;font-size:14.5px;line-height:23px;font-weight:700;color:{MAIL_INK};">{e(SITE_NAME)}</p>
-  <p style="margin:0;font-size:13.5px;line-height:22px;"><a href="{e(site)}" style="color:{MAIL_INK};">{e(host)}</a></p>
+  <p style="margin:0;font-size:14.5px;line-height:23px;font-weight:700;color:{MAIL_INK};">{e(w['site_name'])}</p>
+  <p style="margin:0;font-size:13.5px;line-height:22px;"><a href="{e(home)}" style="color:{MAIL_INK};">{e(host_shown)}</a></p>
 </td></tr>
 </table>
 </td></tr></table>
@@ -594,11 +676,11 @@ def confirm_mail(cfg: Dict[str, str], token: str, picks: Optional[List[str]] = N
 
 
 def send_confirm(mailer: Mailer, cfg: Dict[str, str], to: str, token: str, picks: Optional[List[str]] = None,
-                 queued_since: Optional[str] = None, reminder: bool = False, subject_prefix: str = "") -> None:
-    mail = confirm_mail(cfg, token, picks, queued_since=queued_since, reminder=reminder)
+                 queued_since: Optional[str] = None, reminder: bool = False, subject_prefix: str = "", lang: str = "zh") -> None:
+    mail = confirm_mail(cfg, token, picks, queued_since=queued_since, reminder=reminder, lang=lang)
     # no auto-replies ("out of office") back to the sending mailbox
     mailer.send(to, subject_prefix + mail["subject"], mail["text"], html=mail["html"],
-                headers={"Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "All"})
+                headers={"Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "All"}, lang=lang)
 
 
 class Feishu:
@@ -836,6 +918,12 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             self.send_response(405)
             self.end_headers()
 
+        def _english(self, token: str) -> bool:
+            """Whether the page after a confirm or unsubscribe link should be the English one: the reader's
+            language, or, for a link that no longer works, the "l=en" English mails put in it."""
+            lang = store.lang_by_token(token) if token else None
+            return (lang or (parse_qs(urlsplit(self.path).query).get("l") or [""])[0]) == "en"
+
         def _route(self):
             parts = urlsplit(self.path)
             path = parts.path.rstrip("/")
@@ -862,13 +950,15 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             if path == "/api/subscribe/go":
                 return self._go(note=True)
             if path == "/api/subscribe/confirm":
+                en = self._english(token)
                 ok = bool(token) and store.confirm(token)
-                return self._redirect("/subscribe/confirmed" if ok else "/subscribe/invalid")
+                return self._redirect(("/en" if en else "") + ("/subscribe/confirmed" if ok else "/subscribe/invalid"))
             if path == "/api/subscribe/unsubscribe":
+                en = self._english(token)
                 gone = store.unsubscribe(token) if token else None
                 if gone:
                     feishu.notify(f"退订：{gone}｜现有 {store.active_count()} 人")
-                return self._redirect("/subscribe/unsubscribed" if gone else "/subscribe/invalid")
+                return self._redirect(("/en" if en else "") + ("/subscribe/unsubscribed" if gone else "/subscribe/invalid"))
             if path == "/api/subscribe/domains":  # the page that changes topics shows the current ones first
                 domains = store.domains_by_token(token) if token else None
                 return self._json(200 if domains is not None else 404, {"ok": domains is not None, "domains": domains or []})
@@ -922,17 +1012,22 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             domains = clean_domains(body.get("domains"), allowed_domains)
             if domains is None:
                 return self._json(400, {"ok": False, "error": "bad-domains"})
+            # the language the reader chose for the mails, and that of the page the form was on
+            page_lang = body.get("page") if body.get("page") in LANGS else None
+            lang = body.get("lang") if body.get("lang") in LANGS else (page_lang or "zh")
             watch = watchers.add(email)  # before the mail goes out: a click can come at any time after it
-            pending = store.subscribe(email, domains, send=mailer.sends_now)
+            pending = store.subscribe(email, domains, send=mailer.sends_now, lang=lang, page_lang=page_lang)
             if pending:
                 if mailer.sends_now:
                     try:
-                        send_confirm(mailer, cfg, email, pending["confirm_token"], domains)
+                        send_confirm(mailer, cfg, email, pending["confirm_token"], domains, lang=lang)
                     except Exception as exc:  # stored; `send-confirms` can mail it later
                         store.unmark_sent(email)
                         sys.stderr.write(f"{now_iso()} confirm mail failed: {type(exc).__name__}\n")
                         return self._json(502, {"ok": False, "error": "mail-failed"})
-                feishu.notify(f"新订阅：{email}｜关心：{domain_label(domains)}｜现有 {store.active_count()} 人"
+                where = f"（在{'英文站' if page_lang == 'en' else '中文站'}订阅）" if page_lang else ""
+                feishu.notify(f"新订阅：{email}｜关心：{domain_label(domains)}｜周报语言：{LANG_NAMES[lang]}{where}"
+                              f"｜现有 {store.active_count()} 人"
                               + ("" if mailer.sends_now else "（确认信待发）"))
             # queued: the same answer whether or not the address was known before
             return self._json(200, {"ok": True, "watch": watch, **({} if mailer.sends_now else {"queued": True})})
@@ -962,11 +1057,11 @@ def send_confirms(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Fei
             time.sleep(pause)  # stay well under the mailbox's sending limits
         try:
             if remind:
-                send_confirm(mailer, cfg, row["email"], row["confirm_token"], row["domains"], reminder=True)
+                send_confirm(mailer, cfg, row["email"], row["confirm_token"], row["domains"], reminder=True, lang=row["lang"])
                 store.mark_reminded(row["email"])
             else:
                 token = store.renew_token(row["email"])
-                send_confirm(mailer, cfg, row["email"], token, row["domains"], queued_since=row["created_at"])
+                send_confirm(mailer, cfg, row["email"], token, row["domains"], queued_since=row["created_at"], lang=row["lang"])
             sent += 1
         except Exception as exc:
             if not remind:
@@ -1003,14 +1098,15 @@ def load_week(cfg: Dict[str, str], week: str, source: Optional[str] = None) -> D
     return data
 
 
-def reader_links(cfg: Dict[str, str], token: str, mark: str = "sample") -> Dict[str, str]:
+def reader_links(cfg: Dict[str, str], token: str, mark: str = "sample", lang: str = "zh") -> Dict[str, str]:
     """A reader's own links: one click to unsubscribe, the page that changes the topics and the page
     for suggestions. A page's token sits after '#': a browser does not send that part when it asks for
     the page, and the page takes it out of the address at once, so it never reaches the visit statistics.
     `mark` stands for the reader in the links that note a click (Links.reader); "sample" is nobody."""
     site, t = cfg["SITE_URL"].rstrip("/"), urlencode({"t": token})
-    return {"unsub": f"{site}/api/subscribe/unsubscribe?{t}", "topics": f"{site}/subscribe/topics#{t}",
-            "feedback": f"{site}/subscribe/feedback#{t}", "reader": mark}
+    en = "/en" if lang == "en" else ""
+    return {"unsub": f"{site}/api/subscribe/unsubscribe?{t}{'&l=en' if en else ''}", "topics": f"{site}{en}/subscribe/topics#{t}",
+            "feedback": f"{site}{en}/subscribe/feedback#{t}", "reader": mark}
 
 
 def weekly_headers(cfg: Dict[str, str], unsub: str) -> Dict[str, str]:
@@ -1032,23 +1128,26 @@ def preview_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], week: str,
     import weekly_mail as wm
     data = load_week(cfg, week, source)
     groups: Counter = Counter()
-    order: Dict = {(): []}
-    for picks in store.all_picks():
-        groups[wm.variant_key(picks)] += 1
-        order.setdefault(wm.variant_key(picks), picks)  # shown in the order the first such reader chose them
-    groups.setdefault((), 0)
+    order: Dict = {("zh", ()): []}
+    for lang, picks in store.all_picks():
+        key = (lang, wm.variant_key(picks))
+        groups[key] += 1
+        order.setdefault(key, picks)  # shown in the order the first such reader chose them
+    groups.setdefault(("zh", ()), 0)
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
-    links = reader_links(cfg, "sample-" + secrets.token_urlsafe(12))
+    token = "sample-" + secrets.token_urlsafe(12)
     sign = Links(store.link_key()).sign
     print(f"{week}: {len(data.get('top') or [])} 条头条, {len(data.get('papers') or [])} 篇论文候选{'（本周还没结束）' if data.get('current') else ''}")
-    for n, (key, readers) in enumerate(sorted(groups.items(), key=lambda kv: (bool(kv[0]), -kv[1], kv[0]))):
-        mail = wm.personalize(wm.render(data, order[key], cfg["SITE_URL"], sign=sign), links)
-        name = f"{week}-{n:02d}"
+    for n, (key, readers) in enumerate(sorted(groups.items(), key=lambda kv: (kv[0][0] != "zh", bool(kv[0][1]), -kv[1], kv[0]))):
+        lang = key[0]
+        links = reader_links(cfg, token, lang=lang)
+        mail = wm.personalize(wm.render(data, order[key], cfg["SITE_URL"], sign=sign, lang=lang), links)
+        name = f"{week}-{n:02d}" if lang == "zh" else f"{week}-en-{n:02d}"
         (folder / f"{name}.html").write_text(wm.standalone(mail), encoding="utf-8")
         (folder / f"{name}.eml").write_bytes(bytes(mailer.message("reader@example.invalid", mail["subject"], mail["text"], mail["html"],
-                                                                  weekly_headers(cfg, links["unsub"]), mail["images"])))
-        print(f"  {n:02d}  {readers} 位读者  关心的方向 {mail['focus']} 篇 / 共 {mail['papers']} 篇  {picks_label(order[key])}")
+                                                                  weekly_headers(cfg, links["unsub"]), mail["images"], lang)))
+        print(f"  {n:02d}  {LANG_NAMES[lang]}  {readers} 位读者  关心的方向 {mail['focus']} 篇 / 共 {mail['papers']} 篇  {picks_label(order[key])}")
     print(f"written to {folder}")
     return 0
 
@@ -1068,9 +1167,10 @@ def send_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
     todo = [r for r in readers if r["email"] not in done or (retry_failed and done[r["email"]] == "failed")]
     stuck = sum(1 for r in readers if done.get(r["email"]) in ("sending", "unknown"))
     with_picks = sum(1 for r in todo if wm.variant_key(r["domains"]))
+    english = sum(1 for r in todo if r["lang"] == "en")
     print(f"{week}: {len(readers)} 位已确认的读者；已发 {sum(1 for st in done.values() if st == 'sent')}，"
           f"被拒 {sum(1 for st in done.values() if st == 'failed')}，不确定 {stuck}；这次要发 {len(todo)} 封"
-          f"（选了方向 {with_picks}，没选 {len(todo) - with_picks}）")
+          f"（选了方向 {with_picks}，没选 {len(todo) - with_picks}；中文 {len(todo) - english}，英文 {english}）")
     if dry_run:
         return 0
     if data.get("current") and not force:
@@ -1090,15 +1190,16 @@ def send_weekly(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
     for i, reader in enumerate(todo):
         if i and pause:
             time.sleep(pause)
-        key = wm.variant_key(reader["domains"])
+        lang = reader["lang"]
+        key = (lang, wm.variant_key(reader["domains"]))
         if key not in rendered:
-            rendered[key] = wm.render(data, reader["domains"], cfg["SITE_URL"], sign=signer.sign)
-        links = reader_links(cfg, reader["unsub_token"], signer.reader(reader["email"]))
+            rendered[key] = wm.render(data, reader["domains"], cfg["SITE_URL"], sign=signer.sign, lang=lang)
+        links = reader_links(cfg, reader["unsub_token"], signer.reader(reader["email"]), lang)
         mail = wm.personalize(rendered[key], links)
         store.mark_send(week, reader["email"], "sending")
         try:
             mailer.send(reader["email"], mail["subject"], mail["text"], html=mail["html"], headers=weekly_headers(cfg, links["unsub"]),
-                        images=mail["images"])
+                        images=mail["images"], lang=lang)
         except NO_SERVICE as exc:
             store.mark_send(week, reader["email"], None)  # nothing left this machine
             stopped = f"mail service not reachable ({type(exc).__name__})"
@@ -1238,8 +1339,8 @@ def clicks_command(store: Store, cfg: Dict[str, str], feishu: Feishu, week: Opti
 
 
 def send_test(mailer: Mailer, cfg: Dict[str, str], to: str, kind: str = "confirm", picks: Optional[List[str]] = None,
-              week: Optional[str] = None, source: Optional[str] = None) -> int:
-    """One sample mail to `to`, to look at in a real mailbox: a confirm mail, or with `week` that
+              week: Optional[str] = None, source: Optional[str] = None, lang: str = "zh") -> int:
+    """One sample mail to `to`, in `lang` ("zh" or "en"), to look at in a real mailbox: a confirm mail, or with `week` that
     week's mail for the given interests. Its links belong to no subscriber: clicking them confirms,
     changes or unsubscribes nobody, and nothing is noted. The weekly mail's links go through the site
     as in a real one where the readers' database already has the key for that; it is only read."""
@@ -1253,20 +1354,20 @@ def send_test(mailer: Mailer, cfg: Dict[str, str], to: str, kind: str = "confirm
     try:
         if week:
             import weekly_mail as wm
-            links = reader_links(cfg, token)
+            links = reader_links(cfg, token, lang=lang)
             signer = stored_links(cfg["DB_PATH"])
             mail = wm.personalize(wm.render(load_week(cfg, week, source), picks or [], cfg["SITE_URL"],
-                                            sign=signer.sign if signer else None), links)
-            mailer.send(to, "[测试] " + mail["subject"], mail["text"], html=mail["html"], headers=weekly_headers(cfg, links["unsub"]),
-                        images=mail["images"])
+                                            sign=signer.sign if signer else None, lang=lang), links)
+            mailer.send(to, ("[Test] " if lang == "en" else "[测试] ") + mail["subject"], mail["text"], html=mail["html"],
+                        headers=weekly_headers(cfg, links["unsub"]), images=mail["images"], lang=lang)
             kind = f"weekly {week}"
         else:
             send_confirm(mailer, cfg, to, token, picks or [], queued_since=now_iso() if kind == "queued" else None,
-                         reminder=kind == "remind", subject_prefix="[测试] ")
+                         reminder=kind == "remind", subject_prefix="[Test] " if lang == "en" else "[测试] ", lang=lang)
     except Exception as exc:
         print(f"test mail failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
-    print(f"sent 1 test mail ({kind})")
+    print(f"sent 1 test mail ({kind}, {lang})")
     return 0
 
 
@@ -1281,6 +1382,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--kind", default="confirm", choices=["confirm", "queued", "remind"], help="send-test: which confirm mail")
     p.add_argument("--picks", default="", help="send-test: sample interests, comma-separated, e.g. 'd:trading|t:forecasting,d:derivatives'")
     p.add_argument("--week", help="weekly mail: the issue, e.g. 2026-w50")
+    p.add_argument("--lang", default="zh", choices=list(LANGS), help="send-test: the language of the sample mail")
     p.add_argument("--data", help="weekly mail: where the issue's data is (a file, a folder or a URL) instead of WEEKLY_DATA")
     p.add_argument("--out", help="preview-weekly: the folder for the files")
     p.add_argument("--retry-failed", action="store_true", help="send-weekly: also send again to readers the mail server refused")
@@ -1295,7 +1397,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if picks is None:
             print("--picks: not a valid list of interests", file=sys.stderr)
             return 1
-        return send_test(Mailer(cfg), cfg, args.to or "", kind=args.kind, picks=picks, week=args.week, source=args.data)
+        return send_test(Mailer(cfg), cfg, args.to or "", kind=args.kind, picks=picks, week=args.week, source=args.data, lang=args.lang)
     store = Store(cfg["DB_PATH"])
     if args.command == "count":
         print(json.dumps(store.counts()))

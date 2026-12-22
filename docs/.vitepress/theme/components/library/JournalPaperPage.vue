@@ -2,10 +2,13 @@
 // One journal paper on its own page (/library/paper/<slug>/, /en/library/paper/<slug>/): a paper
 // of 研报库 → 学术论文 → 顶刊新论文. Everything comes from the route params written at build time
 // (scripts/site/journal_pages.mjs), so the page is complete without JavaScript. It shows the
-// title, the authors, our own summary and the tags, and for a paper whose data was read from its
-// full text the sample, the variables and the sources; never the abstract or the full text.
+// title, the authors, our own summary, the abstract as the journal published it (with a Chinese
+// translation for overseas papers) and the tags, and for a paper whose data was read from its
+// full text the question and object, the theory and hypotheses, the methods, the sample, the
+// variables and the sources; never the full text.
 // Layout and styles are those of the research map's paper page (papers/paperPage.css).
-import { computed } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue'
+import 'katex/dist/katex.min.css'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { journalSitePath } from './journalPaper.mjs'
@@ -23,18 +26,105 @@ const zhText = (text) => /[㐀-鿿]/.test(text)
 const sep = computed(() => (isZh.value ? '、' : ', '))
 const colon = computed(() => (isZh.value ? '：' : ': '))
 const full = computed(() => paper.value?.data || null)
+const abstract = computed(() => paper.value?.abstract || null)
+const study = computed(() => paper.value?.study || null)
+// What stands over each part of the abstract: nothing over an abstract shown alone in its own language.
+const partLabel = (part) => (abstract.value.length > 1 || part.kind !== 'original' || part.lang !== code.value
+  ? t(part.kind === 'translation' ? 'resources.jpAbstractZh' : part.kind === 'journal' ? 'resources.jpAbstractJournal' : part.lang === 'zh' ? 'resources.jpAbstractCn' : 'resources.jpAbstractEn')
+  : '')
 const coined = computed(() => Boolean(full.value && [...full.value.groups.flatMap((g) => g.items), ...full.value.controls].some((v) => v.coined)))
 // The two groups every reader looks for first are open; the long ones open on a click.
 const OPEN = ['dependent', 'explanatory']
+
+// A text of paragraphs and equations, typeset at build time (journalPaper.mjs, richBlocks).
+const Rich = (props) => props.blocks.map((block) => h(block.math ? 'div' : 'p', { class: block.math ? 'pp-math' : 'pp-par', innerHTML: block.math || block.html }))
+Rich.props = ['blocks']
+
+// The page's own contents, beside the text on a wide screen: every section, and under the one being
+// read its parts. Sections already passed are filled in, so the column also shows how far down the
+// page the reader is. Shown for a long page only (a paper read in full).
+const toc = computed(() => {
+  const p = paper.value
+  if (!p) return []
+  const items = [{ id: 'pp-summary-h', label: t('resources.jpSummary') }]
+  if (abstract.value) items.push({ id: 'pp-abstract-h', label: t('resources.jpAbstract') })
+  items.push({ id: 'pp-class-h', label: p.tagged ? t('resources.jpAngle') : t('resources.jpInfo') })
+  const s = study.value
+  if (s) {
+    items.push({ id: 'pp-study-h', label: t('resources.jpStudy') })
+    const theory = [
+      s.theories.length && { id: 'pp-theories', label: t('resources.jpTheories') },
+      s.model.length && { id: 'pp-model', label: t('resources.jpModel') },
+      s.hypotheses.length && { id: 'pp-hypotheses', label: t('resources.jpHypotheses') },
+      s.contributions.length && { id: 'pp-contributions', label: t('resources.jpContributions') },
+    ].filter(Boolean)
+    if (theory.length) items.push({ id: 'pp-theory-h', label: t('resources.jpTheory'), children: theory })
+    items.push({ id: 'pp-methods-h', label: t('resources.jpMethods'), children: s.steps.map((g) => ({ id: `pp-step-${g.step}`, label: t(`resources.jpStep_${g.step}`) })) })
+  }
+  const d = full.value
+  if (d) {
+    items.push({ id: 'pp-data-h', label: t('resources.jpData'), children: [
+      { id: 'pp-data-sample', label: t('resources.jpSample') },
+      ...d.groups.map((g) => ({ id: `pp-role-${g.role}`, label: t(`resources.jpRole_${g.role}`) })),
+      ...(d.controls.length ? [{ id: 'pp-controls', label: t('resources.jpControls') }] : []),
+    ] })
+  }
+  if (p.related.length) items.push({ id: 'pp-similar-h', label: t('resources.jpRelated') })
+  return items
+})
+const spots = computed(() => toc.value.flatMap((item) => [item.id, ...(item.children || []).map((child) => child.id)]))
+const active = ref('')
+const at = computed(() => Math.max(0, toc.value.findIndex((item) => item.id === active.value || (item.children || []).some((child) => child.id === active.value))))
+// px from the top of the window: a part is being read once its heading is above this line. A click on a link
+// brings the heading to about 140px (the site's own offset for anchors), so the line is below that.
+const READ_LINE = 180
+let frame = 0
+function track() {
+  frame = 0
+  let current = spots.value[0] || ''
+  for (const id of spots.value) {
+    const el = document.getElementById(id)
+    if (el && el.getBoundingClientRect().top <= READ_LINE) current = id
+  }
+  // At the foot of the page the last sections never reach the line.
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 && toc.value.length) current = toc.value[toc.value.length - 1].id
+  active.value = current
+}
+const onScroll = () => { if (!frame) frame = requestAnimationFrame(track) }
+// A group of variables that is closed opens when the reader goes to it.
+function reveal(id) {
+  const el = document.getElementById(id)
+  if (el?.tagName === 'DETAILS') el.open = true
+}
+onMounted(() => {
+  // A link to a part of the page, opened directly: go there (and open the group if it is a closed one).
+  const id = decodeURIComponent(window.location.hash.slice(1))
+  if (spots.value.includes(id)) { reveal(id); document.getElementById(id)?.scrollIntoView() }
+  track()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll, { passive: true })
+})
+onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (frame) cancelAnimationFrame(frame) })
 </script>
 
 <template>
   <article v-if="paper" class="page paper-page" :data-locale="code">
+    <nav v-if="toc.length >= 5" class="pp-toc" :aria-label="t('resources.jpToc')">
+      <ol>
+        <li v-for="(item, index) in toc" :key="item.id" :class="{ 'is-done': index < at, 'is-active': index === at }">
+          <a :href="`#${item.id}`" :aria-current="index === at ? 'location' : undefined">{{ item.label }}</a>
+          <ol v-if="item.children && index === at">
+            <li v-for="child in item.children" :key="child.id" :class="{ 'is-active': child.id === active }"><a :href="`#${child.id}`" @click="reveal(child.id)">{{ child.label }}</a></li>
+          </ol>
+        </li>
+      </ol>
+    </nav>
     <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link('/library/')">{{ t('resources.jpCrumbLibrary') }}</a><span aria-hidden="true"> / </span><a :href="list">{{ t('resources.jpCrumbPapers') }}</a><span aria-hidden="true"> / </span><a :href="`${list}?inst=${paper.journalId}`">{{ paper.journal }}</a></nav>
     <p class="pp-meta">{{ date }} · {{ paper.journal }}<template v-if="paper.ai"> · <span class="pp-core">{{ t('resources.jpAi') }}</span></template></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-    <p v-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p>
+    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="person in paper.people" :key="person.name"><span>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+    <p v-else-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p>
 
     <section class="pp-summary" aria-labelledby="pp-summary-h">
       <h2 id="pp-summary-h">{{ t('resources.jpSummary') }}</h2>
@@ -50,6 +140,17 @@ const OPEN = ['dependent', 'explanatory']
       <a :href="`${list}#paper=${encodeURIComponent(paper.slug)}`">{{ t('resources.jpOpenInList') }}</a>
     </p>
 
+    <section v-if="abstract" class="pp-section pp-abstract" aria-labelledby="pp-abstract-h">
+      <h2 id="pp-abstract-h">{{ t('resources.jpAbstract') }}</h2>
+      <div class="pp-abs" :class="{ 'is-two': abstract.length > 1 }">
+        <div v-for="part in abstract" :key="part.kind" class="pp-abs-part" :class="{ 'is-long': abstract.length === 1 && part.text.length > 2200 }">
+          <h3 v-if="partLabel(part)">{{ partLabel(part) }}</h3>
+          <p :lang="part.lang">{{ part.text }}</p>
+        </div>
+      </div>
+      <p v-if="abstract.some((part) => part.kind === 'translation')" class="pp-gen">{{ t('resources.jpAbstractNote') }}</p>
+    </section>
+
     <section class="pp-section" aria-labelledby="pp-class-h">
       <h2 id="pp-class-h">{{ paper.tagged ? t('resources.jpAngle') : t('resources.jpInfo') }}</h2>
       <dl class="pp-kvs">
@@ -63,15 +164,43 @@ const OPEN = ['dependent', 'explanatory']
       </dl>
     </section>
 
+    <template v-if="study">
+      <section class="pp-section pp-study" aria-labelledby="pp-study-h">
+        <h2 id="pp-study-h">{{ t('resources.jpStudy') }}</h2>
+        <dl class="pp-kvs">
+          <div v-if="study.question"><dt>{{ t('resources.jpQuestion') }}</dt><dd>{{ study.question }}</dd></div>
+          <div v-if="study.object"><dt>{{ t('resources.jpObject') }}</dt><dd>{{ study.object }}</dd></div>
+        </dl>
+      </section>
+
+      <section v-if="study.theories.length || study.model.length || study.hypotheses.length || study.contributions.length" class="pp-section pp-study" aria-labelledby="pp-theory-h">
+        <h2 id="pp-theory-h">{{ t('resources.jpTheory') }}</h2>
+        <dl class="pp-kvs">
+          <div v-if="study.theories.length" id="pp-theories"><dt>{{ t('resources.jpTheories') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.theories" :key="index"><strong>{{ item.name }}</strong><span v-if="item.coined" aria-hidden="true"> ※</span><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><Rich :blocks="item.use" /></li></ul></dd></div>
+          <div v-if="study.model.length" id="pp-model"><dt>{{ t('resources.jpModel') }}</dt><dd class="pp-rich"><Rich :blocks="study.model" /></dd></div>
+          <div v-if="study.hypotheses.length" id="pp-hypotheses"><dt>{{ t('resources.jpHypotheses') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.hypotheses" :key="index"><strong>{{ item.label }}</strong><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><p>{{ item.text }}</p></li></ul></dd></div>
+          <div v-if="study.contributions.length" id="pp-contributions"><dt>{{ t('resources.jpContributions') }}</dt><dd><ol class="pp-steps pp-points"><li v-for="(item, index) in study.contributions" :key="index">{{ item }}</li></ol></dd></div>
+        </dl>
+      </section>
+
+      <section class="pp-section pp-study" aria-labelledby="pp-methods-h">
+        <h2 id="pp-methods-h">{{ t('resources.jpMethods') }}</h2>
+        <dl class="pp-kvs">
+          <div v-for="group in study.steps" :id="`pp-step-${group.step}`" :key="group.step"><dt>{{ t(`resources.jpStep_${group.step}`) }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in group.items" :key="index"><strong>{{ item.name }}</strong><Rich :blocks="item.how" /></li></ul></dd></div>
+        </dl>
+        <p class="pp-gen">{{ t('resources.jpStudyNote') }}</p>
+      </section>
+    </template>
+
     <section v-if="full" class="pp-section pp-data" aria-labelledby="pp-data-h">
       <h2 id="pp-data-h">{{ t('resources.jpData') }}</h2>
-      <dl class="pp-kvs">
+      <dl id="pp-data-sample" class="pp-kvs">
         <div><dt>{{ t('resources.jpSample') }}</dt><dd>{{ full.sample }}</dd></div>
         <div v-if="full.period"><dt>{{ t('resources.jpPeriod') }}</dt><dd>{{ full.period }}</dd></div>
         <div v-if="full.filters.length"><dt>{{ t('resources.jpFilters') }}</dt><dd><ol class="pp-steps"><li v-for="(step, index) in full.filters" :key="index">{{ step }}</li></ol></dd></div>
         <div v-if="full.sources.length"><dt>{{ t('resources.jpSources') }}</dt><dd><ul class="pp-sources"><li v-for="source in full.sources" :key="source.name"><strong>{{ source.name }}</strong><template v-if="source.provides">{{ colon }}{{ source.provides }}</template><small v-if="source.page" class="pp-page">{{ t('resources.jpPage', { n: source.page }) }}</small></li></ul></dd></div>
       </dl>
-      <details v-for="group in full.groups" :key="group.role" class="pp-vars" :open="OPEN.includes(group.role)">
+      <details v-for="group in full.groups" :id="`pp-role-${group.role}`" :key="group.role" class="pp-vars" :open="OPEN.includes(group.role)">
         <summary>{{ t(`resources.jpRole_${group.role}`) }}<span class="pp-count">{{ group.items.length }}</span></summary>
         <ul>
           <li v-for="(item, index) in group.items" :key="index">
@@ -80,7 +209,7 @@ const OPEN = ['dependent', 'explanatory']
           </li>
         </ul>
       </details>
-      <details v-if="full.controls.length" class="pp-vars" open>
+      <details v-if="full.controls.length" id="pp-controls" class="pp-vars" open>
         <summary>{{ t('resources.jpControls') }}<span class="pp-count">{{ full.controls.length }}</span></summary>
         <p class="pp-controls"><template v-for="(item, index) in full.controls" :key="index"><span v-if="index">{{ sep }}</span><span class="pp-control">{{ item.name }}<code v-if="item.symbol">{{ item.symbol }}</code><span v-if="item.coined" aria-hidden="true"> ※</span></span></template></p>
       </details>
@@ -107,6 +236,20 @@ const OPEN = ['dependent', 'explanatory']
 .pp-core { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .pp-core::before { content: ''; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }
 .pp-note + .pp-note { margin-block-start: 10px !important; }
+/* The abstract: the translation and the original side by side on a wide page, one under the other on a narrow one. */
+.pp-abs { display: grid; gap: 18px 40px; }
+.pp-abs.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pp-abs-part h3 { margin: 0 0 6px; font-family: var(--font-ui); font-size: 13px; font-weight: 500; line-height: 20px; color: var(--muted); }
+.pp-abs-part p { margin: 0 !important; font-size: 15.5px; line-height: 27px; color: var(--ink); overflow-wrap: anywhere; }
+.pp-abs-part p[lang="en"] { font-size: 15px; line-height: 25px; }
+.pp-abstract .pp-gen { margin-block-start: 10px !important; }
+/* A long abstract shown alone (a Chinese journal's English abstract) is set in two columns, like a journal page. */
+.pp-abs-part.is-long p { columns: 2; column-gap: 40px; }
+@media (max-width: 860px) { .pp-abs.is-two { grid-template-columns: minmax(0, 1fr); } .pp-abs-part.is-long p { columns: 1; } }
+/* Authors with their institutions: one author to a cell, the institution after the name. */
+.pp-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 28px; margin-block-start: 14px !important; }
+.pp-people li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 15px; line-height: 24px; }
+.pp-people small { color: var(--muted); font-size: 13.5px; line-height: 22px; }
 /* The data description on its own line; the kinds of data follow, smaller, as links to the list. */
 .pp-data-note { display: block; }
 .pp-data-note ~ a, .pp-data-note ~ span { color: var(--muted); font-size: 13.5px; }
@@ -130,5 +273,40 @@ const OPEN = ['dependent', 'explanatory']
 .pp-var-how.is-missing { color: var(--muted); font-size: 13.5px; }
 .pp-vars code { margin-inline-start: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface); font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12.5px; font-weight: 400; overflow-wrap: anywhere; }
 .pp-controls { padding-block-end: 6px; font-size: 14.5px; line-height: 28px; }
+/* Question, theory and methods: a name on its own line, what it does here under it; rows of a list are set apart. */
+.pp-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pp-points strong { font-weight: 600; }
+.pp-points p { margin: 1px 0 0 !important; font-size: 14.5px; line-height: 23px; }
+/* Paragraphs and equations (Rich): a paragraph to a thought, an equation centred on a line of its own. */
+.pp-study :deep(.pp-par) { margin: 1px 0 0 !important; font-size: 14.5px; line-height: 23px; overflow-wrap: anywhere; }
+.pp-study :deep(.pp-par + .pp-par) { margin-block-start: 7px !important; }
+.pp-study :deep(.pp-math) { margin-block: 10px; padding-block: 2px; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.pp-study :deep(.katex-display) { margin: 0; }
+.pp-study :deep(.katex) { font-size: 1.06em; }
+.pp-study :deep(.pp-math .katex) { font-size: 1.12em; }
+.pp-study :deep(.pp-tex) { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; overflow-wrap: anywhere; }
+.pp-rich > :deep(.pp-par:first-child) { margin-block-start: 0 !important; }
+.pp-study .pp-kvs { gap: 12px; }
+.pp-study > .pp-gen { margin-block-start: 14px !important; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
 .pp-data > .pp-gen { margin-block-start: 14px !important; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
+/* The page's contents in the margin: a thin line with a dot for each section; passed sections are filled. */
+.paper-page [id] { scroll-margin-block-start: 134px; }
+.pp-toc { display: none; }
+@media (min-width: 1400px) {
+  .pp-toc { display: block; position: fixed; inset-block-start: 132px; inset-inline-start: calc(50% + 540px + 36px); inline-size: min(172px, calc(50vw - 540px - 52px)); max-block-size: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; font-family: var(--font-ui); }
+}
+.pp-toc ol { margin: 0; padding: 0; list-style: none; }
+.pp-toc > ol > li { position: relative; padding-inline-start: 18px; padding-block-end: 12px; }
+.pp-toc > ol > li:last-child { padding-block-end: 0; }
+.pp-toc > ol > li::before { content: ''; position: absolute; inset-inline-start: 3px; inset-block: 9px -9px; inline-size: 1px; background: var(--rule); }
+.pp-toc > ol > li:last-child::before { display: none; }
+.pp-toc > ol > li::after { content: ''; position: absolute; inset-inline-start: 0; inset-block-start: 6px; box-sizing: border-box; inline-size: 7px; block-size: 7px; border-radius: 50%; border: 1px solid var(--control); background: var(--bg); }
+.pp-toc > ol > li.is-done::before { background: var(--ink); }
+.pp-toc > ol > li.is-done::after, .pp-toc > ol > li.is-active::after { border-color: var(--ink); background: var(--ink); }
+.pp-toc a { display: block; color: var(--muted); font-size: 12.5px; line-height: 18px; text-decoration: none; }
+.pp-toc a:hover { color: var(--ink); }
+.pp-toc li.is-active > a { color: var(--ink); font-weight: 600; }
+.pp-toc ol ol { display: grid; gap: 5px; margin-block-start: 7px; }
+.pp-toc ol ol a { font-size: 12px; line-height: 17px; }
+.pp-toc ol ol li.is-active > a { font-weight: 500; }
 </style>
