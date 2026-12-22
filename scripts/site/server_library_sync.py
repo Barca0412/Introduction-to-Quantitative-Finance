@@ -15,7 +15,8 @@ The library files (report and paper PDFs, reproduction code) come from two place
     read-only token. Each one is checked against its SHA-256 in external.json.
 Which files the site serves follows scripts/site/library_files.mjs (HOSTED_ROOTS, CODE_ROOT).
 Only new or changed files are copied (to a temporary name, then renamed); files no longer listed
-are removed from /files/ only. Nothing outside WEBROOT/files/ is written, except WORKDIR.
+are removed from /files/ only, except in files/journals/, which server_journal_sync.py fills.
+Nothing outside WEBROOT/files/ is written, except WORKDIR.
 
 Settings (environment variables):
   WEBROOT          the site directory, default /var/www/quant (files go to WEBROOT/files/)
@@ -119,6 +120,15 @@ def same(a: Path, b: Path) -> bool:
     return b.is_file() and a.stat().st_size == b.stat().st_size and sha256(a) == sha256(b)
 
 
+# Folders under files/ that another script fills (server_journal_sync.py: the attachments
+# journals publish with their papers). This script neither lists nor removes what is in them.
+KEPT_DIRS = ("journals",)
+
+
+def kept(rel: str) -> bool:
+    return rel.split("/", 1)[0] in KEPT_DIRS
+
+
 def sync(wanted: dict, target: Path, dry_run: bool) -> dict:
     """Copy new and changed files into target; remove files there that are no longer listed."""
     counts = {"copied": 0, "unchanged": 0, "removed": 0}
@@ -139,6 +149,8 @@ def sync(wanted: dict, target: Path, dry_run: bool) -> dict:
     if target.is_dir():
         for path in sorted(target.rglob("*"), reverse=True):
             rel = path.relative_to(target).as_posix()
+            if kept(rel):
+                continue
             if path.is_dir():
                 # rsync's leftovers from the old upload from GitHub, and folders left empty
                 if path.name == ".~tmp~" or (not dry_run and not any(path.iterdir())):

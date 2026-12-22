@@ -1,0 +1,80 @@
+// The site's own page for every paper in 研报库 → 学术论文 → 顶刊新论文
+// (/library/paper/<slug>/, /en/library/paper/<slug>/), built from data/journals/site.json
+// (scripts/journals/site_data.py, restored from the journals-data release before a build).
+//
+//   journalRoutes(code)        one page per paper (docs/<lang>/library/paper/[id]/index.paths.mjs)
+//   journalIndex()             slug -> languages with a summary (config.ts: sitemap, noindex, hreflang)
+//   journalPageContents(codes) what each page shows, for its "last changed" date (page_dates.mjs)
+//
+// A page shows the title, the authors, our own one or two sentences and the tags and, for a paper
+// whose data was read from its full text, its sample, variables and sources
+// (data/journals/detail.json, same release); never the abstract or the full text. Without the data file, or with data written before papers had a slug
+// (`p`), every function returns an empty result and the site builds without these pages.
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { ROOT } from './lib.mjs'
+import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
+import { localizePath } from '../../docs/.vitepress/locales.mjs'
+import { fullData, journalView, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+
+export const JOURNALS_FILE = join(ROOT, 'data', 'journals', 'site.json')
+export const DETAIL_FILE = join(ROOT, 'data', 'journals', 'detail.json')
+const LIBRARY_FILE = join(ROOT, 'data', 'papers', 'papers.json')
+const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
+
+const cache = new Map()
+/** site.json with only the papers that have a slug; { sources: [], items: [], tags: null } without the file. */
+export function loadJournals(file = JOURNALS_FILE) {
+  if (cache.has(file)) return cache.get(file)
+  const data = existsSync(file) ? readJson(file) : {}
+  const out = { sources: data.sources || [], items: (data.items || []).filter((it) => it.p), tags: data.tags?.tagged ? data.tags : null }
+  cache.set(file, out)
+  return out
+}
+
+/** DOI -> slug of the same paper's page in the research map's library (/paper/<slug>/), when it has one. */
+function atlasPages(file = LIBRARY_FILE) {
+  if (!existsSync(file)) return new Map()
+  return new Map(readJson(file).papers.filter((p) => p.doi).map((p) => [String(p.doi).toLowerCase(), p.s]))
+}
+
+const clip = (text, max) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text)
+
+export function journalDescription(view, code) {
+  const max = code === 'zh' ? 110 : 155
+  return clip(view.summary || translate(code, 'resources.jpFallbackDescription', { journal: view.journal, title: view.title }), max)
+}
+
+/** Routes for docs/<lang>/library/paper/[id]/index.md. */
+export function journalRoutes(code, file = JOURNALS_FILE, libraryFile = LIBRARY_FILE, detailFile = file === JOURNALS_FILE ? DETAIL_FILE : join(file, '..', 'detail.json')) {
+  const data = loadJournals(file)
+  const atlas = atlasPages(libraryFile)
+  const detail = existsSync(detailFile) ? readJson(detailFile) : {}
+  return data.items.map((item) => {
+    const view = journalView(item, data, code)
+    const same = view.doi ? atlas.get(view.doi.toLowerCase()) : ''
+    const journalPaper = { ...view, data: fullData(detail[item.p], code), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
+    return { params: { id: item.p, journalPaper, description: journalDescription(journalPaper, code) } }
+  })
+}
+
+/** slug -> { languages } for config.ts: a language is listed when the page has a summary in it. */
+export function journalIndex(file = JOURNALS_FILE) {
+  return new Map(loadJournals(file).items.map((it) => [it.p, { languages: ['zh', 'en'].filter((code) => summaryIn(it, code)) }]))
+}
+
+/**
+ * Map site path -> content of every journal paper page. Related papers are left out: another
+ * paper arriving is not a change to this page's own content.
+ */
+export function journalPageContents(codes, file = JOURNALS_FILE) {
+  const out = new Map()
+  for (const code of codes) {
+    const prefix = code === 'zh' ? '' : `/${code}`
+    for (const { params } of journalRoutes(code, file)) {
+      const { related, ...paper } = params.journalPaper
+      out.set(`${prefix}/library/paper/${params.id}/`, { paper, description: params.description })
+    }
+  }
+  return out
+}

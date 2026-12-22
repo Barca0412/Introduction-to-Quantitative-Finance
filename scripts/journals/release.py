@@ -37,8 +37,8 @@ TAG = os.environ.get("JOURNALS_RELEASE_TAG", "journals-data")
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quantitative-Finance")
 # local file -> release asset name
 ASSETS = {"items.json": "journals-items.json", "site.json": "journals-site.json",
-          "collect_log.jsonl": "journals-collect-log.jsonl"}
-SITE_ASSETS = ("site.json",)
+          "detail.json": "journals-detail.json", "collect_log.jsonl": "journals-collect-log.jsonl"}
+SITE_ASSETS = ("site.json", "detail.json")
 LOG_KEEP = 3000
 
 

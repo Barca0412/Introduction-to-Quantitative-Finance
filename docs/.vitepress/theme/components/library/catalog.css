@@ -27,6 +27,18 @@
 .content-view .rc-rail-h { font-size: var(--step-small); font-weight: 600; color: var(--muted); margin-block: 0 8px; }
 .content-view .rc-rail-h ~ .rc-rail-h { margin-block-start: 28px; }
 .content-view .rc-rail-sub { margin-block: 14px 4px; padding-inline: 10px; font-size: 0.8125rem; color: var(--muted); }
+/* 顶刊新论文：领域、方法、数据、地区四组筛选，每组一行，点开才列出选项 */
+.content-view .rc-rail-note { margin-block: -2px 8px; color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
+.content-view .rc-fold { border-block-start: 1px solid var(--rule); }
+.content-view .rc-fold:last-of-type { border-block-end: 1px solid var(--rule); }
+.content-view .rc-fold summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 8px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; list-style: none; transition: background-color 100ms ease-out; }
+.content-view .rc-fold summary::-webkit-details-marker { display: none; }
+.content-view .rc-fold summary:hover { background: var(--surface); }
+.content-view .rc-fold-v { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
+.content-view .rc-fold-v::after { content: "＋"; margin-inline-start: 8px; }
+.content-view .rc-fold[open] .rc-fold-v::after { content: "－"; }
+.content-view .rc-fold[open] { padding-block-end: 10px; }
+.content-view .rc-fold .rc-rail-sub { margin-block: 8px 2px; }
 .content-view .rc-opts li + li { margin-block-start: 1px; }
 .content-view .rc-opts button { display: flex; inline-size: 100%; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); transition: background-color 100ms ease-out; }
 .content-view .rc-opts button:hover { background: var(--surface); }
@@ -94,6 +106,15 @@
 .content-view .ol-session { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control); }
 .content-view .ol-session:hover { color: var(--ink); text-decoration-color: currentColor; }
 .content-view .ol-tags span { border: 1px solid var(--control); color: var(--muted); }
+/* 顶刊新论文每篇概括下面的一行标签：领域实心浅底，方法、数据、地区描边；点一下按它筛选 */
+.content-view .ol-facets { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-block-start: 4px; font-size: 0.75rem; }
+.content-view .ol-facet { display: inline-flex; align-items: center; block-size: 22px; padding-inline: 8px; line-height: 1; border: 1px solid var(--control); border-radius: 6px; color: var(--muted); transition: border-color 100ms ease-out, color 100ms ease-out; }
+.content-view button.ol-facet:hover { border-color: var(--ink); color: var(--ink); }
+.content-view .ol-facet-f { border-color: transparent; background: var(--surface); color: var(--ink); }
+.content-view .ol-facet[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.content-view .ol-new { border-color: var(--ink); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.content-view .ol-fact { color: var(--muted); line-height: 1.45; }
+.content-view .ol-fact i { margin-inline-end: 6px; font-style: normal; opacity: 0.75; }
 /* 顶刊新论文里模型标出的 AI 相关论文：黄色小标签（和「有复现代码」同一个信号色） */
 .content-view .ol-tags .ol-ai { border-color: var(--ink); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 
@@ -125,6 +146,7 @@
   .content-view .rc-more { display: none; }
   .content-view .rc-rail-sub { padding-inline: 0; }
   .content-view .rc-rail-h ~ .rc-rail-h { margin-block-start: 16px; }
+  .content-view .rc-fold summary { padding-inline: 2px; }
 }
 @media (max-width: 640px) {
   .content-view .rc-stats { gap: 12px 32px; }

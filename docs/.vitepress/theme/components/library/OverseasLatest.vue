@@ -5,15 +5,25 @@
 // Chinese with the original under it and the description in Chinese; a link to the original. Nothing is copied from the articles.
 // kind="journals": 研报库 → 学术论文 → 顶刊新论文 (scripts/journals/): the same list for journal papers,
 // filtered by journal (overseas and Chinese journals apart), with the authors under the title.
-import { computed, onMounted, ref, watch } from 'vue'
+// Journal papers tagged the way finance scholars search (scripts/journals/tags.yaml) get four more
+// filters at the top of the left column (field, method, data, region; each folds) and a row of small
+// tags under the summary; clicking a tag filters by it.
+// A journal paper also has its own page on the site (/library/paper/<slug>/, the paper's `p`):
+// its title opens that paper in a panel on the right (JournalPaperDrawer.vue) instead of leaving
+// for the journal, and the address carries #paper=<slug>. Rows without `p` (data written before
+// papers had pages, and the other two kinds) keep the link to the original.
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import JournalPaperDrawer from './JournalPaperDrawer.vue'
+import { journalSitePath } from './journalPaper.mjs'
 
 const props = defineProps({ research: { type: Object, required: true }, kind: { type: String, default: 'overseas' } })
 const journals = props.kind === 'journals'
 const conferences = props.kind === 'conferences'
 // Text keys: ol* for overseas research, jl* for journal papers, cl* for conference papers.
 const L = (key, vars) => t(`resources.${conferences ? 'cl' : journals ? 'jl' : 'ol'}${key}`, vars)
-const { t, isZh, link } = useI18n()
+const { t, isZh, link, code } = useI18n()
 const sources = props.research.sources
 const items = props.research.items
 const KINDS = ['paper', 'whitepaper', 'memo', 'outlook']
@@ -34,11 +44,28 @@ const aiOnly = ref(false)
 const yearList = conferences ? [...new Set(items.map((it) => it.y))].sort((a, b) => b - a) : []
 const year = ref(0)
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
+// Scholar tags: key on each paper -> the word in the address.
+const tagData = journals && !conferences ? props.research.tags : null
+const FACETS = tagData ? [['f', 'field'], ['m', 'method'], ['dt', 'data'], ['r', 'region']].map(([key, param]) => ({ key, param, options: tagData[key] || [] })).filter((x) => x.options.length) : []
+const picked = reactive({ f: '', m: '', dt: '', r: '' })
+const open = reactive({ f: false, m: false, dt: false, r: false })
+const tagName = (key, id) => { const o = (tagData?.[key] || []).find((x) => x.id === id); return o ? (isZh.value ? o.zh : o.en) : id }
+// Fields come in two blocks (finance, economics); the other groups are one list.
+const blocks = (facet) => (facet.key === 'f'
+  ? ['finance', 'economics'].map((g) => ({ g, list: facet.options.filter((o) => o.g === g) })).filter((b) => b.list.length)
+  : [{ g: '', list: facet.options }])
+// "Not stated" says nothing on a row; it stays in the filter.
+const QUIET = { dt: ['unstated'], r: ['none'] }
+const chips = (it) => FACETS.flatMap(({ key }) => (it[key] || []).filter((id) => !(QUIET[key] || []).includes(id)).map((id) => ({ key, id })))
+const theory = (it) => (isZh.value ? it.th : it.the) || ''
+const tagWords = (it) => (tagData && it.f ? `${FACETS.flatMap(({ key }) => (it[key] || []).map((id) => tagName(key, id))).join(' ')} ${it.th || ''} ${it.the || ''} ${(it.ds || []).join(' ')} ${it.dz || ''} ${it.de || ''}` : '')
+function pick(key, id) { picked[key] = picked[key] === id ? '' : id }
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
     (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) && (!year.value || it.y === year.value) &&
-    (!q || norm(`${it.t} ${it.tz || ''} ${it.te || ''} ${it.a || ''} ${it.z} ${it.e} ${sname(it.s)}`).includes(q)))
+    FACETS.every(({ key }) => !picked[key] || (it[key] || []).includes(picked[key])) &&
+    (!q || norm(`${it.t} ${it.tz || ''} ${it.te || ''} ${it.a || ''} ${it.z} ${it.e} ${sname(it.s)} ${tagWords(it)}`).includes(q)))
 })
 const months = computed(() => {
   const by = new Map()
@@ -58,8 +85,32 @@ const line = (it) => (isZh.value ? it.z || it.e : it.e || it.z)
 const title = (it) => (isZh.value ? it.tz || it.t : it.te || it.t)
 const original = (it) => (title(it) !== it.t ? it.t : '')
 const zhText = (text) => /[㐀-鿿]/.test(text)
-const filtered = computed(() => inst.value || kind.value || aiOnly.value || year.value || query.value.trim())
-function clear() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; query.value = '' }
+const filtered = computed(() => inst.value || kind.value || aiOnly.value || year.value || query.value.trim() || FACETS.some(({ key }) => picked[key]))
+function clear() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; query.value = ''; for (const { key } of FACETS) picked[key] = '' }
+
+// The paper open in the panel, by its slug; '' when the panel is closed.
+const paged = journals && !conferences
+const bySlug = new Map(paged ? items.filter((it) => it.p).map((it) => [it.p, it]) : [])
+const openSlug = ref('')
+const openItem = computed(() => bySlug.get(openSlug.value) || null)
+const openIndex = computed(() => (openItem.value ? shown.value.indexOf(openItem.value) : -1))
+const pageHref = (it) => withBase(journalSitePath(it.p, code.value))
+// A plain click opens the panel; with a modifier key (or the middle button) the link opens the paper's page.
+function onTitle(event, it) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openSlug.value = it.p
+}
+function step(direction) {
+  const next = shown.value[openIndex.value + direction]
+  if (openIndex.value >= 0 && next?.p) openSlug.value = next.p
+}
+// A tag clicked in the panel: back to the list, filtered by it.
+function filterBy(key, id) { openSlug.value = ''; picked[key] = id; open[key] = true }
+function slugInAddress() {
+  try { return location.hash.startsWith('#paper=') ? decodeURIComponent(location.hash.slice(7)) : '' } catch { return '' }
+}
+function fromAddress() { const slug = slugInAddress(); openSlug.value = bySlug.has(slug) ? slug : '' }
 
 // Filters in the address (?inst=&type=&q=), like the report list.
 const ready = ref(false)
@@ -70,12 +121,30 @@ onMounted(() => {
   aiOnly.value = aiCount > 0 && p.get('ai') === '1'
   if (yearList.includes(Number(p.get('year')))) year.value = Number(p.get('year'))
   query.value = p.get('q') || ''
+  for (const { key, param, options } of FACETS) {
+    if (options.some((o) => o.id === p.get(param))) { picked[key] = p.get(param); open[key] = true }
+  }
+  if (paged) {
+    fromAddress()
+    window.addEventListener('hashchange', fromAddress)
+    window.addEventListener('popstate', fromAddress)
+  }
   ready.value = true
 })
-watch([inst, kind, query, aiOnly, year], () => {
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', fromAddress)
+  window.removeEventListener('popstate', fromAddress)
+})
+// The open paper goes in the address, so a reload or a shared link opens it again.
+watch(openSlug, (slug) => {
+  if (!ready.value || slug === slugInAddress()) return
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${slug ? `#paper=${encodeURIComponent(slug)}` : ''}`)
+})
+watch([inst, kind, query, aiOnly, year, picked], () => {
   if (!ready.value) return
   const p = new URLSearchParams(location.search)
-  for (const [k, v] of [['inst', inst.value], ['type', kind.value], ['ai', aiOnly.value ? '1' : ''], ['year', year.value ? String(year.value) : ''], ['q', query.value.trim()]]) v ? p.set(k, v) : p.delete(k)
+  for (const [k, v] of [['inst', inst.value], ['type', kind.value], ['ai', aiOnly.value ? '1' : ''], ['year', year.value ? String(year.value) : ''], ['q', query.value.trim()],
+    ...FACETS.map(({ key, param }) => [param, picked[key]])]) v ? p.set(k, v) : p.delete(k)
   const qs = p.toString()
   history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`)
 })
@@ -84,6 +153,21 @@ watch([inst, kind, query, aiOnly, year], () => {
 <template>
   <div class="rc-layout">
     <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
+      <template v-if="FACETS.length">
+        <h2 class="rc-rail-h">{{ t('resources.jlFacets') }}</h2>
+        <p v-if="tagData.tagged < items.length" class="rc-rail-note">{{ t('resources.jlTagged', { n: tagData.tagged, total: items.length }) }}</p>
+        <details v-for="facet in FACETS" :key="facet.key" class="rc-fold" :open="open[facet.key]" @toggle="open[facet.key] = $event.target.open">
+          <summary><span>{{ t(`resources.jlTag_${facet.key}`) }}</span><span class="rc-fold-v">{{ picked[facet.key] ? tagName(facet.key, picked[facet.key]) : t('resources.rcAll') }}</span></summary>
+          <template v-for="b in blocks(facet)" :key="b.g">
+            <p v-if="b.g" class="rc-rail-sub">{{ t(`resources.jlFieldGroup_${b.g}`) }}</p>
+            <ul class="rc-opts">
+              <li v-for="o in b.list" :key="o.id">
+                <button type="button" :aria-pressed="picked[facet.key] === o.id" @click="pick(facet.key, o.id)"><span>{{ isZh ? o.zh : o.en }}</span><span class="num">{{ o.n }}</span></button>
+              </li>
+            </ul>
+          </template>
+        </details>
+      </template>
       <h2 class="rc-rail-h">{{ L('Inst') }}</h2>
       <ul class="rc-opts">
         <li><button type="button" :aria-pressed="!inst" @click="inst = ''"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ items.length }}</span></button></li>
@@ -135,16 +219,24 @@ watch([inst, kind, query, aiOnly, year], () => {
             <span class="rc-date num">{{ day(it.d) }}</span>
             <div class="rc-body">
               <span class="ol-tags"><b>{{ sname(it.s) }}</b><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
-              <a class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
+              <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)">{{ title(it) }}</a>
+              <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
               <span v-if="it.a" class="ol-orig ol-authors">{{ it.a }}</span>
               <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ it.se }}</a><template v-else>{{ it.se }}</template></span>
               <span v-if="line(it)" class="rc-note" :lang="isZh && it.z ? undefined : 'en'">{{ line(it) }}</span>
+              <span v-if="tagData && it.f" class="ol-facets">
+                <button v-for="c in chips(it)" :key="c.key + c.id" type="button" :class="`ol-facet ol-facet-${c.key}`" :aria-pressed="picked[c.key] === c.id" :title="t(`resources.jlTag_${c.key}`)" @click="pick(c.key, c.id)">{{ tagName(c.key, c.id) }}</button>
+                <span v-if="it.nd" class="ol-facet ol-new">{{ t('resources.jlNewData') }}</span>
+                <span v-if="theory(it)" class="ol-fact"><i>{{ t('resources.jlTheory') }}</i>{{ theory(it) }}</span>
+                <span v-if="it.ds" class="ol-fact"><i>{{ t('resources.jlDatasets') }}</i>{{ it.ds.join(isZh ? '、' : ', ') }}</span>
+              </span>
             </div>
             <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }} ↗</a></span>
           </li>
         </ol>
       </section>
     </section>
+    <JournalPaperDrawer v-if="paged" :item="openItem" :research="research" :index="openIndex" :total="shown.length" @close="openSlug = ''" @step="step" @open="openSlug = $event" @filter="filterBy" />
   </div>
 </template>
