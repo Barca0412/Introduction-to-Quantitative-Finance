@@ -24,6 +24,8 @@ The maintainers give a first reply to every issue and PR within 7 days.
 
 You can improve the site, fix a script or add a paper source without collaborator access. [Fork the repository](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/fork), work on a branch in your fork and open a pull request against the upstream `main` branch. The [developer guide (in Chinese)](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#开发者共创) covers local previews, tests and review.
 
+When a team builds a feature, each contributor should open a PR for their module when practical. If the work is hard to split, one person can submit it in a single PR and describe each co-author's work. See the [contribution and credit guidelines](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md) (in Chinese).
+
 ## Recommend an open-source resource
 
 - Fill in the "recommend a resource" issue template. The maintainers review it and add it to the resource list.
@@ -34,7 +36,7 @@ You can improve the site, fix a script or add a paper source without collaborato
 
 - Small fixes can go straight into a [pull request](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/pulls).
 - To write a new tutorial: first share the idea in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions), then follow the template in the repository's `.github/templates/tutorial/`. Each lecture is a small, self-contained study, and its code must run from start to finish.
-- The submission rules are in the repository's [CONTRIBUTING.md](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md).
+- For [co-authored tutorials](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#多人共创的教程), send your chapter to the tutorial lead, even if you wrote it on your own. The lead confirms the credits and roles with the team and submits the whole tutorial in one PR. You can participate without a GitHub account.
 
 ## Suggestions for the Paper Radar
 
