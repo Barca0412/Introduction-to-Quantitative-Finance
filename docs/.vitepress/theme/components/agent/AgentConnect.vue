@@ -7,6 +7,7 @@ import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { connectors, copyText, HOSTED } from './access.mjs'
 import { ArrowUpRight, Check, Copy } from 'lucide-vue-next'
+import { track } from '../../analytics.js'
 
 const props = defineProps({ stats: { type: Object, required: true } })
 const { t, fmt, isZh } = useI18n()
@@ -48,6 +49,7 @@ const brand = c => {
 
 async function choose(id) {
   picked.value = picked.value === id ? null : id
+  if (picked.value) track('agent-pick', { tool: id })
   way.value = 'client'
   copied.value = ''
   await nextTick()
@@ -55,10 +57,15 @@ async function choose(id) {
 }
 function switchWay(value) {
   way.value = value
+  track('agent-way', { tool: picked.value, way: value })
   copied.value = ''
 }
-async function copy(key, value, element) {
-  copied.value = (await copyText(value, element)) === 'copied' ? key : key + '-manual'
+// Which copy button, what it copied (command, address, message, example question), and
+// whether the clipboard took it or the reader had to copy by hand.
+async function copy(key, value, element, what) {
+  const result = await copyText(value, element)
+  copied.value = result === 'copied' ? key : key + '-manual'
+  track('agent-copy', { button: key, what, way: tool.value?.how === 'either' ? way.value : undefined, result })
 }
 </script>
 
@@ -96,12 +103,12 @@ async function copy(key, value, element) {
         <li v-for="step in steps(tool)" :key="step">{{ step }}</li>
       </ol>
       <div class="actions" :class="{ linkFirst: tool.how === 'link' }">
-        <a v-if="tool.open" class="btn" :class="tool.how === 'link' ? 'btn-accent' : 'btn-line'" :href="tool.open" target="_blank" rel="noopener">
+        <a v-if="tool.open" class="btn" :class="tool.how === 'link' ? 'btn-accent' : 'btn-line'" :href="tool.open" target="_blank" rel="noopener" @click="track('agent-open', { tool: tool.id })">
           {{ t(`agent.open.${tool.id}`) }} <ArrowUpRight :size="16" aria-hidden="true" />
         </a>
         <div class="snippet" :class="{ wide: isMessage(tool) }">
           <code ref="snippet">{{ text(tool) }}</code>
-          <button class="btn" :class="tool.how === 'link' ? 'btn-line' : 'btn-accent'" @click="copy(tool.id, text(tool), snippet)">
+          <button class="btn" :class="tool.how === 'link' ? 'btn-line' : 'btn-accent'" @click="copy(tool.id, text(tool), snippet, isMessage(tool) ? 'message' : copyLabel(tool).slice(10).toLowerCase())">
             <component :is="copied === tool.id ? Check : Copy" :size="16" aria-hidden="true" />
             {{ t(copied === tool.id ? 'agent.copied' : copyLabel(tool)) }}
           </button>
@@ -116,7 +123,7 @@ async function copy(key, value, element) {
       <p>{{ t('agent.hostedOtherHow') }}</p>
       <div class="snippet">
         <code ref="address">{{ HOSTED.mcp }}</code>
-        <button class="btn btn-accent" @click="copy('address', HOSTED.mcp, address)">
+        <button class="btn btn-accent" @click="copy('address', HOSTED.mcp, address, 'address')">
           <component :is="copied === 'address' ? Check : Copy" :size="16" aria-hidden="true" />
           {{ t(copied === 'address' ? 'agent.copied' : 'agent.copyAddress') }}
         </button>
@@ -128,7 +135,7 @@ async function copy(key, value, element) {
   <section class="asks" aria-labelledby="asks-title">
     <h2 id="asks-title">{{ t('agent.examplesTitle') }}</h2>
     <div class="questions">
-      <button v-for="(q, i) in t('agent.examples').split('|')" :key="q" @click="copy('ask' + i, q)">
+      <button v-for="(q, i) in t('agent.examples').split('|')" :key="q" @click="copy('ask' + i, q, null, 'question')">
         <span>{{ q }}</span>
         <component :is="copied === 'ask' + i ? Check : Copy" :size="15" aria-hidden="true" />
       </button>

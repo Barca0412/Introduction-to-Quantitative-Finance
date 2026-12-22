@@ -3,11 +3,15 @@
 // One JSON line per call in <dir>/usage-YYYY-MM-DD.jsonl (UTC day):
 //   ts, tool, via (mcp | api), client, args (question, keywords and
 //   filters, with contact details and secrets masked), n (results), zero, ms,
-//   ok, ids (records returned), opened (records asked for by ID), task.
-// Never written: the caller's address, names, accounts, the conversation, the
-// answer the client finally gave. A caller that turned logging off leaves only
-// "this tool was called once" (ts, tool, via, ok, private).
-// Raw lines are kept 180 days, then folded into counts in summary.jsonl.
+//   ok, ids (records returned), opened (records asked for by ID), task, and who:
+//   ip, ua (the full User-Agent), lang, ref (Referer or Origin), proto (the MCP
+//   protocol version); a client saying hello also leaves the name, version and
+//   title it gives (hello).
+// Never written: names, accounts, the conversation, the answer the client
+// finally gave. A caller that turned logging off leaves only "this tool was
+// called once" (ts, tool, via, ok, private): no address either.
+// Raw lines are kept 180 days, then folded into counts in summary.jsonl, which
+// keeps how many distinct callers there were but not who they were.
 //
 // The local program (stdio) never loads this module.
 import { appendFile, mkdir, readdir, readFile, rm, writeFile, chmod } from 'node:fs/promises'
@@ -60,7 +64,7 @@ export const CONNECT = '(connect)'
 const idsOf = value => (Array.isArray(value) ? value.map(item => item?.id).filter(id => typeof id === 'string') : [])
 
 /** What one finished call looked like, ready to be written. */
-export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta }) {
+export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello }) {
   if (isPrivate) return { ts: now.toISOString(), tool, via, ok: !error, private: true }
   const { task_id: task, ...rest } = redactArgs(args)
   // How much came back, by the shape of the result: a search says `total`, a cross-dataset search
@@ -88,7 +92,15 @@ export function entry({ tool, via, client, args = {}, result, error, ms, now = n
     ids: idsOf(items).slice(0, 20), ...(opened.length && { opened }),
     ...((task || result?.task_id) && { task: task || result.task_id }),
     ...(meta?.length && { meta }),
+    ...whoFields(who),
+    ...(hello && { hello: Object.fromEntries(Object.entries(hello).filter(([, v]) => v)) }),
   }
+}
+
+/** The caller fields kept as they came (address, headers), empty ones dropped. */
+function whoFields(who) {
+  if (!who) return {}
+  return Object.fromEntries(['ip', 'ua', 'lang', 'ref', 'proto'].filter(k => typeof who[k] === 'string' && who[k]).map(k => [k, who[k]]))
 }
 
 const day = date => date.toISOString().slice(0, 10)
@@ -135,11 +147,16 @@ const top = (map, limit = 20, min = 1) => [...map].filter(([, n]) => n >= min).s
 const FILTERS = ['market', 'task', 'method', 'domain', 'paper_type', 'source', 'status', 'has_code', 'dataset', 'topic', 'conference', 'group_by']
 const keywordsOf = row => [...new Set([...(row.args?.keywords || []), ...(row.args?.q ? String(row.args.q).split(/\s+/) : [])].map(k => String(k).toLowerCase().trim()).filter(Boolean))]
 
+/** One caller is one address. Several people behind one network count once; rows written before addresses were kept count as none. */
+export const callerKey = row => row.ip
+
 /** Counts only: what is left of a day after its raw lines are deleted. */
 export function summarize(date, rows) {
   const tools = new Map(), via = new Map(), clients = new Map(), filters = new Map(), keywords = new Map(), opened = new Map()
   let zero = 0, errors = 0, hidden = 0, connections = 0
+  const callers = new Set()
   for (const row of rows) {
+    if (!row.private && row.ip) callers.add(callerKey(row))
     if (row.tool === CONNECT) { connections += 1; if (!row.private) bump(clients, row.client || 'unknown'); continue }
     bump(tools, row.tool); bump(via, row.via)
     if (row.private) { hidden += 1; continue }
@@ -151,7 +168,7 @@ export function summarize(date, rows) {
     for (const id of row.opened || []) bump(opened, id)
   }
   return {
-    date, calls: rows.length - connections, connections, logging_off: hidden, zero, errors,
+    date, calls: rows.length - connections, connections, logging_off: hidden, zero, errors, callers: callers.size,
     tools: Object.fromEntries(top(tools, 50)), via: Object.fromEntries(top(via)), clients: Object.fromEntries(top(clients, 30)),
     filters: Object.fromEntries(top(filters, 100)),
     // A keyword only one call used could still point at one person: dropped.
@@ -223,6 +240,27 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
   }
   const byDay = new Map()
   for (const row of rows) bump(byDay, row.ts.slice(0, 10))
+
+  // Callers: one per address, connections included (a client that only says hello still came).
+  const seenBefore = new Set(all.filter(r => r.ts.slice(0, 10) < from && !r.private && r.ip).map(callerKey))
+  const people = new Map()
+  for (const row of inPeriod) {
+    if (row.private || !row.ip) continue
+    const p = people.get(callerKey(row)) || { ip: row.ip, first: row.ts, last: row.ts, days: new Set(), calls: 0, connects: 0,
+      clients: new Set(), tools: new Map(), questions: 0, zero: 0, last_question: null, lang: null, ua: null, ref: null }
+    p.last = row.ts; p.days.add(row.ts.slice(0, 10))
+    if (row.tool === CONNECT) { p.connects += 1; p.clients.add(row.hello?.name ? [row.hello.name, row.hello.version].filter(Boolean).join('/') : row.client || 'unknown') }
+    else {
+      p.calls += 1; bump(p.tools, row.tool); p.clients.add(row.client || 'unknown')
+      if (row.zero) p.zero += 1
+      if (row.args?.question) p.questions += 1
+      if (row.args?.question || row.args?.q) p.last_question = row.args.question || row.args.q
+    }
+    p.lang ||= row.lang || null; p.ua = row.ua || p.ua; p.ref ||= row.ref || null
+    people.set(callerKey(row), p)
+  }
+  const callersByDay = new Map()
+  for (const row of inPeriod) if (!row.private && row.ip) callersByDay.set(row.ts.slice(0, 10), (callersByDay.get(row.ts.slice(0, 10)) || new Set()).add(callerKey(row)))
   const question = r => ({ at: r.ts.slice(0, 16).replace('T', ' '), question: r.args.question, keywords: r.args.keywords || [],
     filters: Object.fromEntries(FILTERS.filter(k => r.args[k] !== undefined).map(k => [k, r.args[k]])), results: r.n, client: r.client, task: r.task || null })
   // Asked more than once, or asked and not answered: candidates for a topic page.
@@ -236,11 +274,19 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
   }
   return {
     period: { from, to, days }, generated_at: now.toISOString(),
-    totals: { calls: rows.length, connections: connections.length, logging_off: rows.length - open.length, questions: asked.length, tasks: tasks.size,
+    totals: { calls: rows.length, connections: connections.length,
+      callers: people.size, new_callers: [...people.keys()].filter(k => !seenBefore.has(k)).length,
+      returning_callers: [...people.values()].filter(p => p.days.size > 1).length, logging_off: rows.length - open.length, questions: asked.length, tasks: tasks.size,
       zero_results: open.filter(r => r.zero).length, zero_share: share(open.filter(r => r.zero).length, open.length),
       near_misses: open.filter(r => !r.zero && r.relaxed).length,
       errors: open.filter(r => !r.ok).length, median_ms: open.length ? open.map(r => r.ms).sort((a, b) => a - b)[Math.floor(open.length / 2)] : null },
     calls_by_day: [...byDay].sort().map(([date, n]) => ({ date, n })),
+    callers_by_day: [...callersByDay].sort().map(([date, set]) => ({ date, n: set.size })),
+    callers: [...people.values()].sort((a, b) => b.calls - a.calls || b.connects - a.connects || b.last.localeCompare(a.last)).slice(0, 200).map(p => ({
+      ip: p.ip, first: p.first.slice(0, 16).replace('T', ' '), last: p.last.slice(0, 16).replace('T', ' '), days: p.days.size,
+      calls: p.calls, connects: p.connects, questions: p.questions, zero: p.zero, new: !seenBefore.has(p.ip),
+      clients: [...p.clients].join('、'), tools: top(p.tools, 4).map(([t, n]) => t + ' ' + n).join(', '),
+      last_question: p.last_question, lang: p.lang, ua: p.ua, ref: p.ref })),
     tools: top(count(rows, r => r.tool), 30).map(([tool, n]) => ({ tool, n })),
     via: top(count(rows, r => r.via)).map(([via, n]) => ({ via, n })),
     recent_questions: asked.slice(-50).reverse().map(question),
@@ -262,6 +308,9 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
 
 const SECTIONS = [
   ['calls_by_day', '每天调用次数', ['date', 'n'], ['日期', '次数']],
+  ['callers_by_day', '每天的独立调用者（按 IP）', ['date', 'n'], ['日期', '人数']],
+  ['callers', '调用者（按 IP，调用多的在前）', ['ip', 'first', 'last', 'days', 'calls', 'connects', 'questions', 'clients', 'tools', 'last_question', 'lang'],
+    ['IP', '第一次 (UTC)', '最近 (UTC)', '来了几天', '调用', '连接', '提问', '客户端', '常用工具', '最近的问题', '语言']],
   ['tools', '各工具调用次数', ['tool', 'n'], ['工具', '次数']],
   ['via', '入口', ['via', 'n'], ['入口', '次数']],
   ['recent_questions', '最近的研究问题', ['at', 'question', 'keywords', 'filters', 'results', 'client'], ['时间 (UTC)', '问题', '搜索词', '筛选', '结果数', '客户端']],
@@ -285,9 +334,9 @@ function tables(data) {
   for (const [key, name] of Object.entries(INTEREST)) list.push({ title: '关心的' + name + '（按筛选条件）', heads: [name, '次数'], rows: data.interest[key].map(r => [r.value, r.n]) })
   return {
     title: '研究需求分析：' + data.period.from + ' 至 ' + data.period.to,
-    lead: '共 ' + t.calls + ' 次调用，其中 ' + t.questions + ' 次带研究问题，' + t.tasks + ' 个研究任务；零结果 ' + t.zero_results + ' 次（' + t.zero_share + '%），只查到近似结果 ' + t.near_misses + ' 次，出错 ' + t.errors + ' 次；MCP 客户端连接 ' + t.connections + ' 次（不算调用）；'
+    lead: '独立调用者 ' + t.callers + ' 个（按 IP，其中新来的 ' + t.new_callers + ' 个、来过不止一天的 ' + t.returning_callers + ' 个），共 ' + t.calls + ' 次调用，其中 ' + t.questions + ' 次带研究问题，' + t.tasks + ' 个研究任务；零结果 ' + t.zero_results + ' 次（' + t.zero_share + '%），只查到近似结果 ' + t.near_misses + ' 次，出错 ' + t.errors + ' 次；MCP 客户端连接 ' + t.connections + ' 次（不算调用）；'
       + '关闭记录的调用 ' + t.logging_off + ' 次（只计次数）。' + (t.median_ms == null ? '' : '耗时中位数 ' + t.median_ms + ' 毫秒。'),
-    note: '内部资料，不公开。问题原文已自动遮蔽邮箱、手机号、密钥；库里不保存来源地址。原始记录保留 ' + KEEP_DAYS + ' 天。',
+    note: '内部资料，不公开。问题原文已自动遮蔽邮箱、手机号、密钥。IP 只在原始记录里，原始记录保留 ' + KEEP_DAYS + ' 天，之后只留人数。',
     list,
   }
 }

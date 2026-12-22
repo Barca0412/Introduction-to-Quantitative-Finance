@@ -38,7 +38,7 @@ test('the client is a short program name, never the whole header', () => {
   assert.equal(clientName(undefined), 'unknown')
 })
 
-test('an entry holds the question, keywords, filters and outcome, and has no place for an address', () => {
+test('an entry holds the question, keywords, filters, outcome and who called', () => {
   const row = entry({ tool: 'discover_papers', via: 'mcp', client: 'claude-code/2.1.0', ms: 12.4, now: new Date('2026-12-17T08:00:00Z'),
     args: { question: '大模型挖因子有没有做样本外？我的邮箱 a@b.co', keywords: ['LLM', 'alpha mining'], market: ['a-share'], has_code: true, task_id: 'task_123456' },
     result: { total: 14, items: [{ id: '2612.00001' }, { id: '2611.00002' }], task_id: 'task_123456' } })
@@ -54,6 +54,13 @@ test('an entry holds the question, keywords, filters and outcome, and has no pla
   assert.ok(!('missing' in entry({ tool: 'discover_papers', via: 'mcp', client: 'x', ms: 3, args: { question: 'abc' }, result: { total: 2, items: [], keywords_without_any_match: [] } })))
   const zero = entry({ tool: 'search_research', via: 'api', client: 'x', ms: 1, args: { q: 'quantum' }, result: { datasets: [{ total: 0, items: [] }, { unavailable: 'x' }] } })
   assert.deepEqual([zero.zero, zero.n], [true, 0])
+  const who = { ip: '203.0.113.9', ua: 'claude-code/2.1.0 (cli)', lang: '', ref: undefined, proto: '2025-06-18', cookie: 'x' }
+  const called = entry({ tool: 'get_paper', via: 'mcp', client: 'x', ms: 1, args: { id: 'a' }, result: { id: 'a' }, who })
+  assert.deepEqual([called.ip, called.ua, called.proto, 'lang' in called, 'ref' in called, 'cookie' in called], ['203.0.113.9', 'claude-code/2.1.0 (cli)', '2025-06-18', false, false, false])
+  const hidden = entry({ tool: 'get_paper', via: 'mcp', client: 'x', ms: 1, args: { id: 'a' }, result: { id: 'a' }, who, isPrivate: true })
+  assert.deepEqual(Object.keys(hidden).sort(), ['ok', 'private', 'tool', 'ts', 'via'], 'logging off keeps no address')
+  const hello = entry({ tool: '(connect)', via: 'mcp', client: 'zcode/0.18.4', ms: 0, who, hello: { name: 'zcode', version: '0.18.4', title: undefined } })
+  assert.deepEqual(hello.hello, { name: 'zcode', version: '0.18.4' })
   const failed = entry({ tool: 'get_paper', via: 'api', client: 'x', ms: 1, args: { id: 'nope' }, error: { message: 'Paper ID not found' } })
   assert.deepEqual([failed.ok, failed.zero, failed.error], [false, false, 'Paper ID not found'])
 })
@@ -92,16 +99,17 @@ test('after 180 days a day is folded into counts and its raw lines are deleted',
   const at = dir()
   const row = (tool, args, extra = {}) => JSON.stringify({ ts: '2026-01-01T10:00:00.000Z', tool, via: 'mcp', client: 'claude-code/2.1.0', args, n: 1, zero: false, ms: 5, ok: true, ids: [], ...extra }) + '\n'
   writeFileSync(join(at, 'usage-2026-01-01.jsonl'),
-    row('discover_papers', { question: 'who is Zhang San at example fund?', keywords: ['LLM', 'zhang san'], market: ['a-share'] })
-    + row('discover_papers', { question: 'LLM alpha again', keywords: ['LLM'] }, { zero: true })
-    + row('get_paper', { id: '2612.00001' }, { opened: ['2612.00001'] })
+    row('discover_papers', { question: 'who is Zhang San at example fund?', keywords: ['LLM', 'zhang san'], market: ['a-share'] }, { ip: '203.0.113.9' })
+    + row('discover_papers', { question: 'LLM alpha again', keywords: ['LLM'] }, { zero: true, ip: '203.0.113.9' })
+    + row('get_paper', { id: '2612.00001' }, { opened: ['2612.00001'], ip: '198.51.100.1' })
     + JSON.stringify({ ts: '2026-01-01T11:00:00.000Z', tool: 'search_papers', via: 'api', ok: true, private: true }) + '\n')
   writeFileSync(join(at, 'usage-2026-12-16.jsonl'), row('search_papers', { q: 'recent' }))
   assert.equal(KEEP_DAYS, 180)
   assert.deepEqual(await compact(at, { now: new Date('2026-12-17T00:00:00Z') }), ['2026-01-01'])
   assert.deepEqual(readdirSync(at).sort(), ['summary.jsonl', 'usage-2026-12-16.jsonl'])
   const [summary] = lines(join(at, 'summary.jsonl'))
-  assert.deepEqual(summary, { date: '2026-01-01', calls: 4, connections: 0, logging_off: 1, zero: 1, errors: 0,
+  assert.ok(!readFileSync(join(at, 'summary.jsonl'), 'utf8').includes('203.0.113.9'), 'the counts keep no address')
+  assert.deepEqual(summary, { date: '2026-01-01', calls: 4, connections: 0, logging_off: 1, zero: 1, errors: 0, callers: 2,
     tools: { discover_papers: 2, get_paper: 1, search_papers: 1 }, via: { mcp: 3, api: 1 }, clients: { 'claude-code/2.1.0': 3 },
     filters: { 'market=a-share': 1 }, keywords: { llm: 2 }, opened: { '2612.00001': 1 } })
   assert.ok(!JSON.stringify(summary).includes('zhang'), 'no question text and no keyword that only one call used')
@@ -112,18 +120,22 @@ test('the administrator report shows questions, zero results, rising terms, co-r
   const at = dir()
   const now = new Date('2026-12-17T12:00:00Z')
   const write = (day, rows) => writeFileSync(join(at, 'usage-' + day + '.jsonl'), rows.map(r => JSON.stringify({ via: 'mcp', client: 'claude-code/2.1.0', n: 3, zero: false, ms: 10, ok: true, ids: [], ...r })).join('\n') + '\n')
-  write('2026-12-09', [{ ts: '2026-12-09T09:00:00.000Z', tool: 'discover_papers', args: { question: 'old', keywords: ['LLM'] } }])
+  write('2026-12-09', [{ ts: '2026-12-09T09:00:00.000Z', tool: 'discover_papers', ip: '198.51.100.1', args: { question: 'old', keywords: ['LLM'] } }])
   write('2026-12-16', [
-    { ts: '2026-12-16T09:00:00.000Z', tool: 'discover_papers', task: 't1', args: { question: '大模型挖因子有没有样本外检验？', keywords: ['LLM', 'alpha mining'], market: ['a-share'] } },
-    { ts: '2026-12-16T09:00:05.000Z', tool: 'compare_papers', task: 't1', args: { ids: ['p1', 'p2'] }, opened: ['p1', 'p2'] },
-    { ts: '2026-12-16T10:00:00.000Z', tool: 'discover_papers', task: 't2', client: 'openai-mcp/1.0.0', args: { question: 'LLM alpha mining vs GP?', keywords: ['alpha mining', 'LLM'] } },
+    { ts: '2026-12-15T08:00:00.000Z', tool: '(connect)', ip: '198.51.100.1', hello: { name: 'claude-code', version: '2.1.0' } },
+    { ts: '2026-12-16T09:00:00.000Z', tool: 'discover_papers', task: 't1', ip: '198.51.100.1', lang: 'zh-CN', args: { question: '大模型挖因子有没有样本外检验？', keywords: ['LLM', 'alpha mining'], market: ['a-share'] } },
+    { ts: '2026-12-16T09:00:05.000Z', tool: 'compare_papers', task: 't1', ip: '198.51.100.1', args: { ids: ['p1', 'p2'] }, opened: ['p1', 'p2'] },
+    { ts: '2026-12-16T10:00:00.000Z', tool: 'discover_papers', task: 't2', client: 'openai-mcp/1.0.0', ip: '203.0.113.9', args: { question: 'LLM alpha mining vs GP?', keywords: ['alpha mining', 'LLM'] } },
     { ts: '2026-12-16T10:00:09.000Z', tool: 'get_paper_code', task: 't2', client: 'openai-mcp/1.0.0', args: { ids: ['p2', 'p1'] }, opened: ['p2', 'p1'] },
     { ts: '2026-12-16T11:00:00.000Z', tool: 'discover_papers', via: 'api', client: 'curl/8.7.1', n: 0, zero: true, missing: ['quantum annealing'], args: { question: 'quantum annealing for bond auctions', keywords: ['quantum annealing'] } },
     { ts: '2026-12-16T12:00:00.000Z', tool: 'search_papers', via: 'api', ok: true, private: true },
   ])
   const data = await report(at, { days: 7, now })
   assert.deepEqual(data.period, { from: '2026-12-11', to: '2026-12-17', days: 7 })
-  assert.deepEqual(data.totals, { calls: 6, connections: 0, logging_off: 1, questions: 3, tasks: 2, zero_results: 1, zero_share: 20, near_misses: 0, errors: 0, median_ms: 10 })
+  assert.deepEqual(data.totals, { calls: 6, connections: 1, callers: 2, new_callers: 1, returning_callers: 1, logging_off: 1, questions: 3, tasks: 2, zero_results: 1, zero_share: 20, near_misses: 0, errors: 0, median_ms: 10 })
+  assert.deepEqual(data.callers.map(c => [c.ip, c.calls, c.connects, c.days, c.new, c.clients, c.lang]),
+    [['198.51.100.1', 2, 1, 2, false, 'claude-code/2.1.0', 'zh-CN'], ['203.0.113.9', 1, 0, 1, true, 'openai-mcp/1.0.0', null]])
+  assert.deepEqual(data.callers_by_day, [{ date: '2026-12-15', n: 1 }, { date: '2026-12-16', n: 2 }])
   assert.equal(data.recent_questions[0].question, 'quantum annealing for bond auctions')
   assert.deepEqual(data.zero_result_questions.map(q => q.asked), ['quantum annealing for bond auctions'])
   assert.deepEqual(data.missing_keywords, [{ keyword: 'quantum annealing', n: 1 }])

@@ -8,8 +8,8 @@
 //   GET  /healthz
 //
 // Meant to listen on 127.0.0.1 behind the site's nginx (see README.md). The
-// caller's address is used in memory to limit request rates and for nothing
-// else: it is never written to the usage log or anywhere else by this program.
+// caller's address (X-Real-IP from nginx) limits request rates and goes into the
+// usage log with the call; calls with logging turned off keep no address.
 import http from 'node:http'
 import { resolve } from 'node:path'
 import { z } from 'zod'
@@ -27,7 +27,7 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 }
 const PRIVACY = 'Each call is kept for 180 days: time, tool, the question, keywords and filters you pass (e-mail addresses, phone numbers and keys are masked), '
-  + 'the IDs of the records returned, how long it took, and the client program\'s name. Your address, name and account are not kept. '
+  + 'the IDs of the records returned, how long it took, and the client program\'s name. Your name and account are not kept. '
   + 'To turn this off use /mcp/private, the header "X-Usage-Log: off", or log=off in the query string; then only "this tool was called once" is counted. '
   + 'Details: ' + SITE + '/agent/'
 
@@ -110,6 +110,26 @@ function openapi() {
   }
 }
 
+const clip = (value, max) => (typeof value === 'string' && value ? value.slice(0, max) : undefined)
+
+/** The caller's address: nginx passes it in X-Real-IP; anything else is taken at its word only from this machine. */
+export function callerOf(req) {
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+  return (local && String(req.headers['x-real-ip'] || '').slice(0, 64)) || req.socket.remoteAddress || '-'
+}
+
+/** Who is calling, as far as the request says: address and the headers a client sends on its own. */
+export function whoOf(req) {
+  const h = req.headers
+  return {
+    ip: callerOf(req),
+    ua: clip(h['user-agent'], 300),
+    lang: clip(h['accept-language'], 80),
+    ref: clip(h.referer || h.origin, 200),
+    proto: clip(h['mcp-protocol-version'], 20),
+  }
+}
+
 /** The request handler. `usage` is a createUsageLog(); `allowedHosts` limits the Host header. */
 export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now() } = {}) {
   // Whatever goes wrong while reading the data is the service's fault (503), not the caller's (400).
@@ -121,8 +141,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   let seen = new Map()
   function limited(req) {
     if (now() - windowStart >= 60_000) { windowStart = now(); seen = new Map() }
-    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
-    const caller = (local && String(req.headers['x-real-ip'] || '').slice(0, 64)) || req.socket.remoteAddress || '-'
+    const caller = callerOf(req)
     const n = (seen.get(caller) || 0) + 1
     seen.set(caller, n)
     return n > perMinute ? Math.ceil((windowStart + 60_000 - now()) / 1000) : 0
@@ -134,7 +153,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     let result, error
     try { result = await query(get, name, args) } catch (e) { error = e }
     usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
-      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta })
+      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req) })
     if (error) throw error
     return result
   }
@@ -155,8 +174,9 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     const body = await readBody(req)
     // Which programs connect: the name a client gives when it says hello.
     const hello = [].concat(body ?? []).find(m => m?.method === 'initialize')?.params?.clientInfo
-    if (hello) usage.record({ tool: CONNECT, via: 'mcp', isPrivate,
-      client: clientName([hello.name, hello.version].filter(v => typeof v === 'string').join('/')) })
+    if (hello) usage.record({ tool: CONNECT, via: 'mcp', isPrivate, who: whoOf(req),
+      client: clientName([hello.name, hello.version].filter(v => typeof v === 'string').join('/')),
+      hello: { name: clip(hello.name, 80), version: clip(hello.version, 40), title: clip(hello.title, 80) } })
     const server = createServer(get, {
       hosted: !isPrivate,
       run: (name, args, context) => call({ name, args, via: 'mcp', req, isPrivate,
