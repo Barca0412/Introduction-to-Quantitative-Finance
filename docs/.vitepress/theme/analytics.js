@@ -42,6 +42,8 @@ export function classifyLink(href, origin) {
   const full = `${host}${path}`
 
   if (path.endsWith('.pdf')) return ['pdf-open', { file: fileName(url) }]
+  // An arXiv paper opened in the site's reader (/arxiv/read?id=…, any language or base): counted as before, by file name.
+  if (url.origin === origin && /\/arxiv\/read$/.test(path) && url.searchParams.get('id')) return ['pdf-open', { file: clip(`${url.searchParams.get('id')}.pdf`) }]
   if (host === 'huggingface.co' && path.startsWith('/datasets/')) return ['dataset-open', { target: 'huggingface' }]
   if (full.startsWith(`${REPO}/releases`)) return ['dataset-open', { target: 'github-release' }]
   if (full.startsWith(REPO)) {

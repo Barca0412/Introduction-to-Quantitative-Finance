@@ -118,6 +118,68 @@ function similarIds(radar, id) {
   return scored.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, SIMILAR).map(([other]) => other)
 }
 
+// ---- Where a reader goes next: the authors' other papers and the paper's research areas ----
+const AUTHOR_GROUPS = 2
+const AUTHOR_PAPERS = 3
+/** Map author id -> shown papers of that author, newest first (radar.papers order); built once. */
+function papersByAuthor(radar) {
+  if (!radar.byAuthor) {
+    radar.byAuthor = new Map()
+    for (const entry of radar.papers) {
+      for (const author of entry.detail?.au || []) {
+        if (!author.id || !author.page) continue
+        if (!radar.byAuthor.has(author.id)) radar.byAuthor.set(author.id, [])
+        radar.byAuthor.get(author.id).push(entry.record)
+      }
+    }
+  }
+  return radar.byAuthor
+}
+
+/**
+ * Up to two authors of the paper with other papers on the radar, most papers first, each with
+ * up to three of those papers (newest first, no paper twice): [{ name, page, count, papers }].
+ * `count` includes this paper, as the author's page does.
+ */
+export function authorPapers(radar, entry, code) {
+  const index = papersByAuthor(radar)
+  const seen = new Set([entry.record.id])
+  const authors = (entry.detail?.au || []).filter((a) => a.page && (index.get(a.id)?.length || 0) > 1)
+    .map((a, order) => ({ a, order, count: index.get(a.id).length }))
+    .sort((x, y) => y.count - x.count || x.order - y.order)
+  const out = []
+  for (const { a, count } of authors) {
+    const papers = index.get(a.id).filter((r) => !seen.has(r.id)).slice(0, AUTHOR_PAPERS)
+    if (!papers.length) continue
+    papers.forEach((r) => seen.add(r.id))
+    out.push({ name: a.n, page: a.page, count, papers: papers.map((r) => ({ slug: paperSlug(r.id), title: r.t || r.id, date: r.d || '' })) })
+    if (out.length === AUTHOR_GROUPS) break
+  }
+  return out
+}
+
+/** Map topic id -> number of shown papers in it (research areas and methods); built once. */
+function topicCounts(radar) {
+  if (!radar.topicCounts) {
+    radar.topicCounts = new Map()
+    for (const { record } of radar.papers) {
+      for (const id of new Set([...(record.fd || []), ...(record.m || [])])) radar.topicCounts.set(id, (radar.topicCounts.get(id) || 0) + 1)
+    }
+  }
+  return radar.topicCounts
+}
+
+/** The paper's research areas, then its methods, each with its topic page (/arxiv/topic/<id>/): [{ id, kind, name, count }]. */
+export function paperTopics(radar, record, code) {
+  const tax = radar.taxonomy
+  const counts = topicCounts(radar)
+  const known = (group, id) => (tax[group] || []).some((t) => t.id === id)
+  return [
+    ...(record.fd || []).filter((id) => known('finance_domains', id)).map((id) => ({ id, kind: 'domain', name: nameIn(tax, 'finance_domains', id, code) })),
+    ...(record.m || []).filter((id) => known('methods', id)).map((id) => ({ id, kind: 'method', name: nameIn(tax, 'methods', id, code) })),
+  ].filter((t, i, all) => t.id !== 'none' && all.findIndex((o) => o.id === t.id) === i).map((t) => ({ ...t, count: counts.get(t.id) || 0 }))
+}
+
 const nameIn = (taxonomy, group, id, code) => {
   const item = (taxonomy[group] || []).find((entry) => entry.id === id)
   return item ? (code !== 'zh' && item[code]) || item.zh || id : id
@@ -168,6 +230,9 @@ export function paperView(radar, entry, code, abstract = '') {
   const institutions = detail?.ins?.length
     ? detail.ins.map((i) => (code === 'zh' ? i.n : i.ne || i.n)).filter(Boolean)
     : record.f || []
+  // The same names with their pages on the radar (/arxiv/author?id=…, /arxiv/institution?id=…), where they have one.
+  const authorPages = detail?.au?.length ? detail.au.filter((a) => a.n).map((a) => a.page || '') : []
+  const institutionPages = detail?.ins?.length ? detail.ins.filter((i) => (code === 'zh' ? i.n : i.ne || i.n)).map((i) => i.page || '') : []
   const keywords = (record.kn || []).map(([, label, , labelEn]) => (code === 'zh' ? label : labelEn || label)).filter(Boolean)
   const relevance = record.r === 3 ? 3 : 2
   const relevanceNames = { ...(code === 'zh' ? tax.relevance : tax[`relevance_${code}`] || tax.relevance), 2: translate(code, 'papers.relevanceName2') }
@@ -181,8 +246,10 @@ export function paperView(radar, entry, code, abstract = '') {
     title: record.t || record.id,
     date: record.d || '',
     authors,
+    authorPages,
     authorCount: Math.max(record.an || 0, authors.length),
     institutions,
+    institutionPages,
     isArxiv: record.ar === 1,
     abs: record.u || '',
     pdf: record.p || '',
@@ -204,6 +271,8 @@ export function paperView(radar, entry, code, abstract = '') {
     // [{ url, label, source }]: links the authors wrote (GitHub, GitLab, Hugging Face).
     code: codeLinks(record.cu),
     similar,
+    byAuthors: authorPapers(radar, entry, code),
+    topics: paperTopics(radar, record, code),
   }
 }
 
@@ -416,15 +485,15 @@ export function archiveRoutes(code, dir = DATA_DIR) {
 /**
  * Map site path -> the content of every generated page, for its "last changed" date: the
  * paper pages and the papers by month in each language, the weekly digests and their list. A paper page's similar
- * papers are left out: they shift a little whenever new papers arrive, which is not a change
- * to the page's own content.
+ * papers, its authors' other papers and its topic counts are left out: they shift a little whenever new papers
+ * arrive, which is not a change to the page's own content.
  */
 export function pageContents(codes, dir = DATA_DIR, historyFile = HISTORY_FILE) {
   const out = new Map()
   for (const code of codes) {
     const prefix = code === 'zh' ? '' : `/${code}`
     for (const { params } of paperRoutes(code, dir, historyFile)) {
-      const { similar, ...paper } = params.paper
+      const { similar, byAuthors, topics, ...paper } = params.paper
       out.set(`${prefix}/arxiv/paper/${params.id}/`, { paper, description: params.description })
     }
     for (const { params } of archiveRoutes(code, dir)) {

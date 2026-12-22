@@ -189,6 +189,7 @@ def pct(part: float, whole: float) -> Optional[float]:
 # (prefix, section). Longer prefixes first. Paths are taken without the /en prefix.
 SECTIONS: List[Tuple[str, str]] = [
     ("/library/read", "研报阅读页"),
+    ("/arxiv/read", "论文阅读页"),
     ("/library/code", "复现代码页"),
     ("/library", "研报库"),
     ("/arxiv/paper", "论文详情页"),
@@ -507,6 +508,107 @@ def _funnel(visits_by_session: Dict[str, List[Dict]], steps: List[Tuple[str, Cal
     return out
 
 
+LOAD_BANDS = ("<2s", "2-5s", "5-15s", "15-60s", ">60s")
+READ_MARKS = ("25", "50", "75", "100")
+TIME_MARKS = ("30s", "2m", "5m", "10m")
+
+
+def _num(text: str) -> Optional[float]:
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, str]]],
+                  titles: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """The site's PDF reader (PdfReader.vue, readerTracking.mjs): how PDFs loaded and how far people read.
+
+    Every reader-* event is one view of one file and carries `file` and `from` (arxiv | site). Progress
+    and time marks are sent once per view, so counting events counts views that got that far."""
+    titles = titles or {}
+    by_source: Dict[str, Dict[str, Any]] = {}
+    files: Dict[str, Dict[str, Any]] = {}
+    total: Counter = Counter()
+    marks: Counter = Counter()
+    times: Counter = Counter()
+    exits: Counter = Counter()
+    pages: List[float] = []
+
+    def src_row(name: str) -> Dict[str, Any]:
+        return by_source.setdefault(name, {"ready": 0, "error": 0, "abandon": 0,
+                                           "load": Counter(), "waited": Counter()})
+
+    for e in custom:
+        name = e.get("event_name") or ""
+        if not name.startswith("reader-"):
+            continue
+        props = dict(data_by_event.get(e["event_id"], []))
+        f = props.get("file") or "（未知）"
+        src = props.get("from") or "arxiv"
+        fr = files.setdefault(f, {"file": f, "from": src, "ready": 0, "abandon": 0, "error": 0,
+                                  "p50": 0, "p100": 0, "t2m": 0, "readers": set()})
+        sr = src_row(src)
+        kind = name[len("reader-"):]
+        if kind in ("ready", "error", "abandon"):
+            total[kind] += 1
+            sr[kind] += 1
+            fr[kind] += 1
+            if kind == "ready":
+                sr["load"][props.get("load") or "?"] += 1
+                fr["readers"].add(e["session_id"])
+                n = _num(props.get("pages", ""))
+                if n:
+                    pages.append(n)
+            elif kind == "abandon":
+                sr["waited"][props.get("waited") or "?"] += 1
+        elif kind == "progress":
+            mark = props.get("pct") or ""
+            marks[mark] += 1
+            if mark == "50":
+                fr["p50"] += 1
+            if mark == "100":
+                fr["p100"] += 1
+        elif kind == "time":
+            t = props.get("t") or ""
+            times[t] += 1
+            if t == "2m":
+                fr["t2m"] += 1
+        elif kind == "exit":
+            exits[props.get("via") or "?"] += 1
+
+    tried = total["ready"] + total["error"] + total["abandon"]
+
+    def title_of(f: str) -> str:
+        stem = re.sub(r"\.pdf$", "", f, flags=re.I)
+        if re.fullmatch(r"\d{4}\.\d{4,5}(v\d+)?", stem):
+            base = re.sub(r"v\d+$", "", stem)
+            for path in (f"/arxiv/paper/{base}/", f"/arxiv/paper/{base}", f"/en/arxiv/paper/{base}/", f"/en/arxiv/paper/{base}"):
+                if titles.get(path):
+                    return titles[path].split(" | ")[0]
+            return f"arXiv {stem}"
+        return stem
+
+    file_rows = sorted(files.values(), key=lambda r: (-r["ready"], -r["abandon"], r["file"]))[:40]
+    return {
+        "tried": tried,
+        "ready": total["ready"], "error": total["error"], "abandon": total["abandon"],
+        "abandon_rate": pct(total["abandon"], tried),
+        "progress": [[m, marks[m]] for m in READ_MARKS],
+        "time": [[t, times[t]] for t in TIME_MARKS],
+        "exits": [[k, v] for k, v in exits.most_common()],
+        "median_pages": sorted(pages)[len(pages) // 2] if pages else None,
+        "sources": {k: {"ready": v["ready"], "error": v["error"], "abandon": v["abandon"],
+                        "abandon_rate": pct(v["abandon"], v["ready"] + v["error"] + v["abandon"]),
+                        "load": [[b, v["load"][b]] for b in LOAD_BANDS],
+                        "waited": [[b, v["waited"][b]] for b in LOAD_BANDS]}
+                    for k, v in sorted(by_source.items())},
+        "files": [{"file": r["file"], "title": title_of(r["file"]), "from": r["from"], "ready": r["ready"],
+                   "readers": len(r["readers"]), "abandon": r["abandon"], "error": r["error"],
+                   "p50": r["p50"], "p100": r["p100"], "t2m": r["t2m"]} for r in file_rows],
+    }
+
+
 def _on_english(e: Dict) -> bool:
     path = e.get("url_path") or ""
     return path == "/en" or path.startswith("/en/")
@@ -696,6 +798,8 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("论文雷达", lambda e: _is_page(e, "论文雷达")),
                 ("论文详情页", lambda e: _is_page(e, "论文详情页")),
                 ("去看原文", lambda e: e.get("event_name") in ("outbound", "pdf-open")),
+                ("在站内读到一半", lambda e: e.get("event_name") == "reader-progress"
+                 and any(k == "pct" and v in ("50", "75", "100") for k, v in data_by_event.get(e["event_id"], []))),
             ])},
         ]
 
@@ -744,6 +848,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             "events": events_table,
             "event_props": {k: top(v, 15) for k, v in props.items()},
             "read_depth": depth,
+            "reading": reading_stats(custom, data_by_event, titles),
             "funnels": funnels,
             "journeys": top(journeys, 20),
             "pages_per_visit": {str(k): v for k, v in sorted(steps_count.items())},
@@ -764,7 +869,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             "channel": channel(first_page.get("referrer_domain"), first_page.get("utm_source"), first_page.get("utm_medium")),
             "referrer": first_page.get("referrer_domain") or "",
             "steps": [{"t": iso(e["_t"]), "kind": "page" if e["event_type"] == "1" else "event",
-                       "what": (clean_path(e["url_path"]) + (("?" + e["url_query"].lstrip("?")) if e.get("url_query") and section_of(e["url_path"]) in ("研报阅读页", "复现代码页") else ""))
+                       "what": (clean_path(e["url_path"]) + (("?" + e["url_query"].lstrip("?")) if e.get("url_query") and section_of(e["url_path"]) in ("研报阅读页", "论文阅读页", "复现代码页") else ""))
                        if e["event_type"] == "1" else e.get("event_name", ""),
                        "title": e.get("page_title", "") if e["event_type"] == "1" else
                        "，".join(f"{k}={v}" for k, v in data_by_event.get(e["event_id"], []))}

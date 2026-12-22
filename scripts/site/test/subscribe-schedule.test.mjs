@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { KEYS, afterClose, delayFor, makeStore, readState, saveState, tick } from '../../../docs/.vitepress/theme/subscribeSchedule.mjs'
+import { KEYS, afterClose, delayFor, isReaderPath, makeStore, readState, saveState, tick } from '../../../docs/.vitepress/theme/subscribeSchedule.mjs'
 
 class FakeStorage {
   constructor(entries = {}) { this.map = new Map(Object.entries(entries)) }
@@ -77,4 +77,15 @@ test('blocked storage falls back to memory for this page', () => {
   saveState(store, state)
   assert.equal(readState(store).round, 1)
   assert.equal(readState(makeStore(null)).round, 0)
+})
+
+test('no card in the PDF reader: the time counts, the card waits for the next page', () => {
+  const state = { subscribed: false, round: 0, seconds: 0 }
+  const inReader = { visible: true, open: false, hold: true }
+  for (let s = 0; s < delayFor(0) + 300; s++) assert.equal(tick(state, inReader), false)
+  assert.equal(state.seconds, delayFor(0)) // due, held, not running on
+  assert.equal(tick(state, reading), true) // first second on another page
+  assert.equal(state.seconds, 0)
+  for (const p of ['/arxiv/read', '/en/arxiv/read', '/Introduction-to-Quantitative-Finance/library/read', '/library/read.html']) assert.ok(isReaderPath(p), p)
+  for (const p of ['/arxiv/papers', '/arxiv/paper/2612.16415/', '/library/', '/library/code', '/reader']) assert.ok(!isReaderPath(p), p)
 })
