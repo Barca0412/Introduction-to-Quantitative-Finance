@@ -163,6 +163,14 @@ class Checks(unittest.TestCase):
                 fulltext.validate(raw, ITEM, pages())
             self.assertIn(why, str(caught.exception))
 
+    def test_thousands_written_with_a_space_are_read_as_one_number(self):
+        # The journal writes "388 729"; in a table the PDF text runs the next cell into it ("219 8260.8016").
+        paper = fulltext._Paper(["样本数\n\n388 729\n\n383 919\n", "控制 控制 219 8260.8016 corrupt (4)\n2015 2016 年"])
+        for number in ("388729", "383919", "219826", "826"):
+            self.assertIn(number, paper.numbers)
+        for number in ("52016", "2198", "8262"):  # not parts of two years, nor of a number and its neighbour
+            self.assertNotIn(number, paper.numbers)
+
     def test_a_paper_without_data_is_stored_as_empty(self):
         none = fulltext.validate(answer(sample_zh="", sample_en="", period_zh="", period_en="none", filters_zh=[], filters_en=[],
                                         variables=[], controls=[], sources=[], quote=""), ITEM, pages())
@@ -215,6 +223,9 @@ class Run(unittest.TestCase):
             # First round: a made-up database is rejected, an unknown id and a paper without a text here are not ours to judge.
             (folder / "answer_001.json").write_text(json.dumps({"answers": [
                 changed(("sources", 0, "name"), "Wind"), answer(id="doi:10.1/x"), answer(id="doi:10.1/nobody"), "not an object"]}, ensure_ascii=False), encoding="utf-8")
+            # study.py's answer for the same paper sits in the same folder: it is not an answer about the data.
+            (folder / "answer_s1_001.json").write_text(json.dumps({"answers": [
+                {"id": ITEM["id"], "title": ITEM["title"], "question_zh": "研究什么", "theories": [], "methods": []}]}, ensure_ascii=False), encoding="utf-8")
             first = fulltext.import_answers(store, texts, folder, "test")
             self.assertEqual(first, {"kept": 0, "rejected": 1, "unknown": 3})
             self.assertNotIn("data_full", store["items"][0])

@@ -1,21 +1,21 @@
 # 研报库 →「学术论文」→「顶刊新论文」的期刊清单：每家期刊近一年发表的全部论文。
-# 只取标题、作者、日期和链接；摘要只给大模型写中文概括用，写完就删，网站上不放原摘要。
-# 2026-12-13 逐家实测过。
+# 取标题、作者、单位、日期、链接和摘要；摘要放在每篇论文自己的页面上，列表只放我们写的概括。
+# 2026-12-13 逐家实测过；世界经济、中国工业经济 2026-12-22 实测。
 #
 # 每个期刊：
 #   id        唯一，也用在数据文件里
 #   name      中文名（页面上显示）；name_en 英文名
 #   group     overseas（海外）/ domestic（国内）
 #   kind      crossref：Crossref 按 ISSN 取（海外期刊都可以）；magtech：国内期刊常用的
-#             玛格泰克期刊网站（当期目录 → 每期目录 → 文章页）
+#             玛格泰克期刊网站（当期目录 → 每期目录 → 文章页）；magtech2：玛格泰克的新版网站
+#             （过刊目录 → 每期目录 → 文章页）；ajcass：社科院期刊网站（每月一期的目录 → 文章页）
 #   finance   true：这本期刊不只发金融论文，模型只收金融、经济和会计方面的（Management Science）；
 #             strict：经济学期刊，模型只收有金融问题的论文（资产价格、银行、公司金融、家庭金融、
 #             金融市场、货币与金融稳定等）
 # AFA、EFA 年会的论文在研报库「金融学会议」一栏（scripts/conferences/）。
 #
-# 第二批国内期刊（官网从海外打不开，等服务器同步脚本跑通后放到国内服务器上抓）：
-# 经济研究、管理世界（超时）；数量经济技术经济研究、统计研究（403）。
-# 中国工业经济：官网目录靠页面脚本加载，暂不收；管理科学学报：当期页面是空壳，暂不收。
+# 还没收的国内期刊：经济研究（官网接口不给摘要，全文入口没找到）、管理世界（官网只有当期目录，
+# 没有论文全文）；数量经济技术经济研究、统计研究（403）；管理科学学报（当期页面是空壳）。
 
 journals:
   - {id: jf, name: Journal of Finance, name_en: Journal of Finance, group: overseas, kind: crossref, issn: 0022-1082}
@@ -39,3 +39,19 @@ journals:
     kind: magtech
     home: http://www.jryj.org.cn/CN/1002-7246/current.shtml
     config: {base: 'http://www.jryj.org.cn', current: 'http://www.jryj.org.cn/CN/1002-7246/current.shtml'}
+  - id: sj
+    name: 世界经济
+    name_en: The Journal of World Economy
+    group: domestic
+    kind: magtech2
+    finance: strict
+    home: https://sjjj.magtech.com.cn/CN/current
+    config: {base: 'https://sjjj.magtech.com.cn'}
+  - id: cie
+    name: 中国工业经济
+    name_en: China Industrial Economics
+    group: domestic
+    kind: ajcass
+    finance: strict
+    home: http://ciejournal.ajcass.com
+    config: {base: 'http://ciejournal.ajcass.com'}

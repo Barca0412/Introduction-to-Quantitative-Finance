@@ -274,7 +274,7 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
 .pp-vars code { margin-inline-start: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface); font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12.5px; font-weight: 400; overflow-wrap: anywhere; }
 .pp-controls { padding-block-end: 6px; font-size: 14.5px; line-height: 28px; }
 /* Question, theory and methods: a name on its own line, what it does here under it; rows of a list are set apart. */
-.pp-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pp-points { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .pp-points strong { font-weight: 600; }
 .pp-points p { margin: 1px 0 0 !important; font-size: 14.5px; line-height: 23px; }
 /* Paragraphs and equations (Rich): a paragraph to a thought, an equation centred on a line of its own. */

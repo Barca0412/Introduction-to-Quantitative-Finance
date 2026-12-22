@@ -76,6 +76,8 @@ def needs(item: Dict[str, Any]) -> bool:
 
 def pdf_url(item: Dict[str, Any], journal: Dict[str, Any]) -> str:
     """Where the journal's site serves the paper's PDF to everyone, or '' when we know no such address."""
+    if re.match(r"https?://", item.get("pdf") or ""):
+        return item["pdf"]  # the address the article page itself gives (世界经济, 中国工业经济)
     if journal.get("kind") == "magtech":
         m = re.match(r"(https?://[^/]+/)CN/abstract/abstract(\d+)\.shtml", item.get("url", ""))
         if m:
@@ -243,6 +245,10 @@ class _Paper:
         text = clean("".join(pages))
         joined = re.sub(r"(?<=\d)[,，](?=\d{3}(?!\d))", "", text)
         self.numbers = set(re.findall(r"\d+", text)) | set(re.findall(r"\d+", joined)) | set(re.findall(r"\d+", re.sub(r"\s+", "", joined)))
+        # A journal that writes thousands with a space ("388 729"): the number, and its groups. In a table the PDF text
+        # can run it into the next cell ("219 8260.8016" is 219 826 and 0.8016), so a decimal may follow directly.
+        for spaced in re.findall(r"(?<![\d.])\d{1,3}(?: \d{3})+(?=\D|$|\d\.\d)", text):
+            self.numbers |= {spaced.replace(" ", ""), *spaced.split(" ")}
         # "每百人" may be written "per 100 people" in English.
         self.numbers |= {n for word, n in (("每百", "100"), ("每千", "1000"), ("每万", "10000")) if word in text}
 
@@ -445,8 +451,13 @@ def export_batches(items: List[Dict[str, Any]], texts: Dict[str, List[str]], dir
     return n
 
 
+STUDY_KEYS = ("question_zh", "theories", "hypotheses", "methods")  # an answer to study.py's question, not to this one
+
+
 def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory: Path, by: str) -> Dict[str, int]:
-    """Answer files are read in name order, so a later round's answer replaces an earlier one's."""
+    """Answer files are read in name order, so a later round's answer replaces an earlier one's. study.py keeps its
+    answer files in the same folder: they are left alone, or each would be stored as a paper without data and
+    would hide the rejection of that paper's real answer."""
     by_id = {it["id"]: it for it in store["items"]}
     got, rejected, kept = {"kept": 0, "rejected": 0, "unknown": 0}, {}, set()
     for path in sorted(directory.glob("answer_*.json")):
@@ -456,6 +467,8 @@ def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory
             rejected[path.name] = {"file": path.name, "why": "not a JSON object with answers"}
             continue
         for raw in answers:
+            if isinstance(raw, dict) and any(key in raw for key in STUDY_KEYS):
+                continue
             item = by_id.get(str((raw or {}).get("id", ""))) if isinstance(raw, dict) else None
             if item is None or item["id"] not in texts:
                 got["unknown"] += 1

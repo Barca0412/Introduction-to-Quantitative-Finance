@@ -171,6 +171,15 @@ def english_abstract(text: str) -> str:
     return best
 
 
+def english_page(text: str) -> Dict[str, str]:
+    """The newer Magtech template (世界经济): the English article page carries the journal's own English
+    title and abstract in its metadata. {"abstract_en": …, "title_en": …}, each "" when the page has none."""
+    abstract = collect.plain(collect._meta(text, "citation_abstract") or collect._meta(text, "dc.description"), ABSTRACT_MAX)
+    title = collect.plain(collect._meta(text, "citation_title") or collect._meta(text, "dc.title"), 400)
+    latin = lambda value: len(re.findall(r"[A-Za-z]", value)) > 0.6 * len(value)
+    return {"abstract_en": abstract if len(abstract) > 200 and latin(abstract) else "", "title_en": title if title and latin(title) else ""}
+
+
 def fetch(store: Dict[str, Any], journals: Dict[str, Dict[str, Any]], http: Callable = collect._get,
           wait: Callable = time.sleep, limit: int = 0, missing: bool = True) -> Dict[str, int]:
     """Abstracts for the shown papers that have none (not with missing=False: that lists every
@@ -186,13 +195,19 @@ def fetch(store: Dict[str, Any], journals: Dict[str, Dict[str, Any]], http: Call
         if found.get(it["id"]):
             it["abstract"] = found[it["id"]]
     english = 0
-    domestic = [it for it in shown if journals[it["src"]].get("kind") == "magtech" and "abstract_en" not in it and "/CN/" in it.get("url", "")]
+    domestic = [it for it in shown if journals[it["src"]].get("kind") in ("magtech", "magtech2") and "abstract_en" not in it and "/CN/" in it.get("url", "")]
     for it in domestic[:limit or None]:
         wait(collect.DELAY)
         try:
             response = http(it["url"].replace("/CN/", "/EN/"), collect.BROWSER_UA)
             response.encoding = response.apparent_encoding or "utf-8"
-            it["abstract_en"] = english_abstract(response.text)
+            if journals[it["src"]]["kind"] == "magtech2":
+                page = english_page(response.text)
+                it["abstract_en"] = page["abstract_en"]
+                if page["title_en"]:
+                    it["title_en"] = page["title_en"]  # the journal's own English title, in place of the model's
+            else:
+                it["abstract_en"] = english_abstract(response.text)
         except Exception:
             continue  # asked again next time
         english += bool(it["abstract_en"])
