@@ -72,7 +72,8 @@ test('the index and the OpenAPI description list every tool and say what is reco
   assert.equal(index.tools.length, 13)
   assert.equal(index.mcp.url, 'https://quant.hfthnu.com/mcp')
   assert.match(index.privacy, /180 days/)
-  assert.match(index.privacy, /address.*not kept/i)
+  assert.match(index.privacy, /name and account are not kept/i)
+  assert.ok(!/your address/i.test(index.privacy))
   const api = (await json('/api/v1/openapi.json')).body
   assert.equal(api.openapi, '3.1.0')
   assert.equal(Object.keys(api.paths).length, 13)
@@ -83,11 +84,11 @@ test('the index and the OpenAPI description list every tool and say what is reco
   assert.match(api.info.description, /log=off/)
 })
 
-test('a call is logged with the question and without any address; log=off keeps the count only', async t => {
+test('a call is logged with the question, the address and the client headers; log=off keeps the count only', async t => {
   const { json, logged, logDir } = await start(t)
   await json('/api/v1/discover_papers?question=' + encodeURIComponent('因子挖掘有代码吗？联系 me@example.com') + '&keywords=alpha+mining',
-    { headers: { 'user-agent': 'claude-code/2.1.0 (cli)', 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '203.0.113.9' } })
-  await json('/api/v1/get_paper?id=' + P.mining.id + '&log=off')
+    { headers: { 'user-agent': 'claude-code/2.1.0 (cli)', 'x-real-ip': '203.0.113.9', 'x-forwarded-for': '198.51.100.1', 'accept-language': 'zh-CN,zh;q=0.9', referer: 'https://quant.hfthnu.com/agent/' } })
+  await json('/api/v1/get_paper?id=' + P.mining.id + '&log=off', { headers: { 'x-real-ip': '203.0.113.10' } })
   await json('/api/v1/get_paper?id=' + P.genetic.id, { headers: { 'x-usage-log': 'off' } })
   const rows = await logged()
   assert.equal(rows.length, 3)
@@ -97,7 +98,9 @@ test('a call is logged with the question and without any address; log=off keeps 
   assert.deepEqual(Object.keys(rows[1]).sort(), ['ok', 'private', 'tool', 'ts', 'via'])
   assert.deepEqual(Object.keys(rows[2]).sort(), ['ok', 'private', 'tool', 'ts', 'via'])
   const everything = readdirSync(logDir).map(f => readFileSync(join(logDir, f), 'utf8')).join('\n')
-  for (const secret of ['203.0.113.9', '127.0.0.1', 'me@example.com', 'forwarded']) assert.ok(!everything.includes(secret), secret)
+  assert.deepEqual([rows[0].ip, rows[0].ua, rows[0].lang, rows[0].ref], ['203.0.113.9', 'claude-code/2.1.0 (cli)', 'zh-CN,zh;q=0.9', 'https://quant.hfthnu.com/agent/'])
+  // The address nginx vouches for, never the one a caller writes into X-Forwarded-For; none at all when logging is off.
+  for (const secret of ['198.51.100.1', '203.0.113.10', '127.0.0.1', 'me@example.com', 'forwarded']) assert.ok(!everything.includes(secret), secret)
 })
 
 test('the log counts what each tool really returned: only an empty search is a zero result', async t => {
