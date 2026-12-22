@@ -1,7 +1,7 @@
 <script setup>
 // 会议、征稿与竞赛（/events/、/en/events/）。版式参照 AI Pulse 的峰会页：标题与说明，
-// 领域 / 类型 / 节点筛选，「接下来 30 天」倒计时，「一年看全」十二个月小块，「全部日程」按月折叠，
-// 右侧栏写收录标准和订阅日历（手机上移到页尾）。数据在 data/events/events.json，构建时读入（events.data.js），
+// 领域 / 类型 / 节点筛选，「一年看全」（12-23 起放在最前：近三个月逐条展开、带倒计时和北京时间，之后九个月是小块），
+// 「全部日程」按月折叠，右侧栏是订阅日历、时区说明和纠错（手机上移到页尾）。数据在 data/events/events.json，构建时读入（events.data.js），
 // 页面不靠 JavaScript 也完整；浏览器里把时间换成当前时间，倒计时每分钟更新。
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { withBase } from 'vitepress'
@@ -9,7 +9,7 @@ import { useI18n } from '../../i18n/index.js'
 import { data } from '../../events.data.js'
 import {
   fields, types, moments, stages, stageOf, statuses, timeline, display, zoneLabel,
-  startDay, upcoming, beijingDate, ongoing, soon, countdown, monthsFrom, eventSource, calendarPath,
+  startDay, upcoming, beijingDate, ongoing, countdown, monthsFrom, eventSource, calendarPath,
 } from './events.mjs'
 import './events.css'
 
@@ -63,19 +63,40 @@ const place = (e) => e.location || t('events.placeUnconfirmed')
 const title = (e) => name(e.title)
 const short = (e) => e.short || name(e.title)
 
-// ---- 接下来 30 天 -----------------------------------------------------------------------------------
-const soonRows = computed(() => soon(shown.value, now.value, 30).map((r) => ({ r, c: countdown(r, now.value) })))
-
 // ---- 一年看全 ------------------------------------------------------------------------------------
 const SHOWN = 6
-const months = computed(() => monthsFrom(now.value, 12))
+// 从本月起的十二个月；本月剩下的日子里已经没有日程（月底常见）时，从下个月起算
+const months = computed(() => {
+  const all = monthsFrom(now.value, 13)
+  const left = shown.value.some((r) => startDay(r).slice(0, 7) === all[0] && upcoming(r, now.value))
+  return left ? all.slice(0, 12) : all.slice(1)
+})
 const year = computed(() => months.value.map((m, i) => {
   const items = shown.value.filter((r) => startDay(r).slice(0, 7) === m)
   const label = L.value
     ? new Intl.DateTimeFormat('en-GB', { month: 'short', ...(i === 0 || m.endsWith('-01') ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(m + '-01T00:00:00Z'))
     : (i === 0 || m.endsWith('-01') ? `${m.slice(0, 4)} 年 ` : '') + `${Number(m.slice(5))} 月`
-  return { m, label, items: items.slice(0, SHOWN), more: Math.max(0, items.length - SHOWN), moreHref: items.length > SHOWN ? anchor(items[SHOWN]) : '' }
+  return { m, label, all: items, items: items.slice(0, SHOWN), more: Math.max(0, items.length - SHOWN), moreHref: items.length > SHOWN ? anchor(items[SHOWN]) : '' }
 }))
+// 近三个月：每个月一栏，逐条写日期、倒计时、名称和节点；之后九个月沿用小块
+const NEAR = 3
+const NEAR_SHOWN = 6
+// 近三个月只列还没过去的（已经过去的在「全部日程」最下面的「已经过去」里）
+const near = computed(() => year.value.slice(0, NEAR).map((col) => {
+  const live = col.all.filter((r) => upcoming(r, now.value))
+  return {
+    ...col, count: live.length,
+    rows: live.slice(0, NEAR_SHOWN).map((r) => ({ r, c: r.status === 'official' ? countdown(r, now.value) : null })),
+    more: Math.max(0, live.length - NEAR_SHOWN), moreHref: live.length > NEAR_SHOWN ? anchor(live[NEAR_SHOWN]) : '',
+  }
+}))
+const later = computed(() => year.value.slice(NEAR))
+// 倒计时的一句话：正在举办、今天、还有几天（带时刻的到小时）
+function leftText(c) {
+  if (c.ongoing) return t('events.ongoing')
+  if (c.days === 0 && !c.timed) return t('events.today')
+  return c.timed ? t('events.nearLeftHours', { d: c.days, h: c.hours }) : t('events.nearLeft', { d: c.days })
+}
 const stageShort = (r) => name(stages[stageOf(r.kind)])
 
 // ---- 全部日程 ------------------------------------------------------------------------------------
@@ -140,34 +161,31 @@ const checkedText = (date) => t('events.checked', { date })
           <button v-if="filtered" type="button" class="ev-clear" @click="clear">{{ t('events.clear') }}</button>
         </div>
 
-        <!-- 接下来 30 天 -->
-        <section class="ev-block" aria-labelledby="ev-soon">
-          <div class="ev-block-head"><h2 id="ev-soon">{{ t('events.soonTitle') }}</h2><p>{{ t('events.soonLead') }}</p></div>
-          <p v-if="!soonRows.length" class="ev-empty">{{ t('events.soonEmpty') }}</p>
-          <ol v-else class="ev-soon">
-            <li v-for="{ r, c } in soonRows" :key="r.id" :data-field="r.event.field">
-              <div class="ev-count" :class="{ now: c.ongoing || c.days === 0 }">
-                <template v-if="c.ongoing"><b>{{ t('events.ongoing') }}</b></template>
-                <template v-else-if="c.timed"><small v-if="t('events.left')">{{ t('events.left') }}</small><b>{{ c.days }}</b><span>{{ t('events.days') }}</span><b>{{ c.hours }}</b><span>{{ t('events.hours') }}</span></template>
-                <template v-else-if="c.days === 0"><b>{{ t('events.today') }}</b></template>
-                <template v-else><small v-if="t('events.left')">{{ t('events.left') }}</small><b>{{ c.days }}</b><span>{{ t('events.days') }}</span></template>
-              </div>
-              <div class="ev-soon-body">
-                <p class="ev-soon-kind"><i aria-hidden="true"></i>{{ name(moments[r.kind]) }} · {{ dateText(r) }}</p>
-                <h3><a :href="eventSource(r)" target="_blank" rel="noopener">{{ title(r.event) }}</a></h3>
-                <p v-if="r.when.includes('T')" class="ev-times"><span>{{ t('events.official') }} {{ officialTime(r) }}</span><span>{{ t('events.beijing') }} {{ beijingTime(r) }}</span></p>
-                <p v-else-if="r.kind !== 'meeting'" class="ev-times"><span>{{ t('events.dayOnly') }}</span></p>
-                <p v-if="r.note" class="ev-note">{{ name(r.note) }}</p>
-              </div>
-            </li>
-          </ol>
-        </section>
-
-        <!-- 一年看全 -->
-        <section class="ev-block" aria-labelledby="ev-year">
+        <!-- 一年看全：近三个月逐条展开，之后九个月是小块 -->
+        <section class="ev-block ev-block-year" aria-labelledby="ev-year">
           <div class="ev-block-head"><h2 id="ev-year">{{ t('events.yearTitle') }}</h2><p>{{ t('events.yearLead') }}</p></div>
-          <div class="ev-year" role="list">
-            <div v-for="(col, i) in year" :key="col.m" role="listitem" :class="{ now: i === 0 }">
+          <div class="ev-near">
+            <section v-for="(col, i) in near" :key="col.m" class="ev-near-m" :class="{ now: i === 0 }" :aria-label="col.label">
+              <h3>{{ col.label }}<small>{{ t('events.nodeCount', { n: col.count }) }}</small></h3>
+              <p v-if="!col.rows.length" class="ev-near-empty">{{ t('events.nearEmpty') }}</p>
+              <ol v-else>
+                <li v-for="{ r, c } in col.rows" :key="r.id" :data-field="r.event.field" :class="{ est: r.status === 'estimate' }">
+                  <a :href="anchor(r)">
+                    <span class="ev-near-when"><span>{{ dateText(r) }}</span>
+                      <b v-if="c" class="ev-near-left" :class="{ hot: c.ongoing || c.days < 7 }">{{ leftText(c) }}</b>
+                      <em v-else>{{ name(statuses.estimate) }}</em>
+                    </span>
+                    <span class="ev-near-t">{{ title(r.event) }}</span>
+                    <span class="ev-near-k"><i aria-hidden="true"></i>{{ name(moments[r.kind]) }}<template v-if="r.when.includes('T') && r.status === 'official'"> · {{ t('events.beijing') }} {{ beijingTime(r) }}</template></span>
+                  </a>
+                </li>
+              </ol>
+              <a v-if="col.more" class="ev-pip-more" :href="col.moreHref">{{ t('events.yearMore', { n: col.more }) }}</a>
+            </section>
+          </div>
+          <h3 class="ev-later-h">{{ t('events.laterTitle') }}</h3>
+          <div class="ev-year is-later" role="list">
+            <div v-for="col in later" :key="col.m" role="listitem">
               <span class="ev-year-m">{{ col.label }}</span>
               <a v-for="r in col.items" :key="r.id" class="ev-pip" :class="{ est: r.status === 'estimate', past: !upcoming(r, now) }" :data-field="r.event.field" :href="anchor(r)" :title="`${title(r.event)} · ${name(moments[r.kind])} · ${dateText(r)} · ${name(statuses[r.status])}`">{{ short(r.event) }} <span>{{ stageShort(r) }}</span></a>
               <a v-if="col.more" class="ev-pip-more" :href="col.moreHref">{{ t('events.yearMore', { n: col.more }) }}</a>
@@ -236,7 +254,7 @@ const checkedText = (date) => t('events.checked', { date })
         </section>
       </div>
 
-      <aside class="ev-rail" :aria-label="t('events.railRuleTitle')">
+      <aside class="ev-rail" :aria-label="t('events.railCalTitle')">
         <section class="ev-box is-ink">
           <h2>{{ t('events.railCalTitle') }}</h2>
           <p>{{ t('events.railCal') }}</p>
@@ -244,14 +262,6 @@ const checkedText = (date) => t('events.checked', { date })
             <button type="button" class="ev-btn accent" @click="copyIcs">{{ copied ? t('events.railCalCopied') : t('events.railCalCopy') }}</button>
             <a class="ev-btn" :href="ics" download>{{ t('events.railCalDownload') }}</a>
           </div>
-        </section>
-        <section class="ev-box">
-          <h2>{{ t('events.railRuleTitle') }}</h2>
-          <p>{{ t('events.railRule') }}</p>
-        </section>
-        <section class="ev-box">
-          <h2>{{ t('events.railWhatTitle') }}</h2>
-          <ul><li v-for="w in t('events.railWhat')" :key="w">{{ w }}</li></ul>
         </section>
         <section class="ev-box">
           <h2>{{ t('events.railZoneTitle') }}</h2>

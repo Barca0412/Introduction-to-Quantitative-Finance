@@ -1,14 +1,15 @@
 <script setup>
 // 栏目条（用户 12-22 定）：页头下面一条，最左是栏目名（点它回栏目首页），右边是同一栏目的全部二级栏目，当前这项加粗、下面一道线。
-// 研究、资讯、开源与数据的各页都有；全景图、Agent 接入没有二级栏目，不显示。清单和页头下拉共用 sections.mjs。
+// 研究、资讯、开源与数据的各页都有；全景图、Agent 接入没有二级栏目，不显示；研究、开源与数据的总览页本身就是目录，也不显示。
+// 清单和页头下拉共用 sections.mjs。
 // 手机上左右滑，栏目名固定在最左边。
 import { computed, nextTick, ref, watch, onMounted } from 'vue'
 import { useI18n } from '../i18n/index.js'
-import { sectionsFor, sectionOf, isCurrentItem } from '../sections.mjs'
+import { sectionsFor, sectionOf, isCurrentItem, isSectionHome } from '../sections.mjs'
 
 const { t, link, path, code } = useI18n()
 const sec = computed(() => {
-  const id = sectionOf(path.value)
+  const id = !isSectionHome(path.value) && sectionOf(path.value)
   return id ? sectionsFor(code.value).find((s) => s.id === id && s.groups) : null
 })
 const here = (href) => isCurrentItem(href, path.value)

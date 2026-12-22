@@ -26,6 +26,19 @@
 .nw-lead { margin-block-start: 24px !important; max-inline-size: 36em; font-size: 1.125rem; line-height: 1.75; }
 .nw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-block-start: 32px; }
 .nw-actions .btn { font-family: inherit; font-size: 1rem; border: 0; cursor: pointer; }
+/* 首屏左下角「最近截稿」（12-23）：接下来三个官方截稿，填上标题区和右侧速览卡之间的空白 */
+.nw-deadlines { margin-block-start: 36px; max-inline-size: 640px; }
+.nw-deadlines h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-block-end: 10px; border-block-end: 1px solid var(--ink); font-size: 1rem; font-weight: 650; }
+.nw-deadlines h2 a { color: var(--muted); font-size: 13.5px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
+.nw-deadlines h2 a:hover { color: var(--ink); }
+.nw-deadlines ol { list-style: none; margin: 0; padding: 0; }
+.nw-deadlines li a { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding-block: 10px; border-block-end: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+.nw-deadlines li a:hover .nw-dl-t { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }
+.nw-dl-day { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.nw-dl-t { min-inline-size: 0; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.nw-dl-t small { margin-inline-start: 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
+.nw-dl-left { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.nw-dl-left.hot { padding: 0 6px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
 
 /* 本周速览 */
 .nw-dash { grid-column: 8 / span 5; padding: 24px 24px 20px; border-radius: var(--box); background: var(--surface); min-inline-size: 0; }

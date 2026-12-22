@@ -126,7 +126,7 @@ test('the events data file: valid, checked, organizer sources, both languages', 
 
 test('events page text exists in both languages', () => {
   for (const code of ['zh', 'en']) {
-    for (const key of ['events.title', 'events.soonTitle', 'events.yearTitle', 'events.allTitle', 'events.railCalTitle', 'events.switchNews', 'events.switchEvents', 'site.navEvents']) {
+    for (const key of ['events.title', 'events.yearTitle', 'events.laterTitle', 'events.allTitle', 'events.railCalTitle', 'events.switchNews', 'events.switchEvents', 'site.navEvents']) {
       assert.ok(MESSAGES[code][key], `${code} ${key}`)
     }
   }

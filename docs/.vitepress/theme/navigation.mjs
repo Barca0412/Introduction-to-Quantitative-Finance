@@ -8,7 +8,7 @@ export function sectionPath(href, base, origin) {
   return splitLocale('/' + url.pathname.slice(base.length)).rest.replace(/\.html$/, '')
 }
 
-export const IDLE_WARM = ['/library/', '/arxiv/', '/news/', '/agent/', '/tutorials/', '/contact']
+export const IDLE_WARM = ['/research/', '/library/', '/arxiv/', '/news/', '/open/', '/agent/', '/tutorials/', '/contact']
 
 export function canWarm(connection) {
   return !connection?.saveData && !['slow-2g', '2g', '3g'].includes(connection?.effectiveType)
