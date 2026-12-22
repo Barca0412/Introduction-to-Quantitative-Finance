@@ -130,6 +130,40 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                     e2 = str(uuid.uuid4())
                     events.append((e2, sid, vid, t + timedelta(seconds=40), path, None, (None,) * 3, None, title, 2, "outbound"))
                     data.append((e2, "host", rng.choice(["arxiv.org", "ssrn.com", "doi.org"])))
+                # the site's PDF reader (readerTracking.mjs): arXiv papers load slower than reports on the site's server
+                reader = None
+                if path.startswith("/arxiv/paper/") and rng.random() < 0.4:
+                    aid = path.rstrip("/").rsplit("/", 1)[-1]
+                    reader = ("/arxiv/read", "id=" + aid, aid + ".pdf", "arxiv")
+                elif path == "/library/read" and query and rng.random() < 0.6:
+                    reader = (path, query, query.rsplit("/", 1)[-1], "site")
+                if reader:
+                    rpath, rquery, rfile, src = reader
+                    rt = t + timedelta(seconds=25)
+                    if rpath != path:
+                        events.append((str(uuid.uuid4()), sid, vid, rt, rpath, rquery, (None,) * 3, None, "阅读论文", 1, None))
+
+                    def rev(name, at, **props):
+                        e3 = str(uuid.uuid4())
+                        events.append((e3, sid, vid, at, rpath, rquery, (None,) * 3, None, title, 2, name))
+                        for k, v in {"file": rfile, "from": src, **props}.items():
+                            data.append((e3, k, str(v)))
+                    slow = src == "arxiv" and rng.random() < 0.45
+                    if slow and rng.random() < 0.4:
+                        rev("reader-abandon", rt + timedelta(seconds=20), waited=rng.choice(["5-15s", "15-60s", ">60s"]))
+                    else:
+                        load = rng.choice(["5-15s", "15-60s", ">60s"]) if slow else rng.choice(["<2s", "<2s", "2-5s"])
+                        rev("reader-ready", rt + timedelta(seconds=8), pages=rng.choice([11, 18, 24, 32, 45]), load=load)
+                        for k, mark in enumerate((25, 50, 75, 100)):
+                            if rng.random() > 0.62:
+                                break
+                            rev("reader-progress", rt + timedelta(seconds=40 * (k + 1)), pct=mark)
+                        for k, mark in enumerate(("30s", "2m", "5m", "10m")):
+                            if rng.random() > 0.6:
+                                break
+                            rev("reader-time", rt + timedelta(seconds=35 + 60 * k), t=mark)
+                        if rng.random() < 0.5:
+                            rev("reader-exit", rt + timedelta(seconds=290), via=rng.choice(["back", "back", "source"]))
                 if rng.random() < 0.08:
                     e2 = str(uuid.uuid4())
                     events.append((e2, sid, vid, t + timedelta(seconds=45), path, None, (None,) * 3, None, title, 2, "subscribe-shown"))
@@ -179,7 +213,7 @@ def subscribers_db(path: Path, rng: random.Random, now: datetime) -> None:
         email = f"reader{i:02d}@{rng.choice(domains)}"
         lang = "en" if rng.random() < 0.2 else "zh"
         page_lang = None if i < 18 else ("en" if lang == "en" or rng.random() < 0.1 else "zh")  # recorded only from 12-22
-        db.execute("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        db.execute("INSERT INTO subscribers (email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at, confirmed_at, unsubscribed_at, reminded_at, lang, page_lang) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                    (email, json.dumps(rng.choice(picks)), status, None if status != "pending" else uuid.uuid4().hex,
                     uuid.uuid4().hex, created.isoformat(timespec="seconds"), sent.isoformat(timespec="seconds"),
                     confirmed and confirmed.isoformat(timespec="seconds"), unsub and unsub.isoformat(timespec="seconds"),
@@ -194,6 +228,25 @@ def subscribers_db(path: Path, rng: random.Random, now: datetime) -> None:
                                        "https://www.reuters.com/markets/x", "https://quant.hfthnu.com/arxiv/"], rng.randint(1, 3)):
                     t = (at + timedelta(hours=rng.randint(1, 30))).isoformat(timespec="seconds")
                     db.execute("INSERT OR IGNORE INTO clicks VALUES (?,?,?,?,?,1)", (week, r, url, t, t))
+    # opens of the weekly mails (some only by Apple Mail's or Gmail's picture proxy), sign-up pages, reasons for leaving
+    uas = [("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Thunderbird/128", ""), ("Mozilla/5.0", "apple"),
+           ("Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)", "gmail")]
+    for week, ago in (("2026-w50", 9), ("2026-w51", 2)):
+        for r in readers:
+            if rng.random() < 0.6:
+                first = now - timedelta(days=ago, hours=-rng.randint(0, 20))
+                n = rng.randint(1, 3)
+                db.execute("INSERT INTO opens VALUES (?,?,?,?,?)", (week, r, first.isoformat(timespec="seconds"),
+                                                                      (first + timedelta(hours=n)).isoformat(timespec="seconds"), n))
+                ua, proxy = rng.choice(uas)
+                db.execute("INSERT INTO hits (kind, week, email, url, at, ip, ua, proxy) VALUES ('open',?,?,NULL,?,?,?,?)",
+                           (week, r, first.isoformat(timespec="seconds"), f"10.1.0.{rng.randint(1, 250)}", ua, proxy))
+    for (email,) in db.execute("SELECT email FROM subscribers").fetchall():
+        db.execute("UPDATE subscribers SET source_page=?, source=? WHERE email=?",
+                   (rng.choice(["/", "/arxiv/", "/news/", "/en/arxiv/", "/weekly/2026-w50/"]), rng.choice(["header", "auto", "weekly", "menu"]), email))
+    for (email,) in db.execute("SELECT email FROM subscribers WHERE status='unsubscribed'").fetchall():
+        db.execute("INSERT INTO leaving VALUES (?,?,?,?)", (email, rng.choice(["too-often", "other"]), "想要更偏实务的内容。（合成数据）",
+                                                             (now - timedelta(days=1)).isoformat(timespec="seconds")))
     db.execute("INSERT INTO feedback (email, text, at) VALUES (?,?,?)", (readers[0] if readers else "reader00@sufe.edu.cn",
                "希望多一些高频交易和做市方向的论文。（合成数据）", (now - timedelta(days=1)).isoformat(timespec="seconds")))
     db.commit()

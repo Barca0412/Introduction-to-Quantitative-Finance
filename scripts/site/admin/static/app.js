@@ -7,7 +7,7 @@ const $ = (sel) => document.querySelector(sel)
 const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d' }
 const TABS = [
   ['overview', '概览'], ['subscribe', '订阅'], ['visitors', '访客'],
-  ['paths', '停留与轨迹'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
+  ['paths', '停留与轨迹'], ['reading', '阅读'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
 ]
 // neutral lines, told apart by shade and by dash: black, light gray, mid-gray dashed
 const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)']
@@ -68,7 +68,7 @@ function card(title, opts, ...body) {
     h('div', { class: 'head' }, h('h3', { text: title }), o.src ? h('span', { class: 'src', text: o.src }) : null),
     ...body,
     o.note ? h('p', { class: 'note', text: o.note }) : null,
-    o.umami ? h('p', { class: 'note' }, h('a', { href: umamiLink(o.umami), target: '_blank', rel: 'noopener', text: '到 Umami 里看明细 ↗' })) : null)
+    o.umami ? h('p', { class: 'note' }, h('a', { href: umamiLink(o.umami), target: '_blank', rel: 'noopener', text: '到 Umami 里看明细' })) : null)
 }
 function umamiLink(section) {
   const s = S.snap || {}
@@ -398,10 +398,22 @@ function pageSubscribe() {
       { t: '已退订', n: true, f: (r) => r.unsubscribed }], s.langs, { empty: '还没有读者' })))
     grid.append(card('在哪个站订阅的', { src: '订阅库', note: '只算已订阅和待确认的读者；12 月 22 日以前订阅的没有记录。' }, bars(s.page_langs)))
   }
+  if (s.source_pages) {
+    grid.append(card('从哪个页面订阅的', { src: '订阅库', note: '订阅框所在的页面。只算已订阅和待确认的读者；12 月 23 日以前订阅的没有记录。' }, bars(s.source_pages)))
+    grid.append(card('订阅框怎么打开的', { src: '订阅库', note: '读者点的是哪个按钮，或者订阅框自己弹出来。' }, bars(s.sources)))
+  }
   grid.append(card('读者来自哪里', { src: '按邮箱后缀认学校' }, bars(s.schools)))
   grid.append(card('读者选的方向', { src: '订阅库', note: '只算已订阅和待确认的读者。' }, bars(s.topics)))
   const t = T()
   const fun = t ? t.funnels.find((f) => f.name === '订阅框') : null
+  const db = (s.signup_funnel || {})[String(S.period)]
+  if (db) {
+    // the first two steps are Umami events (visitors, no addresses); the rest are rows in the readers' database
+    const steps = [...(fun ? fun.steps.slice(0, 2).map((st) => [st.step, st.n]) : []),
+      ['新的订阅记录', db.signups], ['确认信发出', db.confirm_sent], ['点了确认', db.confirmed]]
+    grid.append(card(`订阅漏斗（近 ${S.period} 天）`, { full: true, src: 'Umami 事件 + 订阅库', note: '前两步是 Umami 里的访客数，只计数、不记个人信息；后三步是订阅库里这段时间发生的数，同一个人可能跨了时段（例如上周提交、这周确认）。' },
+      bars(steps, { cls: 'funnel' })))
+  }
   if (fun) grid.append(card(`订阅框转化（近 ${S.period} 天）`, { src: 'Umami 事件', umami: 'events', note: '同一位访客在这段时间里先后做到哪一步。最后一步只算在订阅框上等到确认的人；在别的设备点确认的不在这里，看上面的「新确认」。' }, funnel(fun.steps)))
   for (const site of ['中文站', '英文站']) {
     const f = t ? t.funnels.find((x) => x.name === `订阅框（${site}）`) : null
@@ -412,12 +424,38 @@ function pageSubscribe() {
   out.push(h('h2', { text: '每期周报' }))
   out.push(h('div', { class: 'grid wide' }, ...(s.issues.length ? s.issues.map((i) => card(i.week, { src: i.first_sent_at ? `第一封 ${bj(i.first_sent_at)}` : '' },
     h('div', { class: 'tiles' }, tile('发出', i.sent), tile('被拒', i.failed), tile('不确定', i.unknown),
-      tile('点了链接的读者', i.readers_clicked, { sub: i.sent ? `占 ${Math.round((100 * i.readers_clicked) / i.sent)}%` : '' })),
+      tile('打开的读者', i.readers_opened == null ? null : i.readers_opened, { sub: i.sent ? `占 ${Math.round((100 * (i.readers_opened || 0)) / i.sent)}%；其中 ${i.readers_opened_own || 0} 人有自己邮件程序的打开` : '' }),
+      tile('打开次数', i.opens == null ? null : i.opens),
+      tile('点了链接的读者', i.readers_clicked, { sub: i.sent ? `占 ${Math.round((100 * i.readers_clicked) / i.sent)}%` : '' }),
+      tile('点击次数', i.clicks)),
+    i.open_proxies && i.open_proxies.length ? h('p', { class: 'note', text: `邮箱服务代取图片的读者：${i.open_proxies.map((r) => `${r[0]} ${r[1]} 人`).join('，')}。苹果邮件会在收信时预先加载图片，不管有没有打开；Gmail 打开时经它自己的服务器取图，IP 是 Google 的。QQ、163 等邮箱常默认不显示外部图片，这些读者打开了也记不到。` }) : null,
     bars(i.links.map((l) => [l.text, l.readers, l.url]), { label: (r) => r[0], suffix: () => ' 人', empty: '还没有人点' }),
     i.by_reader.length ? h('details', {}, h('summary', { text: `每位读者点了什么（${i.by_reader.length} 人）` }),
       table([{ t: '读者', f: (r) => r.email }, { t: '点了', f: (r) => r.links.map((l) => `${bj(l.at)} ${l.text}`).join('\n') }], i.by_reader)) : null,
+    i.opened_by && i.opened_by.length ? h('details', {}, h('summary', { text: `谁打开了（${i.opened_by.length} 人）` }),
+      table([{ t: '读者', f: (r) => r.email }, { t: '第一次', nw: true, f: (r) => bj(r.first_at) }, { t: '最近一次', nw: true, f: (r) => bj(r.last_at) },
+        { t: '次数', n: true, f: (r) => r.n }], i.opened_by)) : null,
     i.gateway_checks ? h('p', { class: 'note', text: `另有 ${i.gateway_checks} 次像是邮箱安全检查在逐条打开链接，没算进去。` }) : null))
     : [h('p', { class: 'empty', text: '还没发过周报' })])))
+
+  const fm = t && t.from_mail
+  if (fm) {
+    out.push(h('h2', { text: `从周报点进网站（近 ${S.period} 天）` }))
+    out.push(h('div', { class: 'tiles' }, tile('访问', fm.visits), tile('访客', fm.visitors), tile('每次看了几页', fm.pages_per_visit)))
+    out.push(h('div', { class: 'grid' },
+      card('按期', { src: 'Umami，utm_campaign', note: '链接里带 utm_source=weekly-mail 的访问，按周报期号分。' }, bars(fm.issues, { empty: '这段时间没有' })),
+      card('落在哪一页', { src: 'Umami，每次访问的第一页' }, bars(fm.landing, { empty: '这段时间没有' }))))
+  }
+
+  if (s.leaving) {
+    out.push(h('h2', { text: '退订原因' }))
+    out.push(h('div', { class: 'grid' },
+      card('选了哪一项', { src: '订阅库', note: '退订后的页面上一道选填题，不选的不在这里。' }, bars(s.leaving.reasons, { empty: '还没有人填' })),
+      card('写了什么', { src: '订阅库' }, s.leaving.recent.filter((x) => x.text).length
+        ? h('ul', { class: 'feedback' }, ...s.leaving.recent.filter((x) => x.text).map((x) => h('li', {},
+          h('div', { class: 'note', text: `${bj(x.at)} · ${x.email}` }), h('div', { text: x.text }))))
+        : h('p', { class: 'empty', text: '还没有' }))))
+  }
 
   out.push(h('h2', { text: '读者反馈' }))
   out.push(s.feedback.length ? h('ul', { class: 'feedback' }, ...s.feedback.map((f) => h('li', {},
@@ -471,6 +509,7 @@ function pageVisitors() {
   grid.append(card('页面读到哪', { src: '滚动到页面的 50% / 90%', note: '只在讲义和知识库页面上记，论文页、研报页不记。' }, bars([['读到一半', depth['50']], ['读到 90%', depth['90']]])))
   for (const [key, rows] of Object.entries(t.event_props || {})) {
     const [ev, prop] = key.split('|')
+    if (ev.startsWith('reader-')) continue // the 阅读 tab shows these
     grid.append(card(`${eventName(ev)}：${propName(prop)}`, { src: '事件属性' }, bars(rows)))
   }
   const ret = v.retention
@@ -491,6 +530,8 @@ const EVENT_NAMES = {
   'agent-pick': '接入页：选了工具', 'agent-way': '接入页：切换接入方式', 'agent-copy': '接入页：点复制',
   'agent-open': '接入页：点打开', 'agent-local': '接入页：本地安装选项', 'agent-section': '接入页：展开一栏',
   'agent-try': '接入页：试搜', 'agent-tab': '接入页：切换结果', 'agent-result': '接入页：点开试搜结果',
+  'reader-ready': '阅读器：PDF 显示出来', 'reader-error': '阅读器：PDF 打不开', 'reader-abandon': '阅读器：没加载完就走了',
+  'reader-progress': '阅读器：读到某处', 'reader-time': '阅读器：读满某个时长', 'reader-exit': '阅读器：离开',
 }
 const eventName = (n) => EVENT_NAMES[n] || n
 const propName = (p) => ({ file: '文件', host: '去了哪个网站', target: '目标', lecture: '哪一讲', page: '页面',
@@ -646,7 +687,62 @@ function pageOps() {
 }
 
 // ---------------------------------------------------------------- frame
-const PAGES = { overview: pageOverview, subscribe: pageSubscribe, visitors: pageVisitors, paths: pagePaths, ai: pageAiAgent, ops: pageOps }
+// ---------------------------------------------------------------- 阅读: the site's PDF reader
+const SOURCE_NAMES = { arxiv: '从 arXiv 加载', site: '从本站服务器加载' }
+const LOAD_NAMES = { '<2s': '2 秒内', '2-5s': '2–5 秒', '5-15s': '5–15 秒', '15-60s': '15–60 秒', '>60s': '超过 1 分钟' }
+const TIME_NAMES = { '30s': '满 30 秒', '2m': '满 2 分钟', '5m': '满 5 分钟', '10m': '满 10 分钟' }
+const PCT_NAMES = { 25: '读到四分之一', 50: '读到一半', 75: '读到四分之三', 100: '读到最后一页' }
+const EXIT_NAMES = { back: '点「论文页 / 研报库」回到站内', source: '点「在 arXiv 打开」' }
+
+function pageReading() {
+  const t = T()
+  if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
+  const r = t.reading
+  const out = [sourceNote('umami'), periodSwitch()]
+  out.push(h('p', { class: 'note', text: '站内 PDF 阅读器（论文和研报）记下的数据：PDF 加载了多久、有没有人等不及就走了、读到哪、读了多久。每打开一次阅读器算一次阅读；进度和时长每次阅读每个档位只记一次，时长只算页面在前台的时间。' }))
+  if (!r || !r.tried) {
+    out.push(h('p', { class: 'empty', text: '这段时间还没有阅读器的数据。阅读埋点上线之后才开始记。' }))
+    return out
+  }
+  const prog = Object.fromEntries(r.progress)
+  const times = Object.fromEntries(r.time)
+  const share = (n) => (r.ready ? `占显示出来的 ${Math.round((100 * n) / r.ready)}%` : '')
+  out.push(h('div', { class: 'tiles' },
+    tile('打开阅读器', r.tried, { sub: `显示出来 ${num(r.ready)} 次，打不开 ${num(r.error)} 次` }),
+    tile('没加载完就走了', r.abandon, { sub: r.abandon_rate == null ? '' : `占打开的 ${r.abandon_rate}%` }),
+    tile('读到一半以上', prog['50'], { sub: share(prog['50'] || 0) }),
+    tile('读到最后一页', prog['100'], { sub: share(prog['100'] || 0) }),
+    tile('读满 2 分钟', times['2m'], { sub: share(times['2m'] || 0) }),
+    tile('页数中位数', r.median_pages)))
+  const grid = h('div', { class: 'grid' })
+  for (const [src, s] of Object.entries(r.sources)) {
+    grid.append(card(`加载用时：${SOURCE_NAMES[src] || src}`, { src: `显示出来的 ${num(s.ready)} 次`, note: src === 'arxiv' ? 'PDF 由读者的浏览器直接从 arXiv 下载，要整份下完才显示。慢的多半是国内读者。' : null },
+      bars(s.load.map(([b, n]) => [LOAD_NAMES[b] || b, n]), { share: true, limit: 5 })))
+    grid.append(card(`没加载完就走了：${SOURCE_NAMES[src] || src}`, { src: s.abandon_rate == null ? '' : `${num(s.abandon)} 次，占打开的 ${s.abandon_rate}%`, note: '走之前等了多久。' },
+      bars(s.waited.filter(([, n]) => n).map(([b, n]) => [LOAD_NAMES[b] || b, n]), { empty: '没有人等不及就走' })))
+  }
+  grid.append(card('读到哪', { src: '阅读次数', note: '按读到过的最远一页算：第 1 页是 0%，最后一页是 100%。' },
+    bars([['PDF 显示出来', r.ready], ...r.progress.map(([m, n]) => [PCT_NAMES[m] || `${m}%`, n])], { cls: 'funnel', limit: 5 })))
+  grid.append(card('读了多久', { src: '阅读次数', note: '只算页面在前台的时间，切到别的标签页不算。' },
+    bars([['PDF 显示出来', r.ready], ...r.time.map(([k, n]) => [TIME_NAMES[k] || k, n])], { cls: 'funnel', limit: 5 })))
+  grid.append(card('读完去了哪', { src: '次数', note: '关掉标签页、用浏览器后退离开的不在这里。' },
+    bars(r.exits.map(([k, n]) => [EXIT_NAMES[k] || k, n]), { empty: '这段时间没有' })))
+  out.push(grid)
+  out.push(card('每份 PDF', { full: true, src: '按显示出来的次数排，最多 40 份' },
+    table([
+      { t: '论文 / 研报', f: (x) => x.title },
+      { t: '来源', nw: true, f: (x) => (x.from === 'site' ? '本站' : 'arXiv') },
+      { t: '显示出来', n: true, f: (x) => num(x.ready) },
+      { t: '人数', n: true, f: (x) => num(x.readers) },
+      { t: '没加载完就走', n: true, f: (x) => num(x.abandon) },
+      { t: '读到一半', n: true, f: (x) => num(x.p50) },
+      { t: '读到最后', n: true, f: (x) => num(x.p100) },
+      { t: '读满 2 分钟', n: true, f: (x) => num(x.t2m) },
+    ], r.files)))
+  return out
+}
+
+const PAGES = { overview: pageOverview, subscribe: pageSubscribe, visitors: pageVisitors, paths: pagePaths, reading: pageReading, ai: pageAiAgent, ops: pageOps }
 
 function render() {
   const view = $('#view')

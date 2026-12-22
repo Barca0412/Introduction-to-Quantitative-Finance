@@ -58,10 +58,10 @@ We are happy to talk about the lectures, using the dataset, course partnerships 
 
 ## Visitor statistics
 
-To learn which content is useful to readers, this site records visits with [Umami](https://umami.is/), an open-source analytics tool that we host ourselves. It records things like page views, referring sites, time on page, and actions such as opening a PDF or clicking a link to code.
+To learn which content is useful to readers, this site records visits with [Umami](https://umami.is/), an open-source analytics tool that we host ourselves. It records things like page views, referring sites, time on page, and actions such as opening a PDF or clicking a link to code. In the on-site PDF reader it also records how long the PDF took to load, whether you reached a quarter, half, three quarters or the last page, and whether reading time passed 30 seconds, 2, 5 or 10 minutes. Each mark is recorded once; page-by-page reading is not.
 
 - No cookies and no cross-site tracking.
-- Your IP address is not stored, and no personal information such as your name or email is collected.
+- No personal information such as your name or email is collected.
 - What you search for in the Paper Radar is not recorded, only that a search happened.
 - What is and is not recorded when an AI tool queries this site through MCP or the URL interface, and how to turn it off, is listed item by item on the [agent access page](/en/agent/). The version installed on your own computer neither records nor uploads your questions.
 - The data stays on the association's own server. It is used only to improve the content and is never shared with third parties.
@@ -80,7 +80,7 @@ The "Subscribe" button at the top right signs you up for a weekly digest of AI Ã
 - Your email is used only to send the digest and the confirmation email. It is never shared with third parties or used for advertising.
 - The subscription starts only after you click the link in the confirmation email, so nobody else can sign you up with your address.
 - Every issue has an unsubscribe link at the bottom. One click unsubscribes you, with no login needed.
-- Links to news stories and papers in the digest pass through this site before they reach the original page. This is how we record which links were clicked from your subscribed address, and when. We use this to learn what readers care about and to choose better content. We do not record whether you opened an email or how long you read it. These records are deleted when you unsubscribe.
+- Links to news stories and papers in the digest pass through this site before they reach the original page. This is how we record which links were clicked from your subscribed address, and when. We use this to learn what readers care about and to choose better content. We do not record how long you read it. These records are deleted when you unsubscribe.
 - Every issue ends with a button for feedback and suggestions. What you write on that page is stored together with the email address you subscribed with and posted to the association's internal Feishu group. We use it to improve the digest and to reply to you. This is not public.
 - The data is stored on the association's own server. New subscriptions and unsubscriptions are posted to the association's internal Feishu group, which we use to manage the mailing list. This is not public.
 - If you want your record deleted completely, let us know through the [contribute and contact](/en/contact) page.

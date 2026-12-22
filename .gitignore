@@ -24,6 +24,7 @@ data/digest/
 data/nber_seen.json
 docs/public/arxiv-data/
 docs/public/arxiv-charts/
+docs/public/og/
 docs/public/models/
 # Built from data/atlas/ by scripts/site/atlas.mjs during docs:gen
 docs/public/atlas-data/

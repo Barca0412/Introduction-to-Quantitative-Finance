@@ -67,7 +67,9 @@ async function send(lang) {
     const res = await fetch(subscribeEndpoint(), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.value.trim(), domains: picks.value, website: website.value, lang, page }),
+      // from: the page whose box it is; source: the button that opened the box (header, menu, auto, …)
+      body: JSON.stringify({ email: email.value.trim(), domains: picks.value, website: website.value, lang, page,
+        from: location.pathname, source: subscribeState.source || '' }),
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok || !body.ok) throw new Error(body.error || 'failed')

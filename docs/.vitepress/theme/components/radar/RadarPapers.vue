@@ -5,7 +5,7 @@ import { withBase } from 'vitepress'
 import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail,
   loadGroupVectors, scoreAgainst, vectorFor, hydratePaper, taxonomyFrom } from '../../radarData.js'
 import { data as snapshot } from '../../radarSnapshot.data.js'
-import { paperSitePath } from './paperLinks.mjs'
+import { paperReaderPath, paperSitePath } from './paperLinks.mjs'
 import { FACETS, facetTitle, facetLabel, facetVocabulary, publication, entityPath, values, initialState, stateQuery,
   dateSpan, utc, iso, matches, orderPapers, matrixCounts } from './paperFilters.mjs'
 import { useI18n } from '../../i18n/index.js'
@@ -98,6 +98,8 @@ function label(group, id, short = false) { return facetLabel(taxonomy.value || s
 // Each paper has its own page; a plain click still opens it here, in the drawer. Those links
 // carry .vp-raw so VitePress' router (which handles clicks first) leaves them to us.
 function paperHref(paper) { return withBase(paperSitePath(paper.id, code.value)) }
+// An arXiv paper opens in the site's own reader (the PDF still comes from arXiv); others link to their PDF.
+function readerHref(paper) { const path = paper.is_arxiv ? paperReaderPath(paper.id, code.value) : ''; return path ? withBase(path) : '' }
 function onPaperClick(event, paper) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
@@ -437,7 +439,7 @@ onBeforeUnmount(() => {
           <p v-if="detailError" class="rp-status" role="status">{{ detailError }} <button type="button" @click="openPaper(selected)">{{ t('papers.retry') }}</button></p>
           <dl v-if="isZh || hasPoints || detailLoading" class="rp-points"><div v-for="[key, name] in pointFields" :key="key"><dt>{{ name }}</dt><dd>{{ pointData[key] || (detailLoading ? t('papers.pointLoading') : t('papers.pointMissing')) }}</dd></div></dl>
           <p v-else-if="!detailError" class="rp-status">{{ t('papers.noPoints') }}</p>
-          <p class="rp-drawer-actions"><a v-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
+          <p class="rp-drawer-actions"><a v-if="readerHref(selected)" class="rp-action-primary" :href="readerHref(selected)">{{ t('papers.openPdf') }}</a><a v-else-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link && !readerHref(selected) }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
           <section class="rp-drawer-section"><h3>{{ t('papers.classification') }}</h3><dl class="rp-kvs">
             <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ relevanceName }}</b>　{{ drawerReason }}</dd></div>
             <div v-for="group in ['type', 'domain', 'task', 'method', 'market']" v-show="values(selected, group).length" :key="group"><dt>{{ facetTitle(group, code) }}</dt><dd>{{ values(selected, group).map((id) => label(group, id)).join(' · ') }}</dd></div>

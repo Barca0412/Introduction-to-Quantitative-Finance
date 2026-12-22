@@ -4,7 +4,7 @@
 // 只用 localStorage，不用 cookie；存的只是秒数、关掉的次数和"已订阅"，不存邮箱。
 import { reactive } from 'vue'
 import { withBase } from 'vitepress'
-import { afterClose, makeStore, readState, saveState, tick } from './subscribeSchedule.mjs'
+import { afterClose, isReaderPath, makeStore, readState, saveState, tick } from './subscribeSchedule.mjs'
 
 export const subscribeState = reactive({ open: false, source: '', round: 0 })
 
@@ -61,6 +61,7 @@ export function markSubscribed() {
 }
 
 // 站内阅读计时：每秒走一次，只在页面可见、卡片没开着时计数；每 5 秒存一次，换页、刷新都接着算。
+// 在 PDF 阅读页里照样计时，但到点了也不弹，等读者离开阅读页、到了下一页再弹。
 export function installSubscribeTimer() {
   if (typeof window === 'undefined') return
   const state = current()
@@ -68,7 +69,7 @@ export function installSubscribeTimer() {
   let sinceSave = 0
   setInterval(() => {
     if (state.subscribed) return
-    const due = tick(state, { visible: document.visibilityState === 'visible', open: subscribeState.open })
+    const due = tick(state, { visible: document.visibilityState === 'visible', open: subscribeState.open, hold: isReaderPath(location.pathname) })
     if (due) {
       saveState(store, state)
       openSubscribe('auto')

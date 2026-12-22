@@ -49,7 +49,7 @@ def prompt(item: Dict[str, Any], journal: Dict[str, Any]) -> str:
     else:
         keep_rule = "keep: always true."
     if domestic:
-        fields = f"""  "keep": true,
+        fields = f"""  "keep": {'true or false' if journal.get('finance') else 'true'},
   "ai": true or false,
   "zh": "one or two Chinese sentences, at most {ZH_MAX} characters: what the paper studies and finds",
   "title_en": "the title in English",

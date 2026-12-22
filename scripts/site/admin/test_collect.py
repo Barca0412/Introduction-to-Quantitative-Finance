@@ -128,6 +128,8 @@ class Umami(unittest.TestCase):
         self.assertEqual(dict(t["channels"]), {"搜索引擎": 1, "周报邮件": 1, "直接打开": 1})
         self.assertEqual(t["entries"][0][1], 1)
         self.assertEqual(t["event_props"]["pdf-open|file"], [["报告.pdf", 1]])
+        self.assertEqual(t["from_mail"], {"visits": 1, "visitors": 1, "pages_per_visit": 1.0, "issues": [["（没标期号）", 1]],
+                                          "landing": [["/arxiv/", 1]]})
         sub = next(f for f in t["funnels"] if f["name"] == "订阅框")["steps"]
         self.assertEqual([s["n"] for s in sub], [2, 1, 0])
         zh = next(f for f in t["funnels"] if f["name"] == "订阅框（中文站）")["steps"]
@@ -139,6 +141,51 @@ class Umami(unittest.TestCase):
         self.assertEqual(out["daily"][-1]["visitors"], 3)
         self.assertEqual(len(out["recent_visits"]), 3)
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
+
+    def test_reading_in_the_pdf_reader(self):
+        def rd(sid, vid, minutes_ago, name, eid, **props):
+            return ev(sid, vid, minutes_ago, "/en/arxiv/read", et=2, name=name, eid=eid), \
+                [{"event_id": eid, "data_key": k, "value": str(v)} for k, v in props.items()]
+        A = {"file": "2612.16415.pdf", "from": "arxiv"}
+        rows = [
+            ev("s1", "v1", 60, "/en/arxiv/paper/2612.16415/", title="Multi-Scale Frequency Domain Learning | FinPaperRadar"),
+            ev("s1", "v1", 59, "/en/arxiv/read", query="id=2612.16415"),
+            rd("s1", "v1", 58, "reader-ready", "r1", pages=11, load="5-15s", **A),
+            rd("s1", "v1", 57, "reader-progress", "r2", pct=25, **A),
+            rd("s1", "v1", 56, "reader-progress", "r3", pct=50, **A),
+            rd("s1", "v1", 55, "reader-time", "r4", t="30s", **A),
+            rd("s1", "v1", 53, "reader-time", "r5", t="2m", **A),
+            rd("s1", "v1", 52, "reader-exit", "r6", via="back", **A),
+            # someone who gave up while arXiv was still downloading
+            ev("s2", "v2", 40, "/arxiv/read", query="id=2612.16415"),
+            rd("s2", "v2", 39, "reader-abandon", "r7", waited="15-60s", **A),
+            # a report on the site's own server
+            ev("s3", "v3", 30, "/library/read", query="f=x.pdf"),
+            rd("s3", "v3", 29, "reader-ready", "r8", pages=20, load="<2s", file="华泰-因子.pdf", **{"from": "site"}),
+            rd("s3", "v3", 20, "reader-progress", "r9", pct=100, file="华泰-因子.pdf", **{"from": "site"}),
+        ]
+        events = [r[0] if isinstance(r, tuple) else r for r in rows]
+        data = [d for r in rows if isinstance(r, tuple) for d in r[1]]
+        out = c.analyse_umami(events, [sess("s1"), sess("s2"), sess("s3")], data, NOW, days=90)
+        r = out["tables"]["7"]["reading"]
+        self.assertEqual((r["tried"], r["ready"], r["abandon"], r["error"], r["abandon_rate"]), (3, 2, 1, 0, 33.3))
+        self.assertEqual(dict(r["progress"]), {"25": 1, "50": 1, "75": 0, "100": 1})
+        self.assertEqual(dict(r["time"])["2m"], 1)
+        self.assertEqual(r["exits"], [["back", 1]])
+        self.assertEqual(r["median_pages"], 20)
+        self.assertEqual(dict(r["sources"]["arxiv"]["load"])["5-15s"], 1)
+        self.assertEqual(r["sources"]["arxiv"]["abandon_rate"], 50.0)
+        self.assertEqual(dict(r["sources"]["arxiv"]["waited"])["15-60s"], 1)
+        self.assertEqual(dict(r["sources"]["site"]["load"])["<2s"], 1)
+        paper = next(f for f in r["files"] if f["file"] == "2612.16415.pdf")
+        self.assertEqual(paper["title"], "Multi-Scale Frequency Domain Learning")
+        self.assertEqual((paper["ready"], paper["readers"], paper["abandon"], paper["p50"], paper["t2m"]), (1, 1, 1, 1, 1))
+        self.assertEqual(next(f for f in r["files"] if f["from"] == "site")["title"], "华泰-因子")
+        self.assertEqual(c.section_of("/en/arxiv/read"), "论文阅读页")
+        papers = next(f for f in out["tables"]["7"]["funnels"] if f["name"] == "论文")["steps"]
+        self.assertEqual(papers[-1]["step"], "在站内读到一半")
+        reader_step = next(st for v in out["recent_visits"] for st in v["steps"] if st["kind"] == "page" and "read" in st["what"] and "id=" in st["what"])
+        self.assertIn("id=2612.16415", reader_step["what"])
 
     def test_returning_means_another_day_and_places_do_not_repeat(self):
         events = [ev("s1", "v1", 3 * 1440, "/"), ev("s1", "v9", 10, "/arxiv/"), ev("s2", "v2", 10, "/")]
@@ -206,7 +253,7 @@ class Subscriptions(unittest.TestCase):
             ("queued@hnu.edu.cn", "[]", "pending", "t3", "u3", (NOW - timedelta(days=30)).isoformat(), None, None, None, None, "zh", None),
             ("in@ruc.edu.cn", "[]", "subscribed", None, "u4", (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=10)).isoformat(), (NOW - timedelta(days=9)).isoformat(), None, None, "en", "zh"),
         ]
-        db.executemany("INSERT INTO subscribers VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        db.executemany("INSERT INTO subscribers (email, domains, status, confirm_token, unsub_token, created_at, confirm_sent_at, confirmed_at, unsubscribed_at, reminded_at, lang, page_lang) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
         db.execute("INSERT INTO sends VALUES ('2026-w51','in@ruc.edu.cn','sent',?)", ((NOW - timedelta(days=2)).isoformat(),))
         db.execute("INSERT INTO clicks VALUES ('2026-w51','in@ruc.edu.cn','https://arxiv.org/abs/1',?,?,1)",
                    ((NOW - timedelta(days=1)).isoformat(), (NOW - timedelta(days=1)).isoformat()))
@@ -243,6 +290,30 @@ class Subscriptions(unittest.TestCase):
         self.assertEqual(out["langs"], [{"lang": "中文", "subscribed": 0, "pending": 2, "unsubscribed": 0},
                                         {"lang": "英文", "subscribed": 1, "pending": 1, "unsubscribed": 0}])
         self.assertEqual(dict(out["page_langs"]), {"没记录（12-22 前订阅）": 2, "英文站": 1, "中文站": 1})
+
+    def test_opens_sources_funnel_and_reasons(self):
+        db = sqlite3.connect(self.db)
+        at = (NOW - timedelta(days=1)).isoformat()
+        db.execute("UPDATE subscribers SET source_page='/en/arxiv/', source='header' WHERE email='new@sufe.edu.cn'")
+        db.execute("UPDATE subscribers SET source_page='/news/', source='auto' WHERE email IN ('old@qq.com', 'in@ruc.edu.cn')")
+        db.execute("INSERT INTO opens VALUES ('2026-w51','in@ruc.edu.cn',?,?,3)", (at, at))
+        db.execute("INSERT INTO opens VALUES ('2026-w51','gone@x.com',?,?,1)", (at, at))
+        for email, proxy in (("in@ruc.edu.cn", ""), ("in@ruc.edu.cn", "apple"), ("gone@x.com", "apple")):
+            db.execute("INSERT INTO hits (kind, week, email, url, at, ip, ua, proxy) VALUES ('open','2026-w51',?,NULL,?,'1.2.3.4','ua',?)",
+                       (email, at, proxy))
+        db.execute("INSERT INTO leaving VALUES ('gone@x.com','too-often','',?)", (at,))
+        db.commit()
+        db.close()
+        out = c.collect_subscribe(self.cfg, NOW)
+        w51 = out["issues"][0]
+        self.assertEqual((w51["week"], w51["readers_opened"], w51["opens"], w51["readers_opened_own"]), ("2026-w51", 2, 4, 1))
+        self.assertEqual(w51["open_proxies"], [["苹果邮件预取", 2]])
+        self.assertEqual(w51["opened_by"][0]["email"], "in@ruc.edu.cn")
+        self.assertEqual(dict(out["source_pages"]), {"/news/": 2, "/en/arxiv/": 1, "没记录（12-23 前订阅）": 1})
+        self.assertEqual(dict(out["sources"]), {"自动弹出": 2, "页头按钮": 1, "没记录": 1})
+        self.assertEqual(out["signup_funnel"]["7"], {"signups": 2, "confirm_sent": 2, "confirmed": 0})
+        self.assertEqual(out["signup_funnel"]["30"], {"signups": 3, "confirm_sent": 3, "confirmed": 1})  # queued@ is 30 days old: the day before
+        self.assertEqual(out["leaving"]["reasons"], [["太频繁", 1]])
 
     def test_a_database_from_before_languages_reads_as_chinese(self):
         db = sqlite3.connect(self.db)

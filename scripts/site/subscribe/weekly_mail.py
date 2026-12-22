@@ -108,7 +108,7 @@ WORDS = {
         "full": "Read the full issue ({n} stories)", "full_name": "Read the full issue", "radar": "More papers", "feedback": "Feedback",
         "foot": "News and paper summaries are written with the help of large language models; please cite the original sources.",
         "noted": "To improve our selection, we record which links in this email you click. ",
-        "why": "You are receiving this email because you subscribed to the AI × Finance Weekly. ",
+        "why": "You are receiving this email because you subscribed to AI × Finance Weekly. ",
         "change": "Change topics", "unsub": "Unsubscribe", "sep": " · ", "colon": ": ", "bracket": "[{x}]", "group": "({x})",
         "qr": {"wechat-qr": ("WeChat", "Scan to follow us", "QR code of our WeChat account"),
                "site-qr": ("Website", "Scan to open on your phone", "QR code of the website")},
@@ -410,6 +410,16 @@ def load_images(folder: Optional[Path] = None) -> Dict[str, bytes]:
     return {cid: (folder / name).read_bytes() for cid, name, *_ in QR if (folder / name).is_file()}
 
 
+def opened(mail: Mail) -> str:
+    """The 1×1 transparent picture that tells the subscribe service the mail was loaded; only in a mail whose
+    links note who follows them (see Mail.go), and only with the reader's mark, which can do nothing else."""
+    if not mail.sign:
+        return ""
+    src = f"{mail.site}/api/subscribe/open?{urlencode({'w': mail.week})}&r={READER}"
+    return (f'<img src="{e(src)}" width="1" height="1" alt="" border="0" '
+            f'style="display:block;width:1px;height:1px;border:0;margin:0;padding:0;opacity:0;">')
+
+
 def ending(mail: Mail, size: int = 12) -> str:
     """The close of a mail, short and centred: the QR codes side by side, the two-line sign-off, the small print."""
     host = mail.site.split("://", 1)[-1]
@@ -464,6 +474,7 @@ def shell(body: str, mail: Mail) -> str:
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
+{opened(mail)}
 </body>
 </html>"""
 

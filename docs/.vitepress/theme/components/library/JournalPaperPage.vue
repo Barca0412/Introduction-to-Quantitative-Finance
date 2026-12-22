@@ -122,8 +122,8 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
         </li>
       </ol>
     </nav>
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span aria-hidden="true"> / </span><a :href="list">{{ t('site.secJournal') }}</a><span aria-hidden="true"> / </span><a :href="`${list}?inst=${paper.journalId}`">{{ paper.journal }}</a></nav>
-    <p class="pp-meta">{{ date }} · {{ paper.journal }}<template v-if="paper.ai"> · <span class="pp-core">{{ t('resources.jpAi') }}</span></template></p>
+    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('site.secJournal') }}</a></nav>
+    <p class="pp-meta pp-meta-row"><a class="pp-journal" :href="`${list}?inst=${paper.journalId}`" :title="t('resources.jpJournalLink', { name: paper.journal })">{{ paper.journal }}</a><span>{{ date }}</span><span v-if="paper.ai" class="pp-core">{{ t('resources.jpAi') }}</span></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
     <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="person in paper.people" :key="person.name"><span>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
@@ -238,6 +238,10 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
 /* The yellow dot of the radar's paper page (its "core" mark), here for papers that use or study AI. */
 .pp-core { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .pp-core::before { content: ''; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }
+/* The journal as a tag in front of the date: it leads to the list with only this journal's papers. */
+.pp-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.paper-page .pp-journal { padding: 1px 10px; border: 1px solid var(--control, var(--rule)); border-radius: 6px; color: var(--ink); font-size: 13.5px; text-decoration: none; }
+.paper-page .pp-journal:hover, .paper-page .pp-journal:focus-visible { border-color: currentColor; }
 .pp-note + .pp-note { margin-block-start: 10px !important; }
 /* The abstract: the translation and the original side by side on a wide page, one under the other on a narrow one. */
 .pp-abs { display: grid; gap: 18px 40px; }
@@ -277,7 +281,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
 .pp-vars code { margin-inline-start: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface); font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12.5px; font-weight: 400; overflow-wrap: anywhere; }
 .pp-controls { padding-block-end: 6px; font-size: 14.5px; line-height: 28px; }
 /* Question, theory and methods: a name on its own line, what it does here under it; rows of a list are set apart. */
-.pp-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.pp-points { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .pp-points strong { font-weight: 600; }
 .pp-points p { margin: 1px 0 0 !important; font-size: 14.5px; line-height: 23px; }
 /* Paragraphs and equations (Rich): a paragraph to a thought, an equation centred on a line of its own. */

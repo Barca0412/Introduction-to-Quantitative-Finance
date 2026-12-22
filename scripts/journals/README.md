@@ -17,6 +17,8 @@
 
 - 期刊在 `sources.yaml`。海外期刊用 Crossref 按 ISSN 取（不填邮箱，User-Agent 只写站名）；Crossref 没有摘要的（JFE、Quantitative Finance）用 OpenAlex 补，要 `OPENALEX_API_KEY`。日期用网络版上线日期；Elsevier 只给下一期的出版日期时，用 DOI 注册的日子。
 - 国内期刊（金融研究）读官网：当期目录 → 往前每一期 → 每篇文章页的元数据和摘要。出版日期为空时读页面上写的「出版日期」，再不行用上线日期。
+- 世界经济（`magtech2`，玛格泰克新版网站）：过刊目录 → 窗口内每一期的目录 → 每篇文章页的元数据；作者单位从页面的作者注里读，只留每位作者的第一个单位。中国工业经济（`ajcass`）：每月一期的目录 → 每篇文章页；页面不写日期，用全文文件名里的上线日期，页面也不写作者单位。两本的文章页都给出全文 PDF 的地址，记在 `item["pdf"]`。已经收过的论文不再读第二遍。
+- 世界经济、中国工业经济是经济学综合刊，和海外经济学期刊一样只收有金融问题的论文（`finance: strict`）。这两本 2026-12-22 加入时近一年的存量由 Claude Code 里的子代理写概括，没走 API。
 - 封面、目录、编委会、勘误、撤稿通知不算论文。
 - 大模型读期刊名、标题和摘要，写中文标题和一两句中文概括（先说研究什么，再说发现什么），术语按 `scripts/overseas/describe.py` 的 `GLOSSARY`；国内论文写英文标题和英文概括给英文页面。数字必须出现在标题或摘要里。写完把摘要从数据里删掉。
 - Management Science 只收金融、经济和会计方面的论文（`finance: true`）。
@@ -62,7 +64,7 @@ Elsevier 的刊（JFE、JBF、Journal of Econometrics）不向 Crossref 交摘�
 
 ## 从论文原文读数据信息（试做）
 
-摘要很少写样本期、数据来源和指标怎么算，这些在正文的研究设计里。`fulltext.py` 对官网把全文 PDF 开放给所有人的期刊（现在只有金融研究）读原文，每篇写全这几样，存在 `items.json` 每篇的 `data_full` 里（`v: 2`）：
+摘要很少写样本期、数据来源和指标怎么算，这些在正文的研究设计里。`fulltext.py` 对官网把全文 PDF 开放给所有人的期刊（金融研究、世界经济、中国工业经济）读原文，每篇写全这几样，存在 `items.json` 每篇的 `data_full` 里（`v: 2`）：
 
 - **样本**（对象、观测单位、观测值数量、处理组和对照组）、**时间段**、**样本筛选**的每一步；
 - **指标**：被解释变量、核心解释变量、机制变量、调节变量、工具变量、其他关键变量，每个写名字、符号、怎么算；
@@ -78,6 +80,7 @@ python -m scripts.journals.fulltext --export DIR --batch 1               # 每�
 python -m scripts.journals.fulltext --import DIR                          # 逐条对照原文检查后收下
 python -m scripts.journals.fulltext --export DIR --batch 1 --tag r2      # 被拒的带着原因再导出一轮
 python -m scripts.journals.fulltext --sheet 核对表.csv                     # 给人核对
+python -m scripts.journals.fulltext --front DIR --only cie                # 官网没给作者单位、英文摘要的，从论文首页脚注和文末补上
 ```
 
 - `DIR` 是仓库外、网站也访问不到的工作目录。PDF 和转出的文字都留在里面，不用删（2026-12-22 定）：可以存到服务器上不对外的目录（`~/iqf-library-sync/journals/fulltext/`），但不进仓库、不传到 Release、不放进网站目录、不在网站上展示。
