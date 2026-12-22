@@ -7,7 +7,7 @@ import { FILING } from '../siteFiling.mjs'
 const showFiling = typeof __SITE_FILING__ !== 'undefined' && __SITE_FILING__
 const { t, link, code } = useI18n()
 const groups = [
- {title:'footResources',links:[['navLibrary','/library/'],['navResources','/library/opensource'],['navTutorials','/tutorials/'],...(NEWS_LIVE?[['footNews','/news/']]:[])]},
+ {title:'footResources',links:[['secReports','/library/'],['navResources','/library/opensource'],['navTutorials','/tutorials/'],...(NEWS_LIVE?[['footNews','/news/']]:[])]},
  {title:'footRadar',links:[['radarOverview','/arxiv/'],['radarPapers','/arxiv/papers'],['radarTrends','/arxiv/trends'],['radarPeople','/arxiv/people'],['radarAbout','/arxiv/about']]},
  {title:'footAbout',links:[['navAgent','/agent/'],['navContact','/contact'],['footAboutCite','/about']]}
 ]

@@ -12,6 +12,9 @@
 .hero-name { margin-block-start: 22px; font-size: 1rem; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
 .hero-name + .hero-lead { margin-block-start: 6px; }
 .dash { grid-column: 8 / span 5; padding-block-start: 14px; min-inline-size: 0; }
+/* 雷达页签（12-22 第 2 步从页头挪下来）：宽屏时在标题和机构图下面横跨整行；标题区上下排时紧跟在“打开论文列表”后面、机构图前面，第一屏就能看到 */
+.dash { grid-row: 1; }
+.hero > .hero-tabs { grid-column: 1 / -1; grid-row: 2; margin-block-start: 40px; }
 .dash h2 { font-size: 17px; line-height: 24px; font-weight: 600; }
 .dash-grid { margin-block-start: 14px; padding: 18px 18px 14px; border-radius: var(--fig-radius); background: var(--surface); overflow-x: auto; }
 .dash-note { margin-block-start: 10px; font-size: 13px; line-height: 20px; color: var(--muted); }
@@ -99,6 +102,8 @@
   .hero { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .hero-text { grid-column: 1; min-inline-size: 0; }
   .dash { grid-column: 1; margin-block-start: 56px; max-inline-size: 640px; }
+  .dash, .hero > .hero-tabs { grid-row: auto; }
+  .hero > .hero-tabs { margin-block-start: 32px; }
 }
 @media (max-width: 860px) {
   .hero { padding-block-start: 40px; }

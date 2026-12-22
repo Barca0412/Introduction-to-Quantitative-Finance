@@ -32,7 +32,7 @@ export default {
     cvMissing: '没有找到这组复现代码。',
     cvFine: '复现代码和研报的版权归原作者和原机构所有，本站只做学习研究用的整理。',
     // PdfReader (/library/read)
-    rdBackReports: '资料库',
+    rdBackReports: '卖方投研报告',
     rdBackPapers: '期刊与精选论文',
     rdPages: ({ n }) => `${n} 页`,
     rdPageLabel: '页码',
@@ -49,7 +49,7 @@ export default {
     rdNote: '版权归原作者和原机构所有，本站只做学习研究用的索引。',
     // ReportCatalog (/library/, /library/papers, /library/overseas)
     typesLabel: '资料库分类',
-    typeReports: '国内券商研报',
+    typeReports: '卖方投研报告',
     typeOverseas: '海外机构研究',
     typePapers: '期刊与精选论文',
     rcGroups: '系列',
@@ -460,7 +460,7 @@ export default {
     cvCsvMore: 'Only the first 200 rows are shown; download the file for the full data.',
     cvMissing: 'This replication code was not found.',
     cvFine: 'Copyright in the code and the reports stays with their authors and institutions; this site only organizes them for study and research.',
-    rdBackReports: 'Library',
+    rdBackReports: 'Sell-side research reports',
     rdBackPapers: 'Journal & selected papers',
     rdPages: ({ n }) => (Number(n) === 1 ? '1 page' : `${n} pages`),
     rdPageLabel: 'Page',

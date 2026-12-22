@@ -9,7 +9,6 @@ import { useI18n } from '../../i18n/index.js'
 import { openSubscribe } from '../../subscribe.js'
 import { data as allNews } from '../../news.data.js'
 import NewsDash from './NewsDash.vue'
-import NewsSwitch from './NewsSwitch.vue'
 import NewsRow from './NewsRow.vue'
 import RssCard from './RssCard.vue'
 import { NEWS_KINDS, kindName, newsFeedPath, newsRange, newsWeekNo } from './newsText.mjs'
@@ -38,7 +37,6 @@ const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.lengt
 
 <template>
   <div class="page news">
-    <NewsSwitch v-if="props.list" current="news" />
     <nav v-if="!props.list && week" class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><span>{{ t('news.issueCrumb', { n: newsWeekNo(week).no }) }}</span></nav>
 
     <!-- head: title, lead and actions on the left; this week at a glance on the right -->

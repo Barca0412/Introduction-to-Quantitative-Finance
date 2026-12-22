@@ -7,7 +7,6 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { data } from '../../events.data.js'
-import NewsSwitch from '../news/NewsSwitch.vue'
 import {
   fields, types, moments, stages, stageOf, statuses, timeline, display, zoneLabel,
   startDay, upcoming, beijingDate, ongoing, soon, countdown, monthsFrom, eventSource, calendarPath,
@@ -115,7 +114,6 @@ const checkedText = (date) => t('events.checked', { date })
 
 <template>
   <div class="page events">
-    <NewsSwitch current="events" />
 
     <div class="ev-layout">
       <div class="ev-main">

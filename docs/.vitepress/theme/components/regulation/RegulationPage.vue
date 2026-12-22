@@ -6,7 +6,6 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { data } from '../../regulation.data.js'
-import NewsSwitch from '../news/NewsSwitch.vue'
 import { regions, topics, bindings, types, statuses, moments, langs, documents, chainsOf, byTopic, ahead, stateOf, daysBetween } from './regulation.mjs'
 import { beijingDate } from '../events/events.mjs'
 import '../events/events.css'
@@ -79,7 +78,6 @@ const newsHref = (n) => link(`/news/${n.week}/`) + `#story-${n.key}`
 
 <template>
   <div class="page regulation">
-    <NewsSwitch current="regulation" />
 
     <header class="ev-head">
       <h1>{{ t('regulation.title') }}</h1>

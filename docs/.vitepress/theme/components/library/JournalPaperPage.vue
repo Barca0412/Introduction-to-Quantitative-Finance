@@ -7,6 +7,7 @@
 // full text the question and object, the theory and hypotheses, the methods, the sample, the
 // variables and the sources; never the full text.
 // Layout and styles are those of the research map's paper page (papers/paperPage.css).
+import { SECTIONS } from '../../sections.mjs'
 import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import 'katex/dist/katex.min.css'
 import { useData, withBase } from 'vitepress'
@@ -105,6 +106,8 @@ onMounted(() => {
   window.addEventListener('resize', onScroll, { passive: true })
 })
 onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (frame) cancelAnimationFrame(frame) })
+// 第一级是“研究”栏目（12-22 起不再有“研报库”）
+const researchHref = SECTIONS.find((x) => x.id === 'research').href
 </script>
 
 <template>
@@ -119,7 +122,7 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
         </li>
       </ol>
     </nav>
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link('/library/')">{{ t('resources.jpCrumbLibrary') }}</a><span aria-hidden="true"> / </span><a :href="list">{{ t('resources.jpCrumbPapers') }}</a><span aria-hidden="true"> / </span><a :href="`${list}?inst=${paper.journalId}`">{{ paper.journal }}</a></nav>
+    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span aria-hidden="true"> / </span><a :href="list">{{ t('site.secJournal') }}</a><span aria-hidden="true"> / </span><a :href="`${list}?inst=${paper.journalId}`">{{ paper.journal }}</a></nav>
     <p class="pp-meta">{{ date }} · {{ paper.journal }}<template v-if="paper.ai"> · <span class="pp-core">{{ t('resources.jpAi') }}</span></template></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>

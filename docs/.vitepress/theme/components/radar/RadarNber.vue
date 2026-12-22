@@ -1,4 +1,5 @@
 <script setup>
+import RadarNav from '../RadarNav.vue'
 import { computed, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
@@ -19,6 +20,7 @@ const results = computed(() => {
   <article class="page nber">
     <h1>{{ t('radar.nberTitle') }}</h1>
     <p class="intro">{{ t('radar.nberIntro') }}</p>
+    <RadarNav />
     <div v-if="papers.length" class="tools">
       <input v-model="query" type="search" :aria-label="t('radar.nberSearch')" :placeholder="t('radar.nberSearch')">
       <span role="status">{{ t('radar.nberCount', { n: results.length }) }}</span>

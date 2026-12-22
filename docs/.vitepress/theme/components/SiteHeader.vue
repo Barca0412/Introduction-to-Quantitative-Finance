@@ -6,7 +6,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import GitHubStar from './GitHubStar.vue'
 import LangSwitch from './LangSwitch.vue'
-import RadarNav from './RadarNav.vue'
 import { openSubscribe } from '../subscribe.js'
 import { useI18n } from '../i18n/index.js'
 import { pending } from '../navigationViews.js'
@@ -14,7 +13,6 @@ import { sectionsFor, sectionOf } from '../sections.mjs'
 const { isDark } = useData()
 const route = useRoute()
 const { t, link, path, code } = useI18n()
-const radar = computed(() => path.value.startsWith('/arxiv'))
 const sections = computed(() => sectionsFor(code.value))
 const here = computed(() => sectionOf(path.value))
 // 下拉里的当前页：路径完全一样才算（/library/ 不该把 /library/papers 也标成当前）
@@ -37,7 +35,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); clearTim
 function toggleDark() { isDark.value = !isDark.value }
 </script>
 <template>
-<header id="site-header" :class="{ 'has-radar-nav': radar, 'on-home': path === '/' }">
+<header id="site-header" :class="{ 'on-home': path === '/' }">
   <div class="site-nav">
     <a class="site-name" :href="link('/')"><i aria-hidden="true"></i><span class="name-full">{{ t('site.siteName') }}</span><span class="name-short" aria-hidden="true">{{ t('site.siteShort') }}</span></a>
     <nav class="site-links" id="site-links" :aria-label="t('site.navLabel')">
@@ -67,7 +65,6 @@ function toggleDark() { isDark.value = !isDark.value }
       <button type="button" class="sub-btn" :aria-label="t('site.subscribeButton')" @click="openSubscribe('header')"><i aria-hidden="true"></i><span class="sub-long">{{ t('site.subscribeButton') }}</span><span class="sub-short" aria-hidden="true">{{ t('site.subscribeShort') }}</span></button>
     </div>
   </div>
-  <RadarNav v-if="radar" />
   <div v-if="pending" class="nav-progress" role="progressbar" :aria-label="t('site.loadingPage')"></div>
 </header>
 </template>

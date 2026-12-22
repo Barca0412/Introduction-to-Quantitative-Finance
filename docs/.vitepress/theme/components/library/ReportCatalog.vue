@@ -1,5 +1,7 @@
 <script setup>
-// The library (资料库): one page in parts, switched by the row of tabs under the title.
+// The library pages (原来的资料库): one component in parts. Since step 2 of the 12-22 restructure the row
+// of tabs under the title is gone; the section bar (SectionBar.vue) switches between them, and the
+// title is the part's own name from sections.mjs (研究: 卖方投研报告…; 开源与数据: 开源项目).
 //   kind="reports"     (/library/)             sell-side reports, date and broker read from the file
 //                                               name (reportMeta.mjs); filters by series and broker
 //   kind="papers"      (/library/papers)       academic papers, by topic folder
@@ -65,14 +67,8 @@ const showLatest = computed(() => hasLatest && mode.value === 'latest')
 const groups = isLinks ? links.categories.map((c) => ({ name: c.zh, id: c.id, a: c.a, url: '', count: links.items.filter((it) => it.k === c.id).length })) : cat?.groups || []
 const items = isLinks ? links.items.map((it) => ({ ...it, g: links.categories.findIndex((c) => c.id === it.k) })) : cat?.items || []
 
-const tabs = [
-  { kind: 'reports', href: '/library/', label: 'typeReports', n: lib.counts.reports },
-  { kind: 'overseas', href: '/library/overseas', label: 'typeOverseas', n: lib.counts.overseas },
-  { kind: 'papers', href: '/library/papers', label: 'typePapers', n: lib.counts.papers },
-  { kind: 'conferences', href: '/library/conferences', label: 'typeConferences', n: lib.conferences.count + (research.cs?.count || 0) },
-  { kind: 'scholars', href: '/library/scholars', label: 'typeScholars', n: research.scholars?.count || '' },
-  { kind: 'opensource', href: '/library/opensource', label: 'typeOpensource', n: lib.counts.opensource },
-]
+// The title is the name the section bar and header use for this part (site.mjs sec*).
+const titleKey = { reports: 'secReports', overseas: 'secOverseas', papers: 'secJournal', conferences: 'secConferences', scholars: 'secScholars', opensource: 'secOpensource' }[props.kind]
 
 // A file opens in the site's reader when this build serves it (it.h), else on GitHub (new tab).
 // Reproduction code opens in the site's code page (the main site's, on builds without the files).
@@ -240,13 +236,6 @@ function pickSub(value) {
 const reproduced = tutorials.reduce((n, lec) => n + lec.reports.length, 0)
 
 const ready = ref(false)
-// On a phone the five tabs scroll sideways: bring the current one into view (开源项目 is last).
-const typesNav = ref(null)
-onMounted(() => {
-  const nav = typesNav.value, cur = nav?.querySelector('[aria-current="page"]')
-  const past = cur ? cur.getBoundingClientRect().right - nav.getBoundingClientRect().right : 0
-  if (past > 0) nav.scrollLeft += past
-})
 onMounted(() => {
   const p = new URLSearchParams(location.search)
   const s = groups.findIndex((g) => g.id === p.get('series'))
@@ -282,12 +271,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
   <div class="content-view">
     <main class="page rc-page" id="main">
       <header class="rc-head">
-        <h1>{{ t('site.navLibrary') }}</h1>
-        <nav ref="typesNav" class="rc-types" :aria-label="t('resources.typesLabel')">
-          <a v-for="tab in tabs" :key="tab.kind" :href="link(tab.href)" :aria-current="tab.kind === kind ? 'page' : undefined">
-            {{ t(`resources.${tab.label}`) }}<span class="num">{{ tab.n }}</span>
-          </a>
-        </nav>
+        <h1>{{ t(`site.${titleKey}`) }}</h1>
         <div v-if="isConf || isScholars" class="rc-seg rc-field" role="group" :aria-label="t(isConf ? 'resources.cfKindLabel' : 'resources.slKindLabel')">
           <button type="button" :aria-pressed="!isCs" @click="pickSub('finance')">{{ t(isConf ? 'resources.cfKindFinance' : 'resources.slKindFinance') }}</button>
           <button type="button" :aria-pressed="isCs" @click="pickSub('cs')">{{ t(isConf ? 'resources.cfKindCs' : 'resources.slKindCs') }}</button>

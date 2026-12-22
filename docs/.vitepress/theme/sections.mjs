@@ -46,3 +46,20 @@ export function sectionsFor(code) {
 
 // 当前页属于哪个栏目；不属于任何栏目（首页、投稿与联系、关于）时返回 undefined
 export const sectionOf = (path) => SECTIONS.find((s) => s.ready !== false && s.match.test(path))?.id
+
+// 栏目条上哪一项算“当前”：多数按网址前缀；几处详情页归到它所属的列表（单篇期刊论文归期刊、会议场次归会议论文、
+// 研报阅读页归卖方投研报告、往期资讯归每日资讯、方法笔记和学习资源归教程）。
+const ITEM_MATCH = {
+  '/arxiv/': /^\/arxiv(?:\/|$)/,
+  '/library/papers': /^\/library\/(?:papers|paper)(?:\/|$)/,
+  '/library/conferences': /^\/library\/(?:conferences|session)(?:\/|$)/,
+  '/library/': /^\/library\/(?:read|reports)?$/,
+  '/tutorials/': /^\/(?:tutorials|wiki|resources)(?:\/|$)/,
+}
+export function isCurrentItem(href, path) {
+  if (!href) return false
+  const re = ITEM_MATCH[href]
+  if (re) return re.test(path)
+  const base = href.replace(/\/$/, '')
+  return path === base || path.startsWith(`${base}/`)
+}

@@ -1,4 +1,5 @@
 <script setup>
+import RadarNav from '../RadarNav.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail,
@@ -336,6 +337,7 @@ onBeforeUnmount(() => {
         <button type="button" :aria-pressed="state.sort === 'rel'" @click="state.sort = 'rel'">{{ t('papers.sortRelevance') }}</button>
       </div>
     </div>
+    <RadarNav />
     <div class="rp-toolbar">
       <form class="rp-search" role="search" @submit.prevent="state.mode === 'sem' && runSemantic()">
         <label class="rp-vh" for="radar-paper-query">{{ t('papers.searchLabel') }}</label>

@@ -7,6 +7,7 @@ import './style.css'
 import SiteHeader from './components/SiteHeader.vue'
 import SiteFooter from './components/SiteFooter.vue'
 import TabBar from './components/TabBar.vue'
+import SectionBar from './components/SectionBar.vue'
 import TutorialSidebar from './components/TutorialSidebar.vue'
 import RadarNotice from './components/radar/RadarNotice.vue'
 import ResourceIntro from './components/ResourceIntro.vue'
@@ -57,7 +58,7 @@ export const RadarDatasetLinks = {setup(){ const {t}=useI18n(); return ()=>h('sp
 ])}}
 // Page checks use the path inside its language ('en/resources/x.md' -> 'resources/x.md').
 const Layout = {setup(){const {frontmatter,page}=useData();const {t,link}=useI18n();const rel=computed(()=>splitLocale(page.value.relativePath).rest);const tutorial=computed(()=>Boolean(frontmatter.value.tutorial));const resource=computed(()=>rel.value.startsWith('resources/'));const radar=computed(()=>rel.value.startsWith('arxiv/'));return ()=>h(DefaultTheme.Layout,{class:{'lecture-page':tutorial.value,'resource-page':resource.value}},{
- 'layout-top':()=>[h(SiteHeader), radar.value ? h(RadarNotice) : null, tutorial.value ? h('div',{class:'lecture-intro page'},[h('nav',{class:'lecture-crumbs','aria-label':t('site.crumbsLabel')},[h('a',{href:link('/tutorials/')},t('site.navTutorials'))]),h('header',{class:'lecture-heading'},[h('h1',frontmatter.value.title),h('p',{class:'read-lead'},frontmatter.value.lead||frontmatter.value.description)]),h(TutorialSidebar,{class:'lecture-mobile-sidebar',mobile:true})]) : null],
+ 'layout-top':()=>[h(SiteHeader), h(SectionBar), radar.value ? h(RadarNotice) : null, tutorial.value ? h('div',{class:'lecture-intro page'},[h('nav',{class:'lecture-crumbs','aria-label':t('site.crumbsLabel')},[h('a',{href:link('/tutorials/')},t('site.navTutorials'))]),h('header',{class:'lecture-heading'},[h('h1',frontmatter.value.title),h('p',{class:'read-lead'},frontmatter.value.lead||frontmatter.value.description)]),h(TutorialSidebar,{class:'lecture-mobile-sidebar',mobile:true})]) : null],
  'sidebar-nav-before':()=>tutorial.value?h(TutorialSidebar):null,
  'doc-before':()=>tutorial.value?null:[resource.value?h(ResourceIntro):null,h(WikiMeta)],
  'aside-outline-before':()=>resource.value?h(ResourceOutline):null,

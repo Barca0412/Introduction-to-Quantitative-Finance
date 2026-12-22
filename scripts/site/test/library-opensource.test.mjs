@@ -57,7 +57,9 @@ test('the library has a fifth part, 开源项目, at /library/opensource, in eve
   }
   assert.equal(TEXT.zh.library, '资料库')
   const catalog = source('../../../docs/.vitepress/theme/components/library/ReportCatalog.vue')
-  assert.match(catalog, /kind: 'opensource', href: '\/library\/opensource'/)
+  // Since step 2 (12-22) the catalog has no tab row; its title is the part's name from sections.mjs.
+  assert.match(catalog, /opensource: 'secOpensource'/)
+  assert.doesNotMatch(catalog, /rc-types/)
   // Since 2026-12-22 the header lists sections (sections.mjs): the reports under 研究, the
   // open-source list under 开源与数据, and no link to the old /resources/ page.
   const sections = source('../../../docs/.vitepress/theme/sections.mjs')
