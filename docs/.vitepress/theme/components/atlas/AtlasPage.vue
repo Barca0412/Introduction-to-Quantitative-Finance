@@ -97,7 +97,7 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
         <p class="quiet">{{ t('atlas.criteriaNote') }}</p>
         <p class="quiet">{{ t('atlas.criteriaLimit') }}</p>
         <p class="atlas-links">
-          <a :href="`${REPOSITORY}/blob/main/data/atlas/milestones.yaml`" target="_blank" rel="noopener">{{ t('atlas.edit') }} ↗</a>
+          <a :href="`${REPOSITORY}/blob/main/data/atlas/milestones.yaml`" target="_blank" rel="noopener">{{ t('atlas.edit') }}</a>
           <a :href="withBase('/atlas-data/atlas.json')" download>{{ t('atlas.data') }}</a>
         </p>
       </div>

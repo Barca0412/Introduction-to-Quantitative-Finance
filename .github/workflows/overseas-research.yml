@@ -7,8 +7,9 @@ name: Overseas research and journal papers
 # The same run collects 研报库 → 学术论文 → 顶刊新论文 (scripts/journals/): the papers top finance
 # journals published in the last year, with a Chinese title and summary, kept in `journals-data`.
 #
-# Only titles, publish dates, the sites' own short descriptions and links are kept; article
-# bodies are never stored. Generated data is never committed.
+# Overseas research: only titles, publish dates, the sites' own short descriptions and links are
+# kept; article bodies are never stored. Journal papers also keep the abstract, shown on each
+# paper's own page; their full texts are never kept in the data. Generated data is never committed.
 
 on:
   schedule:

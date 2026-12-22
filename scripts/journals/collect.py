@@ -8,8 +8,13 @@ journal to data/journals/collect_log.jsonl).
     Quantitative Finance) come from OpenAlex when OPENALEX_API_KEY is set (the radar's key).
   - Chinese journals on Magtech sites (金融研究): the current issue, then earlier issues, then
     each article page (title, authors, publish date, abstract in its metadata and page).
-The abstract is kept only until describe.py has written the Chinese summary; it is never put on
-the site. The User-Agent names the site; no e-mail address is sent.
+  - Chinese journals on the newer Magtech template (世界经济, kind magtech2): the list of issues,
+    each issue page, then each article page (its metadata).
+  - Chinese journals on the ajcass sites (中国工业经济, kind ajcass): the contents of each monthly
+    issue, then each article page. The page prints no date: the day the journal put the paper's
+    full text online is used (it is in the file's name).
+A paper that is kept keeps its abstract for its page (abstracts.py); a dropped one loses it.
+The User-Agent names the site; no e-mail address is sent.
 """
 
 from __future__ import annotations
@@ -63,6 +68,8 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
             raise SystemExit(f"sources.yaml {j['id']}: bad kind or group")
         if j["kind"] == "crossref" and not j.get("issn"):
             raise SystemExit(f"sources.yaml {j['id']}: crossref needs issn")
+        if j["kind"] != "crossref" and not (j.get("config") or {}).get("base"):
+            raise SystemExit(f"sources.yaml {j['id']}: needs config.base")
         j.setdefault("home", f"https://portal.issn.org/resource/ISSN/{j.get('issn', '')}")
     return out
 
@@ -342,6 +349,156 @@ def fetch_magtech(journal: Dict[str, Any], since: date, http: Callable = _get, k
     return out
 
 
+# --------------------------------------------------------------------------
+# The newer Magtech template (世界经济) and the ajcass sites (中国工业经济)
+# --------------------------------------------------------------------------
+
+# Not papers: notices, calls for papers, the year's index.
+NOT_PAPER_ZH = re.compile(r"启事|征稿|征文|稿约|总目录|总目次|目录$|审稿专家|审稿人|致谢|更正|声明$")
+
+
+def people(text: str) -> List[str]:
+    """Author names from one line; a two-character name printed as 靳 玮 is joined."""
+    out = []
+    for part in re.split(r"[,，;；、]", text or ""):
+        name = re.sub(r"\s+", " ", part).strip()
+        if re.fullmatch(r"[一-鿿·\s]+", name):
+            name = name.replace(" ", "")
+        if name:
+            out.append(name)
+    return out[:30]
+
+
+def note_orgs(text: str, authors: List[str]) -> List[str]:
+    """Each author's institution from the page's author notes, in the authors' order ("" where the
+    notes give none): "杜青青：中央财经大学金融学院;谭小芬：北京航空航天大学经济管理学院 … 电子信箱：…".
+    Only the institution is kept: addresses, postcodes and e-mail addresses are not."""
+    m = re.search(r'"authorNotes_cn"\s*:\s*(\[.*?\])\s*[,}]', text, re.S)
+    try:
+        notes = json.loads(m.group(1)) if m else []
+    except ValueError:
+        notes = []
+    found: Dict[str, str] = {}
+    for note in notes:
+        for part in re.split(r"[;；]", re.split(r"电子信箱|E-?mail", plain(note), flags=re.I)[0]):
+            name, colon, rest = part.strip().lstrip("*＊ ").partition("：")
+            name, org = re.sub(r"\s+", "", name), (rest.split() or [""])[0]
+            if colon and name in authors and name not in found and ORG.search(org):
+                found[name] = org
+    return [found.get(a, "") for a in authors]
+
+
+def _zh_marks(text: str) -> str:
+    """The site prints Chinese abstracts with Latin commas, semicolons and colons: between Chinese
+    characters they become the Chinese marks."""
+    marks = {",": "，", ";": "；", ":": "："}
+    return re.sub(r"(?<=[\u4e00-\u9fff”’）])([,;:])(?=[\u4e00-\u9fff“‘（])", lambda m: marks[m.group(1)], text)
+
+
+def _magtech2_day(text: str) -> str:
+    return (_meta(text, "dc.date") or _meta(text, "prism.publicationDate") or _meta(text, "citation_publication_date")).replace("/", "-")[:10]
+
+
+def magtech2_article(text: str, url: str, src: str, issue_day: str = "") -> Optional[Dict[str, Any]]:
+    """Some pages leave every date in the metadata empty: then the date the other papers of the
+    issue carry (issue_day), then the day the page says the paper was first put online."""
+    title = plain(_meta(text, "citation_title") or _meta(text, "dc.title"), 400)
+    first_online = re.search(r'"shouCiFaBuRiQi"\s*:\s*"(20\d\d-\d\d-\d\d)"', text)
+    day = _magtech2_day(text) or issue_day or (first_online.group(1) if first_online else "")
+    authors = people(_meta(text, "authors") or _meta(text, "citation_authors"))
+    if not title or not authors or NOT_PAPER_ZH.search(title) or not re.match(r"20\d\d-\d\d-\d\d", day):
+        return None
+    pdf = _meta(text, "citation_pdf_url")
+    orgs = note_orgs(text, authors)
+    return {"id": f"url:{url}", "src": src, "title": title, "authors": authors, "date": day[:10], "url": url, "doi": "",
+            "abstract": _zh_marks(plain(_meta(text, "citation_abstract") or _meta(text, "dc.description"))),
+            **({"pdf": pdf} if re.match(r"https?://", pdf) else {}), **({"orgs": orgs} if any(orgs) else {})}
+
+
+def _months_back(since: date, today: date) -> List[tuple]:
+    """(year, month) from this month back to the month before the window opens, newest first:
+    a monthly issue goes online up to a month or so after the month it is numbered for."""
+    out, year, month = [], today.year, today.month
+    first = (since.year, since.month - 1) if since.month > 1 else (since.year - 1, 12)
+    while (year, month) >= first and len(out) < MAX_ISSUES:
+        out.append((year, month))
+        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+    return out
+
+
+def fetch_magtech2(journal: Dict[str, Any], since: date, http: Callable = _get, known: Optional[set] = None,
+                   today: Optional[date] = None) -> List[Dict[str, Any]]:
+    base = journal["config"]["base"]
+    get = lambda u: _page(http, u)
+    listed = get(f"{base}/CN/archive_by_years") + get(f"{base}/CN/current")
+    issues = {(int(y), int(i)): int(v) for y, v, i in re.findall(r"/CN/Y(\d{4})/V(\d+)/I(\d+)", listed)}
+    if not issues:
+        raise RuntimeError("no issue link on the archive page")
+    out, known = [], set(known or ())
+    for year, number in _months_back(since, today or datetime.now(timezone.utc).date()):
+        if (year, number) not in issues:
+            continue  # not published yet, or a month without an issue
+        path = f"/CN/Y{year}/V{issues[(year, number)]}/I{number}"
+        links = sorted(set(re.findall(re.escape(path) + r"/\d+", get(base + path))), key=lambda p: int(p.rsplit("/", 1)[1]))
+        pages = []
+        for link in links:
+            url = base + link
+            if f"url:{url}" in known:
+                continue
+            known.add(f"url:{url}")
+            pages.append((url, get(url)))
+        days = [d for d in (_magtech2_day(text) for _, text in pages) if d]
+        issue_day = max(set(days), key=days.count) if days else ""
+        for url, text in pages:
+            record = magtech2_article(text, url, journal["id"], issue_day)
+            if record and record["date"] >= since.isoformat():
+                out.append(record)
+    return out
+
+
+def _ajcass_row(text: str, label: str) -> str:
+    m = re.search(r">\s*" + re.escape(label) + r"\s*</td>\s*<td[^>]*>(.*?)</td>", text, re.S)
+    return plain(m.group(1)) if m else ""
+
+
+def ajcass_article(text: str, url: str, src: str, base: str, year: int, number: int) -> Optional[Dict[str, Any]]:
+    m = re.search(r'font-size:\s*16px;\s*font-weight:\s*bold;?"\s*>(.*?)</span>', text, re.S)
+    title, authors = plain(m.group(1) if m else "", 400), people(_ajcass_row(text, "作者："))
+    if not title or not authors or NOT_PAPER_ZH.search(title):
+        return None
+    full = re.search(r'<a\b[^>]*href="([^"]+\.pdf)"[^>]*>\s*<img\b[^>]*alt="查看全文"', text, re.S | re.I)
+    pdf = urljoin(base + "/", full.group(1)) if full else ""
+    # The file is named for the moment it was put online: …/20261215035615996WU_FILE_0.pdf.
+    put = re.search(r"/(20\d\d)(\d\d)(\d\d)\d{6,}WU_FILE", pdf)
+    day = f"{put.group(1)}-{put.group(2)}-{put.group(3)}" if put else f"{year}-{number:02d}-28"
+    return {"id": f"url:{url}", "src": src, "title": title, "authors": authors, "date": day, "url": url, "doi": "",
+            "abstract": _ajcass_row(text, "摘要："), **({"pdf": pdf} if pdf else {})}
+
+
+def fetch_ajcass(journal: Dict[str, Any], since: date, http: Callable = _get, known: Optional[set] = None,
+                 today: Optional[date] = None) -> List[Dict[str, Any]]:
+    base = journal["config"]["base"]
+    get = lambda u: _page(http, u)
+    out, known, read = [], set(known or ()), 0
+    for year, number in _months_back(since, today or datetime.now(timezone.utc).date()):
+        ids: List[str] = []
+        for found in re.findall(r"(?i)/Magazine/show/?\?id=(\d+)", get(f"{base}/Magazine/GetIssueContentList?Year={year}&Issue={number}")):
+            if found not in ids:
+                ids.append(found)
+        read += bool(ids)
+        for pid in ids:
+            url = f"{base}/Magazine/Show?id={pid}"
+            if f"url:{url}" in known:
+                continue
+            known.add(f"url:{url}")
+            record = ajcass_article(get(url), url, journal["id"], base, year, number)
+            if record and record["date"] >= since.isoformat():
+                out.append(record)
+    if not read:
+        raise RuntimeError("no issue with papers in the window")
+    return out
+
+
 def _page(http: Callable, url: str) -> str:
     time.sleep(DELAY)
     r = http(url, BROWSER_UA)
@@ -349,15 +506,18 @@ def _page(http: Callable, url: str) -> str:
     return r.text
 
 
-FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech}
+FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech, "magtech2": fetch_magtech2,
+                                 "ajcass": fetch_ajcass}
+# These read the journal's own site page by page: the papers already stored are not read again.
+PAGE_BY_PAGE = ("magtech", "magtech2", "ajcass")
 
 
 def collect_journal(journal: Dict[str, Any], store: Dict[str, Any], since: date, http: Callable = _get) -> Dict[str, Any]:
     known = {it["id"] for it in store["items"]}
     log = {"journal": journal["id"], "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "new": 0}
     try:
-        if journal["kind"] == "magtech":
-            found = fetch_magtech(journal, since, http, known)
+        if journal["kind"] in PAGE_BY_PAGE:
+            found = FETCHERS[journal["kind"]](journal, since, http, known)
         else:
             found = FETCHERS[journal["kind"]](journal, since, http)
     except Exception as exc:  # one journal failing must not stop the others

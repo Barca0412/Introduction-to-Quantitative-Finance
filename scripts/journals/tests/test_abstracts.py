@@ -105,6 +105,25 @@ class Fetching(unittest.TestCase):
         self.assertNotIn("@", text)
         self.assertEqual(abstracts.english_abstract("<td class=\"J_zhaiyao\">摘要 只有中文。</td>"), "")
 
+    def test_the_journals_own_english_title_and_abstract_on_the_newer_template(self):
+        class Response:
+            apparent_encoding = "utf-8"
+            def __init__(self, text): self.text = text
+        en = ('<meta name="citation_title" content="Extreme Weather and Trade Credit"/>'
+              '<meta name="citation_abstract" content="' + "Extreme weather threatens supply chains. " * 8 + '"/>')
+        self.assertEqual(abstracts.english_page(en)["title_en"], "Extreme Weather and Trade Credit")
+        self.assertEqual(abstracts.english_page('<meta name="citation_title" content="极端天气"/>'), {"abstract_en": "", "title_en": ""})
+        asked = []
+        def http(url, ua=None):
+            asked.append(url)
+            return Response(en)
+        paper = {"id": "url:https://s/CN/Y2026/V49/I5/3", "src": "sj", "title": "极端天气", "authors": ["甲"], "abstract": CN,
+                 "url": "https://s/CN/Y2026/V49/I5/3", "doi": "", "keep": True, "title_en": "A title the model wrote"}
+        got = abstracts.fetch({"items": [paper]}, {"sj": dict(JRYJ, id="sj", kind="magtech2")}, http=http, wait=lambda s: None)
+        self.assertEqual((got["english"], asked), (1, ["https://s/EN/Y2026/V49/I5/3"]))
+        self.assertTrue(paper["abstract_en"].startswith("Extreme weather threatens"))
+        self.assertEqual(paper["title_en"], "Extreme Weather and Trade Credit", "the journal's own title replaces the model's")
+
     def test_missing_abstracts_are_fetched_for_shown_papers_only(self):
         class Response:
             apparent_encoding = "utf-8"

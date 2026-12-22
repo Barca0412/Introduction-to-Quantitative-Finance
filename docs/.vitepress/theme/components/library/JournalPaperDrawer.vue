@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
           <div v-else-if="paper.authors.length" class="rp-drawer-authors"><p><span class="rp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p></div>
           <p class="rp-drawer-tldr" :class="{ 'is-missing': !paper.summary }"><span v-if="paper.ai" class="rp-core-mark">{{ t('resources.jpAi') }}</span>{{ paper.summary || t('resources.jpNoSummary') }}</p>
           <p v-if="paper.summary" class="rp-status">{{ t('resources.jpSummaryNote') }}</p>
-          <p class="rp-drawer-actions"><a v-if="paper.url" class="rp-action-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }} ↗</a><a :href="pageHref(paper.slug)">{{ t('resources.jpOpenPage') }}</a></p>
+          <p class="rp-drawer-actions"><a v-if="paper.url" class="rp-action-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }}</a><a :href="pageHref(paper.slug)">{{ t('resources.jpOpenPage') }}</a></p>
           <section v-if="paper.tagged" class="rp-drawer-section"><h3>{{ t('resources.jpAngle') }}</h3><dl class="rp-kvs">
             <div v-for="facet in paper.facets" :key="facet.key"><dt>{{ t(`resources.jlTag_${facet.key}`) }}</dt><dd class="jp-tags"><span v-if="facet.note" class="jp-data-note">{{ facet.note }}</span><button v-for="value in facet.values" :key="value.id" type="button" :title="t('resources.jpFilterBy', { name: value.name })" @click="emit('filter', facet.key, value.id)">{{ value.name }}</button></dd></div>
             <div v-if="paper.theory"><dt>{{ t('resources.jlTheory') }}</dt><dd>{{ paper.theory }}</dd></div>

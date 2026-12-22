@@ -68,7 +68,7 @@ function card(title, opts, ...body) {
     h('div', { class: 'head' }, h('h3', { text: title }), o.src ? h('span', { class: 'src', text: o.src }) : null),
     ...body,
     o.note ? h('p', { class: 'note', text: o.note }) : null,
-    o.umami ? h('p', { class: 'note' }, h('a', { href: umamiLink(o.umami), target: '_blank', rel: 'noopener', text: '到 Umami 里看明细 ↗' })) : null)
+    o.umami ? h('p', { class: 'note' }, h('a', { href: umamiLink(o.umami), target: '_blank', rel: 'noopener', text: '到 Umami 里看明细' })) : null)
 }
 function umamiLink(section) {
   const s = S.snap || {}

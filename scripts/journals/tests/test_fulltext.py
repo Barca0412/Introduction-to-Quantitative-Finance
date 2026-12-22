@@ -163,6 +163,14 @@ class Checks(unittest.TestCase):
                 fulltext.validate(raw, ITEM, pages())
             self.assertIn(why, str(caught.exception))
 
+    def test_thousands_written_with_a_space_are_read_as_one_number(self):
+        # The journal writes "388 729"; in a table the PDF text runs the next cell into it ("219 8260.8016").
+        paper = fulltext._Paper(["样本数\n\n388 729\n\n383 919\n", "控制 控制 219 8260.8016 corrupt (4)\n2015 2016 年"])
+        for number in ("388729", "383919", "219826", "826"):
+            self.assertIn(number, paper.numbers)
+        for number in ("52016", "2198", "8262"):  # not parts of two years, nor of a number and its neighbour
+            self.assertNotIn(number, paper.numbers)
+
     def test_a_paper_without_data_is_stored_as_empty(self):
         none = fulltext.validate(answer(sample_zh="", sample_en="", period_zh="", period_en="none", filters_zh=[], filters_en=[],
                                         variables=[], controls=[], sources=[], quote=""), ITEM, pages())
@@ -180,6 +188,41 @@ class Checks(unittest.TestCase):
 
 
 class Run(unittest.TestCase):
+    def test_institutions_from_the_note_at_the_foot_of_the_first_page(self):
+        new = ("引言的文字。\n作者董某,中央财经大学创新发展学院;顾某,中央财经大学中国财政发展协同创新中心;\n姚某,\n上海财经大学金融学院、"
+               "滴水湖高级金融学院。通讯作者:\n顾某,\n电子邮箱:\ng@example.com。\n196\n")
+        self.assertEqual(fulltext.note_orgs(new, ["董某", "顾某", "姚某"]),
+                         ["中央财经大学创新发展学院", "中央财经大学中国财政发展协同创新中心", "上海财经大学金融学院"])
+        old = ("［作者简介］ 魏某，厦门大学经济学院教授，博士生导师，管理学博士；乔某，中山大学管理学院会计学硕博连读研究生；"
+               "刘某，中山大学管理学院（创业学院）讲师。通讯作者：乔某，电子邮箱：q@example.com。")
+        self.assertEqual(fulltext.note_orgs(old, ["魏某", "乔某", "刘某"]), ["厦门大学经济学院", "中山大学管理学院", "中山大学管理学院（创业学院）"])
+        spaced = "杨某,上海财经大学金融学院;戴 某 ,中 山 大 学 高 级 金 融 研 究 院 。 通 讯 作 者 :杨 某"
+        self.assertEqual(fulltext.note_orgs(spaced, ["杨某", "戴某"]), ["上海财经大学金融学院", "中山大学高级金融研究院"])
+        # a note that does not name every author gives nothing rather than a list with holes
+        self.assertEqual(fulltext.note_orgs(new, ["董某", "顾某", "姚某", "另一位"]), [])
+        self.assertEqual(fulltext.note_orgs("没有作者注的一页。", ["董某"]), [])
+
+    def test_the_english_abstract_at_the_end_of_the_paper(self):
+        body = "This paper studies local government debt with data on 200, 000 firms and a difference-in-\ndifferences design. " + "It finds an effect. " * 20
+        pages = ["正文。", "参考文献\n王某,2020。\nA Title in English\nWANG Mou\nAbstract: " + body.replace(". It", ".\nIt") + "\nKeywords: debt; firms\nJEL Classification: G21"]
+        got = fulltext.english_abstract(pages)
+        self.assertTrue(got.startswith("This paper studies local government debt with data on 200,000 firms and a difference-in-differences design. It finds"))
+        self.assertTrue(got.endswith("It finds an effect."))
+        self.assertNotIn("\n", got)
+        self.assertEqual(fulltext.english_abstract(["正文。", "参考文献"]), "")
+        self.assertEqual(fulltext.english_abstract(["Abstract: 太短 Keywords: x"]), "")
+
+    def test_what_the_item_already_has_is_not_replaced(self):
+        page = "引言。\n作者董某,中央财经大学创新发展学院。通讯作者:董某"
+        end = "Abstract: " + "An English sentence about banks. " * 12 + "Keywords: banks"
+        fresh = {"id": "a", "authors": ["董某"]}
+        kept = {"id": "b", "authors": ["董某"], "orgs": ["人工填的单位"], "abstract_en": "A hand-written abstract."}
+        got = fulltext.fill_front([fresh, kept, {"id": "no-text", "authors": ["董某"]}], {"a": [page, end], "b": [page, end]})
+        self.assertEqual(got, {"papers": 2, "orgs": 1, "abstract_en": 1})
+        self.assertEqual(fresh["orgs"], ["中央财经大学创新发展学院"])
+        self.assertTrue(fresh["abstract_en"].startswith("An English sentence about banks."))
+        self.assertEqual((kept["orgs"], kept["abstract_en"]), (["人工填的单位"], "A hand-written abstract."))
+
     def test_fetch_keeps_the_pdf_and_its_text_then_export_and_import(self):
         class Response:
             content = b"%PDF-1.4 fake"
@@ -215,6 +258,9 @@ class Run(unittest.TestCase):
             # First round: a made-up database is rejected, an unknown id and a paper without a text here are not ours to judge.
             (folder / "answer_001.json").write_text(json.dumps({"answers": [
                 changed(("sources", 0, "name"), "Wind"), answer(id="doi:10.1/x"), answer(id="doi:10.1/nobody"), "not an object"]}, ensure_ascii=False), encoding="utf-8")
+            # study.py's answer for the same paper sits in the same folder: it is not an answer about the data.
+            (folder / "answer_s1_001.json").write_text(json.dumps({"answers": [
+                {"id": ITEM["id"], "title": ITEM["title"], "question_zh": "研究什么", "theories": [], "methods": []}]}, ensure_ascii=False), encoding="utf-8")
             first = fulltext.import_answers(store, texts, folder, "test")
             self.assertEqual(first, {"kept": 0, "rejected": 1, "unknown": 3})
             self.assertNotIn("data_full", store["items"][0])

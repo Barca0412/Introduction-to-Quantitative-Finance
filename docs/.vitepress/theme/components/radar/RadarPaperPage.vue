@@ -46,7 +46,7 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
 
 <template>
   <article v-if="paper" class="page paper-page" :data-locale="code">
-    <nav class="pp-crumbs" :aria-label="t('paperPage.crumbsLabel')"><a :href="link('/arxiv/')">{{ t('paperPage.crumbRadar') }}</a><span aria-hidden="true"> / </span><a :href="link('/arxiv/papers')">{{ t('paperPage.crumbPapers') }}</a></nav>
+    <nav class="pp-crumbs" :aria-label="t('paperPage.crumbsLabel')"><a :href="link('/arxiv/')">{{ t('paperPage.crumbRadar') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="link('/arxiv/papers')">{{ t('paperPage.crumbPapers') }}</a></nav>
     <p class="pp-meta">{{ date }}<template v-if="paper.isArxiv"> · arXiv {{ paper.id }}</template><template v-else-if="paper.venue?.name"> · {{ paper.venue.name }}</template><template v-if="paper.relevance === 3"> · <span class="pp-core">{{ paper.relevanceName }}</span></template></p>
     <h1 class="pp-title" lang="en">{{ paper.title }}</h1>
     <p v-if="paper.authors.length" class="pp-authors" lang="en"><span class="pp-vh">{{ t('paperPage.authorsTitle') }}: </span><template v-for="(author, index) in authorLinks" :key="index"><template v-if="index">, </template><a v-if="author.href" :href="author.href">{{ author.name }}</a><template v-else>{{ author.name }}</template></template><template v-if="paper.authorCount > paper.authors.length">{{ t('papers.authorsMore', { n: paper.authorCount }) }}</template></p>
@@ -119,7 +119,9 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
 .paper-page a:hover { text-decoration-color: currentColor; }
 .pp-vh { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pp-crumbs { font-size: 13.5px; color: var(--muted); }
-.pp-crumbs a { color: var(--muted); }
+.pp-crumbs a { color: var(--muted); text-decoration: none; }
+.pp-crumbs a:hover, .pp-crumbs a:focus-visible { color: var(--ink); text-decoration: underline; }
+.pp-sep { margin-inline: 7px; color: var(--control, var(--muted)); }
 .pp-meta { margin-block-start: 20px !important; color: var(--muted); font-size: 14px; line-height: 22px; }
 .pp-core { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .pp-core::before { content: ''; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }

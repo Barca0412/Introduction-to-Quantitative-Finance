@@ -92,8 +92,8 @@ const pick = (id) => emit('update:topic', props.topic === id ? '' : id)
         </p>
       </section>
       <p class="sc-links">
-        <a :href="scope.sources.directory" target="_blank" rel="noopener">{{ t('resources.scOfficial') }} ↗</a>
-        <a :href="scope.sources.roster" target="_blank" rel="noopener">{{ t('resources.scRosterLink') }} ↗</a>
+        <a :href="scope.sources.directory" target="_blank" rel="noopener">{{ t('resources.scOfficial') }}</a>
+        <a :href="scope.sources.roster" target="_blank" rel="noopener">{{ t('resources.scRosterLink') }}</a>
       </p>
     </div>
   </aside>

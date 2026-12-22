@@ -1,5 +1,6 @@
 """python3 -m unittest scripts.journals.tests.test_journals -v"""
 
+import json
 import os
 import unittest
 from datetime import date
@@ -117,6 +118,80 @@ class Magtech(unittest.TestCase):
             collect.DELAY = old_delay
 
 
+class NewerChineseSites(unittest.TestCase):
+    SJ = ('<meta name="citation_title" content="政企协同与绿色创新：链长制的硬约束与强牵引"/><meta name="authors" content="杜青青, 谭小芬, 李 兴"/>'
+          '<meta name="dc.date" content="2026-11-10"/><meta name="citation_pdf_url" content="https://sj.x/CN/PDF/1253"/>'
+          '<meta name="citation_abstract" content="链长制是地方政策创新,厘清其效应:有助于政策协同。样本为2,000家企业"/>'
+          '<script>window.metaData = {"hasPdf":"true"},"authorNotes_cn":["<sup>*</sup>杜青青：中央财经大学金融学院;谭小芬：北京航空航天大学经济管理学院 '
+          '北京航空航天大学某实验室 电子信箱：d@163.com（杜青青）","李兴：首都经济贸易大学经济学院 北京市丰台区张家路口121号 100070 电子信箱：l@163.com"]};</script>')
+    CIE = ('<div class="neirong"><a href="/UploadFile/Issue/2016/2026/12//20261215035615996WU_FILE_0.pdf" target="_blank"> <img src="/x/ckqw.png" alt="查看全文" /></a>'
+           '<a href="/UploadFile/Issue/2016/2026/12//20261215082819582WU_FILE_0.zip"> <img src="/x/xzfj.jpg" alt="查看附件" /></a>'
+           '<span style="color: #044693; font-size: 16px; font-weight: bold;">词元经济发展：形成逻辑与推进路径</span><table>'
+           '<tr><td style="font-weight: bold;"> 摘要： </td> <td>智能时代，词元经济正在兴起。 </td></tr>'
+           '<tr><td style="font-weight: bold;"> 作者： </td> <td>沈坤荣，金童谣 </td></tr></table></div>')
+
+    def test_a_world_economy_article_page(self):
+        r = collect.magtech2_article(self.SJ, "https://sj.x/CN/Y2026/V49/I11/3", "sj")
+        self.assertEqual((r["id"], r["date"], r["pdf"]), ("url:https://sj.x/CN/Y2026/V49/I11/3", "2026-11-10", "https://sj.x/CN/PDF/1253"))
+        self.assertEqual(r["authors"], ["杜青青", "谭小芬", "李兴"], "a name printed with a space inside is joined")
+        self.assertEqual(r["orgs"], ["中央财经大学金融学院", "北京航空航天大学经济管理学院", "首都经济贸易大学经济学院"],
+                         "the first institution of each author; no address, postcode or e-mail")
+        self.assertNotIn("@", json.dumps(r, ensure_ascii=False))
+        self.assertEqual(r["abstract"], "链长制是地方政策创新，厘清其效应：有助于政策协同。样本为2,000家企业", "Latin marks between Chinese characters; a number keeps its comma")
+        self.assertIsNone(collect.magtech2_article(self.SJ.replace("政企协同与绿色创新：链长制的硬约束与强牵引", "本刊征稿启事"), "u", "sj"))
+        self.assertIsNone(collect.magtech2_article("<html></html>", "u", "sj"))
+        undated = self.SJ.replace('content="2026-11-10"', 'content=""') + '<script>{"shouCiFaBuRiQi":"2026-11-15"}</script>'
+        self.assertEqual(collect.magtech2_article(undated, "u", "sj", "2026-11-10")["date"], "2026-11-10", "the date of the issue's other papers")
+        self.assertEqual(collect.magtech2_article(undated, "u", "sj")["date"], "2026-11-15", "else the day it was first put online")
+
+    def test_a_china_industrial_economics_article_page(self):
+        r = collect.ajcass_article(self.CIE, "http://cie.x/Magazine/Show?id=7", "cie", "http://cie.x", 2026, 11)
+        self.assertEqual((r["title"], r["authors"]), ("词元经济发展：形成逻辑与推进路径", ["沈坤荣", "金童谣"]))
+        self.assertEqual(r["pdf"], "http://cie.x/UploadFile/Issue/2016/2026/12//20261215035615996WU_FILE_0.pdf", "the full text, not the attachment")
+        self.assertEqual(r["date"], "2026-12-15", "the page prints no date: the day the full text went online")
+        self.assertEqual(r["abstract"], "智能时代，词元经济正在兴起。")
+        no_file = self.CIE.replace('alt="查看全文"', 'alt=""')
+        self.assertEqual(collect.ajcass_article(no_file, "u", "cie", "http://cie.x", 2026, 11)["date"], "2026-11-28")
+        self.assertIsNone(collect.ajcass_article(self.CIE.replace("沈坤荣，金童谣", ""), "u", "cie", "http://cie.x", 2026, 11))
+
+    def _run(self, kind, pages, known=()):
+        class Response:
+            apparent_encoding = "utf-8"
+        asked = []
+        def http(url, ua):
+            asked.append(url)
+            r = Response()
+            r.text = pages.get(url, "<html></html>")
+            return r
+        old_delay, collect.DELAY = collect.DELAY, 0
+        try:
+            journal = {"id": "x", "config": {"base": "http://j.x"}}
+            return collect.FETCHERS[kind](journal, date(2026, 6, 20), http, set(known), today=date(2026, 12, 22)), asked
+        finally:
+            collect.DELAY = old_delay
+
+    def test_only_the_issues_of_the_window_are_read_and_stored_papers_are_not_read_again(self):
+        self.assertEqual(collect._months_back(date(2026, 1, 20), date(2026, 3, 2)), [(2026, 3), (2026, 2), (2026, 1), (2025, 12)])
+        pages = {"http://j.x/CN/archive_by_years": '<a href="/CN/Y2026/V49/I11">11</a><a href="/CN/Y2026/V49/I5">5</a><a href="/CN/Y2025/V48/I12">old</a>',
+                 "http://j.x/CN/Y2026/V49/I11": '<a href="/CN/Y2026/V49/I11/3">a</a><a href="/CN/Y2026/V49/I11/21">b</a>',
+                 "http://j.x/CN/Y2026/V49/I11/3": self.SJ, "http://j.x/CN/Y2026/V49/I11/21": self.SJ,
+                 "http://j.x/CN/Y2026/V49/I5": '<a href="/CN/Y2026/V49/I5/3">c</a>',
+                 "http://j.x/CN/Y2026/V49/I5/3": self.SJ.replace("2026-11-10", "2026-05-10")}
+        found, asked = self._run("magtech2", pages, known={"url:http://j.x/CN/Y2026/V49/I11/21"})
+        self.assertEqual([r["id"] for r in found], ["url:http://j.x/CN/Y2026/V49/I11/3"], "issue 5 came out before the window opened")
+        self.assertNotIn("http://j.x/CN/Y2026/V49/I11/21", asked)
+        self.assertFalse([u for u in asked if "Y2025" in u], "an issue from before the window is not opened")
+
+        listing = "http://j.x/Magazine/GetIssueContentList?Year=2026&Issue=11"
+        pages = {listing: '<a href="/Magazine/Show?id=7">a</a><a href="/Magazine/show?id=7">again</a><a href="/Magazine/Show?id=8">b</a>',
+                 "http://j.x/Magazine/Show?id=7": self.CIE, "http://j.x/Magazine/Show?id=8": self.CIE}
+        found, asked = self._run("ajcass", pages, known={"url:http://j.x/Magazine/Show?id=8"})
+        self.assertEqual([(r["id"], r["src"]) for r in found], [("url:http://j.x/Magazine/Show?id=7", "x")])
+        self.assertEqual(asked.count("http://j.x/Magazine/Show?id=7"), 1)
+        with self.assertRaises(RuntimeError):  # the site answers with pages that list nothing
+            self._run("ajcass", {})
+
+
 class Describe(unittest.TestCase):
     ITEM = {"title": "Phantom Riches", "abstract": "Fraud victims cut stock holdings by 12%."}
 
@@ -137,6 +212,10 @@ class Describe(unittest.TestCase):
         aer = dict(OVERSEAS, id="aer", finance="strict")
         self.assertEqual(describe.validate({"keep": False}, self.ITEM, aer), {"keep": False})
         self.assertIn("finance question", describe.prompt(self.ITEM, aer))
+        sj = dict(JRYJ, id="sj", finance="strict")  # a Chinese economics journal: the model may drop a paper
+        self.assertIn('"keep": true or false', describe.prompt(self.ITEM, sj))
+        self.assertIn('"keep": true,', describe.prompt(self.ITEM, JRYJ))
+        self.assertEqual(describe.validate({"keep": False}, self.ITEM, sj), {"keep": False})
         with self.assertRaises(describe.DescribeError):  # keep false is not allowed for a finance journal
             describe.validate({"keep": False}, self.ITEM, OVERSEAS)
 
@@ -165,6 +244,9 @@ class Sources(unittest.TestCase):
         self.assertFalse({"jfec", "qf", "mf"} & {j["id"] for j in journals})
         self.assertFalse({"afa", "efa"} & {j["id"] for j in journals})  # in scripts/conferences/
         self.assertTrue(any(j["group"] == "domestic" for j in journals))
+        by_id = {j["id"]: j for j in journals}
+        self.assertEqual((by_id["sj"]["kind"], by_id["cie"]["kind"]), ("magtech2", "ajcass"))
+        self.assertEqual({by_id[k].get("finance") for k in ("sj", "cie")}, {"strict"}, "economics journals: only papers with a finance question")
 
 
 if __name__ == "__main__":

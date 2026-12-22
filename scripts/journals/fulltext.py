@@ -4,6 +4,7 @@
     python -m scripts.journals.fulltext --export DIR [--batch 3] [--tag r2]
     python -m scripts.journals.fulltext --import DIR [--by NAME]
     python -m scripts.journals.fulltext --sheet FILE.csv [--ids FILE]
+    python -m scripts.journals.fulltext --front DIR
 
 An abstract rarely says which years a sample covers, which databases it comes from or how the
 variables are measured; the paper's research design does. So for journals whose site gives the full
@@ -18,6 +19,9 @@ text to everyone (金融研究 for now):
   --import  check every answer against the paper's text (validate) and keep the good ones in
             items.json as item["data_full"]; what was rejected and why goes to DIR/rejected.json.
 --sheet writes a table to check by hand.
+--front DIR fills what a journal's article page does not give but its paper prints (中国工业经济):
+each author's institution, from the note at the foot of the first page, and the English abstract at
+the end of the paper. Only papers that have none yet; what is already there is never replaced.
 
 DIR is a working folder outside the repository and outside anything a web server serves. The PDFs
 and their text stay there (a paper is downloaded once: the journal's site limits how many full
@@ -76,6 +80,8 @@ def needs(item: Dict[str, Any]) -> bool:
 
 def pdf_url(item: Dict[str, Any], journal: Dict[str, Any]) -> str:
     """Where the journal's site serves the paper's PDF to everyone, or '' when we know no such address."""
+    if re.match(r"https?://", item.get("pdf") or ""):
+        return item["pdf"]  # the address the article page itself gives (世界经济, 中国工业经济)
     if journal.get("kind") == "magtech":
         m = re.match(r"(https?://[^/]+/)CN/abstract/abstract(\d+)\.shtml", item.get("url", ""))
         if m:
@@ -243,6 +249,10 @@ class _Paper:
         text = clean("".join(pages))
         joined = re.sub(r"(?<=\d)[,，](?=\d{3}(?!\d))", "", text)
         self.numbers = set(re.findall(r"\d+", text)) | set(re.findall(r"\d+", joined)) | set(re.findall(r"\d+", re.sub(r"\s+", "", joined)))
+        # A journal that writes thousands with a space ("388 729"): the number, and its groups. In a table the PDF text
+        # can run it into the next cell ("219 8260.8016" is 219 826 and 0.8016), so a decimal may follow directly.
+        for spaced in re.findall(r"(?<![\d.])\d{1,3}(?: \d{3})+(?=\D|$|\d\.\d)", text):
+            self.numbers |= {spaced.replace(" ", ""), *spaced.split(" ")}
         # "每百人" may be written "per 100 people" in English.
         self.numbers |= {n for word, n in (("每百", "100"), ("每千", "1000"), ("每万", "10000")) if word in text}
 
@@ -370,6 +380,81 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
     return out
 
 
+# What follows an institution in an author note of the older kind: "厦门大学经济学院教授，博士生导师，管理学博士".
+_RANK = re.compile(r"(?:副|助理|特聘|讲席)?(?:教授|研究员)$|讲师$|博士后$|(?:硕博连读|博士|硕士)?研究生$|博士生$|硕士生$")
+_ORG_END = re.compile(r"大学|学院|学部|研究院|研究所|研究中心|中心|实验室|委员会|银行|公司|局|部|院|所|站|系")
+_CJK_GAP = re.compile(r"(?<=[\u4e00-\u9fff，；。、：,;:（）()])\s+(?=[\u4e00-\u9fff，；。、：,;:（）()])")
+
+
+def note_orgs(page: str, authors: List[str]) -> List[str]:
+    """Each author's first institution from the note at the foot of a paper's first page, in the
+    authors' order; [] unless the note names every author. Two ways the note is printed:
+    "作者董鸿儒,中央财经大学创新发展学院;顾博航,中央财经大学…。通讯作者:…" and
+    "[作者简介] 魏志华，厦门大学经济学院教授，博士生导师，管理学博士；吴德千，…。通讯作者：…".
+    Only the institution is kept: ranks, degrees and e-mail addresses are not."""
+    text = _CJK_GAP.sub("", unicodedata.normalize("NFKC", page).replace("\n", " "))
+    text = re.sub(r"\s+", " ", text)
+    if not authors:
+        return []
+    starts = [m.start() for m in re.finditer(re.escape(authors[0]) + r"\s*,", text)]
+    for start in reversed(starts):  # the note is the last place the first author's name is followed by a comma
+        note = re.split(r"通讯作者|电子邮箱|电子信箱|本文为|感谢", text[start:])[0]
+        found: Dict[str, str] = {}
+        for part in re.split(r"[;。]", note):
+            name, comma, rest = part.strip().partition(",")
+            name = name.replace(" ", "")
+            org = rest.split(",")[0].split("、")[0].strip()
+            rank = _RANK.search(org)
+            if rank:  # cut back to where the institution's own name ends
+                ends = [e.end() for e in _ORG_END.finditer(org[:rank.start()])]
+                end = ends[-1] if ends else 0
+                org = org[:end + 1] if org[end:end + 1] == ")" else org[:end]  # "管理学院(创业学院)讲师"
+            if comma and name in authors and name not in found and _ORG_END.search(org):
+                found[name] = org.replace("(", "（").replace(")", "）")
+        if len(found) == len(set(authors)):
+            return [found[a] for a in authors]
+    return []
+
+
+def english_abstract(pages: List[str]) -> str:
+    """The English abstract printed at the end of a paper, from "Abstract:" to "Keywords:", as one
+    paragraph; "" when the paper prints none or it does not read as English."""
+    text = "\n".join(pages[-3:])
+    m = None
+    for m in re.finditer(r"Abstract\s*[:：]\s*(.+?)\s*Key\s*[Ww]ords\s*[:：]", text, re.S):
+        pass  # the last one: the paper's own, not one it quotes
+    if not m:
+        return ""
+    body = m.group(1)
+    body = re.sub(r"(?<=[a-z])-\n(?=[a-z])", "-", body)  # a compound broken at its hyphen stays a compound
+    body = re.sub(r"\s+", " ", body).strip()
+    body = re.sub(r"(?<=\d), (?=\d{3}\b)", ",", body)  # "200, 000" as the typesetting spaces it
+    cjk = len(re.findall(r"[\u4e00-\u9fff]", body))
+    return body if len(body) >= 300 and cjk == 0 else ""
+
+
+def fill_front(items: List[Dict[str, Any]], texts: Dict[str, List[str]]) -> Dict[str, int]:
+    """item["orgs"] and item["abstract_en"] from the paper itself, for the papers in texts that have
+    none yet. Nothing that is already there is replaced."""
+    got = {"papers": 0, "orgs": 0, "abstract_en": 0}
+    for it in items:
+        pages = texts.get(it["id"])
+        if not pages:
+            continue
+        got["papers"] += 1
+        if not any(it.get("orgs") or []):
+            orgs = note_orgs(pages[0], it.get("authors") or [])
+            if orgs:
+                it["orgs"] = orgs
+                got["orgs"] += 1
+        if not (it.get("abstract_en") or "").strip():
+            abstract = english_abstract(pages)
+            if abstract:
+                it["abstract_en"] = abstract
+                got["abstract_en"] += 1
+    return got
+
+
 def fetch(items: List[Dict[str, Any]], journals: Dict[str, Dict[str, Any]], directory: Path,
           http: Callable = collect._get, wait: Callable = time.sleep, to_pages: Callable = pdf_pages) -> Dict[str, int]:
     """DIR/pdf/<n>.pdf and DIR/text/<n>.txt for every paper whose journal serves its PDF;
@@ -416,6 +501,14 @@ def load_texts(directory: Path) -> Dict[str, List[str]]:
     return {pid: read_pages(directory / "text" / name) for pid, name in index.items() if (directory / "text" / name).exists()}
 
 
+def load_raw_texts(directory: Path) -> Dict[str, List[str]]:
+    """The pages as pdftotext gave them, line breaks kept (note_orgs and english_abstract read lines)."""
+    index_file = directory / "index.json"
+    index = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+    return {pid: (directory / "text" / name).read_text(encoding="utf-8").split("\f")
+            for pid, name in index.items() if (directory / "text" / name).exists()}
+
+
 def _rejected(directory: Path) -> Dict[str, str]:
     path = directory / "rejected.json"
     listed = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
@@ -445,8 +538,13 @@ def export_batches(items: List[Dict[str, Any]], texts: Dict[str, List[str]], dir
     return n
 
 
+STUDY_KEYS = ("question_zh", "theories", "hypotheses", "methods")  # an answer to study.py's question, not to this one
+
+
 def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory: Path, by: str) -> Dict[str, int]:
-    """Answer files are read in name order, so a later round's answer replaces an earlier one's."""
+    """Answer files are read in name order, so a later round's answer replaces an earlier one's. study.py keeps its
+    answer files in the same folder: they are left alone, or each would be stored as a paper without data and
+    would hide the rejection of that paper's real answer."""
     by_id = {it["id"]: it for it in store["items"]}
     got, rejected, kept = {"kept": 0, "rejected": 0, "unknown": 0}, {}, set()
     for path in sorted(directory.glob("answer_*.json")):
@@ -456,6 +554,8 @@ def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory
             rejected[path.name] = {"file": path.name, "why": "not a JSON object with answers"}
             continue
         for raw in answers:
+            if isinstance(raw, dict) and any(key in raw for key in STUDY_KEYS):
+                continue
             item = by_id.get(str((raw or {}).get("id", ""))) if isinstance(raw, dict) else None
             if item is None or item["id"] not in texts:
                 got["unknown"] += 1
@@ -512,6 +612,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--export", metavar="DIR")
     parser.add_argument("--import", dest="import_dir", metavar="DIR")
     parser.add_argument("--sheet", metavar="FILE")
+    parser.add_argument("--front", metavar="DIR")
     parser.add_argument("--only", default="", help="journal ids, comma separated")
     parser.add_argument("--ids", metavar="FILE", help="a JSON list of paper ids: only these papers")
     parser.add_argument("--limit", type=int, default=0)
@@ -540,6 +641,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         got = import_answers(store, load_texts(Path(args.import_dir)), Path(args.import_dir), args.by)
         collect.save_store(store)
         print(f"kept {got['kept']}, rejected {got['rejected']}, unknown ids {got['unknown']}")
+    elif args.front:
+        got = fill_front(chosen, load_raw_texts(Path(args.front)))
+        collect.save_store(store)
+        print(f"{got['papers']} papers read: institutions for {got['orgs']}, an English abstract for {got['abstract_en']}")
     elif args.sheet:
         done = chosen if args.ids else [it for it in chosen if not needs(it)]  # a given list: every paper, kept or not
         path = Path(args.sheet)

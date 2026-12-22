@@ -31,7 +31,7 @@ const summaryNote = computed(() => (meeting.value && code.value === 'zh' ? t('li
 
 <template>
   <article v-if="paper" class="page paper-page" :data-locale="code">
-    <nav class="pp-crumbs" :aria-label="t('libPaper.crumbsLabel')"><a :href="link('/atlas/')">{{ t('libPaper.crumbAtlas') }}</a><span aria-hidden="true"> / </span><span>{{ meeting ? t('libPaper.crumbMeeting') : t('libPaper.crumbVenue') }}</span></nav>
+    <nav class="pp-crumbs" :aria-label="t('libPaper.crumbsLabel')"><a :href="link('/atlas/')">{{ t('libPaper.crumbAtlas') }}</a><span class="pp-sep" aria-hidden="true">›</span><span>{{ meeting ? t('libPaper.crumbMeeting') : t('libPaper.crumbVenue') }}</span></nav>
     <p class="pp-meta">{{ paper.venue }} {{ yearLabel }}<template v-if="paper.session"> · <a v-if="paper.sessionHref" :href="site(paper.sessionHref)">{{ paper.session }}</a><template v-else>{{ paper.session }}</template></template></p>
     <h1 class="pp-title" :lang="/[一-鿿]/.test(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="code === 'zh' && paper.titleZh && paper.titleZh !== paper.title" class="pp-title-zh"><span class="pp-vh">{{ t('libPaper.titleZh') }}: </span>{{ paper.titleZh }}</p>

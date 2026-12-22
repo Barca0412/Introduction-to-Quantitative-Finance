@@ -7,7 +7,9 @@
 .paper-page a:hover { text-decoration-color: currentColor; }
 .pp-vh { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pp-crumbs { font-size: 13.5px; color: var(--muted); }
-.pp-crumbs a { color: var(--muted); }
+.pp-crumbs a { color: var(--muted); text-decoration: none; }
+.pp-crumbs a:hover, .pp-crumbs a:focus-visible { color: var(--ink); text-decoration: underline; }
+.pp-sep { margin-inline: 7px; color: var(--control, var(--muted)); }
 .pp-meta { margin-block-start: 20px !important; color: var(--muted); font-size: 14px; line-height: 22px; }
 .pp-meta a { color: var(--muted); }
 .pp-title { margin-block-start: 8px !important; font-family: var(--font-serif, 'Source Serif 4', Georgia, serif); font-size: clamp(26px, 4vw, 34px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
