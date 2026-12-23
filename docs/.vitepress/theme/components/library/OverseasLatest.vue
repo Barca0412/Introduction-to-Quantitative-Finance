@@ -215,7 +215,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
       <section v-for="g in months" :key="g.m" class="rc-group">
         <header class="rc-group-head"><h2>{{ monthName(g.m) }}</h2><span class="rc-group-n num">{{ g.rows.length }}</span></header>
         <ol class="rc-list">
-          <li v-for="it in g.rows" :key="it.u" class="rc-row ol-row">
+          <li v-for="it in g.rows" :key="it.p || it.u" class="rc-row ol-row">
             <span class="rc-date num">{{ day(it.d) }}</span>
             <div class="rc-body">
               <span class="ol-tags"><b>{{ sname(it.s) }}</b><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
@@ -232,7 +232,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
                 <span v-if="it.ds" class="ol-fact"><i>{{ t('resources.jlDatasets') }}</i>{{ it.ds.join(isZh ? '、' : ', ') }}</span>
               </span>
             </div>
-            <span class="rc-acts"><a class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }}</a></span>
+            <span class="rc-acts"><a v-if="it.u" class="rc-pdf" :href="it.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${it.t}`">{{ t('resources.olOriginal') }}</a></span>
           </li>
         </ol>
       </section>

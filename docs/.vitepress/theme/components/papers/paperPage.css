@@ -34,6 +34,7 @@
 .pp-similar-title { font-family: var(--font-serif, 'Source Serif 4', Georgia, serif); font-size: 16px; line-height: 23px; font-weight: 600; }
 .pp-similar a:hover .pp-similar-title { text-decoration: underline; text-underline-offset: 4px; }
 .pp-similar small { color: var(--muted); font-size: 13.5px; line-height: 21px; }
+.pp-gone { margin-block-start: 12px !important; color: var(--muted); font-size: 13.5px; line-height: 22px; }
 .pp-note { margin-block-start: 36px !important; color: var(--muted); font-size: 13.5px; line-height: 22px; }
 @media (max-width: 640px) {
   .paper-page { padding-block: 24px 48px; }

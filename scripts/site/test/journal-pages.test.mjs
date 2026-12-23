@@ -277,3 +277,18 @@ test('the journal papers data: every equation of a paper read in full can be typ
   assert.deepEqual(failed, [])
 })
 
+
+test('a paper whose page the journal took down has no link and says where it was printed', () => {
+  const sources = [{ id: 'mwm', name: '管理世界', name_en: 'Journal of Management World', group: 'domestic' }]
+  const live = { p: 'mwm-11111111', d: '2026-12-04', s: 'mwm', t: '平台集团化与债务风险', u: 'http://www.mwm.net.cn/web/xq?leafId=226&docId=2', a: '甲某', z: '概括。', ci: [2026, 12, '57-72'] }
+  const view = journalView(live, { sources, items: [live] }, 'zh')
+  assert.equal(view.cite, '《管理世界》2026 年第 12 期，第 57–72 页')
+  assert.equal(view.gone, false)
+  assert.equal(journalView(live, { sources, items: [live] }, 'en').cite, 'Journal of Management World, 2026, No. 12, pp. 57–72')
+  const gone = journalView({ ...live, u: '', ci: [2026, 12, '93-109, 134'] }, { sources, items: [live] }, 'zh')
+  assert.deepEqual([gone.url, gone.gone, gone.cite], ['', true, '《管理世界》2026 年第 12 期，第 93–109, 134 页'])
+  assert.equal(journalView({ ...live, ci: [2026, 12, '5'] }, { sources, items: [live] }, 'en').cite, 'Journal of Management World, 2026, No. 12, p. 5')
+  const plain = journalView(ITEMS[0], { sources: SOURCES, items: ITEMS, tags: TAGS }, 'zh')
+  assert.deepEqual([plain.cite, plain.gone], ['', false], 'the other journals are as before')
+  assert.match(MESSAGES.zh['resources.jpGone']({ cite: view.cite }), /出处：《管理世界》2026 年第 12 期/)
+})

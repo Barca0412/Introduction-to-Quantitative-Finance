@@ -147,6 +147,13 @@ export function studyOf(detail, code = 'zh', tex = null) {
  * Everything the page and the drawer show for one paper, in the page's language.
  * `data` is the whole site.json content ({ sources, items, tags }).
  */
+/** 《管理世界》2026 年第 12 期，第 57–72 页 / Journal of Management World, 2026, No. 12, pp. 57–72 */
+export function citeLine(journal, [year, issue, pages], code = 'zh') {
+  const range = String(pages || '').replace(/-/g, '–')
+  if (zh(code)) return `《${journal}》${year} 年第 ${issue} 期${range ? `，第 ${range} 页` : ''}`
+  return `${journal}, ${year}, No. ${issue}${range ? `, ${/[–,]/.test(range) ? 'pp.' : 'p.'} ${range}` : ''}`
+}
+
 export function journalView(item, data, code = 'zh') {
   const source = (data.sources || []).find((s) => s.id === item.s) || { id: item.s, name: item.s, name_en: item.s }
   const sourceName = (s) => (zh(code) ? s.name : s.name_en)
@@ -162,6 +169,9 @@ export function journalView(item, data, code = 'zh') {
     title, original: title !== item.t ? item.t : '', rawTitle: item.t,
     authors: authorsOf(item), people: item.ao?.some(Boolean) ? peopleOf(item) : [], summary: summaryIn(item, code), ai: Boolean(item.ai),
     url: item.u || '', doi,
+    // Where the paper was printed, for a journal whose site keeps only the current issue: when the
+    // article page is gone there is no link (url is ''), and this line says where to find the paper.
+    cite: item.ci ? citeLine(sourceName(source), item.ci, code) : '', gone: Boolean(item.ci && !item.u),
     tagged: Boolean(data.tags && item.f),
     // The data row also carries the description (which sample, period and source), when the abstract gave one.
     facets: data.tags && item.f ? FACET_KEYS.map(([key, param]) => ({ key, param, note: key === 'dt' ? dataNote : '', values: shownTags(item, key).map((id) => ({ id, name: names(key).get(id) || id })) })).filter((x) => x.values.length || x.note) : [],

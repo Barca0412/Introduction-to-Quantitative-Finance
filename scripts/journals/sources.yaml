@@ -9,15 +9,21 @@
 #   kind      crossref：Crossref 按 ISSN 取（海外期刊都可以）；magtech：国内期刊常用的
 #             玛格泰克期刊网站（当期目录 → 每期目录 → 文章页）；magtech2：玛格泰克的新版网站
 #             （过刊目录 → 每期目录 → 文章页）；ajcass：社科院期刊网站（每月一期的目录 → 文章页）
+#             relay：官网在海外打不开、又只留当期的期刊（管理世界）。网站服务器每周读一次当期，
+#             攒成一个 JSON 文件（scripts/site/server_mwm_relay.py），这里读这个文件
 #   finance   true：这本期刊不只发金融论文，模型只收金融、经济和会计方面的（Management Science）；
 #             strict：经济学期刊，模型只收有金融问题的论文（资产价格、银行、公司金融、家庭金融、
 #             金融市场、货币与金融稳定等）
 #   since     不填：只收近一年。填了日期：从这一天收到现在（国内三本刊从 2023-10-01 起，
-#             这是世界经济开始随文发布数据和代码附件的那一期；中国工业经济官网的目录只到 2024 年）
+#             这是世界经济开始随文发布数据和代码附件的那一期；中国工业经济官网的目录只到 2024 年；
+#             管理世界从 2026 年第 12 期起，更早的期次官网已经清空）
 # AFA、EFA 年会的论文在研报库「金融学会议」一栏（scripts/conferences/）。
 #
-# 还没收的国内期刊：经济研究（官网接口不给摘要，全文入口没找到）、管理世界（官网只有当期目录，
-# 没有论文全文）；数量经济技术经济研究、统计研究（403）；管理科学学报（当期页面是空壳）。
+# 管理世界官网没有论文全文；下一期出来后，上一期的文章页会被清空，页面上就不再给官网链接，
+# 只写出处（哪年第几期、第几页）。
+#
+# 还没收的国内期刊：经济研究（官网接口不给摘要，全文入口没找到）；数量经济技术经济研究、
+# 统计研究（403）；管理科学学报（当期页面是空壳）。
 
 journals:
   - {id: jf, name: Journal of Finance, name_en: Journal of Finance, group: overseas, kind: crossref, issn: 0022-1082}
@@ -60,3 +66,12 @@ journals:
     finance: strict
     home: http://ciejournal.ajcass.com
     config: {base: 'http://ciejournal.ajcass.com'}
+  - id: mwm
+    name: 管理世界
+    name_en: Journal of Management World
+    group: domestic
+    kind: relay
+    since: 2026-12-01
+    finance: strict
+    home: http://www.mwm.net.cn
+    config: {url: 'https://quant.hfthnu.com/files/journals/mwm/papers.json'}
