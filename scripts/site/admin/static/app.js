@@ -716,7 +716,7 @@ function pageOps() {
 
 // ---------------------------------------------------------------- frame
 // ---------------------------------------------------------------- 阅读: the site's PDF reader
-const SOURCE_NAMES = { arxiv: '从 arXiv 加载', site: '从本站服务器加载' }
+const SOURCE_NAMES = { arxiv: 'arXiv 论文从 arXiv 加载', copy: 'arXiv 论文从本站副本加载', site: '研报从本站服务器加载' }
 const LOAD_NAMES = { '<2s': '2 秒内', '2-5s': '2–5 秒', '5-15s': '5–15 秒', '15-60s': '15–60 秒', '>60s': '超过 1 分钟' }
 const TIME_NAMES = { '30s': '满 30 秒', '2m': '满 2 分钟', '5m': '满 5 分钟', '10m': '满 10 分钟' }
 const PCT_NAMES = { 25: '读到四分之一', 50: '读到一半', 75: '读到四分之三', 100: '读到最后一页' }
@@ -759,7 +759,7 @@ function pageReading() {
   out.push(card('每份 PDF', { full: true, src: '按显示出来的次数排，最多 40 份' },
     table([
       { t: '论文 / 研报', f: (x) => x.title },
-      { t: '来源', nw: true, f: (x) => (x.from === 'site' ? '本站' : 'arXiv') },
+      { t: '来源', nw: true, f: (x) => ({ site: '本站', copy: '本站副本' }[x.from] || 'arXiv') },
       { t: '显示出来', n: true, f: (x) => num(x.ready) },
       { t: '人数', n: true, f: (x) => num(x.readers) },
       { t: '没加载完就走', n: true, f: (x) => num(x.abandon) },
