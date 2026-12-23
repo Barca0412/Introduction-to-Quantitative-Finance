@@ -67,10 +67,10 @@ The full history is published as Parquet in the [Hugging Face dataset](https://h
 
 <!-- ARXIV_RADAR_STATUS:START -->
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 1,346 AI × finance papers on the site, 980 of them core; newest paper 2026-12-21. By finance domain: Credit, Banking &amp; Payments 363, Portfolio &amp; Risk 210, Trading &amp; Execution 188, Asset Pricing &amp; Factors 175, Corporate Finance &amp; Accounting 134, Financial Text &amp; Sentiment 112."></a>
+  <a href="https://quant.hfthnu.com/en/arxiv/"><img src="../assets/en/radar-snapshot.svg" width="100%" alt="FinPaperRadar snapshot: 1,899 AI × finance papers on the site, 1,431 of them core; newest paper 2026-12-22. By finance domain: Credit, Banking &amp; Payments 425, Trading &amp; Execution 303, Portfolio &amp; Risk 298, Asset Pricing &amp; Factors 263, Corporate Finance &amp; Accounting 214, Financial Text &amp; Sentiment 145."></a>
 </p>
 
-As of 2026-12-22, the site lists 1,346 AI × finance papers (980 core, since 2022); the newest was published on 2026-12-21. The open dataset holds all 44,137 papers fetched so far, relevant or not.
+As of 2026-12-23, the site lists 1,899 AI × finance papers (1,431 core, since 2022); the newest was published on 2026-12-22. The open dataset holds all 44,948 papers fetched so far, relevant or not.
 <!-- ARXIV_RADAR_STATUS:END -->
 
 <p align="center">
