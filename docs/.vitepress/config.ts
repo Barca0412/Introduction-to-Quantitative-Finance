@@ -21,6 +21,9 @@ import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 import { libraryIndex, librarySlugOfPath } from '../../scripts/site/paper_library.mjs'
 import { journalIndex, journalPageContents } from '../../scripts/site/journal_pages.mjs'
 import { journalSlugOfPath } from './theme/components/library/journalPaper.mjs'
+// Pages of the authors of the Chinese journals' papers (docs/<lang>/library/author/[id]/).
+import { authorIndex, authorPageContents } from '../../scripts/site/author_pages.mjs'
+import { authorIdOfPath, authorSitePath } from './theme/components/library/journalAuthor.mjs'
 // What the radar is, with this build's numbers, for meta descriptions and structured data.
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
 import { weekTitle, weekDescription } from './theme/components/radar/weekText.mjs'
@@ -128,12 +131,19 @@ const journalPageOf = (inside: string) => {
   return slug && JOURNAL_PAPERS.has(slug) ? { slug, ...JOURNAL_PAPERS.get(slug)! } : null
 }
 const journalIndexedIn = (code: string, inside: string) => Boolean(journalPageOf(inside)?.languages.includes(code))
+// An author's page: one per author with enough papers (data/journals/authors.json), in every language.
+const JOURNAL_AUTHORS = authorIndex()
+const authorPageOf = (inside: string) => {
+  const id = authorIdOfPath(inside)
+  return id && JOURNAL_AUTHORS.has(id) ? { id, ...JOURNAL_AUTHORS.get(id)! } : null
+}
+const authorIndexedIn = (code: string, inside: string) => Boolean(authorPageOf(inside)?.languages.includes(code))
 // Generated pages (paper pages, weekly digests, news, library): site path -> { h: fingerprint, d: last change }.
 // The previous deployment's /page-dates.json comes in as PAGE_DATES_PREVIOUS (deploy-site.yml);
 // SITE_BUILT_AT is one time for both site builds (build_dual.mjs).
 const BUILT_AT = process.env.SITE_BUILT_AT || new Date().toISOString()
 const LOCALE_CODES = LOCALES.map((l) => l.code)
-const PAGE_DATES = pageDates(new Map([...pageContents(LOCALE_CODES), ...newsPageContents(LOCALE_CODES), ...libraryPageContents(LOCALE_CODES), ...journalPageContents(LOCALE_CODES), ...topicPageContents(LOCALE_CODES)]), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
+const PAGE_DATES = pageDates(new Map([...pageContents(LOCALE_CODES), ...newsPageContents(LOCALE_CODES), ...libraryPageContents(LOCALE_CODES), ...journalPageContents(LOCALE_CODES), ...authorPageContents(LOCALE_CODES), ...topicPageContents(LOCALE_CODES)]), readPageDates(process.env.PAGE_DATES_PREVIOUS), BUILT_AT)
 // Weekly digests (English only, docs/en/arxiv/weekly/[week]/): id -> summary. A week whose
 // core papers have no English summary yet is built but noindex and left out of the sitemap.
 const WEEKS = new Map(weekSummaries().map((w) => [w.id, w]))
@@ -189,7 +199,7 @@ const LOCALE_PAGES: Record<string, string[]> = Object.fromEntries(
   LOCALES.map((l) => [l.code, listPages(l.prefix ? join(DOCS_DIR, l.prefix) : DOCS_DIR)])
 )
 const hasPage = (code: string, inside: string) =>
-  paperIndexedIn(code, inside) || libraryIndexedIn(code, inside) || journalIndexedIn(code, inside) || isArchiveMonth(inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
+  paperIndexedIn(code, inside) || libraryIndexedIn(code, inside) || journalIndexedIn(code, inside) || authorIndexedIn(code, inside) || isArchiveMonth(inside) || (LOCALE_PAGES[code] || []).includes(inside.startsWith('/') ? inside : `/${inside}`)
 
 /** Sidebar for one language; links are inside that language's folder. */
 function sidebarFor(code: string) {
@@ -546,6 +556,11 @@ export default defineConfig({
       pageData.description = pageData.params!.description
       return
     }
+    if (pageData.params?.journalAuthor) {
+      pageData.title = pageData.params.title
+      pageData.description = pageData.params.description
+      return
+    }
     const paper = pageData.params?.paper
     if (!paper) return
     pageData.title = paper.title
@@ -571,7 +586,7 @@ export default defineConfig({
     const imageAlt = paperImage ? pageData.title : x.ogAlt
     const head: [string, Record<string, string>, string?][] = [
       ['link', { rel: 'canonical', href: url }],
-      ['meta', { property: 'og:type', content: isHome ? 'website' : 'article' }],
+      ['meta', { property: 'og:type', content: isHome ? 'website' : authorPageOf(inside) ? 'profile' : 'article' }],
       ['meta', { property: 'og:site_name', content: x.siteName }],
       ['meta', { property: 'og:title', content: title }],
       ['meta', { property: 'og:description', content: description }],
@@ -592,7 +607,7 @@ export default defineConfig({
     const newsPage = isNewsPage(inside)
     const libraryPage = libraryPageOf(inside)
     const journalPage = journalPageOf(inside)
-    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : libraryPage ? LOCALES.filter((l) => libraryIndexedIn(l.code, inside)) : journalPage ? LOCALES.filter((l) => journalIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : isArchiveMonth(inside) ? LOCALES : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
+    const versions = paperPage ? LOCALES.filter((l) => paperIndexedIn(l.code, inside)) : libraryPage ? LOCALES.filter((l) => libraryIndexedIn(l.code, inside)) : journalPage ? LOCALES.filter((l) => journalIndexedIn(l.code, inside)) : authorPageOf(inside) ? LOCALES.filter((l) => authorIndexedIn(l.code, inside)) : newsPage ? LOCALES.filter((l) => newsIndexed(l.code)) : isArchiveMonth(inside) ? LOCALES : LOCALES.filter((l) => existsSync(join(DOCS_DIR, localizeRelativePath(pageData.relativePath, l.code))))
     if (newsPage && !newsIndexed(locale.code)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isWeeklyPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
     if (isReaderPage(inside)) head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
@@ -802,6 +817,28 @@ export default defineConfig({
           author: journalPaper.authors.map((name: string, i: number) => ({ '@type': 'Person', name, ...(journalPaper.people[i]?.org ? { affiliation: { '@type': 'Organization', name: journalPaper.people[i].org } } : {}) })),
           ...(journalPaper.doi ? { identifier: `doi:${journalPaper.doi}` } : {}),
           isPartOf: { '@type': 'Periodical', name: journalPaper.journalEn || journalPaper.journal },
+        },
+      })
+    }
+    // An author's page: a profile page about a person, with the institutions the papers name.
+    const journalAuthor = pageData.params?.journalAuthor
+    if (journalAuthor && authorPageOf(inside)) {
+      const org = (o: { name: string, university: string, universityEn: string }) => ({ '@type': 'Organization', name: locale.code === 'zh' ? o.university : o.universityEn || o.university })
+      graph.push({
+        '@type': 'ProfilePage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: locale.lang,
+        isPartOf: { '@id': `${home}#website` },
+        publisher: { '@id': `${SITE}#org` },
+        mainEntity: {
+          '@type': 'Person',
+          '@id': `${SITE}${authorSitePath(journalAuthor.id).replace(/^\//, '')}#person`,
+          name: journalAuthor.name,
+          ...(journalAuthor.other ? { alternateName: journalAuthor.other } : {}),
+          ...(journalAuthor.orgs.length ? { affiliation: journalAuthor.orgs.map(org) } : {}),
         },
       })
     }

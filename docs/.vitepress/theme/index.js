@@ -39,6 +39,7 @@ const RadarAbout = asyncComponent(() => import('./components/radar/RadarAbout.vu
 const RadarPaperPage = asyncComponent(() => import('./components/radar/RadarPaperPage.vue'))
 const LibraryPaperPage = asyncComponent(() => import('./components/papers/LibraryPaperPage.vue'))
 const JournalPaperPage = asyncComponent(() => import('./components/library/JournalPaperPage.vue'))
+const JournalAuthorPage = asyncComponent(() => import('./components/library/JournalAuthorPage.vue'))
 const RadarArchive = asyncComponent(() => import('./components/radar/RadarArchive.vue'))
 const RadarTopic = asyncComponent(() => import('./components/radar/RadarTopic.vue'))
 const RadarWeekly = asyncComponent(() => import('./components/radar/RadarWeekly.vue'))
@@ -78,5 +79,5 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  }
  if(typeof window!=='undefined') installSubscribeTimer()
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
- for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,JournalPaperPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,EventsPage,RegulationPage,CapitalPage,IndustryPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,SubscribeLeaving,IconWrapper,RadarDatasetLinks,SectionOverview}))app.component(name,component)
+ for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,JournalPaperPage,JournalAuthorPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,EventsPage,RegulationPage,CapitalPage,IndustryPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,SubscribeLeaving,IconWrapper,RadarDatasetLinks,SectionOverview}))app.component(name,component)
 }}

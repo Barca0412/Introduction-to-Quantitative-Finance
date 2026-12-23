@@ -17,6 +17,7 @@ import { ROOT } from './lib.mjs'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 import { localizePath } from '../../docs/.vitepress/locales.mjs'
 import { abstractOf, fullData, journalView, studyOf, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { attachAuthorPages } from '../../docs/.vitepress/theme/components/library/journalAuthor.mjs'
 
 export const JOURNALS_FILE = join(ROOT, 'data', 'journals', 'site.json')
 export const DETAIL_FILE = join(ROOT, 'data', 'journals', 'detail.json')
@@ -25,12 +26,29 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 // LaTeX in a paper's theory, model and methods is typeset here, at build time: the page carries the result.
 export const tex = (source, displayMode) => katex.renderToString(source, { displayMode, throwOnError: true, strict: 'ignore', output: 'htmlAndMathml' })
 
+/** authors.json beside a site.json (scripts/journals/authors.py): the two are written by one run and restored together. */
+export const AUTHORS_FILE = join(ROOT, 'data', 'journals', 'authors.json')
+export const authorsFileOf = (journalsFile) => (journalsFile === JOURNALS_FILE ? AUTHORS_FILE : join(journalsFile, '..', 'authors.json'))
+const authorsCache = new Map()
+/** The authors who have a page: { people, byId }; both empty without the file. */
+export function loadAuthors(file = AUTHORS_FILE) {
+  if (authorsCache.has(file)) return authorsCache.get(file)
+  const data = existsSync(file) ? readJson(file) : {}
+  const people = (data.people || []).filter((p) => p.id && p.name && p.papers?.length)
+  const out = { people, byId: new Map(people.map((p) => [p.id, p])) }
+  authorsCache.set(file, out)
+  return out
+}
+
 const cache = new Map()
-/** site.json with only the papers that have a slug; { sources: [], items: [], tags: null } without the file. */
+/**
+ * site.json with only the papers that have a slug; { sources: [], items: [], tags: null } without
+ * the file. A paper by an author who has a page carries `ap`, the pages of its authors (journalAuthor.mjs).
+ */
 export function loadJournals(file = JOURNALS_FILE) {
   if (cache.has(file)) return cache.get(file)
   const data = existsSync(file) ? readJson(file) : {}
-  const out = { sources: data.sources || [], items: (data.items || []).filter((it) => it.p), tags: data.tags?.tagged ? data.tags : null }
+  const out = { sources: data.sources || [], items: attachAuthorPages((data.items || []).filter((it) => it.p), loadAuthors(authorsFileOf(file)).people), tags: data.tags?.tagged ? data.tags : null }
   cache.set(file, out)
   return out
 }
