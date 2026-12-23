@@ -97,15 +97,18 @@ function onPageHide() { reading?.leave() }
 const exitBack = () => reading?.exit('back')
 const exitSource = () => reading?.exit('source')
 
-// Below the site's sticky header (its height changes with the window: the menus wrap on phones) and
-// above the tab bar phones have at the bottom.
+// Where the page's own content starts: below the site's header and the section bar under it (and any
+// notice above the page), all of which change height with the window; and above the tab bar phones
+// have at the bottom. The page itself does not scroll while the reader is open.
 const root = ref(null)
 const full = ref(false)
 function place() {
   const header = document.querySelector('.Layout > header')
+  const start = root.value?.parentElement?.getBoundingClientRect().top || 0
+  const top = Math.max(0, start, header ? header.getBoundingClientRect().bottom : 0)
   const tabs = document.querySelector('.tab-bar')
   const shown = tabs && getComputedStyle(tabs).position === 'fixed' && tabs.getBoundingClientRect().height > 0
-  root.value?.style.setProperty('--rd-top', `${header ? Math.max(0, header.getBoundingClientRect().bottom) : 0}px`)
+  root.value?.style.setProperty('--rd-top', `${top}px`)
   root.value?.style.setProperty('--rd-bottom', `${shown ? Math.max(0, innerHeight - tabs.getBoundingClientRect().top) : 0}px`)
 }
 function refit() {
