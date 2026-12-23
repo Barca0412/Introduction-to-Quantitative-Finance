@@ -171,6 +171,16 @@ class Checks(unittest.TestCase):
         for number in ("52016", "2198", "8262"):  # not parts of two years, nor of a number and its neighbour
             self.assertNotIn(number, paper.numbers)
 
+    def test_table_cells_that_the_pdf_text_runs_together_are_read_apart(self):
+        paper = fulltext._Paper(["系数 0.1235 0.01910.4678*** 相关系数 0.520.880.63 似然 -8017.113244.645\n"
+                                 "R2 与观测值 0.2545933 控制 69200.7873 观测值 7436117937280442 样本 19 47915 8930.4110.846 F 值 1077 52534 430\n\n0.549"])
+        for number in ("0191", "4678", "52", "88", "63", "113", "244", "645", "254", "5933", "6920", "7873", "1179", "372",
+                       "19479", "15893", "411", "846", "34430", "34"):
+            self.assertIn(number, paper.numbers, number)
+        plain = fulltext._Paper(["样本为 2015 年 8706 家企业，系数 0.4678，t 值 12.3456。"])
+        for number in ("467", "678", "870", "706", "345"):
+            self.assertNotIn(number, plain.numbers, f"{number}: a number that stands alone is not taken apart")
+
     def test_amounts_in_wan_and_yi_are_also_read_as_english_writes_them(self):
         # English has no 万 or 亿: "5万名" is 50,000, "19.68 万条" 196,800, "3693亿元" 369.3 billion, "500万元" 5 million.
         paper = fulltext._Paper(["抽样得到 5万名投资者,共约 19.68 万条句子。", "平均值为\n3693亿元,年销售额 500万元以下,万得数据库"])
