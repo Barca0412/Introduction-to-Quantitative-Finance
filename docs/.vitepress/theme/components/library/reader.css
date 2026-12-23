@@ -1,4 +1,4 @@
-/* PDF 阅读页（PdfReader）。铺满站点导航以下的窗口（导航照常可用）：顶上一条工具条，下面是滚动的页面，
+/* PDF 阅读页（PdfReader）。铺满站点导航和栏目条以下的窗口（导航照常可用）：顶上一条工具条，下面是滚动的页面，
    底部一行版权说明。点「全屏」占满整个屏幕。只用 tokens.css 的变量；页面是白纸，四周是浅灰底，不加阴影。 */
 .pdf-reader { position: fixed; inset: var(--rd-top, 0px) 0 var(--rd-bottom, 0px); z-index: 32; /* 压住页脚（30），在站点导航（35）之下，导航的下拉菜单仍在上面 */ display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface); color: var(--ink); font-family: var(--font); }
 .pdf-reader button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
