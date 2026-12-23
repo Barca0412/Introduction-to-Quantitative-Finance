@@ -5,8 +5,9 @@ The map (/atlas/, figure 3) places the AI x finance papers the site already trac
   - venue library: papers at 18 computer-science and finance venues that its rules mark as both
     finance and AI (data/venue_library/*.parquet, kept in a GitHub Release, not in git);
   - the library's list of finance papers at computer-science conferences (会议论文 → 计算机会议,
-    data/research/cs-conferences.json): the papers it marks as using AI, workshop papers and
-    the papers it finds on the radar apart.
+    data/research/cs-conferences.json): the papers it marks as using AI, the papers it finds
+    on the radar apart; and its workshop papers, which get a page on the site but are not
+    placed on the map (rows with track = workshop).
     The list is read from the official accepted lists and marked paper by paper, so it holds
     papers the venue library's keyword rules miss;
   - finance annual meetings (AFA, EFA, CICF, CFAM, CFRC) marked as AI (data/conferences/site.json);
@@ -23,6 +24,7 @@ Then scripts/site/atlas_map.mjs turns the cache into data/atlas/map.json (--add 
 """
 import argparse
 import glob
+import html
 import re
 import xml.etree.ElementTree as ET
 import json
@@ -57,15 +59,18 @@ def cs_list_rows(path):
                  '(https://quant.hfthnu.com/library-data/cs-conferences.json) and pass it with --cs-conferences.')
     rows = []
     for x in json.load(open(path)).get('rows') or []:
-        if x.get('ai') != 'yes' or x.get('track') == 'workshop' or x.get('radar'):
-            continue  # a paper the list finds on the radar has its page there
+        # A paper the list finds on the radar has its page there. A main-track paper waits for the
+        # list's AI check; a workshop paper (they come from finance workshops) is left to the labels.
+        workshop = x.get('track') == 'workshop'
+        if x.get('radar') or x.get('ai') == 'no' or (x.get('ai') != 'yes' and not workshop):
+            continue
         pid = str(x.get('id') or '')
         doi = pid[4:].lower() if pid.startswith('doi:') else None
         url = x.get('u') or ''
         rows.append({'key': 'v:' + (doi or title_key(x['t'])), 'src': 'venue', 'venue': x['venue'], 'year': int(x['year']),
                      't': x['t'], 'a': authors(x.get('a')), 'doi': doi, 'arxiv': None,
                      'oa': url.rsplit('/', 1)[-1] if 'openalex.org/W' in url else None,
-                     'url': url if url and 'openalex.org' not in url else None})
+                     'url': url if url and 'openalex.org' not in url else None, **({'track': 'workshop'} if workshop else {})})
     return rows
 
 
@@ -130,14 +135,18 @@ def authors(value):
 
 
 def extra_abstracts(rows):
-    """Abstracts for venue papers OpenAlex has none for: OpenReview for papers linked there, else
-    the arXiv entry with exactly the same title. Cached by paper key; never published."""
+    """Abstracts for venue papers OpenAlex has none for: the paper's ACL Anthology page or
+    OpenReview for papers linked there, else the arXiv entry with exactly the same title.
+    Cached by paper key; never published."""
     path = os.path.join(CACHE, 'extra_abs.json')
     done = json.load(open(path)) if os.path.exists(path) else {}
     ns = {'a': 'http://www.w3.org/2005/Atom'}
     arxiv_failures = 0
     for n, row in enumerate(r for r in rows if r['key'] not in done):
         text = ''
+        if 'aclanthology.org/' in (row.get('url') or ''):
+            text = anthology_abstract(get_text(row['url']))
+            time.sleep(1)
         forum = re.search(r'openreview\.net/(?:forum|pdf)\?id=([\w-]+)', row.get('url') or '')
         if forum:
             for api in ('https://api2.openreview.net', 'https://api.openreview.net'):
@@ -173,6 +182,22 @@ def extra_abstracts(rows):
             print(f'  abstracts {n + 1}', flush=True)
     json.dump(done, open(path, 'w'))
     return done
+
+
+def anthology_abstract(page):
+    """The abstract on an ACL Anthology paper page ('' when the page has none)."""
+    found = re.search(r'acl-abstract[^>]*>\s*<h5[^>]*>Abstract</h5>(.*?)</div>\s*</div>', page or '', re.S)
+    return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', found.group(1))).split()) if found else ''
+
+
+def get_text(url):
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': UA})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.read().decode('utf-8', 'replace')
+    except Exception as error:  # noqa: BLE001 - reported; the paper is tried again next run
+        print('  failed:', url[:120], error, file=sys.stderr)
+        return ''
 
 
 def get(url, tries=3):

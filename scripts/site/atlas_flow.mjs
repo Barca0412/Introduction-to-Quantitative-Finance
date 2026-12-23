@@ -80,7 +80,7 @@ export function buildFlow({ now = new Date().getFullYear(), review = false } = {
   // The research map's papers: AI × finance (labels), 2020 on.
   // Editorial notices (corrections, retractions, expressions of concern) are not papers.
   const NOTICE = /^(expression of concern|correction|corrigendum|erratum|retraction|retracted)\b/i
-  const pool = rows.filter((row) => labels[row.key]?.fin === 1 && row.year >= RULES.since && !NOTICE.test(row.t))
+  const pool = rows.filter((row) => labels[row.key]?.fin === 1 && row.year >= RULES.since && row.track !== 'workshop' && !NOTICE.test(row.t))
   const citedBy = new Map() // OpenAlex id -> how many map papers cite it
   for (const row of pool) for (const ref of workOf(row)?.refs || []) citedBy.set(ref, (citedBy.get(ref) || 0) + 1)
 

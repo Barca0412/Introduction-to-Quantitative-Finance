@@ -28,6 +28,14 @@ test('similar papers on the radar link to arXiv when this build has no page for 
   assert.equal(libraryView(paper, 'zh').summary, '概括')
 })
 
+test('a workshop paper has a page that says so and is not on the research map', () => {
+  const view = libraryView({ s: 'emnlp-2026-x', k: 'v:x', src: 'venue', v: 'emnlp', vn: 'EMNLP Workshop', tr: 'workshop', y: 2026, t: 'X', a: [] }, 'zh')
+  assert.equal(view.workshop, true)
+  assert.equal(view.onMap, false)
+  assert.equal(view.venue, 'EMNLP Workshop')
+  assert.equal(libraryView({ s: 'emnlp-2026-y', k: 'v:y', src: 'venue', v: 'emnlp', vn: 'EMNLP', y: 2026, t: 'Y', a: [], map: 1 }, 'zh').workshop, false)
+})
+
 test('a conference list row finds its page by DOI, else by the same title at the same venue', () => {
   const pageOf = libraryPageFinder([
     { s: 'aaai-2020-x', v: 'aaai', doi: '10.1609/AAAI.v34i02.5587', t: 'Adaptive Quantitative Trading' },
