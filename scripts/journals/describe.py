@@ -1,6 +1,11 @@
 """Write the Chinese (and English) lines for each journal paper.
 
     python -m scripts.journals.describe [--limit 800]      (needs LLM_API_KEY)
+    python -m scripts.journals.describe --export DIR [--only jryj,sj] [--batch 10]
+    python -m scripts.journals.describe --import DIR [--by NAME]
+
+--export / --import are for a one-off stock (a journal's back issues): the batches are answered by
+another model outside this script, and every answer passes the same checks as the weekly run's.
 
 The model reads the journal, the title and the abstract, and returns:
   - overseas papers: a professional Chinese title and one or two Chinese sentences on what the
@@ -19,7 +24,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from scripts.news.enrich import numbers, source_number_set
@@ -122,17 +129,69 @@ def needs_describe(item: Dict[str, Any]) -> bool:
     return "keep" not in item and (item.get("tries") or 0) < 3
 
 
+def _settle(item: Dict[str, Any], data: Dict[str, Any], by: str) -> None:
+    item.update(data)
+    item["by"] = by
+    item.pop("tries", None)
+    item.pop("error", None)
+    if not item.get("keep"):
+        item.pop("abstract", None)  # a dropped paper is not shown: its abstract is not kept
+
+
+def export_batches(items: List[Dict[str, Any]], journals: Dict[str, Dict[str, Any]], directory: Path, size: int = 10) -> int:
+    """batch_d_NNN.json: each paper with the question the weekly model is asked. The answer file is
+    {"answers": [{"id", "title", …the fields asked…}]}, id and title copied from the batch."""
+    directory.mkdir(parents=True, exist_ok=True)
+    count = 0
+    for start in range(0, len(items), size):
+        count += 1
+        name = f"{count:03d}"
+        batch = {"answer_file": str((directory / f"answer_d_{name}.json").resolve()),
+                 "answer_format": '{"answers": [{"id": "...", "title": "...", "keep": true, "ai": false, "zh": "...", "title_en": "...", "en": "..."}]}',
+                 "papers": [{"id": it["id"], "title": it["title"], "question": prompt(it, journals[it["src"]])} for it in items[start:start + size]]}
+        (directory / f"batch_d_{name}.json").write_text(json.dumps(batch, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return count
+
+
+def import_answers(store: Dict[str, Any], journals: Dict[str, Dict[str, Any]], directory: Path, by: str) -> Dict[str, int]:
+    """Answers are read in file-name order; one that fails a check is refused and listed in rejected_d.json."""
+    by_id = {it["id"]: it for it in store["items"]}
+    got, rejected, settled = {"kept": 0, "dropped": 0, "unknown": 0}, {}, {}
+    for path in sorted(directory.glob("answer_d_*.json")):
+        try:
+            answers = json.loads(path.read_text(encoding="utf-8")).get("answers") or []
+        except (ValueError, AttributeError):
+            rejected[path.name] = {"file": path.name, "why": "not a JSON object with answers"}
+            continue
+        for raw in answers:
+            item = by_id.get(str((raw or {}).get("id", ""))) if isinstance(raw, dict) else None
+            if item is None or item["src"] not in journals:
+                got["unknown"] += 1
+                continue
+            if "keep" in item and item["id"] not in settled:
+                continue  # settled before this import: by the weekly run, or by an earlier import
+            try:
+                if str(raw.get("title") or "").strip() != item["title"].strip():
+                    raise DescribeError("title does not match the paper's: copy id and title from the batch")
+                data = validate(raw, item, journals[item["src"]])
+                item.pop("keep", None)
+                _settle(item, data, by)
+                settled[item["id"]] = item["keep"]
+                rejected.pop(item["id"], None)
+            except DescribeError as exc:
+                if item["id"] not in settled:
+                    rejected[item["id"]] = {"file": path.name, "id": item["id"], "title": item["title"], "why": str(exc)}
+    got["kept"], got["dropped"], got["rejected"] = sum(settled.values()), len(settled) - sum(settled.values()), len(rejected)
+    (directory / "rejected_d.json").write_text(json.dumps(list(rejected.values()), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return got
+
+
 async def describe_one(client, item: Dict[str, Any], journal: Dict[str, Any], model: str) -> None:
     hint, error = "", ""
     for _ in range(2):
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(item, journal) + hint}]
         try:
-            item.update(validate(parse_answer(await client.call_llm(messages)), item, journal))
-            item["by"] = model
-            item.pop("tries", None)
-            item.pop("error", None)
-            if not item.get("keep"):
-                item.pop("abstract", None)  # a dropped paper is not shown: its abstract is not kept
+            _settle(item, validate(parse_answer(await client.call_llm(messages)), item, journal), model)
             return
         except DescribeError as exc:
             hint, error = f"\n\nYour previous answer was rejected: {exc}. Fix it.", str(exc)
@@ -156,9 +215,25 @@ async def run(items: List[Dict[str, Any]], journals: Dict[str, Dict[str, Any]]) 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--limit", type=int, default=800, help="at most this many papers per run (newest first)")
+    parser.add_argument("--export", metavar="DIR")
+    parser.add_argument("--import", dest="import_dir", metavar="DIR")
+    parser.add_argument("--only", default="", help="journal ids, comma separated")
+    parser.add_argument("--batch", type=int, default=10)
+    parser.add_argument("--by", default="claude-sonnet (agent)")
     args = parser.parse_args(argv)
     journals = {j["id"]: j for j in collect.load_sources()}
     store = collect.load_store()
+    if args.export or args.import_dir:
+        chosen = {i for i in args.only.split(",") if i} or set(journals)
+        if args.export:
+            todo = sorted((it for it in store["items"] if it["src"] in chosen and it["src"] in journals and "keep" not in it),
+                          key=lambda it: (it["src"], it["date"], it["id"]))
+            print(f"{len(todo)} papers in {export_batches(todo, journals, Path(args.export), args.batch)} batches -> {args.export}")
+            return 0
+        got = import_answers(store, journals, Path(args.import_dir), args.by)
+        collect.save_store(store)
+        print(f"kept {got['kept']}, dropped {got['dropped']}, rejected {got['rejected']} (see rejected_d.json), unknown ids {got['unknown']}")
+        return 0
     todo = [it for it in store["items"] if it["src"] in journals and needs_describe(it)][: args.limit]
     if todo:
         asyncio.run(run(todo, journals))
