@@ -107,3 +107,4 @@ data/research/scholars.json
 data/research/scholar-works.json
 data/research/cs-conferences.json
 data/research/manifest.json
+.arxiv-copies/

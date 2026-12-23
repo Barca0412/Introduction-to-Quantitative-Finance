@@ -1,9 +1,11 @@
-/* PDF 阅读页（PdfReader）。整屏覆盖：顶上一条工具条，下面是滚动的页面，底部一行版权说明。
-   只用 tokens.css 的变量；页面是白纸，四周是浅灰底，不加阴影。 */
-.pdf-reader { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface); color: var(--ink); font-family: var(--font); }
+/* PDF 阅读页（PdfReader）。铺满站点导航以下的窗口（导航照常可用）：顶上一条工具条，下面是滚动的页面，
+   底部一行版权说明。点「全屏」占满整个屏幕。只用 tokens.css 的变量；页面是白纸，四周是浅灰底，不加阴影。 */
+.pdf-reader { position: fixed; inset: var(--rd-top, 0px) 0 var(--rd-bottom, 0px); z-index: 32; /* 压住页脚（30），在站点导航（35）之下，导航的下拉菜单仍在上面 */ display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface); color: var(--ink); font-family: var(--font); }
 .pdf-reader button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .pdf-reader .num { font-variant-numeric: tabular-nums; }
-.rd-bar { display: flex; align-items: center; gap: 18px; min-block-size: 64px; padding: 10px 24px; background: var(--bg); border-block-end: 1px solid var(--rule); }
+.rd-bar { display: flex; align-items: center; gap: 18px; min-block-size: 64px; padding-block: 10px;
+  /* 左右和站点导航对齐：内容最宽 var(--max)、居中，两边留 var(--margin)（tokens.css 的 .site-nav） */
+  padding-inline: calc(max(0px, (100% - var(--max)) / 2) + var(--margin)); background: var(--bg); border-block-end: 1px solid var(--rule); }
 .rd-back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .rd-back:hover { color: var(--ink); }
 .rd-dot { display: inline-block; inline-size: 11px; block-size: 11px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); flex: none; }
@@ -21,6 +23,9 @@
 .rd-pill { display: inline-flex; align-items: center; gap: 7px; block-size: 36px; padding-inline: 14px; border-radius: var(--radius); font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: background-color 100ms ease-out; }
 .rd-code { border: 1px solid var(--ink); }
 .rd-code:hover { background: var(--accent); }
+.pdf-reader .rd-fs { border: 1px solid var(--rule); color: var(--ink); }
+.pdf-reader .rd-fs:hover { background: var(--control); }
+.pdf-reader.rd-full { inset: 0; z-index: 100; }
 .rd-dl { background: var(--ink); color: var(--bg); }
 .rd-dl:hover { background: var(--ink-hover); }
 /* PDF.js 要求滚动容器绝对定位：外面包一层相对定位的 .rd-stage */
@@ -32,12 +37,13 @@
 .rd-msg a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .rd-note { margin: 0; padding: 7px 24px; background: var(--bg); border-block-start: 1px solid var(--rule); color: var(--muted); font-size: 0.75rem; text-align: center; }
 @media (max-width: 760px) {
-  .rd-bar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; }
+  .rd-bar { flex-wrap: wrap; gap: 8px 12px; padding-block: 8px; }
   .rd-zoom, .rd-back .rd-dot { display: none; }
   .rd-back { font-size: 0.8125rem; }
   .rd-back::before { content: "‹"; font-size: 1.1rem; line-height: 1; }
   .rd-title { order: 0; flex: 1 1 0; }
   .rd-tools { order: 1; inline-size: 100%; justify-content: space-between; }
-  .rd-code { padding-inline: 11px; }
+  .rd-code, .pdf-reader .rd-fs { padding-inline: 11px; }
+  .rd-fs span { display: none; } /* 手机上只留图标 */
   .rd-note { padding-inline: 14px; }
 }

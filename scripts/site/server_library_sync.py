@@ -13,6 +13,8 @@ The library files (report and paper PDFs, reproduction code) come from two place
   - files kept outside Git (data/library/external.json): the Hugging Face dataset
     HF_LIBRARY_REPO through the mirror HF_ENDPOINT (default https://hf-mirror.com), with a
     read-only token. Each one is checked against its SHA-256 in external.json.
+  - copies of arXiv papers under a Creative Commons license (data/library/arxiv_copies.json,
+    scripts/site/arxiv_copies.py): the same dataset, under arxiv/; served at /files/arxiv/.
 Which files the site serves follows scripts/site/library_files.mjs (HOSTED_ROOTS, CODE_ROOT).
 Only new or changed files are copied (to a temporary name, then renamed); files no longer listed
 are removed from /files/ only, except in files/journals/, which server_journal_sync.py fills.
@@ -98,6 +100,22 @@ def external_list(repo: Path) -> list:
     return data["files"] if isinstance(data, dict) else data
 
 
+ARXIV_ROOT = "arxiv/"
+
+
+def arxiv_copies(repo: Path) -> list:
+    """Copies of arXiv papers (arxiv_copies.py): same format as external.json, all under arxiv/."""
+    path = repo / "data" / "library" / "arxiv_copies.json"
+    if not path.exists():
+        return []
+    files = json.loads(path.read_text(encoding="utf-8"))["files"]
+    bad = [f["path"] for f in files if not f["path"].startswith(ARXIV_ROOT) or "/" in f["path"][len(ARXIV_ROOT):]
+           or not f["path"].endswith(".pdf") or ".." in f["path"]]
+    if bad:
+        raise SystemExit(f"{len(bad)} arXiv copies outside {ARXIV_ROOT}, e.g. {bad[0]}")
+    return files
+
+
 def update_external(files: list, store: Path, download: bool) -> dict:
     """Files kept outside Git, downloaded where missing or different, each checked by SHA-256."""
     def bad():
@@ -180,7 +198,7 @@ def main(argv=None) -> int:
     if not args.skip_git:
         update_clone(repo)
     wanted = repo_files(repo)
-    external = update_external(external_list(repo), store, download=not args.skip_hf)
+    external = update_external(external_list(repo) + arxiv_copies(repo), store, download=not args.skip_hf)
     overlap = set(wanted) & set(external)
     if overlap:
         raise SystemExit(f"{len(overlap)} files are both committed and external, e.g. {sorted(overlap)[0]}")
