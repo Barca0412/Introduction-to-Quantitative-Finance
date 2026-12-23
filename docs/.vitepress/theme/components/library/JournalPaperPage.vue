@@ -142,6 +142,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
       <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }}</a>
       <a :href="`${list}#paper=${encodeURIComponent(paper.slug)}`">{{ t('resources.jpOpenInList') }}</a>
     </p>
+    <p v-if="paper.gone" class="pp-gone">{{ t('resources.jpGone', { cite: paper.cite }) }}</p>
 
     <section v-if="abstract" class="pp-section pp-abstract" aria-labelledby="pp-abstract-h">
       <h2 id="pp-abstract-h">{{ t('resources.jpAbstract') }}</h2>
@@ -163,6 +164,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
         <div v-if="paper.newData"><dt>{{ t('resources.jlNewData') }}</dt><dd>{{ t('resources.jpNewDataValue') }}</dd></div>
         <div><dt>{{ t('resources.jpJournal') }}</dt><dd>{{ paper.journal }}</dd></div>
         <div><dt>{{ t('resources.jpDate') }}</dt><dd>{{ date }}</dd></div>
+        <div v-if="paper.cite"><dt>{{ t('resources.jpCite') }}</dt><dd>{{ paper.cite }}</dd></div>
         <div v-if="paper.doi"><dt>DOI</dt><dd class="pp-code"><a :href="paper.url" target="_blank" rel="noopener">{{ paper.doi }}</a></dd></div>
       </dl>
     </section>

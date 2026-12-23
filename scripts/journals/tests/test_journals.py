@@ -351,5 +351,60 @@ class Sources(unittest.TestCase):
         self.assertEqual({by_id[k].get("finance") for k in ("sj", "cie")}, {"strict"}, "economics journals: only papers with a finance question")
 
 
+class Relay(unittest.TestCase):
+    """A journal read on the web server and passed on as one JSON file (管理世界)."""
+
+    def test_the_relay_file_gives_records_inside_the_window_with_where_they_were_printed(self):
+        class Response:
+            def json(self):
+                return {"papers": [
+                    {"url": "http://j.x/web/xq?leafId=226&docId=2", "title": "平台集团化与债务风险", "title_en": "Group Formation and Debt Risks",
+                     "authors": ["甲某", "乙某某"], "orgs": ["西部大学"], "date": "2026-12-04", "year": 2026, "issue": 12,
+                     "pages": "57-72", "abstract": "<p>本文研究债务下沉路径。</p>", "keywords": ["债务风险"]},
+                    {"url": "http://j.x/web/xq?leafId=226&docId=1", "title": "一篇旧文", "authors": ["丙某"], "date": "2023-01-04", "abstract": "旧"},
+                    {"url": "http://j.x/web/xq?leafId=226&docId=3", "title": "本刊征稿启事", "authors": [], "date": "2026-12-04", "abstract": ""},
+                    {"url": "", "title": "没有地址", "date": "2026-12-04"}]}
+        journal = {"id": "mwm", "config": {"url": "https://site.x/files/journals/mwm/papers.json"}}
+        found = collect.fetch_relay(journal, date(2026, 1, 1), lambda url, ua: Response())
+        self.assertEqual(len(found), 1, "the old paper, the notice and the one without an address are left out")
+        r = found[0]
+        self.assertEqual(r["id"], "url:http://j.x/web/xq?leafId=226&docId=2")
+        self.assertEqual((r["src"], r["title"], r["date"], r["abstract"]), ("mwm", "平台集团化与债务风险", "2026-12-04", "本文研究债务下沉路径。"))
+        self.assertEqual(r["orgs"], ["西部大学", ""], "one entry per author")
+        self.assertEqual(r["cite"], {"year": 2026, "issue": 12, "pages": "57-72"})
+        self.assertEqual(r["title_en_journal"], "Group Formation and Debt Risks")
+        self.assertIn("relay", collect.FETCHERS)
+
+    def test_a_page_the_journal_took_down_is_no_longer_linked_and_the_paper_keeps_where_it_was_printed(self):
+        paper = {"url": "http://j.x/web/xq?leafId=226&docId=2", "title": "平台集团化与债务风险", "title_en": "Group Formation and Debt Risks", "authors": ["甲某"], "date": "2026-12-04",
+                 "year": 2026, "issue": 12, "pages": "57-72", "abstract": "本文研究债务下沉路径。", "live": True}
+
+        def relay(live):
+            class Response:
+                def json(self):
+                    return {"papers": [dict(paper, live=live)]}
+            return lambda url, ua: Response()
+
+        journal = {"id": "mwm", "name": "管理世界", "name_en": "Journal of Management World", "group": "domestic", "kind": "relay",
+                   "since": "2026-12-01", "config": {"url": "https://site.x/files/journals/mwm/papers.json"}}
+        store = {"items": []}
+        collect.collect_journal(journal, store, date(2026, 12, 1), relay(True))
+        item = store["items"][0]
+        self.assertNotIn("offline", item)
+        item.update(keep=True, zh="概括", title_en="A Title the Model Wrote")
+        row = site_data.build(store, [journal], date(2026, 12, 23))["items"][0]
+        self.assertEqual((row["u"], row["ci"]), (paper["url"], [2026, 12, "57-72"]))
+        self.assertEqual(row["te"], "Group Formation and Debt Risks", "the journal's own English title is the one shown")
+
+        log = collect.collect_journal(journal, store, date(2026, 12, 1), relay(False))  # the next issue is out
+        self.assertEqual((log["new"], len(store["items"]), item.get("offline")), (0, 1, True))
+        row = site_data.build(store, [journal], date(2027, 1, 20))["items"][0]
+        self.assertEqual((row["u"], row["ci"]), ("", [2026, 12, "57-72"]))
+        self.assertEqual(item["url"], paper["url"], "the address stays in the store: the paper's own page keeps its address")
+
+        collect.collect_journal(journal, store, date(2026, 12, 1), relay(True))  # the list was read short one week
+        self.assertNotIn("offline", item)
+
+
 if __name__ == "__main__":
     unittest.main()

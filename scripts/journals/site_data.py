@@ -165,11 +165,13 @@ def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, da
              if it["src"] in ids and starts[it["src"]] <= it["date"] <= (ahead if it.get("conf") else today.isoformat())
              and (it.get("keep") is True or (everything and "keep" not in it))]
     shown.sort(key=lambda it: (it["date"], it["id"]), reverse=True)
-    items = [{"p": slug(it), "d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en", ""),
-              "u": it["url"], "a": ", ".join(it.get("authors", [])[:4]) + (" 等" if len(it.get("authors", [])) > 4 else ""),
+    items = [{"p": slug(it), "d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en_journal") or it.get("title_en", ""),  # the journal's own English title before the model's
+              # A page the journal has taken down is not linked ("u" empty); where the paper was printed stays ("ci").
+              "u": "" if it.get("offline") else it["url"], "a": ", ".join(it.get("authors", [])[:4]) + (" 等" if len(it.get("authors", [])) > 4 else ""),
               "z": it.get("zh", ""), "e": it.get("en", ""), **({"al": it["authors"]} if len(it.get("authors", [])) > 4 else {}),
               **({"ao": it["orgs"]} if any(it.get("orgs") or []) else {}),
               **({"ai": 1} if it.get("ai") else {}),
+              **({"ci": [it["cite"]["year"], it["cite"]["issue"], it["cite"].get("pages", "")]} if it.get("cite") else {}),
               **tag_fields(it, vocabulary["version"]),
               **({"df": full_brief(full_data(it))} if full_data(it) else {})} for it in shown]
     sources = []

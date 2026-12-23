@@ -247,6 +247,31 @@ def _in_english(figure: str, unit: str) -> set:
     return found
 
 
+def _run_together(text: str) -> set:
+    """The numbers of table cells that the PDF text prints with nothing between them. Only what is certainly
+    run together is taken apart: a number with two decimal points ("0.01910.4678" is 0.0191 and 0.4678,
+    "-8017.113244.645" is 8017.113 and 244.645), a fraction too long to be one ("0.2545933" is 0.254 and 5933),
+    a count before a decimal ("69200.7873" is 6920 and 0.7873), counts in a row ("7436117937280442"), and
+    spaced thousands after another cell ("19 47915 893")."""
+    found = set()
+    for run in re.findall(r"\d+(?:\.\d+)+", text):
+        whole, *fractions = run.split(".")
+        if len(whole) >= 3:
+            found.add(whole[:-1])       # the count, without the next cell's digit before its point
+        for n, part in enumerate(fractions):
+            if n < len(fractions) - 1 or len(part) >= 5:
+                for decimals in (2, 3, 4):
+                    if decimals < len(part):
+                        found |= {part[:decimals], part[decimals:], part[decimals:-1]}
+    for run in re.findall(r"\d{8,}", text):
+        found |= {run[i:i + size] for size in (3, 4, 5, 6) for i in range(len(run) - size + 1)}
+    # A count with a space, with a cell right before or after it ("19 47915 893", "1077 52534 430" ends in 34 430):
+    # its head may be the tail of the cell before, so each reading of the head is taken.
+    for head, tail in re.findall(r"(?=(\d{1,3}) (\d{3})(?:\D|$|\d\.\d|\d{1,3} \d{3}))", text):
+        found |= {head + tail, head, tail}
+    return found - {""}
+
+
 class _Paper:
     """The paper's text in the forms the checks compare against."""
 
@@ -265,6 +290,7 @@ class _Paper:
         # can run it into the next cell ("219 8260.8016" is 219 826 and 0.8016), so a decimal may follow directly.
         for spaced in re.findall(r"(?<![\d.])\d{1,3}(?: \d{3})+(?=\D|$|\d\.\d)", text):
             self.numbers |= {spaced.replace(" ", ""), *spaced.split(" ")}
+        self.numbers |= _run_together(text)
         # "每百人" may be written "per 100 people" in English.
         self.numbers |= {n for word, n in (("每百", "100"), ("每千", "1000"), ("每万", "10000")) if word in text}
         # "5万名投资者" is "50,000 investors" in English: the same amount in the other language's units.

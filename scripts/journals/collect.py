@@ -69,7 +69,9 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
             raise SystemExit(f"sources.yaml {j['id']}: bad kind or group")
         if j["kind"] == "crossref" and not j.get("issn"):
             raise SystemExit(f"sources.yaml {j['id']}: crossref needs issn")
-        if j["kind"] != "crossref" and not (j.get("config") or {}).get("base"):
+        if j["kind"] == "relay" and not (j.get("config") or {}).get("url"):
+            raise SystemExit(f"sources.yaml {j['id']}: relay needs config.url")
+        if j["kind"] not in ("crossref", "relay") and not (j.get("config") or {}).get("base"):
             raise SystemExit(f"sources.yaml {j['id']}: needs config.base")
         j.setdefault("home", f"https://portal.issn.org/resource/ISSN/{j.get('issn', '')}")
     return out
@@ -541,8 +543,35 @@ def _page(http: Callable, url: str) -> str:
     return r.text
 
 
+def fetch_relay(journal: Dict[str, Any], since: date, http: Callable = _get) -> List[Dict[str, Any]]:
+    """A journal whose own site does not answer from abroad and shows only its current issue (管理世界):
+    the web server, which is inside China, reads the issue every week and keeps every paper it has seen
+    in one JSON file (scripts/site/server_mwm_relay.py). That file is read here. The article page a
+    record links is emptied when the next issue comes out, so the record also carries where the paper
+    was printed (item["cite"]: year, issue, pages), and item["offline"] once the page is gone."""
+    out = []
+    for p in http(journal["config"]["url"], API_UA).json().get("papers") or []:
+        title, day, url = plain(p.get("title") or "", 400), str(p.get("date") or ""), str(p.get("url") or "")
+        if not title or not url or not re.match(r"20\d\d-\d\d-\d\d$", day) or day < since.isoformat() or NOT_PAPER_ZH.search(title):
+            continue
+        authors = [str(a).strip() for a in (p.get("authors") or []) if str(a).strip()][:30]
+        record = {"id": f"url:{url}", "src": journal["id"], "title": title, "authors": authors, "date": day,
+                  "url": url, "doi": "", "abstract": plain(p.get("abstract") or "", 6000)}
+        orgs = [str(o).strip() for o in (p.get("orgs") or [])][:len(authors)]
+        if any(orgs):
+            record["orgs"] = orgs + [""] * (len(authors) - len(orgs))
+        if p.get("year") and p.get("issue"):
+            record["cite"] = {"year": int(p["year"]), "issue": int(p["issue"]), "pages": str(p.get("pages") or "")}
+        if p.get("title_en"):
+            record["title_en_journal"] = plain(p["title_en"], 400)  # the journal's own English title
+        if p.get("live") is False:
+            record["offline"] = True
+        out.append(record)
+    return out
+
+
 FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech, "magtech2": fetch_magtech2,
-                                 "ajcass": fetch_ajcass}
+                                 "ajcass": fetch_ajcass, "relay": fetch_relay}
 # These read the journal's own site page by page: the papers already stored are not read again.
 PAGE_BY_PAGE = ("magtech", "magtech2", "ajcass")
 
@@ -572,6 +601,10 @@ def collect_journal(journal: Dict[str, Any], store: Dict[str, Any], since: date,
             old = by_id.get(record["id"])
             if old and old.get("date") != record["date"]:
                 old["date"] = record["date"]  # the date rule changed, or the publisher fixed the date
+            if old and bool(old.get("offline")) != bool(record.get("offline")):
+                old.pop("offline", None)  # the journal took the article page down (or put it back)
+                if record.get("offline"):
+                    old["offline"] = True
             continue
         known.add(record["id"])
         record["fetched"] = log["at"]
