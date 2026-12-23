@@ -38,6 +38,64 @@ class Magtech(unittest.TestCase):
             '<td class="J_zhaiyao"> 摘要&nbsp; 政府债券增持改变银行资产配置结构。</td>'
             '<td class="J_zhaiyao"> 收稿日期:&nbsp; 2025-01-17 &nbsp; 出版日期:&nbsp; 2026-09-25 </td>')
 
+    def test_a_paper_the_issue_page_links_but_the_site_no_longer_has_is_skipped(self):
+        import requests
+
+        class Response:
+            text, apparent_encoding = "", "utf-8"
+        def http(url, ua):
+            if url.endswith("abstract2.shtml"):
+                error = requests.HTTPError("404 Client Error")
+                error.response = type("Gone", (), {"status_code": 404})()
+                raise error
+            r = Response()
+            if url.endswith("current.shtml"):
+                r.text = '<a href="/CN/volumn/volumn_9.shtml">上一期</a><a href="/CN/abstract/abstract1.shtml">a</a><a href="/CN/abstract/abstract2.shtml">b</a>'
+            elif "/abstract/" in url:
+                r.text = self.PAGE
+            return r
+        old_delay, collect.DELAY = collect.DELAY, 0
+        try:
+            journal = {"id": "jryj", "config": {"base": "http://j.x", "current": "http://j.x/CN/current.shtml"}}
+            found = collect.fetch_magtech(journal, date(2026, 6, 1), http)
+            self.assertEqual([r["id"] for r in found], ["url:http://j.x/CN/abstract/abstract1.shtml"])
+        finally:
+            collect.DELAY = old_delay
+
+    def test_an_article_without_a_publication_date_takes_its_issue_day_before_the_online_date(self):
+        self.assertEqual(collect.magtech_issue_day("<b>2023年, 第10期, 总第520期</b>"), "2023-10-25")
+        self.assertEqual(collect.magtech_issue_day("no heading"), "")
+        bare = self.PAGE.replace("出版日期:&nbsp; 2026-09-25", "出版日期:&nbsp; ")
+        self.assertEqual(collect.magtech_article(bare, "http://x/1.shtml", "jryj", "2026-09-25")["date"], "2026-09-25")
+        self.assertEqual(collect.magtech_article(bare, "http://x/1.shtml", "jryj")["date"], "2026-10-19", "the online date is the last resort")
+        self.assertEqual(collect.magtech_article(self.PAGE, "http://x/1.shtml", "jryj", "2020-01-25")["date"], "2026-09-25", "a printed date wins")
+
+    def test_issue_pages_out_of_order_do_not_end_the_walk_back_early(self):
+        class Response:
+            text, apparent_encoding = "", "utf-8"
+        # page 9 is an issue older than the window, page 8 one inside it, pages 7, 6 and 5 older: the walk ends at 5
+        day = {1: "2026-09-25", 2: "2026-05-25", 3: "2026-07-25", 4: "2026-04-25", 5: "2026-03-25", 6: "2026-02-25", 7: "2026-08-25"}
+        issue = {"current": 1, 9: 2, 8: 3, 7: 4, 6: 5, 5: 6, 4: 7}
+        asked = []
+        def http(url, ua):
+            asked.append(url)
+            r = Response()
+            if "/abstract/" in url:
+                r.text = self.PAGE.replace("2026-09-25", day[int(url.split("abstract")[-1].split(".")[0])])
+            else:
+                key = "current" if url.endswith("current.shtml") else int(url.split("volumn_")[1].split(".")[0])
+                if key in issue:
+                    r.text = '<a href="/CN/volumn/volumn_9.shtml">上一期</a>' * (key == "current") + f'<a href="/CN/abstract/abstract{issue[key]}.shtml">a</a>'
+            return r
+        old_delay, collect.DELAY = collect.DELAY, 0
+        try:
+            journal = {"id": "jryj", "config": {"base": "http://j.x", "current": "http://j.x/CN/current.shtml"}}
+            found = collect.fetch_magtech(journal, date(2026, 6, 1), http)
+            self.assertEqual(sorted(r["date"] for r in found), ["2026-07-25", "2026-09-25"], "the issue behind an older one is still read")
+            self.assertNotIn("http://j.x/CN/volumn/volumn_4.shtml", asked, "three older issues in a row end the walk")
+        finally:
+            collect.DELAY = old_delay
+
     def test_article_page(self):
         r = collect.magtech_article(self.PAGE, "http://x/CN/abstract/abstract1.shtml", "jryj")
         self.assertEqual(r["title"], "银行资产负债结构与货币政策传导")
@@ -219,6 +277,35 @@ class Describe(unittest.TestCase):
         with self.assertRaises(describe.DescribeError):  # keep false is not allowed for a finance journal
             describe.validate({"keep": False}, self.ITEM, OVERSEAS)
 
+    def test_a_stock_is_exported_in_batches_and_answers_pass_the_same_checks(self):
+        import json, tempfile
+        from pathlib import Path
+        sj = dict(JRYJ, id="sj", finance="strict")
+        store = {"items": [{"id": "a", "src": "sj", "title": "银行信贷与企业投资", "abstract": "样本为 2010 年的银行。", "date": "2024-01-10"},
+                           {"id": "b", "src": "sj", "title": "关税与出口", "abstract": "研究关税。", "date": "2024-02-10"},
+                           {"id": "c", "src": "sj", "title": "汇率", "abstract": "研究汇率。", "date": "2024-03-10"},
+                           {"id": "d", "src": "sj", "title": "已有", "date": "2024-03-10", "keep": True, "zh": "旧", "by": "weekly"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            todo = [it for it in store["items"] if "keep" not in it]
+            self.assertEqual(describe.export_batches(todo, {"sj": sj}, folder, 2), 2)
+            batch = json.loads((folder / "batch_d_001.json").read_text(encoding="utf-8"))
+            self.assertEqual([p["id"] for p in batch["papers"]], ["a", "b"])
+            self.assertIn("finance question", batch["papers"][0]["question"])
+            answers = [{"id": "a", "title": "银行信贷与企业投资", "keep": True, "ai": False, "zh": "研究 2010 年银行信贷。", "title_en": "Bank Credit", "en": "Studies bank credit."},
+                       {"id": "b", "title": "关税与出口", "keep": False},
+                       {"id": "c", "title": "汇率", "keep": True, "ai": False, "zh": "汇率上升 30%。", "title_en": "FX", "en": "FX."},  # a number not in the abstract
+                       {"id": "d", "title": "已有", "keep": False}, {"id": "zz", "title": "?"}]
+            (folder / "answer_d_001.json").write_text(json.dumps({"answers": answers}, ensure_ascii=False), encoding="utf-8")
+            got = describe.import_answers(store, {"sj": sj}, folder, "agent")
+            self.assertEqual(got, {"kept": 1, "dropped": 1, "unknown": 1, "rejected": 1})
+            a, b, c, d = store["items"]
+            self.assertEqual((a["keep"], a["by"], a["title_en"], "abstract" in a), (True, "agent", "Bank Credit", True))
+            self.assertEqual((b["keep"], "abstract" in b), (False, False), "a dropped paper loses its abstract")
+            self.assertNotIn("keep", c)
+            self.assertEqual((d["keep"], d["by"]), (True, "weekly"), "a paper settled before is left alone")
+            self.assertEqual(json.loads((folder / "rejected_d.json").read_text(encoding="utf-8"))[0]["id"], "c")
+
 
 class SiteData(unittest.TestCase):
     def test_kept_papers_in_the_window(self):
@@ -235,6 +322,21 @@ class SiteData(unittest.TestCase):
         self.assertEqual(data["items"][1]["ai"], 1)
         self.assertEqual(data["sources"][0]["group"], "overseas")
         self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS], date(2026, 12, 13), everything=True)["items"]], ["E", "D", "A"])
+
+    def test_a_journal_with_its_own_start_day_is_kept_from_that_day_on(self):
+        mine = dict(OVERSEAS, id="jryj", since=date(2023, 10, 1))
+        store = {"items": [{"id": "old", "src": "jryj", "title": "Old", "url": "u", "date": "2023-10-25", "keep": True},
+                           {"id": "older", "src": "jryj", "title": "Older", "url": "u", "date": "2023-09-25", "keep": True},
+                           {"id": "x", "src": "rfs", "title": "X", "url": "u", "date": "2023-10-25", "keep": True}]}
+        self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS, mine], date(2026, 12, 13))["items"]], ["Old"])
+        window = date(2025, 12, 13)
+        self.assertEqual(collect.window_start(mine, window), date(2023, 10, 1))
+        self.assertEqual(collect.window_start(dict(mine, since="2023-10-01"), window), date(2023, 10, 1), "written as text")
+        self.assertEqual(collect.window_start(dict(mine, since=date(2026, 6, 1)), window), window, "never later than the rolling window")
+        self.assertEqual(collect.window_start(OVERSEAS, window), window)
+        # every monthly issue from the start day to today can be read, not only the last fourteen
+        self.assertEqual(len(collect._months_back(date(2023, 10, 1), date(2026, 12, 23))), 40)
+        self.assertEqual(collect._months_back(date(2023, 10, 1), date(2026, 12, 23))[-1], (2023, 9))
 
 
 class Sources(unittest.TestCase):

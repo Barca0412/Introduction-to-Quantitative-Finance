@@ -44,7 +44,8 @@ API_UA = "FinPaperRadar-journals/0.1 (+https://quant.hfthnu.com)"
 BROWSER_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
               "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
 DELAY = 1.0
-MAX_ISSUES = 14         # Magtech: issues read back from the current one
+OLDER_ISSUES = 3        # Magtech: stop after this many issues older than the window
+MAX_ISSUES = 14         # Magtech: issues read back from the current one, for the one-year window
 # Not papers: front matter, corrections, notices.
 NOT_PAPER = re.compile(r"^(front ?matter|back ?matter|back matter|issue information|cover|editorial board|masthead|erratum|errata|"
                        r"corrigendum|correction|retraction|expression of concern|announcement|call for papers|"
@@ -72,6 +73,21 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
             raise SystemExit(f"sources.yaml {j['id']}: needs config.base")
         j.setdefault("home", f"https://portal.issn.org/resource/ISSN/{j.get('issn', '')}")
     return out
+
+
+def window_start(journal: Dict[str, Any], since: date) -> date:
+    """The first day collected for a journal: the rolling window's, or the journal's own `since` in
+    sources.yaml when that is earlier (the Chinese journals are kept from 2023-10 on)."""
+    own = journal.get("since")
+    if not own:
+        return since
+    return min(since, own if isinstance(own, date) else date.fromisoformat(str(own)))
+
+
+def _issue_cap(since: date, today: Optional[date] = None) -> int:
+    """How many issues may be read back: a monthly journal has one a month, plus a little room."""
+    today = today or datetime.now(timezone.utc).date()
+    return max(MAX_ISSUES, (today.year - since.year) * 12 + today.month - since.month + 8)
 
 
 def load_store(path: Path = ITEMS_FILE) -> Dict[str, Any]:
@@ -268,13 +284,20 @@ def author_orgs(text: str, authors: List[str]) -> List[str]:
     return [found.get(re.sub(r"\s+", "", a), "") for a in authors]
 
 
-def magtech_article(text: str, url: str, src: str) -> Optional[Dict[str, Any]]:
+def magtech_issue_day(page: str) -> str:
+    """The day an issue page stands for, from its heading "2023年, 第10期": the 25th of that month, when
+    金融研究 comes out. Used for the issues whose articles carry no publication date."""
+    m = re.search(r"(20\d\d)\s*年[,，\s]*第\s*(\d{1,2})\s*期", page)
+    return f"{m.group(1)}-{int(m.group(2)):02d}-25" if m and 1 <= int(m.group(2)) <= 12 else ""
+
+
+def magtech_article(text: str, url: str, src: str, issue_day: str = "") -> Optional[Dict[str, Any]]:
     title = _meta(text, "citation_title")
-    # Some issues leave the publication date empty: then the date printed on the page (出版日期),
-    # then the online date.
+    # Some issues leave the publication date empty: then the date printed on the page (出版日期), then the
+    # issue's own day, and only then the online date (2023 no. 10 went online in July 2024).
     printed = re.search(r"出版日期(?:&nbsp;|\s|:|：)*(20\d\d-\d\d-\d\d)", text)
     day = (_meta(text, "citation_publication_date") or _meta(text, "DC.Date") or (printed.group(1) if printed else "")
-           or _meta(text, "citation_online_date"))
+           or issue_day or _meta(text, "citation_online_date"))
     if not title or not re.match(r"20\d\d-\d\d-\d\d", day):
         return None
     authors = [a.strip() for a in re.split(r"[,，;；]", _meta(text, "citation_authors")) if a.strip()]
@@ -320,10 +343,11 @@ def fetch_magtech(journal: Dict[str, Any], since: date, http: Callable = _get, k
     if not numbers:
         raise RuntimeError("no issue link on the current issue page")
     newest, out, known = max(numbers), [], set(known or ())  # a copy: the caller checks its own set
-    # Issue numbers have gaps (volumn_139 does not exist): skip missing pages, stop after MAX_ISSUES read.
-    pages, read = [None] + list(range(newest, max(newest - 3 * MAX_ISSUES, 0), -1)), 0
+    # Issue numbers have gaps (volumn_139 does not exist): skip missing pages, stop after `cap` issues read.
+    cap = _issue_cap(since)
+    pages, read, older = [None] + list(range(newest, max(newest - 3 * cap, 0), -1)), 0, 0
     for n in pages:
-        if read >= MAX_ISSUES:
+        if read >= cap:
             break
         try:
             page = current if n is None else get(f"{config['base']}/CN/volumn/volumn_{n}.shtml")
@@ -339,13 +363,24 @@ def fetch_magtech(journal: Dict[str, Any], since: date, http: Callable = _get, k
             if f"url:{url}" in known:
                 continue
             known.add(f"url:{url}")
-            record = magtech_article(get(url), url, journal["id"])
+            try:
+                record = magtech_article(get(url), url, journal["id"], magtech_issue_day(page))
+            except requests.HTTPError as exc:
+                if exc.response is None or exc.response.status_code != 404:
+                    raise
+                continue  # an issue page links a paper that was taken down (金融研究 2025 has one)
             if record:
                 dates.append(record["date"])
                 if record["date"] >= since.isoformat():
                     out.append(record)
+        # Page numbers do not follow the issues exactly (金融研究 2023 no. 9 is volumn_110, nos. 10-12 are
+        # 106, 107 and 104): one issue older than the window is not the end, three with nothing newer between are.
         if dates and max(dates) < since.isoformat():
-            break  # this whole issue is older than the window
+            older += 1
+            if older >= OLDER_ISSUES:
+                break
+        elif dates:
+            older = 0
     return out
 
 
@@ -420,7 +455,7 @@ def _months_back(since: date, today: date) -> List[tuple]:
     a monthly issue goes online up to a month or so after the month it is numbered for."""
     out, year, month = [], today.year, today.month
     first = (since.year, since.month - 1) if since.month > 1 else (since.year - 1, 12)
-    while (year, month) >= first and len(out) < MAX_ISSUES:
+    while (year, month) >= first and len(out) < _issue_cap(since, today):
         out.append((year, month))
         year, month = (year, month - 1) if month > 1 else (year - 1, 12)
     return out
@@ -566,7 +601,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     since = datetime.now(timezone.utc).date() - timedelta(days=args.days)
     store = load_store()
-    logs = [collect_journal(j, store, since) for j in journals]
+    logs = [collect_journal(j, store, window_start(j, since)) for j in journals]
     filled = openalex_abstracts([it for it in store["items"] if "keep" not in it])
     listed = {j["id"] for j in load_sources()}
     openalex_orgs([it for it in store["items"] if it["src"] in listed])

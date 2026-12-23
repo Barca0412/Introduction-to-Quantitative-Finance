@@ -12,6 +12,8 @@
 #   finance   true：这本期刊不只发金融论文，模型只收金融、经济和会计方面的（Management Science）；
 #             strict：经济学期刊，模型只收有金融问题的论文（资产价格、银行、公司金融、家庭金融、
 #             金融市场、货币与金融稳定等）
+#   since     不填：只收近一年。填了日期：从这一天收到现在（国内三本刊从 2023-10-01 起，
+#             这是世界经济开始随文发布数据和代码附件的那一期；中国工业经济官网的目录只到 2024 年）
 # AFA、EFA 年会的论文在研报库「金融学会议」一栏（scripts/conferences/）。
 #
 # 还没收的国内期刊：经济研究（官网接口不给摘要，全文入口没找到）、管理世界（官网只有当期目录，
@@ -37,6 +39,7 @@ journals:
     name_en: Journal of Financial Research (China)
     group: domestic
     kind: magtech
+    since: 2023-10-01
     home: http://www.jryj.org.cn/CN/1002-7246/current.shtml
     config: {base: 'http://www.jryj.org.cn', current: 'http://www.jryj.org.cn/CN/1002-7246/current.shtml'}
   - id: sj
@@ -44,6 +47,7 @@ journals:
     name_en: The Journal of World Economy
     group: domestic
     kind: magtech2
+    since: 2023-10-01
     finance: strict
     home: https://sjjj.magtech.com.cn/CN/current
     config: {base: 'https://sjjj.magtech.com.cn'}
@@ -52,6 +56,7 @@ journals:
     name_en: China Industrial Economics
     group: domestic
     kind: ajcass
+    since: 2023-10-01
     finance: strict
     home: http://ciejournal.ajcass.com
     config: {base: 'http://ciejournal.ajcass.com'}
