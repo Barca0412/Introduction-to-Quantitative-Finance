@@ -156,6 +156,7 @@ function onKey(e) {
 }
 
 let previousOverflow = ''
+let bodySize = null
 onMounted(async () => {
   if (isArxiv) {
     const id = new URLSearchParams(location.search).get('id') || ''
@@ -180,6 +181,10 @@ onMounted(async () => {
   previousOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
   place()
+  // The section bar and notices above the page can appear after this (hydration, late styles); the
+  // page's body then grows, so placing again on every size change keeps the reader below them.
+  bodySize = new ResizeObserver(() => place())
+  bodySize.observe(document.body)
   addEventListener('resize', refit)
   document.addEventListener('fullscreenchange', onFullscreenChange)
   addEventListener('keydown', onKey)
@@ -236,6 +241,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
+  bodySize?.disconnect()
   removeEventListener('resize', refit)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
