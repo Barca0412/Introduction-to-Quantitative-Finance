@@ -410,7 +410,7 @@ def umami_sql(website_id: str, days: int) -> Dict[str, str]:
     people = f"e.website_id = '{wid}' AND e.created_at > now() - interval '{days} days' AND NOT ({EXA_PATTERN})"
     return {
         "events": f"""SELECT e.event_id, e.session_id, e.visit_id,
-  to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS ts,
+  to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS ts,
   e.event_type, coalesce(e.event_name, '') AS event_name, e.url_path, coalesce(e.url_query, '') AS url_query,
   coalesce(e.referrer_domain, '') AS referrer_domain, coalesce(e.utm_source, '') AS utm_source,
   coalesce(e.utm_medium, '') AS utm_medium, coalesce(e.utm_campaign, '') AS utm_campaign,
@@ -438,13 +438,74 @@ def realtime_sql(website_id: str) -> str:
     return f"""SELECT e.session_id, to_char(e.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS ts,
   e.event_type, coalesce(e.event_name, '') AS event_name, e.url_path, coalesce(e.url_query, '') AS url_query,
   coalesce(e.page_title, '') AS page_title, coalesce(s.country, '') AS country, coalesce(s.region, '') AS region,
-  coalesce(s.city, '') AS city, coalesce(s.device, '') AS device
+  coalesce(s.city, '') AS city, coalesce(s.device, '') AS device,
+  coalesce(s.os, '') AS os, coalesce(s.screen, '') AS screen, coalesce(s.language, '') AS language
 FROM website_event e JOIN session s ON s.session_id = e.session_id
 WHERE e.website_id = '{wid}' AND e.created_at > now() - interval '30 minutes' AND NOT ({EXA_PATTERN})
 ORDER BY e.created_at;"""
 
 
 PERIODS = (7, 30, 90)
+
+
+# ---------------------------------------------------------------- real visitors
+# The dashboard shows every figure twice: for all visitors, and for "real" ones, which leave out
+# 1. automated browsers: setups that thousands of visitors share exactly and almost no person has
+#    (checked on 2026-12-23 over 30 days: 6,200 such visitors, 1 of them read 45 seconds, when the
+#    subscribe card shows, against 287 of the 3,300 others), and
+# 2. visitors none of whose visits lasted more than 1 second. A visit lasts from its first event to
+#    its last; a visit with a single page view and nothing else has no length we can see, so it
+#    counts as 0 seconds and is left out too, even if the reader stayed on that page.
+AUTOMATED_SETUPS: List[Tuple[str, Callable[[Dict], bool]]] = [
+    ("Linux、屏幕 1920×1080 或 800×600、语言 en-US",
+     lambda s: s.get("os") == "Linux" and s.get("screen") in ("1920x1080", "800x600") and s.get("language") == "en-US"),
+    ("Windows 10、屏幕 1280×1200、语言 en-US",
+     lambda s: s.get("os") == "Windows 10" and s.get("screen") == "1280x1200" and s.get("language") == "en-US"),
+]
+REAL_MIN_SECONDS = 1  # event times come in milliseconds (umami_sql), so 1.4 s counts as more than 1 s
+
+
+def automated(session: Dict) -> bool:
+    return any(rule(session) for _label, rule in AUTOMATED_SETUPS)
+
+
+def real_visitors(events_rows: List[Dict], session_rows: List[Dict]) -> Tuple[set, Dict[str, Any]]:
+    """Session ids of real visitors, and how many were left out for each reason."""
+    bots = {s["session_id"] for s in session_rows if automated(s)}
+    first: Dict[str, datetime] = {}
+    last: Dict[str, datetime] = {}
+    for e in events_rows:
+        t = parse_time(e.get("ts"))
+        if t is None:
+            continue
+        v = e["visit_id"]
+        first[v] = min(first.get(v, t), t)
+        last[v] = max(last.get(v, t), t)
+    longest: Dict[str, float] = defaultdict(float)
+    for e in events_rows:
+        v = e["visit_id"]
+        if v in first:
+            longest[e["session_id"]] = max(longest[e["session_id"]], (last[v] - first[v]).total_seconds())
+    everyone = set(longest)
+    short = {sid for sid in everyone - bots if longest[sid] <= REAL_MIN_SECONDS}
+    kept = everyone - bots - short
+    return kept, {"all": len(everyone), "automated": len(everyone & bots), "short": len(short), "kept": len(kept),
+                  "min_seconds": REAL_MIN_SECONDS, "setups": [label for label, _rule in AUTOMATED_SETUPS]}
+
+
+def analyse_real(events_rows: List[Dict], session_rows: List[Dict], data_rows: List[Dict],
+                 now: datetime, days: int = 90) -> Dict[str, Any]:
+    """analyse_umami on real visitors only (see real_visitors), with what was left out."""
+    kept, counts = real_visitors(events_rows, session_rows)
+    evs = [e for e in events_rows if e["session_id"] in kept]
+    ids = {e["event_id"] for e in evs}
+    result = analyse_umami(evs, [s for s in session_rows if s["session_id"] in kept],
+                           [d for d in data_rows if d["event_id"] in ids], now, days)
+    days_seen = sorted(bj_day(t) for t in (parse_time(e.get("ts")) for e in evs) if t)
+    # all time = the query window here: Umami keeps no list of which past visitors were real
+    result["all_time"] = {"visitors": len(kept), "since": days_seen[0] if days_seen else None, "window_days": days}
+    result["filter"] = counts
+    return result
 
 
 def _visits(events: List[Dict]) -> Dict[str, List[Dict]]:
@@ -916,6 +977,14 @@ def analyse_realtime(rows: List[Dict], now: datetime) -> Dict[str, Any]:
                     "device": DEVICE_NAMES.get(r.get("device") or "", r.get("device") or "")}
                    for r in sorted(latest.values(), key=lambda r: r["_t"], reverse=True)[:20]],
     }
+
+
+def realtime_both(rows: List[Dict], now: datetime) -> Dict[str, Any]:
+    """Who is on the site now, for everyone and without automated browsers (the 1-second rule
+    does not apply to someone who may still be reading)."""
+    out = analyse_realtime(rows, now)
+    out["real"] = analyse_realtime([r for r in rows if not automated(r)], now)
+    return out
 
 
 # ---------------------------------------------------------------- nginx log: AI agents and search engines
@@ -1553,8 +1622,9 @@ def run(cfg: Dict[str, str], now: Optional[datetime] = None, force_umami: bool =
     if due:
         def fetch():
             q = umami_sql(cfg["WEBSITE_ID"], int(cfg["UMAMI_DAYS"]))
-            result = analyse_umami(run_psql(cfg, q["events"], 120), run_psql(cfg, q["sessions"]),
-                                   run_psql(cfg, q["event_data"]), now, int(cfg["UMAMI_DAYS"]))
+            rows = (run_psql(cfg, q["events"], 120), run_psql(cfg, q["sessions"]), run_psql(cfg, q["event_data"]))
+            result = analyse_umami(*rows, now, int(cfg["UMAMI_DAYS"]))
+            result["real"] = analyse_real(*rows, now, int(cfg["UMAMI_DAYS"]))
             totals = run_psql(cfg, q["totals"])
             result["all_time"] = {"visitors": int(totals[0]["visitors"]), "since": totals[0]["since"]} if totals else None
             write_private(umami_path, result)
@@ -1562,7 +1632,7 @@ def run(cfg: Dict[str, str], now: Optional[datetime] = None, force_umami: bool =
         fresh = source("umami", fetch, keep=False)
         umami = fresh if fresh is not None else umami
     snap["visitors"] = umami
-    snap["realtime"] = source("realtime", lambda: analyse_realtime(run_psql(cfg, realtime_sql(cfg["WEBSITE_ID"])), now))
+    snap["realtime"] = source("realtime", lambda: realtime_both(run_psql(cfg, realtime_sql(cfg["WEBSITE_ID"])), now))
     snap["ai"] = source("ai", lambda: update_crawlers(cfg, state, now))
     snap["subscribe"] = source("subscribe", lambda: collect_subscribe(cfg, now))
     snap["agent"] = source("agent", lambda: collect_agent(cfg, now))

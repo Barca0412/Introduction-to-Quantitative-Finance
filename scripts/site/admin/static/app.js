@@ -4,7 +4,8 @@
 'use strict'
 
 const $ = (sel) => document.querySelector(sel)
-const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d' }
+// real: show visitor figures without automated browsers and 1-second visitors (collect.py, real_visitors)
+const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d', real: localStore('admin-real') !== '0' }
 const TABS = [
   ['overview', '概览'], ['subscribe', '订阅'], ['visitors', '访客'],
   ['paths', '停留与轨迹'], ['reading', '阅读'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
@@ -12,6 +13,14 @@ const TABS = [
 // neutral lines, told apart by shade and by dash: black, light gray, mid-gray dashed
 const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)']
 const DASH = [null, null, '5 4']
+
+function localStore(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key)
+    localStorage.setItem(key, value)
+  } catch { /* storage blocked: the choice lasts until the page is reloaded */ }
+  return null
+}
 
 // ---------------------------------------------------------------- tiny DOM helpers
 function h(tag, attrs, ...kids) {
@@ -283,13 +292,32 @@ function niceStep(max) {
 }
 
 // ---------------------------------------------------------------- pages
-const V = () => (S.snap || {}).visitors
+const V = () => { const v = (S.snap || {}).visitors; return S.real && v && v.real ? v.real : v }
+const RT = () => { const r = (S.snap || {}).realtime; return S.real && r && r.real ? r.real : r }
+
+// Which visitors the figures count: real ones (the default) or all of them.
+function realSwitch() {
+  const v = (S.snap || {}).visitors
+  if (!v || !v.real) return null
+  return seg([['real', '真实访客'], ['all', '全部访客']], S.real ? 'real' : 'all', (k) => { S.real = k === 'real'; localStore('admin-real', S.real ? '1' : '0'); render() })
+}
+function realNote() {
+  const v = (S.snap || {}).visitors
+  const f = v && v.real && v.real.filter
+  if (!f) return null
+  const text = S.real
+    ? `真实访客：近 ${v.real.all_time.window_days} 天共 ${num(f.all)} 人，去掉 ${num(f.automated)} 个自动程序（${f.setups.join('；')}。这几种配置有几千个访客完全相同，几乎都不是人），再去掉每次访问都不超过 ${f.min_seconds} 秒的 ${num(f.short)} 人，剩 ${num(f.kept)} 人。只看一页、没有别的动作的访问算不出时长，也算作 ${f.min_seconds} 秒内，所以这个数偏少。`
+    : `全部访客：只扣掉了 Exa 机器人，里面还有大量自动程序。切到「真实访客」看去掉它们以后的数。`
+  return h('p', { class: 'note', text })
+}
 const T = () => { const v = V(); return v && v.tables ? v.tables[S.period] || v.tables['30'] : null }
 
-function periodSwitch() {
-  return h('div', { class: 'row' }, h('span', { class: 'note', text: '统计时段' }),
-    seg([['7', '近 7 天'], ['30', '近 30 天'], ['90', '近 90 天']], S.period, (k) => { S.period = k; render() }))
+function periodSwitch(visitors) {
+  return [h('div', { class: 'row' }, h('span', { class: 'note', text: '统计时段' }),
+    seg([['7', '近 7 天'], ['30', '近 30 天'], ['90', '近 90 天']], S.period, (k) => { S.period = k; render() }), visitors ? realSwitch() : null),
+  visitors ? realNote() : null]
 }
+const umamiSrc = () => (S.real && V() && V().filter ? 'Umami，真实访客' : 'Umami，扣掉 Exa')
 
 function lightsBlock() {
   const ls = (S.snap || {}).lights || []
@@ -307,11 +335,11 @@ function pageOverview() {
   const ai = s.ai && s.ai.periods ? s.ai.periods[{ today: 'today', '7d': '7', '30d': '30' }[p]] : null
   const sub = s.subscribe && s.subscribe.periods ? s.subscribe.periods[p] : null
   const ag = s.agent && s.agent.totals ? s.agent.totals : null
-  const rt = s.realtime
+  const rt = RT()
   const out = [h('h2', { text: '现在' }), lightsBlock()]
   out.push(h('div', { class: 'tiles', style: 'margin-top:12px' },
     tile('此刻在看（5 分钟内）', rt ? rt.online : null, { sub: rt ? `近 30 分钟 ${num(rt.last_30_min)} 人` : '' }),
-    tile('累计访客', v && v.all_time ? v.all_time.visitors : null, { sub: v && v.all_time ? `自 ${v.all_time.since} 起，已扣掉 Exa 机器人` : '' }),
+    tile(S.real && v && v.filter ? '累计真实访客' : '累计访客', v && v.all_time ? v.all_time.visitors : null, { sub: v && v.all_time ? (S.real && v.filter ? `近 ${v.all_time.window_days} 天，自 ${v.all_time.since} 起` : `自 ${v.all_time.since} 起，已扣掉 Exa 机器人`) : '' }),
     tile('订阅读者', s.subscribe ? s.subscribe.counts.subscribed : null, { sub: s.subscribe ? `另有 ${s.subscribe.counts.pending} 人待确认` : '' }),
     tile('GitHub Star', s.ops && s.ops.github ? s.ops.github.stars : null)))
   if (rt && rt.people && rt.people.length) {
@@ -319,7 +347,7 @@ function pageOverview() {
       table([{ t: '时间', nw: true, f: (r) => bj(r.at, false) }, { t: '页面', f: (r) => r.title || r.page }, { t: '地区', f: (r) => r.place }, { t: '设备', f: (r) => r.device }], rt.people.slice(0, 8))))
   }
   out.push(h('div', { class: 'row' }, h('h2', { text: '这段时间', style: 'margin:18px 12px 0 0' }),
-    seg([['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天']], p, (k) => { S.cardPeriod = k; render() })))
+    seg([['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天']], p, (k) => { S.cardPeriod = k; render() }), realSwitch()), realNote())
   const now = cards ? cards.now : null, before = cards && cards.before ? cards.before : null
   out.push(h('div', { class: 'tiles' },
     tile('访客', now && now.visitors, { before: before && before.visitors }),
@@ -335,7 +363,7 @@ function pageOverview() {
   const grid = h('div', { class: 'grid wide' })
   if (v && v.daily) {
     const d = v.daily.slice(-30)
-    grid.append(card('近 30 天的访客', { src: 'Umami，扣掉 Exa', umami: true },
+    grid.append(card('近 30 天的访客', { src: umamiSrc(), umami: true },
       lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }])))
   }
   if (s.ai && s.ai.daily) {
@@ -476,7 +504,7 @@ function pageVisitors() {
   const v = V()
   if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
   const sm = t.summary
-  const out = [sourceNote('umami'), periodSwitch()]
+  const out = [sourceNote('umami'), ...periodSwitch(true)]
   out.push(h('div', { class: 'tiles' },
     tile('访客', sm.visitors), tile('访问次数', sm.visits), tile('页面浏览', sm.pageviews),
     tile('只看一页就走', sm.bounce_rate, { fmt: pctText }), tile('平均访问时长', sm.avg_duration, { fmt: dur, sub: `中位数 ${dur(sm.median_duration)}` }),
@@ -484,7 +512,7 @@ function pageVisitors() {
   const n = Number(S.period)
   const d = v.daily.slice(-n)
   const grid = h('div', { class: 'grid' })
-  grid.append(card('每天的访客和浏览', { full: true, src: 'Umami，扣掉 Exa', umami: true },
+  grid.append(card('每天的访客和浏览', { full: true, src: umamiSrc(), umami: true },
     lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }, { name: '页面浏览', values: d.map((r) => r.pageviews) }])))
   grid.append(card('各栏目', { src: '浏览量（访客数）', umami: 'pages' }, bars(t.sections.map((r) => [r.name, r.views]), { suffix: (r) => `（${num((t.sections.find((x) => x.name === r[0]) || {}).visitors)} 人）` })))
   grid.append(card('热门页面', { src: '浏览量', umami: 'pages' }, bars(t.pages.map((r) => [r.title || r.path, r.views, r.path]), { limit: 12 })))
@@ -544,7 +572,7 @@ function pageAiAgent() {
   const out = [sourceNote('ai')]
   if (ai) {
     const pp = ai.periods[S.period] || ai.periods['30']
-    out.push(periodSwitch())
+    out.push(...periodSwitch())
     out.push(h('div', { class: 'tiles' },
       tile('AI 读取', pp.requests, { before: pp.before }), tile('有人让 AI 来读', pp.user_requests, { before: pp.before_user }),
       tile('搜索引擎抓取', pp.search_requests)))
@@ -621,7 +649,7 @@ function pagePaths() {
   const t = T()
   const v = V()
   if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
-  const out = [sourceNote('umami'), periodSwitch()]
+  const out = [sourceNote('umami'), ...periodSwitch(true)]
   out.push(h('p', { class: 'note', text: '访问时长按一次访问里第一个和最后一个动作的时间差算；只看了一页就走的访问算不出时长。每个页面真正停留多久，要等第二期加的埋点。' }))
   const ppv = t.pages_per_visit
   const sm = t.summary
@@ -698,7 +726,7 @@ function pageReading() {
   const t = T()
   if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
   const r = t.reading
-  const out = [sourceNote('umami'), periodSwitch()]
+  const out = [sourceNote('umami'), ...periodSwitch(true)]
   out.push(h('p', { class: 'note', text: '站内 PDF 阅读器（论文和研报）记下的数据：PDF 加载了多久、有没有人等不及就走了、读到哪、读了多久。每打开一次阅读器算一次阅读；进度和时长每次阅读每个档位只记一次，时长只算页面在前台的时间。' }))
   if (!r || !r.tried) {
     out.push(h('p', { class: 'empty', text: '这段时间还没有阅读器的数据。阅读埋点上线之后才开始记。' }))

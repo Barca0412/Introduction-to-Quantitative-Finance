@@ -9,7 +9,8 @@ Sources:
 - Subscribers come from a read-only count of active sign-ups plus other channels.
 - People come from Umami (our self-hosted analytics). Umami only sees visitors whose browser runs its
   script, so it does not see AI crawlers, but it does see crawlers that use a real browser. Sessions
-  of one such crawler we identified (ExaSearchBot, see EXA_PATTERN) are left out.
+  of one such crawler we identified (ExaSearchBot, see EXA_PATTERN) and of other automated browsers
+  (AUTOMATED_PATTERN) are left out.
 - AI agents come from the nginx access log of the site. Only agents that name themselves in the
   User-Agent are counted. Agents that look like a normal browser are counted as people by Umami.
 
@@ -83,6 +84,15 @@ LOG_RE = re.compile(r'^(\S+) \S+ \S+ \[([^\]]+)\] "([^"]*)" (\d{3}) \S+ "[^"]*" 
 # Umami sessions of ExaSearchBot (the crawler renders pages in a real browser). Identified on
 # 2026-11-21 from the nginx log: IPs 152.163.101.x, all sessions below share these four fields.
 EXA_PATTERN = "s.region = 'US-FL' AND s.os = 'Linux' AND s.screen = '1920x1080' AND s.language = 'en-US'"
+
+# Other automated browsers, left out of the public counts since 2026-12-23: setups that thousands of
+# visitors share exactly, from data-centre countries, and that almost never stay on a page (over 30
+# days, 1 of their 6,200 visitors stayed the 45 seconds after which the subscribe card shows, against
+# 287 of the 3,300 others). The admin dashboard uses the same rule (collect.py, AUTOMATED_SETUPS).
+AUTOMATED_PATTERN = ("(s.os = 'Linux' AND s.screen IN ('1920x1080', '800x600') AND s.language = 'en-US')"
+                     " OR (s.os = 'Windows 10' AND s.screen = '1280x1200' AND s.language = 'en-US')")
+# Sessions the public counters leave out.
+NOT_PEOPLE = f"({EXA_PATTERN}) OR {AUTOMATED_PATTERN}"
 
 
 def classify(user_agent: str) -> Optional[Tuple[str, str]]:
@@ -182,8 +192,8 @@ def umami_people(website_id: str, container: str) -> Dict[str, int]:
 SELECT
   (SELECT count(DISTINCT e.session_id) FROM website_event e JOIN session s ON s.session_id = e.session_id
      WHERE e.website_id = '{website_id}' AND e.created_at > now() - interval '{int(ONLINE_WINDOW.total_seconds())} seconds'
-       AND NOT ({EXA_PATTERN})),
-  (SELECT count(*) FROM session s WHERE s.website_id = '{website_id}' AND NOT ({EXA_PATTERN})),
+       AND NOT ({NOT_PEOPLE})),
+  (SELECT count(*) FROM session s WHERE s.website_id = '{website_id}' AND NOT ({NOT_PEOPLE})),
   (SELECT to_char(min(created_at) AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') FROM session WHERE website_id = '{website_id}');
 """
     cmd = [

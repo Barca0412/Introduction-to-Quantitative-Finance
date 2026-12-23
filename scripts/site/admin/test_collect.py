@@ -204,6 +204,75 @@ class Umami(unittest.TestCase):
         self.assertEqual(rt["last_30_min"], 2)
 
 
+def at(e, seconds_later):
+    """The same event, `seconds_later` after the original time."""
+    t = c.parse_time(e["ts"]) + timedelta(seconds=seconds_later)
+    return dict(e, ts=t.strftime("%Y-%m-%dT%H:%M:%SZ"), event_id=e["event_id"] + f"+{seconds_later}")
+
+
+class RealVisitors(unittest.TestCase):
+    HEADLESS = dict(os="Linux", screen="1920x1080", language="en-US", country="US")
+
+    def setUp(self):
+        start = ev("person", "v1", 30, "/arxiv/")
+        self.events = [
+            start, at(start, 40),                                                    # a person: 40 s on the radar
+            ev("glance", "g1", 20, "/"),                                             # one page view, nothing else
+            ev("quick", "q1", 20, "/library/"), at(ev("quick", "q1", 20, "/en/library/"), 1),  # two pages within 1 s
+            ev("bot", "b1", 25, "/library/session"), at(ev("bot", "b1", 25, "/arxiv/"), 30),  # automated browser, 30 s
+            ev("bot2", "b2", 25, "/"), at(ev("bot2", "b2", 25, "/news/"), 5),
+        ]
+        self.sessions = [sess("person"), sess("glance"), sess("quick"), sess("bot", **self.HEADLESS),
+                         sess("bot2", os="Windows 10", screen="1280x1200", language="en-US", country="SG")]
+
+    def test_automated_setups(self):
+        self.assertTrue(c.automated(self.HEADLESS))
+        self.assertTrue(c.automated({"os": "Linux", "screen": "800x600", "language": "en-US"}))
+        self.assertFalse(c.automated({"os": "Linux", "screen": "2560x1440", "language": "en-US"}))
+        self.assertFalse(c.automated({"os": "Linux", "screen": "1920x1080", "language": "zh-CN"}))
+        self.assertFalse(c.automated({"os": "Mac OS", "screen": "1920x1080", "language": "en-US"}))
+
+    def test_who_is_left_out_and_why(self):
+        kept, counts = c.real_visitors(self.events, self.sessions)
+        self.assertEqual(kept, {"person"})
+        self.assertEqual({k: counts[k] for k in ("all", "automated", "short", "kept")},
+                         {"all": 5, "automated": 2, "short": 2, "kept": 1})
+
+    def test_the_longest_visit_counts(self):
+        events = self.events + [ev("glance", "g2", 10, "/"), at(ev("glance", "g2", 10, "/news/"), 15)]
+        kept, _ = c.real_visitors(events, self.sessions)
+        self.assertEqual(kept, {"person", "glance"})
+
+    def test_all_figures_exist_for_real_visitors_too(self):
+        out = c.analyse_real(self.events, self.sessions, [], NOW, days=90)
+        self.assertEqual(out["cards"]["7d"]["now"]["visitors"], 1)
+        self.assertEqual(out["tables"]["30"]["summary"]["visitors"], 1)
+        self.assertEqual(out["all_time"]["visitors"], 1)
+        self.assertEqual(out["filter"]["kept"], 1)
+        self.assertEqual(c.analyse_umami(self.events, self.sessions, [], NOW, days=90)["cards"]["7d"]["now"]["visitors"], 5)
+
+    def test_the_home_page_counter_uses_the_same_rule(self):
+        # site_stats.py writes the rule as SQL for the public counter; run it on the same setups
+        setups = [self.HEADLESS, {"os": "Linux", "screen": "800x600", "language": "en-US"},
+                  {"os": "Windows 10", "screen": "1280x1200", "language": "en-US"},
+                  {"os": "Linux", "screen": "2560x1440", "language": "en-US"}, {"os": "Mac OS", "screen": "1920x1080", "language": "en-US"},
+                  {"os": "Windows 10", "screen": "1280x1200", "language": "zh-CN"}, {"os": "Linux", "screen": "1920x1080", "language": "zh-CN"}]
+        db = sqlite3.connect(":memory:")
+        db.execute("CREATE TABLE session (id INTEGER, os TEXT, screen TEXT, language TEXT)")
+        db.executemany("INSERT INTO session VALUES (?, ?, ?, ?)", [(i, x["os"], x["screen"], x["language"]) for i, x in enumerate(setups)])
+        by_sql = {i for (i,) in db.execute(f"SELECT id FROM session s WHERE {c.ss.AUTOMATED_PATTERN}")}
+        self.assertEqual(by_sql, {i for i, x in enumerate(setups) if c.automated(x)})
+        self.assertEqual(by_sql, {0, 1, 2})
+        self.assertIn(c.ss.EXA_PATTERN, c.ss.NOT_PEOPLE)
+
+    def test_realtime_leaves_out_automated_browsers_only(self):
+        rows = [dict(e, **{k: v for k, v in s.items() if k in ("os", "screen", "language", "country", "device")})
+                for e in self.events for s in self.sessions if s["session_id"] == e["session_id"]]
+        rt = c.realtime_both(rows, NOW)
+        self.assertEqual(rt["last_30_min"], 5)
+        self.assertEqual(rt["real"]["last_30_min"], 3)  # the glance and the quick one may still be reading
+
+
 class Crawlers(unittest.TestCase):
     def line(self, ua, path="/", when=NOW):
         stamp = when.astimezone(c.BEIJING).strftime("%d/%b/%Y:%H:%M:%S %z")
