@@ -2,7 +2,7 @@
 // 资本：AI × 金融的融资与交易（/capital/、/en/capital/）。独立一级栏目，版式沿用会议日程页和监管页（events.css）：
 // 整页宽的标题、说明和筛选（方向 / 类型 / 地区 / 年份）；左栏依次是近 12 个月的数字带、季度走势、业务方向分布、交易列表、活跃投资方；
 // 右栏写收录标准、金额口径和来源（手机上移到页尾）。数据在 data/capital/capital.json，构建时读入，页面不靠 JavaScript 也完整；
-// 浏览器里把「今天」换成当天，筛选条件写进网址（?task=…&type=…&region=…&year=…），#c-公司编号 只看这家公司。
+// 浏览器里把「今天」换成当天，筛选条件写进网址（?task=…&type=…&region=…&year=…），?company=公司编号 只看这家公司（和其他筛选一样放在参数里；用 # 会被当成页内锚点，构建时的链接检查找不到）。
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { data } from '../../capital.data.js'
@@ -50,15 +50,15 @@ onMounted(() => {
   const q = new URLSearchParams(location.search)
   const next = { ...empty }
   for (const k of keys) if (q.get(k) && (groups.value.find(([g]) => g === k)[1][q.get(k)] || (k === 'region' && all.some((d) => d.companyRow.region === q.get(k))))) next[k] = q.get(k)
-  const hash = decodeURIComponent(location.hash.slice(1))
-  if (hash.startsWith('c-') && parsed.companies.has(hash.slice(2))) next.company = hash.slice(2)
+  if (parsed.companies.has(q.get('company'))) next.company = q.get('company')
   f.value = next
 })
 watch(f, (v) => {
   if (typeof window === 'undefined') return
   const q = new URLSearchParams()
   for (const k of keys) if (v[k]) q.set(k, v[k])
-  const url = location.pathname + (q.size ? '?' + q : '') + (v.company ? '#c-' + v.company : '')
+  if (v.company) q.set('company', v.company)
+  const url = location.pathname + (q.size ? '?' + q : '')
   history.replaceState(history.state, '', url)
 })
 
@@ -166,7 +166,7 @@ function people(d) {
 }
 const newsOf = (d) => data.newsLinks?.[code.value]?.[d.id] || null
 const newsHref = (n) => link(`/news/${n.week}/`) + `#story-${n.key}`
-const companyHref = (id) => link('/capital/') + '#c-' + id
+const companyHref = (id) => link('/capital/') + '?company=' + encodeURIComponent(id)
 const pickCompany = (id) => { f.value = { ...empty, company: id } }
 </script>
 
@@ -300,7 +300,7 @@ const pickCompany = (id) => { f.value = { ...empty, company: id } }
               <time class="cp-date" :datetime="d.date"><b>{{ shortDate(d.date) }}</b><span>{{ d.date.slice(0, 4) }}</span></time>
               <div class="cp-body">
                 <p class="cp-kind"><span class="cp-type" :class="`cp-k-${d.type}`">{{ typeText(d) }}</span>{{ name(tasks[d.companyRow.task]) }} · {{ name(regions[d.companyRow.region]) }}</p>
-                <h3><a :id="`c-${d.company}`" :href="companyHref(d.company)" @click.prevent="pickCompany(d.company)">{{ name(d.companyRow.name) }}</a></h3>
+                <h3><a :href="companyHref(d.company)" @click.prevent="pickCompany(d.company)">{{ name(d.companyRow.name) }}</a></h3>
                 <p class="cp-sum">{{ name(d.companyRow.summary) }}</p>
                 <p v-if="d.investors.length" class="cp-who">
                   <template v-for="(p, i) in people(d).list" :key="p.n"><span v-if="i">、</span><span :class="{ lead: p.lead }">{{ p.n }}</span><small v-if="p.lead" class="cp-lead">{{ t('capital.leadTag') }}</small></template>
