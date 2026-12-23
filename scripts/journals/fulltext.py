@@ -43,6 +43,7 @@ import argparse
 import csv
 import json
 import re
+from decimal import Decimal
 import subprocess
 import sys
 import time
@@ -235,6 +236,17 @@ def _numbers(text: str) -> List[str]:
     return [n.replace(",", "") for n in re.findall(r"\d{1,3}(?:,\d{3})+(?!\d)|\d+", clean(text or ""))]
 
 
+def _in_english(figure: str, unit: str) -> set:
+    """The digits English writes for an amount the paper gives in 万 or 亿: "5万" is 50,000, "19.68万" 196,800,
+    "3693亿" 369.3 billion, "500万" 5 million. Only forms of one or more are read (not "0.05 million")."""
+    value = Decimal(figure) * (10 ** 4 if unit == "万" else 10 ** 8)
+    found = set()
+    for scale in (1, 10 ** 3, 10 ** 6, 10 ** 9, 10 ** 12):
+        if value >= scale:
+            found |= set(re.findall(r"\d+", format(value / scale, "f").rstrip("0") if value % scale else str(value // scale)))
+    return found
+
+
 class _Paper:
     """The paper's text in the forms the checks compare against."""
 
@@ -255,6 +267,9 @@ class _Paper:
             self.numbers |= {spaced.replace(" ", ""), *spaced.split(" ")}
         # "每百人" may be written "per 100 people" in English.
         self.numbers |= {n for word, n in (("每百", "100"), ("每千", "1000"), ("每万", "10000")) if word in text}
+        # "5万名投资者" is "50,000 investors" in English: the same amount in the other language's units.
+        for figure, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(万|亿)", joined):
+            self.numbers |= _in_english(figure, unit)
 
     def has(self, name: str) -> bool:
         wanted = _letters(name)

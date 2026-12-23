@@ -171,6 +171,14 @@ class Checks(unittest.TestCase):
         for number in ("52016", "2198", "8262"):  # not parts of two years, nor of a number and its neighbour
             self.assertNotIn(number, paper.numbers)
 
+    def test_amounts_in_wan_and_yi_are_also_read_as_english_writes_them(self):
+        # English has no 万 or 亿: "5万名" is 50,000, "19.68 万条" 196,800, "3693亿元" 369.3 billion, "500万元" 5 million.
+        paper = fulltext._Paper(["抽样得到 5万名投资者,共约 19.68 万条句子。", "平均值为\n3693亿元,年销售额 500万元以下,万得数据库"])
+        for number in ("50000", "196800", "369", "369300", "5000000", "50", "500"):
+            self.assertIn(number, paper.numbers)
+        for number in ("500000", "1968", "36930", "37"):  # not other amounts, and nothing for "0.05 million"
+            self.assertNotIn(number, paper.numbers)
+
     def test_a_paper_without_data_is_stored_as_empty(self):
         none = fulltext.validate(answer(sample_zh="", sample_en="", period_zh="", period_en="none", filters_zh=[], filters_en=[],
                                         variables=[], controls=[], sources=[], quote=""), ITEM, pages())

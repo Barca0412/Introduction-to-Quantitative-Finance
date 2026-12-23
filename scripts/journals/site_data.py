@@ -155,13 +155,14 @@ def tag_names(items: List[Dict[str, Any]], vocabulary: Dict[str, Any]) -> Dict[s
 
 
 def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, days: int = 365, everything: bool = False) -> Dict[str, Any]:
-    since = (today - timedelta(days=days)).isoformat()
+    # A journal with its own `since` in sources.yaml is shown from that day on, the others for the rolling window.
+    starts = {j["id"]: collect.window_start(j, today - timedelta(days=days)).isoformat() for j in journals}
     # A conference program is out before the meeting: its papers carry the opening day, up to 60 days ahead.
     ahead = (today + timedelta(days=60)).isoformat()
     ids = {j["id"] for j in journals}
     vocabulary = tag.vocab()
     shown = [it for it in store["items"]
-             if it["src"] in ids and since <= it["date"] <= (ahead if it.get("conf") else today.isoformat())
+             if it["src"] in ids and starts[it["src"]] <= it["date"] <= (ahead if it.get("conf") else today.isoformat())
              and (it.get("keep") is True or (everything and "keep" not in it))]
     shown.sort(key=lambda it: (it["date"], it["id"]), reverse=True)
     items = [{"p": slug(it), "d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en", ""),
