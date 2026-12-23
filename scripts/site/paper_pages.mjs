@@ -16,6 +16,8 @@
 // Without site data (a fresh checkout before `npm run arxiv:site-data`) every function
 // returns an empty result, and the site builds without paper pages.
 import { existsSync, readFileSync } from 'node:fs'
+import { loadStudy, studyView } from './arxiv_study.mjs'
+import { tex } from './journal_pages.mjs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { codeLinks, paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
@@ -296,8 +298,12 @@ export function paperRoutes(code, dir = DATA_DIR, historyFile = HISTORY_FILE) {
   // English (non-root) pages of arXiv papers without a summary in that language: the abstract.
   const needAbstract = code === 'zh' ? [] : radar.papers.filter(({ record }) => record.ar === 1 && !summaryIn(record, code)).map(({ record }) => record.id)
   const abstracts = arxivAbstracts(needAbstract, historyFile)
+  const studies = loadStudy()
   return radar.papers.map((entry) => {
     const paper = paperView(radar, entry, code, abstracts.get(entry.record.id) || '')
+    // Read from the full text (scripts/arxiv_radar/study.py): shown in place of the abstract's points.
+    const study = studyView(studies.get(entry.record.id), code, tex)
+    if (study) Object.assign(paper, { study, points: [] })
     return { params: { id: paper.slug, paper, description: paperDescription(paper, code) } }
   })
 }

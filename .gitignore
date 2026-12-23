@@ -107,3 +107,6 @@ data/research/scholars.json
 data/research/scholar-works.json
 data/research/cs-conferences.json
 data/research/manifest.json
+
+# Full-text readings of radar papers (scripts/arxiv_radar/study.py); not in Git, like the radar data.
+data/arxiv_study/
