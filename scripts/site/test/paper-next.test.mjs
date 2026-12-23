@@ -172,3 +172,13 @@ test('reader tracking: load bands, marks once each, abandon and exit', async () 
   c.leave()
   assert.deepEqual([back, failed], [['reader-abandon'], ['reader-error']])
 })
+
+test('reader tracking: the source can change once the site copy fails', async () => {
+  const { createReadTracker } = await import('../../../docs/.vitepress/theme/components/library/readerTracking.mjs')
+  const sent = []
+  const r = createReadTracker({ file: '2201.07998', from: 'copy', track: (n, d) => sent.push([n, d]), now: () => 0 })
+  r.setFrom('arxiv')
+  r.ready(10)
+  assert.equal(sent[0][0], 'reader-ready')
+  assert.equal(sent[0][1].from, 'arxiv')
+})

@@ -1,5 +1,6 @@
 // Reading events for the on-site PDF reader (PdfReader.vue), sent through analytics.js's track().
-// Every event names the file and where the PDF came from (arXiv or this site's server), so a visit
+// Every event names the file and where the PDF came from (from: 'arxiv' arXiv itself, 'copy' this
+// site's copy of an arXiv paper, 'site' a library PDF on this site's server), so a visit
 // reads as: paper page -> reader-ready -> reader-progress 25/50/... -> reader-time 2m -> reader-exit.
 //
 // Privacy, as for the rest of the site's analytics: nothing about the visitor, no text typed;
@@ -54,6 +55,10 @@ export function createReadTracker({ file, from, track, now = () => Date.now() })
   const send = (name, extra) => { if (!done) track(name, { ...base, ...extra }) }
 
   return {
+    /** The PDF is now loaded from elsewhere (the site's copy failed; arXiv is tried next). */
+    setFrom(src) {
+      base.from = src
+    },
     ready(pageCount) {
       if (ready || failed || done) return
       ready = true
