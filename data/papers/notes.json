@@ -2833,17 +2833,47 @@
 "en": "NumClaim is an expert-annotated dataset for fine-grained investor claim detection; encoding numerals and co-training with numeral classification improves performance.",
 "date": "2026-12-19"
 },
+"v:10.1145/3340531.3412111": {
+"tz": "金融信用风险评估中的类别不平衡问题：对抗式数据增强方法",
+"zh": "金融信用风险评估中高风险样本稀少，模型面临严重的类别不平衡问题，而直接过采样会放大噪声样本的影响。研究提出一种对抗式数据增强方法，用生成器合成样本，判别器识别真假样本，并与生成器协同训练辅助风险判别器评估信用风险。三个真实数据集上的实验表明所提方法有效。",
+"en": "Proposes adversarial data augmentation with a generator, a real-or-fake discriminator and an auxiliary risk discriminator to address class imbalance in credit risk assessment.",
+"date": "2026-12-23"
+},
+"v:10.1145/3340531.3412160": {
+"tz": "基于时间感知图关系注意力网络的股票推荐",
+"zh": "以收益率排序为目标推荐股票是金融科技中的难题。研究提出时间感知图关系注意力网络（TRAN），通过历史序列与股票描述文档的交互捕捉随时间变化的股票间关联强度，再用图卷积聚合邻居股票的特征。模型可对一组股票按收益率输出排序，多个真实数据集上的实验验证了其有效性。",
+"en": "Proposes TRAN, a time-aware graph relational attention network that ranks stocks by predicted return ratio using dynamic inter-stock correlations, validated on real-world datasets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3340531.3412168": {
 "tz": "网络对齐：最新进展与未来方向",
 "zh": "研究问题是社交网络、蛋白质互作网络、金融机构交易网络和知识图谱等多源网络在分析前需要被整合，而网络对齐就是找出不同图中节点之间的对应关系。该文为教程综述，介绍网络对齐的背景与问题定义，梳理了应对异质性、丰富上下文信息与计算复杂度挑战的最新技术，并讨论了开放问题与未来趋势。",
 "en": "A tutorial overview of network alignment, which matches nodes across heterogeneous graphs such as social, biological and financial networks, covering methods and open challenges.",
 "date": "2026-12-19"
 },
+"v:10.1145/3340531.3412707": {
+"tz": "融合全局领域信息与局部语义信息的金融文档分类",
+"zh": "金融新闻需按细粒度类别归类，相近类别的文档语义高度相似，难以区分细微差别。研究提出GraphSEAT框架，用文档与金融命名实体构建异构图，并以带注意力的图卷积网络（GCN）学习领域信息，再与文本序列语义表示融合后进行分类。在真实金融新闻数据与三个公开数据集上，该框架优于八个基线模型。",
+"en": "Proposes GraphSEAT, which fuses a document-entity heterogeneous graph GCN with a sequence encoder to classify fine-grained financial news, outperforming eight baselines.",
+"date": "2026-12-23"
+},
+"v:10.1145/3340531.3412724": {
+"tz": "基于多重图学习的贷款违约分析",
+"zh": "移动信贷支付服务中的贷款违约识别，传统分类器难以利用金融场景中的多重关系。研究构建属性多重图（AMG）联合建模各类关系、对象及节点与边的属性，设计关系特定的传播层和关系注意力机制。在大规模真实数据集上优于现有方法，并在支付宝应用中部署后，KS指标在近几个月提升了9.37%。",
+"en": "Uses an attributed multiplex graph with relation-specific attention to detect loan default in mobile credit payment, reporting a 9.37% KS gain after Alipay deployment.",
+"date": "2026-12-23"
+},
 "v:10.1145/3340531.3412738": {
 "tz": "基于高频金融数据的价格预测：带技术指标的自回归循环神经网络模型",
 "zh": "研究问题是以往用LSTM预测日内价格方向的研究多用朴素循环网络，且未与金融从业者常用的GARCH比较。方法是改用自回归循环网络，让每步预测损失参与训练，并把技术指标作为协变量。作者发现只有这些设计同时采用时，LSTM才超过GARCH；摘要称该模型已被一家美国房贷机构使用一个多季度。",
 "en": "Autoregressive LSTM with technical indicators as covariates beats GARCH on intraday price forecasting, per the authors, and has been used by a quant team for over a quarter.",
 "date": "2026-12-19"
+},
+"v:10.1145/3340531.3412748": {
+"tz": "金融营销中的两阶段受众扩展",
+"zh": "在线金融产品营销需要从大量用户中找出潜在受众，而种子用户和活动规则随经济环境变化，时效性不足。研究提出两阶段受众扩展系统Hubble：冷启动阶段用重加权机制抑制种子中的噪声，之后利用逐步收集的用户反馈指导第二阶段扩展。摘要未完整给出反馈分布偏差的处理方法。",
+"en": "Presents Hubble, a two-stage audience expansion system that reweights noisy seeds in a cold-start stage and then uses incremental user feedback to target financial campaigns.",
+"date": "2026-12-23"
 },
 "v:10.1145/3340531.3412879": {
 "tz": "MAEC：用于金融风险预测的多模态对齐财报电话会议数据集",
@@ -2875,11 +2905,23 @@
 "en": "Proposes NIPA, hierarchical Q-learning for node injection poisoning attacks on GNNs, outperforming baseline injection attacks on three benchmarks.",
 "date": "2026-12-19"
 },
+"v:10.1145/3366423.3380288": {
+"tz": "Dandelion：面向金融预测的域自适应多模态神经注意力网络",
+"zh": "金融时间序列在数据层面存在多模态异质性，在任务层面存在跨领域股票的异质性，且金融行业监管要求模型结果可解释。研究提出通用时间序列预测框架Dandelion，利用多模态一致性和多任务相关性，并设计按任务、模态与时间三个维度分配权重的三元注意力机制。在过去15年、4个领域的396只股票上，该框架的金融市场预测表现优越。",
+"en": "Proposes Dandelion, a multi-modality multi-task attention network with trinity attention over tasks, modalities and time, forecasting 396 stocks across four domains with interpretable results.",
+"date": "2026-12-23"
+},
 "v:10.1145/3366423.3380301": {
 "tz": "面向问答的条件感知与修正Transformer",
 "zh": "电商客服问答中，回答需要与订单状态、库存等条件信息保持一致，但这些条件值在实际中可能错误或缺失。论文提出CAR-Transformer，先依据完整对话和原始条件修正每个条件值，再编码修正后的条件选择回复。在真实客服数据集上，即使条件有误或缺失，它仍能选出恰当回复，并明显优于基线。",
 "en": "CAR-Transformer revises possibly wrong condition values (e.g., stock info) in e-commerce customer service QA and selects appropriate replies, beating baselines.",
 "date": "2026-12-19"
+},
+"v:10.1145/3366424.3382085": {
+"tz": "金融业绩电话会议的结构化段落嵌入",
+"zh": "业绩电话会议文字稿包含上市公司季度业绩和未来展望等重要信息，但非结构化文本使这些信号难以提取。研究利用电话会议问答形式的结构，提出一种段落嵌入方法。结果显示，相较于更通用的方法，该方法提高了分类性能，并能提供段落之间相似度的有用度量。",
+"en": "Proposes a paragraph embedding method that exploits the Q&A structure of earnings call transcripts, improving classification over general methods and measuring paragraph similarity.",
+"date": "2026-12-23"
 },
 "v:10.1145/3366424.3382701": {
 "tz": "基于观点的配对交易对冲策略",
@@ -2892,6 +2934,18 @@
 "zh": "准确预测网络攻击有助于机构减少损失。研究者常用外部数据学习攻击前兆，但多数攻击在到达目标前已被安全设备过滤。穿透防御的少数攻击服从不同的生成过程，比整体数据更难学习，过滤因而降低了可预测性。作者用两家机构的真实数据量化了过滤造成的预测性损失。",
 "en": "Shows filtering by security appliances reduces cyber-attack predictability; attacks that penetrate defenses follow a different, harder-to-learn process, using data from two organizations.",
 "date": "2026-12-19"
+},
+"v:10.1145/3383455.3422515": {
+"tz": "幂律混合贝叶斯森林在增值税审计案例选择中的应用",
+"zh": "税务机关每年可开展的审计数量有限，需要预测审计案例产生满意收益的可能性，随机森林是常用的增值税（VAT）审计案例选择方法。研究针对其难以处理非平稳、多模态和不连续数据的问题，提出具有幂律行为的生成式非参数贝叶斯模型，可生成多个不同的贝叶斯随机森林，并能有效处理异常值。",
+"en": "Proposes a power-law mixture of Bayesian forests, inferred variationally, to improve value added tax audit case selection on non-stationary, multimodal and discontinuous data.",
+"date": "2026-12-23"
+},
+"v:10.1145/3383455.3422517": {
+"tz": "基于无监督学习的金融对账：受机器翻译启发的稳健方法",
+"zh": "金融对账通过交叉核对独立数据源，保证交易记录的完整性、及时性和准确性，但主流自动化产品多依赖规则，数据结构或字段内容变化后规则容易失效。研究把对账问题视为基于无监督学习的机器翻译问题，并在真实但规模较小的金融数据上实验，结果显示该方法在准确性与稳健性上具有前景。",
+"en": "Casts financial reconciliation as an unsupervised machine translation problem, showing promising accuracy and robustness over rules-based matching on small-scale real financial data.",
+"date": "2026-12-23"
 },
 "v:10.1145/3383455.3422518": {
 "tz": "关联要点：预测并解释短期市场波动",
@@ -2929,6 +2983,18 @@
 "en": "Builds an ESG-alpha strategy from scholarly big data and six ML models, reporting 2,154.4% cumulative backtest return over ten years versus 397.4% for NASDAQ-100.",
 "date": "2026-12-19"
 },
+"v:10.1145/3383455.3422530": {
+"tz": "可解释聚类及其在财富管理合规中的应用",
+"zh": "金融行业常用聚类算法挖掘非结构化金融数据中的模式，但这些算法缺乏业务与监管层面所需的可解释性。研究提出两步法解释聚类：先训练分类器预测聚类标签，再用单特征引入检验（SFTT）识别刻画各簇的显著特征。研究描述了财富管理合规的真实场景，并用模拟数据及美国公司财务比率数据验证方法。",
+"en": "Proposes a two-step method that trains a classifier on cluster labels and applies the Single Feature Introduction Test to explain clusters, illustrated with wealth management compliance.",
+"date": "2026-12-23"
+},
+"v:10.1145/3383455.3422531": {
+"tz": "考虑交易成本的组合优化：带动量的在线梯度下降",
+"zh": "在市场具有对抗性行为的假设下，在线组合选择需要频繁调仓，交易成本对财富积累影响较大。研究批判性分析了已有处理交易成本的在线学习文献，提出带动量的在线梯度下降算法OGDM，并给出交易成本下遗憾（regret）的理论界。在真实数据集上，该算法与前沿在线学习算法相比具有有竞争力的收益。",
+"en": "Proposes Online Gradient Descent with Momentum (OGDM) to control transaction costs in online portfolio optimization, with theoretical regret guarantees and competitive empirical gains.",
+"date": "2026-12-23"
+},
 "v:10.1145/3383455.3422532": {
 "tz": "基于风险厌恶强化学习的期权对冲",
 "zh": "研究在离散时间和交易成本等现实因素下，如何用强化学习对冲期权。作者将风险厌恶算法TRVO应用于普通期权对冲环境，训练一组风险厌恶程度不同的智能体，以刻画波动率与盈亏之间的有效前沿。结果显示，所得对冲策略优于Black-Scholes delta对冲，并能在不同特征的期权和不同市场环境中稳健运行。",
@@ -2940,6 +3006,12 @@
 "zh": "研究利率衍生品定价模型的参数校准，传统方法耗时数秒且依赖外部校准器。作者提出基于神经网络的校准方法，在市场数据上直接学习，损失函数内嵌金融模型，所用模型为多曲线框架下的双加性因子高斯利率模型，并以平值欧式互换期权进行校准。摘要称校准时间由数秒降至毫秒，并在单货币与多货币场景中得到检验。",
 "en": "Calibrates a two-factor Gaussian rate model with a neural network trained offline, cutting calibration time from seconds to milliseconds.",
 "date": "2026-12-19"
+},
+"v:10.1145/3383455.3422536": {
+"tz": "对抗环境中基于行为轨迹的模拟与分类：洗钱应用",
+"zh": "在反洗钱等对抗性场景中，参与者会动态调整策略以逃避监管。研究提出以行为轨迹（behavior traces）而非单笔交易建模的方法，用于推断参与者目标，判断其行为属于洗钱还是正常行为，即使存在大量未观测活动。研究还提出合成行为模拟器，可生成未见过的轨迹以检验检测算法。",
+"en": "Models customer behaviour as enriched action-state traces and uses a synthetic simulator to classify anti-money-laundering behaviour under partial observability.",
+"date": "2026-12-23"
 },
 "v:10.1145/3383455.3422539": {
 "tz": "未来资本市场中的算法",
@@ -2988,6 +3060,12 @@
 "zh": "研究小样本金融时间序列上深度学习模型容易过拟合的问题。作者提出先学习紧凑表示，再用较简单的模型预测走势。具体做法是训练编码器，最大化潜变量与趋势信息之间的条件互信息，并将其近似为对比损失，转化为判断两段编码是否来自同一类别的分类任务。实验显示该方法有提升性能的潜力。",
 "en": "Learns compact representations of financial series with a conditional mutual information contrastive loss to reduce overfitting on small datasets.",
 "date": "2026-12-19"
+},
+"v:10.1145/3383455.3422552": {
+"tz": "金融嵌入随时间变化的动态分析",
+"zh": "金融交易在实体之间形成大规模异质加权图，其中蕴含反映金融系统动态的相似性模式。研究将图表示学习应用于可扩展的动态设置，对潜在轨迹进行定性分析，并把潜在空间的变化与已知经济事件相关联，特别是新冠疫情对消费模式的影响。研究认为潜在图表示可为金融建模增加价值。",
+"en": "Applies dynamic graph representation learning to financial transaction graphs and links shifts in latent trajectories to economic events, including the Covid-19 impact on consumption.",
+"date": "2026-12-23"
 },
 "v:10.1145/3383455.3422553": {
 "tz": "用于量化金融的Sig-SDE模型",
@@ -3043,6 +3121,12 @@
 "en": "Proposes a deep temporal forecasting framework that applies trend filtering to noisy financial series, significantly beating baselines on real multivariate data.",
 "date": "2026-12-19"
 },
+"v:10.1145/3383455.3422566": {
+"tz": "金融时间序列的图模型与投资组合选择",
+"zh": "研究比较多种图模型构建最优组合，包括PCA-KMeans、自编码器、动态聚类和结构学习，它们可捕捉协方差矩阵随时间变化的模式。与基准方法相比，多数情况下图模型策略收益稳定增长、风险较低，并超过标普500指数。研究认为图模型可有效学习时间序列中的依赖关系。",
+"en": "Compares graphical models including PCA-KMeans and autoencoders for constructing robust portfolios, finding many strategies outperform the S&P 500 with low risk.",
+"date": "2026-12-23"
+},
 "v:10.1145/3383455.3422570": {
 "tz": "真实限价订单簿市场仿真中的多智能体强化学习",
 "zh": "研究最优订单执行问题，即如何在复杂且未知的市场动态中执行大额订单。作者基于ABIDES搭建多智能体历史订单簿仿真环境，将执行问题表述为强化学习任务，并用双深度Q学习（DDQL）训练执行智能体。部分场景中智能体收敛到时间加权平均价格（TWAP）策略，并与真实订单簿数据的市场回放对比评估。",
@@ -3054,6 +3138,12 @@
 "zh": "研究日内外汇交易中如何通过强化学习寻找交易策略。作者采用批量算法拟合Q迭代（Fitted Q-Iteration），并引入多目标表述以控制噪声利润带来的风险。结果显示，该算法能识别有利的时间模式，且风险厌恶程度越高，所得策略的持仓越平稳、持有期越长。",
 "en": "Applies risk-averse batch reinforcement learning (Fitted Q-Iteration) to intraday FX trading, showing higher risk aversion yields smoother, longer-held positions.",
 "date": "2026-12-19"
+},
+"v:10.1145/3394171.3413752": {
+"tz": "基于多模态多任务学习的金融风险预测",
+"zh": "股价走势与波动率预测对投资决策和金融风险建模很重要，业绩电话会议蕴含丰富的文本与语音信息。研究提出多任务方法，利用专业领域文本特征与音频注意力对齐，并在集成框架中同时优化波动率与价格走势预测。定量与定性分析表明该深度多模态方法有效。",
+"en": "Proposes a multi-task deep model that fuses text and audio cues from earnings calls to jointly predict stock volatility and price movement, shown effective by quantitative and qualitative analyses.",
+"date": "2026-12-23"
 },
 "v:10.1145/3394171.3413906": {
 "tz": "对抗性隐私保护滤波器",
@@ -3127,11 +3217,35 @@
 "en": "Reports mentoring strategies and reception at the 2019 BPDM workshop, which has supported more than 330 underrepresented data-science trainees.",
 "date": "2026-12-19"
 },
+"v:10.1145/3397271.3401193": {
+"tz": "DCDIR：面向保险领域冷启动用户的深度跨领域推荐系统",
+"zh": "互联网保险产品复杂、购买频率低，冷启动问题比一般电商更严重，传统跨领域推荐方法难以直接套用。研究提出DCDIR系统，在目标域基于保险产品知识图谱设计元路径方法，在源域用GRU建模用户动态兴趣，再用多层感知机学习特征映射函数。在公司数据集上，DCDIR显著优于现有先进方案。",
+"en": "Proposes DCDIR, which uses meta-path features from an insurance product knowledge graph and GRU user interests to recommend insurance products to cold-start users, beating state-of-the-art methods.",
+"date": "2026-12-23"
+},
 "v:10.1145/3397271.3401250": {
 "tz": "GoChat：基于分层强化学习的目标导向聊天机器人",
 "zh": "既有目标导向对话系统常依赖繁琐的人工规则或昂贵标注。论文提出GoChat，从离线多轮对话数据中端到端训练，以最大化长期回报。其采用分层强化学习：高层策略设定子目标引导对话，低层策略生成相应话语。在金融反欺诈对话数据上，该方法在回复质量和目标达成率上都优于既有方法。",
 "en": "Proposes GoChat, hierarchical RL chatbot that sets sub-goals offline; outperforms prior methods on response quality and goal success in financial anti-fraud dialogue.",
 "date": "2026-12-19"
+},
+"v:10.1145/3397271.3401406": {
+"tz": "SPot：识别财务报表中经营分部的工具",
+"zh": "经营分部及其业绩指标具有公司专属性，无法用基于分类体系的方法识别。研究训练双向RNN分类器，区分“收入”等通用指标与“iPhone”“云服务”等可能是经营分部的公司专属指标，并通过交互式网页界面供用户追溯和调整。该工具有助于信用监控、竞争对标和公司及行业层面的趋势分析。",
+"en": "Presents SPot, a bidirectional RNN tool that identifies company-specific operating segments and their performance metrics from earnings report tables, with an interactive web interface.",
+"date": "2026-12-23"
+},
+"v:10.1145/3397271.3401426": {
+"tz": "面向冷启动用户的异构信息网络跨领域保险推荐系统",
+"zh": "网络保险尚处发展初期，冷启动用户（潜在客户）难以获得准确推荐。研究提出HCDIR框架，用GRU建模源域用户的动态兴趣，并基于平安金管家数据构建保险异构信息网络（IHIN），连接用户、代理人、保险产品及产品属性，通过三层注意力聚合获得表示，再由多层感知机学习两域间的特征映射。在金管家数据集上，HCDIR显著优于现有先进方案。",
+"en": "Proposes HCDIR, which combines GRU user interests with an insurance heterogeneous network and attention aggregation to recommend insurance products to cold-start users, outperforming state-of-the-art on Jinguanjia data.",
+"date": "2026-12-23"
+},
+"v:10.1145/3397271.3401427": {
+"tz": "面向金融量化投资的知识图谱事件嵌入框架",
+"zh": "金融市场对新闻事件的反应还受内部关联驱动的领先滞后效应影响。研究从文本中抽取结构化事件构建知识图谱，并用联合模型把图谱信息融入事件嵌入的学习目标，所得表示供下游量化交易方法使用。真实数据集上的实验表明事件嵌入有效，部署于量化算法交易后，累计组合收益显著优于其他基线。",
+"en": "Builds a knowledge graph from financial news events and jointly embeds it with event representations, whose outputs improve deployed quantitative trading portfolio returns over baselines.",
+"date": "2026-12-23"
 },
 "v:10.1145/3397271.3401437": {
 "tz": "用于真实应用中表格数据分类的网络嵌套网络",
@@ -3144,6 +3258,12 @@
 "zh": "美联储的政策沟通文本冗长复杂，理解其含义对研判货币政策和金融环境很重要。论文提出FedNLP，一个面向终端用户、无需编程即可使用的可解释多组件NLP系统。它结合从传统机器学习到深度神经网络的多种模型，同时展示情感分析、文档摘要、联邦基金利率变动预测，以及用于解释预测结果的可视化。该系统已上线供使用。",
 "en": "Presents FedNLP, a no-code interpretable NLP system for Fed communications offering sentiment, summaries, fed funds rate movement prediction and visualizations.",
 "date": "2026-12-19"
+},
+"v:10.1145/3404835.3462969": {
+"tz": "面向金融事件排序的混合排序学习",
+"zh": "研究金融新闻中的事件对特定金融资产价格影响力的排序问题。针对人工筛选影响事件耗时费力、专家标注成本高昂的问题，作者提出混合新闻排序框架，从资产视角比较新闻内容，从事件视角评估其对所有查询资产的影响，并利用金融分析师报告中的知识低成本构建标注数据。在三个构建的数据集上，实验验证了该框架的有效性。",
+"en": "Proposes a hybrid learning-to-rank framework that scores financial news by its influence on a given asset, with labels derived from analyst reports.",
+"date": "2026-12-23"
 },
 "v:10.1145/3404835.3462999": {
 "tz": "检索隐含信息以预测股票走势",
@@ -3162,6 +3282,18 @@
 "zh": "这是WSDM 2021的教程说明，系统综述专为异常检测设计的深度学习方法，讨论异常稀少、异质、边界不清以及标注成本高等特点。教程比较了不同类别方法的核心思想、目标函数、假设和优缺点，并列举金融、网络安全和医疗等应用场景。",
 "en": "WSDM 2021 tutorial surveying deep anomaly detection methods, their assumptions and trade-offs, with applications in finance and cybersecurity.",
 "date": "2026-12-19"
+},
+"v:10.1145/3437963.3441704": {
+"tz": "FinSense：面向金融记者与投资者的辅助系统",
+"zh": "研究如何提高金融新闻信息处理的效率。作者展示FinSense系统，输入新闻稿后可抽取文中明示的股票并推断隐含的股票，还能为稿件生成候选标题。系统采用一种面向金融工具隐式推断的图卷积网络模型，同时帮助投资者梳理金融新闻中的信息。",
+"en": "Demonstrates FinSense, which extracts and infers stocks from financial news drafts with a graph convolutional network and suggests candidate headlines.",
+"date": "2026-12-23"
+},
+"v:10.1145/3437963.3441743": {
+"tz": "面向电商消费信贷的信用风险与额度多视角混合专家预测",
+"zh": "研究电商平台消费信贷中的信用风险预测与额度设定问题。常见做法分两步完成，依赖启发式规则定额，缺乏理论依据。作者提出端到端的多视角多任务模型MvMoE，在544万用户的真实数据上，使信用风险预测的AP提升超过5.60%，额度设定的MAE改进超过9.52%。",
+"en": "Jointly predicts credit risk and credit limits for e-commerce consumer lending with a multi-view mixture-of-experts network, improving on conventional two-step methods.",
+"date": "2026-12-23"
 },
 "v:10.1145/3442381.3449922": {
 "tz": "基于跨网络元学习的少样本网络异常检测",
@@ -3187,6 +3319,24 @@
 "en": "PC-GNN uses label-balanced sampling and neighborhood selection for imbalanced GNN fraud detection, clearly outperforming SOTA baselines.",
 "date": "2026-12-19"
 },
+"v:10.1145/3442381.3450095": {
+"tz": "发掘股市的无标度特性：面向算法交易的双曲图学习",
+"zh": "研究股票间关系建模以改进选股与算法交易。受股市与股票相关性呈无标度网络特征的启发，作者将股票关系建模为图，提出双曲股票图注意力网络HyperStockGAT，在黎曼流形上刻画股票间的空间相关性。在四个主要市场六年以上的数据上，该模型盈利能力与夏普比率分别优于现有方法12%以上与4%以上。",
+"en": "Proposes HyperStockGAT, a hyperbolic graph attention network modeling scale-free inter-stock relations for stock selection across four major markets.",
+"date": "2026-12-23"
+},
+"v:10.1145/3442442.3451372": {
+"tz": "基于完整位置信息嵌入的小额贷款金融欺诈检测",
+"zh": "小额信贷为缺乏可验证信用记录的人群提供补充贷款，金融欺诈检测是控制贷款风险的主要手段。针对客户居住地位置信息利用困难的问题，提出位置信息嵌入网络FLIE，并在欺诈客户预测和客户分群任务上进行实验验证。",
+"en": "Proposes FLIE, a network that embeds fuller customer location information to improve fraud detection in micro-credit loans, verified on fraud prediction and segmentation.",
+"date": "2026-12-23"
+},
+"v:10.1145/3442442.3451373": {
+"tz": "面向年度财务报告目标导向摘要的层次模型",
+"zh": "上市公司年度财务报告篇幅长，阅读成本高。研究以买卖公司股票的决策为目标，用层次神经网络抽取摘要，并通过内在与外在评估表明，其摘要比其他摘要方法和全文更能体现买卖决策。研究还发现，由该摘要抽取模型构建的股票组合回报优于主要股指。",
+"en": "Proposes a hierarchical neural model for goal-guided summarization of annual financial reports, whose summaries support stock buy-sell decisions and portfolio construction.",
+"date": "2026-12-23"
+},
 "v:10.1145/3442442.3451375": {
 "tz": "金融领域多类文本分类中预训练语言模型的比较",
 "zh": "论文比较了BERT、DistilBERT、RoBERTa、XLNet和XLM等通用预训练模型，以及FinBERT等金融专用模型，在多类文本分类上的表现，使用了通用基准数据集以及两家金融科技合作方的专有数据集。实验发现，即使调整了词表，FinBERT也未能超过通用BERT类模型。",
@@ -3211,11 +3361,29 @@
 "en": "Overview of the FinSim-2 2021 shared task on financial hypernym classification: 18 runs from 7 teams, best systems beat baseline 2 by 1-3 accuracy points.",
 "date": "2026-12-19"
 },
+"v:10.1145/3442442.3451382": {
+"tz": "FinSim-2 中的 FinMatcher：基于知识图谱的金融服务领域上位词检测",
+"zh": "面向金融服务领域概念分类任务（FinSim-2），需要为给定金融概念找出最相关的顶层上位概念。FinMatcher系统利用WordNet、Wikidata和WebIsALOD三个公开知识图谱生成显式与隐式特征，再输入神经网络分类器预测最接近的上位词。该系统参加了与Web大会同期举办的金融科技研讨会共享任务。",
+"en": "FinMatcher uses three public knowledge graphs and a neural classifier to predict the closest hypernym for financial services concepts.",
+"date": "2026-12-23"
+},
+"v:10.1145/3442442.3451383": {
+"tz": "FinSim-2中基于本体增强的金融概念分类",
+"zh": "本体可以在不依赖训练数据的情况下支持概念分类。研究将金融行业业务本体转化为图结构，通过泛化寻找输入金融概念的共同语义描述；方法把待分类概念映射到本体后执行图搜索，并结合词向量与机器学习分类器给出排序后的上位标签列表。",
+"en": "Maps financial concepts to the Financial Industry Business Ontology, performs graph search for hypernyms, and adds a word-vector classifier to rank candidate labels.",
+"date": "2026-12-23"
+},
 "v:10.1145/3442442.3451384": {
 "tz": "L3i_LBPAM在FinSim-2任务上的表现：用孪生Transformer学习金融语义相似度",
 "zh": "这份参赛报告提出了FinSIM-2 2021共享任务（金融领域语义相似性学习）的几种方法。任务是把金融术语分类到外部本体的顶层概念（上位词）。作者把任务视为语义文本相似度问题，用带预训练语言模型编码器的孪生网络得到术语向量并排序，另用多分类基线比较。所提方法优于基线，显示了该模型的稳健性。",
 "en": "Treats FinSim-2 as semantic textual similarity with siamese transformers for hypernym ranking, outperforming multi-class baselines.",
 "date": "2026-12-19"
+},
+"v:10.1145/3442442.3451385": {
+"tz": "FinSim-2任务：利用定制语料学习金融数据的词表示",
+"zh": "FinSim-2共享任务要求把金融术语分类到外部本体中最相关的上位概念。研究用招股说明书和Investopedia文章构建定制语料，分别以定制word2vec和FinBERT为初始化训练领域词向量。实验表明定制嵌入提升了分类效果，系统在平均准确率和平均排名两项指标上均排名第2。",
+"en": "Trains domain-specific word embeddings on a customized corpus of prospectuses and Investopedia articles, improving financial term classification; the system ranks 2nd.",
+"date": "2026-12-23"
 },
 "v:10.1145/3442442.3451386": {
 "tz": "TCS_WITM_2021 @FinSim-2：基于Transformer的金融术语自动分类模型",
@@ -3228,6 +3396,12 @@
 "zh": "香港理工大学CBS团队参加FinSim-2任务，把词向量、字符串相似度和BERT概率等特征组合起来，用逻辑回归做金融上位词检测。结果显示，该方法的准确率超过90%。",
 "en": "PolyU CBS team combines embeddings, string similarity and BERT features with logistic regression for financial hypernym detection, above 90% accuracy.",
 "date": "2026-12-19"
+},
+"v:10.1145/3442442.3451388": {
+"tz": "基于词本体与嵌入的金融领域术语自动分类",
+"zh": "研究针对FinSim-2共享任务，将金融领域术语自动归入外部本体中最相关的上位概念。实验比较了Catboost、Attention-LSTM、BERT和RoBERTa四种模型，利用词本体与词嵌入构建金融领域分类器。结果表明，每种模型都可以有效应对该任务，可作为金融领域术语分类的有效方法。",
+"en": "Compares CatBoost, Attention-LSTM, BERT and RoBERTa for classifying financial domain terms into hypernym concepts, finding each model effective for the task.",
+"date": "2026-12-23"
 },
 "v:10.1145/3442442.3452324": {
 "tz": "EUDETECTOR：利用语言模型识别与欧盟相关的新闻",
@@ -3325,6 +3499,18 @@
 "en": "A voice bot trained with offline RL converses with customers flagged for possible scams, reportedly cutting dissatisfaction 25% and raising fraud prevention 135% in eight months of deployment.",
 "date": "2026-12-19"
 },
+"v:10.1145/3459637.3481929": {
+"tz": "Jura：面向上市公司年报合规评估的自动化系统",
+"zh": "研究香港交易所（HKEX）如何借助机器学习提高上市公司年度报告的审阅效率。作者提出Jura系统，依次完成文档识别、相关段落定位、细粒度信息抽取与合规评估四个步骤，并重点讨论段落定位环节。论文报告称，该系统使HKEX审阅年报的时间节省80%。",
+"en": "Presents Jura, a machine-learning system that checks listed companies' annual reports against listing rules, reportedly saving HKEX 80% of review time.",
+"date": "2026-12-23"
+},
+"v:10.1145/3459637.3481942": {
+"tz": "支付网络中基于多模态学习的在线多时域交易指标估计",
+"zh": "研究支付交易网络中实体交易指标的多时域估计问题，以支持系统监控。针对概念漂移、多模态数据与实时处理要求，作者提出包含五个组件的模型：前四个分别刻画交互、时间、尺度与形状视角，第五个组件负责融合。论文还提出离线与在线混合训练方案，并开发了带图形界面的原型系统。",
+"en": "Estimates transaction metrics for payment entities across multiple horizons with a five-component multimodal model and hybrid offline-online training.",
+"date": "2026-12-23"
+},
 "v:10.1145/3459637.3481955": {
 "tz": "用于动态图异常检测的结构时序图神经网络",
 "zh": "研究问题是动态图异常检测多关注节点表示，忽视目标边相关子图在时间窗口内的结构变化。方法是提出StrGNN：提取目标边周围的h跳子图并标注节点角色，用图卷积与SortPooling提取每个时间片特征，再由门控循环单元捕捉时序信息。该模型已部署于真实企业安全系统，并在六个基准数据集上有效。",
@@ -3367,11 +3553,23 @@
 "en": "Introduces ECNum, an earnings call numeral dataset, and NAM, a numeral-aware model that achieves the best short-term volatility forecasting performance among compared methods.",
 "date": "2026-12-19"
 },
+"v:10.1145/3459637.3482108": {
+"tz": "网络诈骗投诉文本的细粒度要素识别",
+"zh": "现有投诉处理系统通常只给出最终结论而不作解释，因此作者研究网络诈骗投诉文本的细粒度要素识别。作者将投诉文本按子句划分，识别每个子句的角色并归入不同诈骗要素类型。基于金融服务平台的真实数据构建了标注数据集，并在BERT基础上加入全局上下文编码器与标签精化模块，实验表明模型有效。",
+"en": "Identifies the role of each clause in internet-fraud complaints using a BERT-based model with global context encoding and label refinement.",
+"date": "2026-12-23"
+},
 "v:10.1145/3459637.3482113": {
 "tz": "面向目标的财务报告抽取式摘要",
 "zh": "研究问题是分析师和投资者需快速消化10-K年报中的风险与计划等信息，但缺少领域内标注的摘要数据。方法是用面向目标的设定建模10-K报告摘要，利用股票买卖分类的标注数据，并加入行业分类辅助任务进行多任务学习。内在与外在评估（包括买卖分类与组合构建）均显示，该方法显著优于强基线。",
 "en": "Goal-directed extractive summarization of 10-K reports, using stock buy/sell labels and industry multi-task learning, significantly beats strong baselines.",
 "date": "2026-12-19"
+},
+"v:10.1145/3459637.3482133": {
+"tz": "基于无监督图动量对比的金融文档领域信息分类",
+"zh": "研究如何利用金融文档中的领域信息（如命名实体）提升分类性能，同时避免昂贵的人工标注。作者提出G-MoCo图表示学习模型，基于无监督图动量对比从大量未标注数据中学习文档表征并用于分类。在金融文档数据集及三个非金融公开图数据集上，该方法较最先进基线均有明显提升。",
+"en": "Proposes G-MoCo, an unsupervised graph momentum contrast model that uses domain information to classify financial documents, improving on state-of-the-art baselines.",
+"date": "2026-12-23"
 },
 "v:10.1145/3459637.3482271": {
 "tz": "学会预测未来：在时间序列预测中建模概念漂移",
@@ -3396,6 +3594,12 @@
 "zh": "研究问题是金融网络对资产估值重要，但它既不是给定的，也不是静态的，难以学习并用于价格预测。方法是用注意力机制学习股票之间随时间变化的动态网络结构，再用端到端图神经网络把公司会计基本面扩散到网络中，预测未来收益。结果显示，相比先进模型预测误差降低6%，基于其组合的夏普比率比标普500高34%。",
 "en": "Attention-based dynamic graph model for asset pricing reduces prediction error by 6% and reports 34% higher Sharpe ratio than the S&P 500 in portfolio tests.",
 "date": "2026-12-19"
+},
+"v:10.1145/3459637.3482483": {
+"tz": "基于多粒度数据的股票趋势预测：自适应融合对比学习方法",
+"zh": "研究如何利用高频等多粒度市场数据提升股票趋势预测的准确性。针对目标趋势与细粒度数据不一致、市场状态变化导致融合困难等挑战，作者提出对比多粒度学习框架（CMLF），在预训练阶段设计两个对比学习目标，并以市场感知技术指标的门控机制自适应融合各粒度特征。在三个真实数据集上，该方法显著优于基线。",
+"en": "Proposes CMLF, a contrastive learning framework that adaptively fuses multi-granularity market data to improve stock trend prediction and profitability.",
+"date": "2026-12-23"
 },
 "v:10.1145/3459637.3482494": {
 "tz": "XPM：面向投资组合管理的可解释深度强化学习框架",
@@ -3427,6 +3631,12 @@
 "en": "Proposes ENRL, a neural network that learns explicit rules through operator modules and logical operations, combining accuracy with interpretability on synthetic and real data.",
 "date": "2026-12-19"
 },
+"v:10.1145/3487553.3524200": {
+"tz": "基于小波的可解释股票嵌入与风险厌恶型组合管理（WISE）",
+"zh": "研究风险厌恶型组合选择问题。该问题以最小化组合风险为核心，但真实风险矩阵不可观测，常用的历史协方差估计缺乏可解释性。作者提出基于小波分解的WISE方法，同时从时域与频域刻画股票序列，并可从不同频率角度解释组合决策，在三个真实数据集上优于现有方法。",
+"en": "Proposes WISE, a wavelet-based stock embedding method for risk-averse portfolio selection that improves returns and risk while explaining risk across frequencies.",
+"date": "2026-12-23"
+},
 "v:10.1145/3487553.3524205": {
 "tz": "基于业绩电话会议的股价走势探索性研究",
 "zh": "论文分析了2010至2019年6300家上市公司约10万份业绩电话会议记录，比较CEO的文字表述等“软”信息与销售、盈利等“硬”数据。研究发现，分析师在业绩发布前的买卖评级与发布后的股价走势相关性较低；基于图神经网络处理电话会议语义特征的模型，可较可靠地预测五大经济领域的股价走势。",
@@ -3451,6 +3661,12 @@
 "en": "Cloud-based method to discover and classify arbitrary content on Bitcoin and Ethereum; first systematic analysis of non-financial content on Ethereum.",
 "date": "2026-12-19"
 },
+"v:10.1145/3487553.3524633": {
+"tz": "金融因果关系抽取的生成式方法",
+"zh": "研究金融新闻与财务报告文本中事件之间的因果关系抽取，每条因果包含原因片段与结果片段。针对序列标注方法难以抽取多重及重叠因果的问题，作者采用编码器-解码器框架与指针网络的生成式方法。在金融因果数据集FinCausal上，该框架取得很有竞争力的性能。",
+"en": "Frames financial causality extraction as a generative task using an encoder-decoder with pointer networks, achieving competitive results on FinCausal.",
+"date": "2026-12-23"
+},
 "v:10.1145/3487553.3524635": {
 "tz": "FiNCAT：金融数字主张分析工具",
 "zh": "投资者阅读财务文件时，需要区分哪些数字属于主张，哪些不属于。论文提出FiNCAT工具：用BERT获取数字的上下文嵌入，再用逻辑回归判断其属于主张还是非主张。在FinNum-3英文数据集上，最佳模型的验证集宏F1为0.8223，工具已开源。",
@@ -3462,6 +3678,12 @@
 "zh": "中文金融文本中，数字常承载时间信息，但中文时态多靠副词或助动词表达，相关研究较少。论文构建标注数据集CFinNumTense，定义过去、将来、静态和时间四类，并以RoBERTa为嵌入层比较多种基线。实验表明，把数字时态检测与时态算子抽取做多任务学习，能增强理解能力。",
 "en": "Introduces CFinNumTense and numeral tense detection in Chinese financial news, showing multitask learning with tense operator extraction helps.",
 "date": "2026-12-19"
+},
+"v:10.1145/3487553.3524640": {
+"tz": "基于多标签分类的印度监管机构违规检测",
+"zh": "研究如何判断印度证券交易委员会（SEBI）相关案件违反了哪些监管规定。作者基于公开案件文件自动抽取违规信息构建数据集，比较多种多标签文本分类方法，并发现上下文文本表示有助于理解复杂的金融与法律概念。文中同时指出，要建成可用于实际的完整系统仍需解决若干挑战。",
+"en": "Uses multi-label text classification on automatically extracted SEBI case files to identify which regulations each case violates.",
+"date": "2026-12-23"
 },
 "v:10.1145/3487553.3524641": {
 "tz": "通过索引编码预测信用卡申请处理时长以提高运营效率",
@@ -3505,11 +3727,29 @@
 "en": "Introduces size-constrained adversarial attacks on HFT valuation models, using them as tools to test robustness and show that trading systems can be misled.",
 "date": "2026-12-19"
 },
+"v:10.1145/3490354.3494368": {
+"tz": "图神经网络在并购预测中的应用",
+"zh": "研究图神经网络（GNN）在并购（M&A）预测中的应用，量化公司、创始人与投资者之间的关系对并购概率的影响。作者的方案结合主题模型进行文本分析，并通过特征工程与若干训练技巧提升GNN性能。结果显示AUC达到0.952，优于此前记录的0.888；真正例率为83%，假正例率为7.8%。",
+"en": "Applies graph neural networks to predict mergers and acquisitions from company, founder and investor relations, reporting an AUC of 0.952.",
+"date": "2026-12-23"
+},
 "v:10.1145/3490354.3494369": {
 "tz": "做市商对公平结果影响的研究",
 "zh": "该研究探讨市场微观结构对散户等低频投资者公平性的影响，并用模拟器考察做市商参数调整能否提升公平。研究以消费者代理收益分布的熵量化公平性，发现做市商能促进公平，且其利润与公平性呈负相关。随后，研究用多目标强化学习同时优化两项目标，得到在利润相近时波动更低、价差更窄的策略。",
 "en": "Simulates market makers and finds they improve equitable outcomes for retail traders, which trades off against market maker profit; multi-objective RL balances both.",
 "date": "2026-12-19"
+},
+"v:10.1145/3490354.3494370": {
+"tz": "股票风险因子因果结构的演化",
+"zh": "研究美国股票市场多因子风险因子之间因果结构随时间的演化及其与市场压力的关系。作者借助因果结构学习方法分析11个风险因子29年的日频数据，发现因果网络总体呈统计显著的稀疏化趋势。但在金融压力时期，市场因子的出度增长，网络出现致密化，这对风险管理具有参考意义。",
+"en": "Analyzes how the causal structure among 11 US equity risk factors evolves over 29 years, densifying and concentrating on the market factor during crises.",
+"date": "2026-12-23"
+},
+"v:10.1145/3490354.3494372": {
+"tz": "迈向完全基于强化学习的市场仿真器",
+"zh": "研究如何构建基于强化学习的金融市场仿真框架，以再现复杂的市场条件。作者让代表流动性提供者与流动性接受者的两组强化学习智能体同时学习，并通过参数化奖励设计与深度强化学习，使每组学到可泛化至多种行为的共享策略。该工作被视为迈向完全基于强化学习的市场仿真器的一步。",
+"en": "Presents a financial framework where liquidity-provider and liquidity-taker reinforcement learning agents learn simultaneously to replicate market conditions.",
+"date": "2026-12-23"
 },
 "v:10.1145/3490354.3494373": {
 "tz": "面向下游审计任务的会计数据表示多视角对比自监督学习",
@@ -3541,6 +3781,12 @@
 "en": "Tests binary and ternary selective classifiers that can abstain from trading, backtesting logistic, forest, feed-forward and recurrent models on commodity futures.",
 "date": "2026-12-19"
 },
+"v:10.1145/3490354.3494380": {
+"tz": "逐比特：真实模拟加密货币交易所",
+"zh": "研究如何构建能够再现加密货币交易所市场动态的仿真环境，以检验新策略。作者提出一个多智能体仿真系统，用一组低智能水平的智能体代表不同类型的市场参与者，并依据加密货币市场的经验发现调整各类智能体的比例与超参数。该仿真能够较为接近地模拟预期的市场行为。",
+"en": "Presents a multi-agent simulator of a cryptocurrency exchange, populated with low-intelligence agents calibrated against empirical market behaviour.",
+"date": "2026-12-23"
+},
 "v:10.1145/3490354.3494381": {
 "tz": "Fund2Vec：利用图学习识别共同基金相似性",
 "zh": "研究如何识别投资组合结构相似的共同基金，传统方法或依赖定性判断，或难以捕捉非线性关系。作者将基金与其底层资产构成的加权二部网络，用Node2Vec嵌入为低维向量，即Fund2Vec，据此识别组合的结构相似性，而不只是持仓重叠。",
@@ -3564,6 +3810,12 @@
 "zh": "研究理财顾问与投资者的互动，以便在市场剧烈波动时预判投资者需求并及时辅导。作者对顾问每次谈话后的文字笔记做主题建模，发现趋势后再构建监督分类模型，预测投资者在市场波动期间将资产转为现金的概率。作者认为这是首次用非结构化数据探讨顾问与投资者关系的研究。",
 "en": "Applies topic modeling and supervised classification to advisor notes to predict which investors will move assets to cash during volatile markets.",
 "date": "2026-12-19"
+},
+"v:10.1145/3490354.3494390": {
+"tz": "面向投资管理的知识增强公司嵌入",
+"zh": "研究公司之间的关系如何传导股价变动与新闻事件的影响，并服务于投资管理。作者提出知识增强公司嵌入模型KECE，融合公司多模态信息以及维基百科知识和维基数据中的知识图谱关系，生成可用于多种下游投资管理任务的公司实体嵌入。基于大量真实股价与新闻数据的实验表明，KECE在关键任务上优于其他先进模型。",
+"en": "Learns knowledge-enriched company embeddings from multimodal data, Wikipedia and Wikidata that outperform state-of-the-art models on investment management tasks.",
+"date": "2026-12-23"
 },
 "v:10.1145/3490354.3494392": {
 "tz": "基于深度神经网络的高效对冲前沿",
@@ -3601,6 +3853,12 @@
 "en": "Proposes the Book Exhaustion Rate as a direct adverse-selection measure and shows RL market makers using it avoid large losses on CME futures data.",
 "date": "2026-12-19"
 },
+"v:10.1145/3490354.3494402": {
+"tz": "蒙特卡洛树搜索在交易与期权对冲中的应用",
+"zh": "研究蒙特卡洛树搜索（MCTS）在金融领域的表现。该方法此前主要用于双人博弈，作者将其用于交易和期权对冲，采用能够处理随机状态与连续动作的MCTS算法，并在真实数据上检验交易与对冲两类应用。",
+"en": "Applies Monte Carlo tree search with continuous actions to trading and option hedging, testing the framework on real market data.",
+"date": "2026-12-23"
+},
 "v:10.1145/3490354.3494403": {
 "tz": "用FQI与持续动作学习外汇交易策略",
 "zh": "日内外汇市场噪声大、非平稳性强，自动交易代理难以有效学习。该研究把多货币交易建模为马尔可夫决策过程，用拟合Q迭代（FQI）训练代理，重点考察控制频率的设置对策略效果的影响。研究在三货币框架下，用两组货币组合的真实外汇数据进行回测，并比较单一组合与两组同时使用的结果。摘要未报告具体收益数字。",
@@ -3630,6 +3888,12 @@
 "zh": "研究资产定价中忽视截面效应、未充分利用异构数据导致效果不佳的问题。作者提出端到端框架，其中Equity2Vec以图结构刻画长期与动态变化的截面关系，并同时利用技术指标、财经新闻信号与截面信号。摘要称其优于现有最先进方法，市场交易模拟也表明信号能被有效变现。",
 "en": "Proposes Equity2Vec, a graph-based end-to-end framework using technical, news and cross-sectional signals that outperforms state-of-the-art asset pricing methods.",
 "date": "2026-12-19"
+},
+"v:10.1145/3490354.3494411": {
+"tz": "迈向真实市场仿真：基于生成对抗网络的方法",
+"zh": "研究如何为多智能体市场仿真提供真实的市场响应，以便检验交易策略。由于个体级历史数据通常不公开，作者基于真实的总量级历史数据训练条件生成对抗网络（CGAN）合成市场生成器，并将其接入开源金融市场仿真器ABIDES。大量仿真表明，该方法在反映市场响应性与真实性的典型事实方面优于既有工作。",
+"en": "Builds a CGAN-based synthetic market generator trained on aggregate historical data, integrated into ABIDES, that outperforms prior work on stylized facts.",
+"date": "2026-12-23"
 },
 "v:10.1145/3490354.3494412": {
 "tz": "面向数值能力的语言模型预训练与评估",
@@ -3697,6 +3961,12 @@
 "en": "DASH is an agile knowledge graph system separating demands, algorithms, data and humans, with a web app demonstrated in a financial scenario.",
 "date": "2026-12-19"
 },
+"v:10.1145/3511808.3557212": {
+"tz": "Ledgit：基于多模态无监督学习诊断区块链非法地址的服务",
+"zh": "研究问题是识别比特币区块链上参与非法活动的地址，而现有解决方案依赖成本高昂的商业情报服务。作者提出 Ledgit，仅依赖公开数据，结合文本报告与区块链图结构，采用无监督聚类为比特币地址计算风险评分，并提供直观的用户界面。在带标签地址上的验证显示，该系统识别非法地址的性能较高。",
+"en": "Presents Ledgit, a real-time service that scores Bitcoin addresses for illicit activity using unsupervised clustering over public reports and blockchain graphs.",
+"date": "2026-12-23"
+},
 "v:10.1145/3511808.3557257": {
 "tz": "面向演化数据流局部可解释性的变化检测",
 "zh": "研究问题是在银行、交易和信用评分等实际场景中，模型会随时间更新，概念也会漂移，而局部特征归因通常假设环境平稳，导致解释很快过时。方法是提出CDLEEDS框架，与模型无关地检测局部变化和概念漂移，据此识别已过时的局部归因并有针对性地重新计算。实验显示该框架能可靠地检测局部和全局的概念漂移。",
@@ -3745,6 +4015,12 @@
 "en": "GRETEL is an extensible framework for developing and testing graph counterfactual explanation methods with integrated datasets, models and evaluation metrics to support reproducibility.",
 "date": "2026-12-19"
 },
+"v:10.1145/3511808.3557665": {
+"tz": "PASN：学习股票市场交易模式的模式自适应专家网络",
+"zh": "研究问题是股票市场存在多种交易模式，违背了数据同分布假设，而且缺乏模式的先验知识。作者提出基于最优传输的模式自适应训练过程，在无先验模式知识的条件下训练一组专注于不同模式的预测器，并设计基于排序的选择器为样本匹配合适的专家预测器（PASN）。大量实验结果显示，该方法效果优于对比方法。",
+"en": "Trains specialist stock predictors for distinct trading patterns via optimal-transport pattern adaptive training and a ranking-based selector, achieving best IC on real stock datasets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3533271.3561656": {
 "tz": "用于动态资产负债表压力测试的深度学习方法",
 "zh": "研究金融压力测试中现有方法依赖多个卫星模型、整合困难且误差较大，并难以刻画不利冲击非线性特征的问题。作者提出基于深度学习的动态资产负债表压力测试方法，并在新收集的金融与监管数据集上进行实验。摘要称该方法显著优于传统方法，能更准确、高效地模拟现实情景。",
@@ -3756,6 +4032,12 @@
 "zh": "研究利用限价订单簿数据和股票关系网络预测股票短期已实现波动率的问题。作者提出图Transformer波动率预测模型，将订单簿特征与来自不同来源的时间和横截面关系结合。以标普500指数约500只股票为样本，实验显示该模型优于其他基准模型。",
 "en": "Introduces a Graph Transformer for multivariate realized volatility forecasting, combining limit order book features with stock relation networks; beats benchmarks on about 500 S&P 500 stocks.",
 "date": "2026-12-19"
+},
+"v:10.1145/3533271.3561666": {
+"tz": "非平稳时间序列中的序贯资产排序",
+"zh": "研究横截面动量交易策略中如何从标普500指数成分股中选出待交易资产。作者提出朴素贝叶斯资产排序器（NBAR），对回归输出进行序贯后验概率排序。事后看来，该策略优于做多持有标普500指数的策略，而指数在测试期内上涨205%。",
+"en": "Proposes a naive Bayes asset ranker that selects S&P 500 stocks for cross-sectional momentum trading, outperforming a long-only index holding with hindsight.",
+"date": "2026-12-23"
 },
 "v:10.1145/3533271.3561667": {
 "tz": "RESHAPE：通过增强SHAP解释财务报表审计中的会计异常",
@@ -3793,11 +4075,23 @@
 "en": "Proposes NLTCC, a CNN-based tensor completion framework that cuts earnings forecast error by 65% versus analyst consensus and beats the S&P 500 in long-short returns.",
 "date": "2026-12-19"
 },
+"v:10.1145/3533271.3561682": {
+"tz": "基于离线深度强化学习的消费信贷动态定价",
+"zh": "研究消费信贷的定价问题，且不对需求函数形式作假设。作者利用静态历史数据，采用保守Q学习（CQL）算法学习个性化定价策略，无需在线实验。基于在线汽车贷款申请的历史数据，估计预期利润提高21%，平均价格变动小于15%。",
+"en": "Learns a personalized consumer credit pricing policy offline from static data, estimating a 21% expected profit increase with under 15% average price change.",
+"date": "2026-12-23"
+},
 "v:10.1145/3533271.3561685": {
 "tz": "做市商费率能否阻止算法合作？",
 "zh": "研究在半真实市场模拟器中，独立的强化学习算法可能使做市商在无通信的情况下维持较宽价差，这对现行反垄断法框架构成挑战。作者实验研究做市商-吃单者费率模型能否阻止算法合作，发现净交易成本与做市商返佣之间的关系未必单调，并讨论了吃单费上限与做市商返佣下限的作用。",
 "en": "Experiments show that maker-taker fees may not monotonically prevent algorithmic tacit cooperation; a lower bound on rebates may also be needed to destabilize collusion.",
 "date": "2026-12-19"
+},
+"v:10.1145/3533271.3561687": {
+"tz": "基于自监督学习的金融时间序列去噪标签",
+"zh": "研究问题是金融时间序列信噪比低且非平稳，涨跌分类所依赖的标签易受噪声干扰，现有标注方法抗噪能力有限。作者借鉴图像分类与自监督学习的思路，以去噪自编码器生成标签，并与常用的原始噪声标签在相同下游分类任务上进行比较。结果显示，去噪标签在小数据集和大数据集上均提升了下游学习算法的表现，并保留了市场趋势。",
+"en": "Generates denoised price-direction labels for financial time series with a denoising autoencoder as a self-supervised pretext task, improving downstream classification.",
+"date": "2026-12-23"
 },
 "v:10.1145/3533271.3561691": {
 "tz": "单调神经可加模型：面向信用评分的监管合规机器学习",
@@ -3810,6 +4104,12 @@
 "zh": "研究金融决策中兼顾风险厌恶与大规模动作空间的问题。作者在均值-方差度量下研究风险感知线性赌博机的遗憾最小化，提出基于方差最小化G-最优设计的RISE（先探索后承诺）算法，并给出遗憾上界分析。在合成的智能订单路由场景中，该算法在决策更复杂时优于竞争方法。",
 "en": "Proposes RISE, a risk-aware explore-then-commit linear bandit algorithm with a regret analysis, outperforming competing methods in smart order routing simulations.",
 "date": "2026-12-19"
+},
+"v:10.1145/3533271.3561697": {
+"tz": "银行产品序列推荐与用户画像一体化建模",
+"zh": "研究如何为客户推荐借记卡、信用卡、定期存款等银行产品，并学习用户表征用于分群与画像。方法是采用序列到物品的推荐框架，结合产品持有与用户元数据的时序信息，并使用多头自注意力编码器。在最大的公开银行产品推荐数据集上，Precision@1达到98.9%，Precision@5达到40.2%。",
+"en": "Uses a self-attention sequence recommender for banking products that also yields user representations for segmentation and profiling.",
+"date": "2026-12-23"
 },
 "v:10.1145/3533271.3561702": {
 "tz": "知识图谱引导的多变量金融时间序列同时预测与网络学习",
@@ -3859,6 +4159,12 @@
 "en": "Proposes a supervised VAE with normalizing flows that classifies credit applicants and generates counterfactual explanations on Lending Club and Give Me Some Credit data.",
 "date": "2026-12-19"
 },
+"v:10.1145/3533271.3561723": {
+"tz": "面向欺诈检测改进的对抗性欺诈样本生成",
+"zh": "研究问题是欺诈样本稀少且多样性不足，尤其是靠近分类边界的欺诈模式容易被漏检。作者利用生成对抗网络（GAN），以正常交易为条件模拟欺诈交易模式，并借鉴数据投毒攻击文献设计损失函数，以合成边界附近的欺诈样本。在公开的欧洲信用卡数据集与 CIS 欺诈数据集上的实验验证了该框架提升分类器性能的效果。",
+"en": "Uses conditional GANs with poisoning-inspired losses to synthesize boundary fraud transactions, improving fraud classifier performance on credit-card datasets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3533271.3561727": {
 "tz": "LaundroGraph：用于反洗钱的自监督图表示学习",
 "zh": "研究反洗钱系统误报率高、标签稀缺导致监督学习难以应用的问题。作者提出LaundroGraph，把客户与交易构成的二部图输入图神经网络，在完全自监督的链接预测任务上训练，为分析师复核可疑资金流动提供线索。在真实数据集上，其AUC比最佳非图基线高出12个百分点。",
@@ -3883,6 +4189,18 @@
 "en": "Converts price histories and technical indicators into 2D images for vision transformers and patch-based CNNs, which often beat CNN baselines on ETFs.",
 "date": "2026-12-19"
 },
+"v:10.1145/3533271.3561740": {
+"tz": "基于签名的奇异衍生品通用定价方法",
+"zh": "研究问题是神经网络能否快速可靠地为奇异衍生品定价，并摆脱具体模型的依赖。作者提出基于路径签名与二阶最大均值差异（MMD）的模型无关路径方法，预训练神经网络以高效计算高阶 MMD，从而把分布回归与神经网络结合起来。方法在向下敲入障碍期权上测试，并扩展至彩虹期权与自动赎回票据，相比蒙特卡洛定价显著加速。",
+"en": "Prices exotic derivatives model-agnostically by pre-training a neural network to compute second-order signature MMD, achieving a significant speed-up over Monte Carlo.",
+"date": "2026-12-23"
+},
+"v:10.1145/3533271.3561743": {
+"tz": "银行内外借贷的均值场控制博弈强化学习",
+"zh": "研究银行内部与银行之间的借贷决策问题，并将协作银行群体之间的竞争建模为均值场控制博弈（MFCG）。模型未知时，作者采用三时间尺度强化学习算法，以数据驱动方式学习最优借贷策略。数值分析显示了三时间尺度与探索策略的作用，并验证了算法的收敛性。",
+"en": "Models interbank borrowing and lending as a mean field control game and learns optimal strategies with a three-timescale reinforcement learning algorithm.",
+"date": "2026-12-23"
+},
 "v:10.1145/3533271.3561745": {
 "tz": "使用缩放Beta策略的做市",
 "zh": "研究订单驱动市场中做市商的动作表示问题。作者提出用缩放Beta分布表示做市动作，统一了单一价位选择、阶梯策略与“贴盘做市”三类方法，使挂单量可在价格区间内偏斜分布，便于管理库存。实验使用基于历史数据、每侧50档的高保真限价订单簿模拟器，显示该灵活性对库存管理有用。",
@@ -3901,6 +4219,12 @@
 "en": "Proposes TBGNN, a temporal bipartite GNN on bond-fund holdings with self-supervision, improving R² by 6%–51% for prices and 5%–70% for yields.",
 "date": "2026-12-19"
 },
+"v:10.1145/3533271.3561753": {
+"tz": "从数据中学习逼真限价订单簿市场的世界智能体",
+"zh": "研究问题是多智能体市场仿真器需要精细校准交易者的数量与类型，校准不当会导致误导性结论。作者提出一种世界模型仿真器，无需逐个校准智能体，而是从历史数据直接学习一个代表整体交易者群体的“世界”智能体，并以条件生成对抗网络（CGAN）及参数分布混合模型实现。定性与定量结果均显示，该方法比既有工作更逼真。",
+"en": "Proposes a world-agent simulator that learns the aggregate trader population from historical limit order book data, avoiding per-agent calibration, and outperforms prior work in realism.",
+"date": "2026-12-23"
+},
 "v:10.1145/3533271.3561754": {
 "tz": "抗共谋的联邦学习：基于不经意分布式差分隐私",
 "zh": "研究联邦学习中多个参与方共谋泄露诚实客户模型参数的问题，包括“女巫”攻击。作者提出基于不经意分布式差分隐私的机制，能抵御客户端共谋，并据此构建改进的安全联邦学习协议，并证明其安全性。实验模拟了5000个分布式客户端，分析了协议的执行速度、学习精度与隐私表现。",
@@ -3912,6 +4236,12 @@
 "zh": "研究如何仅依据历史输出序列，校准多智能体仿真器的参数，使模拟输出接近真实数据。作者提出可行集概念以避开不可识别问题，用Bonferroni修正的双样本K-S检验作为高维分布距离，并用贝叶斯优化与信赖域贝叶斯优化（TuRBO）最小化该距离。实验在多智能体金融市场仿真器上进行。",
 "en": "Calibrates multi-agent simulators from output series using K-S-based distance and (trust-region) Bayesian optimization, demonstrated on a financial market simulator.",
 "date": "2026-12-19"
+},
+"v:10.1145/3533271.3561757": {
+"tz": "客户类别兴趣模型：面向金融应用的基于图的协同过滤模型",
+"zh": "研究问题是金融领域的股票、产品类别、投资参与者、中介与客户相互关联，如何据此识别客户兴趣并进行个性化推荐。作者提出基于图的协同过滤类别推荐系统 GCFCR，依据每个节点的邻域识别客户兴趣。实验比较了多种推荐技术，结论是所提出的方法表现更优，并在一个真实应用场景中表现良好。",
+"en": "Presents GCFCR, a graph-based collaborative filtering system that models customers, stocks and product categories to recommend relevant financial products personalized to each customer.",
+"date": "2026-12-23"
 },
 "v:10.1145/3533271.3561759": {
 "tz": "利用最大均值差异理解反事实生成",
@@ -3925,6 +4255,12 @@
 "en": "Implements continuous-time RL for dynamic mean-variance allocation, which beats plug-in estimators, DDPG and PPO on US stocks from 2000 to 2019.",
 "date": "2026-12-19"
 },
+"v:10.1145/3533271.3561761": {
+"tz": "动态市场环境中用于最优交易执行的低成本强化学习",
+"zh": "研究问题是强化学习交易执行模型需要与真实动态市场大量交互，训练开销大。作者提出深度 Dyna 双 Q 学习方法 D3Q，学习市场冲击的环境模型以增强策略学习，并设计状态平衡的探索机制，缓解残余库存不减带来的探索偏差。大量实验显示，D3Q 显著提高了样本效率和交易表现。",
+"en": "Proposes D3Q, a Dyna-style double Q-learning method with a learned market-impact model and state-balanced exploration that improves sample efficiency for trade execution.",
+"date": "2026-12-23"
+},
 "v:10.1145/3533271.3561764": {
 "tz": "基于强化学习的目标驱动组合构建",
 "zh": "研究单一交易策略无法满足不同投资者目标的问题。作者在AlphaPortfolio的直接优化框架上，加入信息比率、最大回撤调整收益和换手率三类目标，并加入动量、短期反转、回撤与最大回撤四个新特征。通过调节超参数，可在收益、回撤与换手之间权衡，并用随机森林回归解释头部与尾部企业的驱动因素。",
@@ -3936,6 +4272,12 @@
 "zh": "研究基于强化学习的交易智能体是否会在无意中学会“幌骗”（spoofing）等违反规则的行为。作者先在多智能体市场仿真中注入手工设计的幌骗智能体并训练识别器，再用只追求利润的强化学习智能体，观察其自行发现幌骗策略。最后将识别器作为规范引导融入奖励与动作选择，使智能体在盈利的同时避免幌骗。",
 "en": "Shows a profit-maximizing RL trader independently discovers spoofing, then uses a learned recognizer to reshape rewards and stop the behavior while staying profitable.",
 "date": "2026-12-19"
+},
+"v:10.1145/3533271.3561777": {
+"tz": "基于生成对抗网络的订单流模型动态校准",
+"zh": "研究问题是泊松或霍克斯过程等订单流模型通常用数天的限价订单簿（LOB）数据平均校准，掩盖了日内和不同成交量下的动态差异。作者用生成对抗网络学习由短时间窗口校准结果构成的分布，并可依据时段或波动率等外部条件生成合成校准结果。结果显示，该模型能较好地再现订单到达强度的模式，并模拟日内U形等特征。",
+"en": "Uses GANs to learn the distribution of short-window order flow calibrations, generating synthetic calibrations conditioned on time of day or volatility to simulate realistic order streams.",
+"date": "2026-12-23"
 },
 "v:10.1145/3533271.3561780": {
 "tz": "利用离线强化学习专家的在线模型选择应对外汇交易的非平稳性",
@@ -3972,6 +4314,12 @@
 "zh": "论文提出一种端到端的预测性元模型强化学习算法，结合周期性负载预测模型与神经过程，学习扩缩容动作以维持稳定的CPU利用率。该方法已在支付平台支付宝上线部署，支持应用的自动扩缩容，并优于已有算法。",
 "en": "Proposes a meta model-based RL algorithm for predictive cloud autoscaling, deployed online at Alipay with better sample efficiency than existing methods.",
 "date": "2026-12-19"
+},
+"v:10.1145/3534678.3539082": {
+"tz": "面向可解释数据到文本生成的逻辑感知神经生成方法",
+"zh": "研究如何让神经网络根据结构化数据生成可解释的自然语言说明，场景为反洗钱。方法是将专家规则转化为逻辑图，用元路径编码器利用专家知识，并以检索模块与规则约束损失提高生成内容的准确性。在反洗钱数据上的实验中，F1分数相对提高35%，人工偏好评分提高30%。",
+"en": "Generates natural-language explanations of anti-money laundering risk alerts by combining expert-rule logic graphs with a rule-constrained neural generator.",
+"date": "2026-12-23"
 },
 "v:10.1145/3534678.3539098": {
 "tz": "用于企业信用评级迁移早期预测的多任务想象Transformer自编码器",
@@ -4105,6 +4453,18 @@
 "en": "SIGIR 2023 workshop proposal on knowledge discovery from unstructured financial data, inviting original research and success sharing.",
 "date": "2026-12-19"
 },
+"v:10.1145/3539618.3591969": {
+"tz": "面向金融营销的多任务学习：以课程方式建模目标间的依赖关系",
+"zh": "研究问题是曝光、点击、转化等序列式营销任务之间存在依赖，训练早期的不准确信息会造成误差累积和负迁移。作者提出先验信息融合模型 PIMM，训练中以软采样方式选择真实标签或前序任务预测值传递给下游任务，并按由易到难的课程逐步调整采样概率。离线实验与金融科技平台的线上实验均显示该模型优于现有基线。",
+"en": "Introduces PIMM, a curriculum multi-task model that transfers prior task predictions to downstream financial marketing tasks, validated offline and on a FinTech platform.",
+"date": "2026-12-23"
+},
+"v:10.1145/3539618.3592088": {
+"tz": "基金投资决策中何者最重要：多粒度图解耦学习框架",
+"zh": "研究问题是基金投资决策同时受个人兴趣、从众心理和风险偏好影响，需要分别刻画这些因素。作者提出多粒度图解耦学习框架 MGDL，基于基金图与注意力模块，从历史行为中分别刻画个人兴趣、从众与风险偏好，并以基金类型对比和基金热度两类自监督信号增强解耦表示。离线与线上实验均验证了该方法的有效性。",
+"en": "Matches fund investment products with a multi-granularity graph disentangled learning model that separates personal interest, conformity and risk preference, validated offline and online.",
+"date": "2026-12-23"
+},
 "v:10.1145/3543507.3583214": {
 "tz": "简陋的收集与标注方式限制了推特机器人检测基准数据集的效用",
 "zh": "第三方机器人检测工具在现有数据集上接近完美，但作者指出，这主要源于数据收集与标注的局限，而非工具本身很复杂。简单的浅层决策树只用少量特征，就在大多数数据集上接近最优水平；而且多数数据集即使合并，也难以泛化到样本外数据。",
@@ -4141,6 +4501,12 @@
 "en": "RDPC, a risk-balanced RL transformer for portfolio selection using asset-pair hard attention, achieving SOTA on drawdown, Sharpe and Calmar ratios.",
 "date": "2026-12-19"
 },
+"v:10.1145/3543873.3587306": {
+"tz": "基于流失与推荐多任务学习的用户嵌入表示",
+"zh": "研究问题是零售银行中产品流失预测与下一最佳产品推荐两项任务如何相互促进。作者提出多任务模型，采用硬参数共享的多层自注意力编码器与两个全连接任务头。实验显示，多任务模型优于单任务版本，流失预测与下一最佳产品推荐的 top-1 精确率分别为 78.1% 和 77.6%，并能学习反映用户意图的统一表示。",
+"en": "Trains a hard-parameter-sharing multi-task encoder to jointly predict retail banking product churn and next-best products, reaching 78.1% and 77.6% top-1 precision.",
+"date": "2026-12-23"
+},
 "v:10.1145/3543873.3587324": {
 "tz": "大语言模型了解金融市场吗？Reddit市场情绪分析案例研究",
 "zh": "社交媒体市场情绪分析需要同时理解金融市场和网络用语，人工标注难度大。论文采用半监督方法：先由大模型为Reddit帖子生成弱金融情绪标签，再训练可部署的小模型。研究发现，思维链摘要与多条推理路径能得到更稳定的标签，回归损失可进一步提升蒸馏质量，最终模型与现有监督模型表现相当。",
@@ -4158,6 +4524,12 @@
 "zh": "这是与上一条研究相似的论文，同样用大语言模型生成弱标签的半监督方法分析Reddit市场情绪，并选择Reddit是因为其话题和内容类型覆盖广。作者发现，思维链摘要和多推理路径有助于得到更稳定的标签，用回归损失训练学生模型可进一步提升蒸馏质量，最终模型与监督模型相当。",
 "en": "Case study on Reddit market sentiment using LLM weak labels and distillation; finds chain-of-thought summaries and regression loss help, matching supervised models.",
 "date": "2026-12-19"
+},
+"v:10.1145/3543873.3587621": {
+"tz": "面向加密期权定价的体制式隐含随机波动率模型",
+"zh": "研究问题是数字资产（如比特币）期权的定价模型难以应对剧烈波动与市场结构扰动。作者将市场体制（MR）聚类与隐含随机波动率模型（ISVM）结合为 MR-ISVM，并应用于 Deribit 平台的 BTC 期权高频数据。研究认为，该方法能够适应高阶特征的跳跃，并依据市场参与者的预期进行定价。",
+"en": "Applies regime-clustered implied stochastic volatility modeling (MR-ISVM) to high-frequency Deribit BTC option data to price crypto options adaptively.",
+"date": "2026-12-23"
 },
 "v:10.1145/3543873.3587633": {
 "tz": "中国首个基于自然语言的AI聊天机器人交易员",
@@ -4213,6 +4585,12 @@
 "en": "Proposes a graph information bottleneck framework with neighbor bottleneck and pseudo labels for both robust predictions and membership privacy.",
 "date": "2026-12-19"
 },
+"v:10.1145/3580305.3599315": {
+"tz": "DoubleAdapt：用于股票趋势预测增量学习的元学习方法",
+"zh": "研究问题是股票数据持续到达时，增量更新模型会因分布漂移而效果下降。作者提出 DoubleAdapt 端到端框架，包含数据适配器和模型适配器两个组件，减轻分布漂移的影响。该方法把每次增量学习任务视为元学习任务，自动优化适配器。在真实股票数据集上，该方法取得了最先进的预测性能。",
+"en": "Proposes DoubleAdapt, a meta-learning framework with data and model adapters that mitigates distribution shifts in incremental stock trend forecasting.",
+"date": "2026-12-23"
+},
 "v:10.1145/3580305.3599349": {
 "tz": "FedSkill：通过模仿学习实现隐私保护的可解释技能学习",
 "zh": "在专家示范稀缺且数据不能集中共享的场景下，论文提出联邦框架FedSkill，把专家轨迹中的典型模式提取为技能，既为全局策略学习提供指导，又为各本地用户提供可解释的推理依据。在三个数据集上，该方法优于先进模仿学习方法，并在联邦设置下保持了可解释性。",
@@ -4236,6 +4614,12 @@
 "zh": "论文提出前兆异常（Precursor-of-Anomaly）检测任务，目标是在异常发生之前将其预测出来。方法采用神经受控微分方程网络并结合多任务学习，同时完成异常检测与前兆检测。在17个基线和3个数据集上，方法在几乎所有情况下都优于基线。",
 "en": "Proposes Precursor-of-Anomaly detection with a neural controlled differential equation model and multi-task learning, outperforming 17 baselines.",
 "date": "2026-12-19"
+},
+"v:10.1145/3580305.3599479": {
+"tz": "QTIAH-GNN：面向破产预测的数量与拓扑不平衡感知异构图神经网络",
+"zh": "研究问题是企业破产预测中，破产企业样本占比极少，且图结构中非破产节点主导消息传递，导致破产节点难以被识别。作者提出 QTIAH-GNN，通过多层级标签感知邻居选择处理拓扑不平衡，并用不平衡导向损失权衡多数类与少数类的准确率。在两个大规模真实数据集上，该模型预测准确率、效率与泛化能力均优于基线。",
+"en": "Predicts corporate bankruptcy with a heterogeneous graph neural network that handles quantity and topology imbalance through label-aware neighbor selection and an imbalance-oriented loss.",
+"date": "2026-12-23"
 },
 "v:10.1145/3580305.3599513": {
 "tz": "ST-iFGSM：通过时空迭代FGSM增强人类移动特征识别模型的鲁棒性",
@@ -4266,6 +4650,12 @@
 "zh": "论文提出DRPO方法，用深度强化学习直接在连续动作空间中推断资产权重，并通过概率动态规划高效计算奖励期望，避免了基于轨迹采样的低效。在道琼斯、Coinbase和上海证券交易所的数据上，该方法显著优于基准方法。",
 "en": "Proposes DRPO, an efficient continuous-action deep RL method for high-frequency portfolio optimization, outperforming benchmarks on three exchanges' data.",
 "date": "2026-12-19"
+},
+"v:10.1145/3580305.3599817": {
+"tz": "Evolve Path Tracer：加密货币中恶意地址的早期检测",
+"zh": "研究问题是在早期阶段识别加密货币中的恶意地址，此时完整历史特征和交易网络往往不可得。作者提出 Evolve Path Tracer，由演化路径编码 LSTM、演化路径图 GCN 与分层生存预测器构成，并引入资产转移路径刻画早期交易模式。在三个真实数据集上，该方法优于现有方法。",
+"en": "Detects malicious cryptocurrency addresses at an early stage using asset transfer paths encoded by LSTM and GCN with a hierarchical survival predictor.",
+"date": "2026-12-23"
 },
 "v:10.1145/3580305.3599831": {
 "tz": "基于强化学习生成协同的公式化Alpha因子组合",
@@ -4302,6 +4692,18 @@
 "zh": "研究问题是欺诈检测等任务需在给定假阳性率下优化高置信样本的召回，但此类样本极少，召回差且目标与损失不一致。方法是提出动量阈值导向损失MTOL：借助批次记忆队列与动量估计，自适应估计假阳性率对应的阈值，并加大阈值范围内样本的损失权重。在CIFAR等数据集上，低假阳性率下的召回明显提高。",
 "en": "MTOL reweights losses near an adaptive false-positive-rate threshold to boost recall at low FPR, with gains on CIFAR and Tiny-ImageNet under class imbalance.",
 "date": "2026-12-19"
+},
+"v:10.1145/3583780.3614790": {
+"tz": "公众关注与兴趣对加密货币波动的隐性影响",
+"zh": "研究问题是比特币对美元汇率波动大，仅依靠历史交易数据难以准确预测。方法上提出多模态AdaBoost-LSTM集成模型CoMForE，融合历史交易数据、相关推文的公众情绪、搜索量反映的公众关注度以及区块链算力数据，并预测加密货币价值分布的波动。实验表明，多模态组合优于仅依赖交易数据的方法，较现有预测工具提升19.29%。",
+"en": "Predicts Bitcoin-dollar exchange rate volatility with CoMForE, a multimodal AdaBoost-LSTM ensemble using sentiment, search interest and hash-rate data, improving 19.29% over existing tools.",
+"date": "2026-12-23"
+},
+"v:10.1145/3583780.3614844": {
+"tz": "用于多步回归股价预测随机性的扩散变分自编码器",
+"zh": "研究问题是长期多步股价预测因股价数据高度随机而困难，现有方法多为单步分类预测且表达能力有限。方法上结合层次变分自编码器与扩散概率模型进行序列到序列的随机生成预测，并对目标序列施加耦合扩散加噪与去噪。在预测精度和方差上，所提Diffusion-VAE（D-Va）优于先进方法，消融实验显示各组件均有助于降低数据噪声。",
+"en": "Combines a hierarchical VAE with diffusion probabilistic models to predict multi-step stock prices more accurately than state-of-the-art methods.",
+"date": "2026-12-23"
 },
 "v:10.1145/3583780.3614846": {
 "tz": "用于基金推荐的解耦兴趣重要性感知知识图谱神经网络",
@@ -4501,6 +4903,12 @@
 "en": "Fine-tunes FinBERT with a Sentiment Focus simplification strategy for FOMC minutes, improving accuracy overall and especially on complex sentences with contrasting conjunctions.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626846": {
+"tz": "对抗式深度对冲：无需价格过程建模的学习式对冲",
+"zh": "研究问题是深度对冲通常依赖标的资产价格过程模型，而传统数学金融模型在刻画真实市场时存在局限。方法上提出对抗式深度对冲框架，让对冲者与生成器在对抗训练中分别学习对冲策略和标的资产过程，从而无需显式建模价格过程。数值实验表明，该方法在多种真实市场数据上与显式假设资产过程的模型表现相当。",
+"en": "Learns robust derivative hedging strategies by adversarially training a hedger against a generator of asset price paths, without explicit price process modeling.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626847": {
 "tz": "学习操纵金融基准",
 "zh": "金融基准由可能有操纵动机的参与方提供数据计算。该研究在模拟市场中考察操纵基准的市场福利影响，比较人工调整的零智能（ZI）策略与深度强化学习策略。结果显示，操纵降低了操纵者的市场剩余和信息质量；计入基准相关头寸后，操纵者总利润显著上升，负面影响主要落在外部交易对手身上。",
@@ -4513,11 +4921,23 @@
 "en": "Proposes E2EAI, an end-to-end multi-task deep learning framework for active investing that resolves conflicting factor directions with a directional recovery algorithm.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626849": {
+"tz": "金融健康状况的调查模式研究：基于核度量学习与混合类型数据聚类",
+"zh": "研究问题是哪些压力来源影响个人的金融健康，以便金融顾问提供有针对性的建议。作者分析 1874 名受访者在 2022 年对 68 个混合类型问题的回答，采用核度量学习和基于距离的聚类方法。结果识别出两类人群：约三分之一的“稳健储蓄者”金融健康状况较好，另一类“金融奋斗者”面临更大压力。",
+"en": "Applies kernel metric learning and distance-based clustering to 1874 survey responses, identifying two groups with different financial wellness and stress levels.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626850": {
 "tz": "迈向基础采购模型：基于交易序列的预训练生成式自回归模型",
 "zh": "研究金融交易序列建模，现有模型多依赖人工特征与标注数据，而大规模自监督生成模型尚未用于多变量金融交易序列。作者提出生成式预训练方法，以获得金融交易的上下文嵌入，并在来自180家发卡行、51亿笔交易的语料上进行预训练。该嵌入在卡欺诈检测中能显著提高高精度阈值下的检出率。",
 "en": "Pretrains a generative autoregressive model on 5.1 billion transactions from 180 banks, improving card fraud detection at high precision thresholds.",
 "date": "2026-12-19"
+},
+"v:10.1145/3604237.3626851": {
+"tz": "基于对比学习的流动性接受方行为表征",
+"zh": "研究问题是如何从订单数据中识别市场参与者的行为类型。作者以 Euronext 提供的 CAC40 成分股标注订单数据，用三元组损失（triplet loss）训练自监督模型学习订单表征，再用 K-均值聚类识别各簇内的不同行为类型。学到的表征还可用于多种下游任务。",
+"en": "Learns representations of labeled CAC40 market orders with a triplet-loss self-supervised model and clusters them with K-means to identify distinct liquidity-taker behavior types.",
+"date": "2026-12-23"
 },
 "v:10.1145/3604237.3626852": {
 "tz": "利用强化学习对冲信用估值调整（CVA）",
@@ -4525,17 +4945,41 @@
 "en": "Applies risk-averse RL with stochastic horizons to hedge CVA on FX forwards, accounting for trading costs and counterparty default jumps that delta hedging misses.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626853": {
+"tz": "基于可信概率电路的投资组合优化",
+"zh": "研究问题是在模型不确定性下如何确定投资组合权重。作者采用可信概率电路（credal probabilistic circuits）这一稳健生成模型，借助非精确概率理论刻画参数扰动，并以此修正基础组合的参数。方法用于分析真实股票日度数据上的投资决策，并给出确定扰动幅度的方法。",
+"en": "Derives robust portfolio weights from credal probabilistic circuits that model parameter uncertainty through imprecise probability, applied to real daily stock data.",
+"date": "2026-12-23"
+},
+"v:10.1145/3604237.3626854": {
+"tz": "限价订单簿环境下的条件生成器：可解释性、挑战与稳健性",
+"zh": "研究问题是限价订单簿仿真可作为传统回测的替代方法，但条件生成模型依赖输入特征的机制尚不清楚。方法上以对抗攻击探究最先进条件生成对抗网络（CGAN）对输入特征的依赖，并据此改进模型的真实性与稳健性。文章指出了该方法的优势与弱点，并给出了未来工作的路线图。",
+"en": "Analyzes conditional GAN limit order book simulators using adversarial attacks on input features, then improves their realism and robustness for trading agent development.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626856": {
 "tz": "GoSage：用于串通欺诈检测的分层注意力异构图神经网络",
 "zh": "研究数字平台上客户与商户之间存在交易、共享设备、资金来源等多种关系时，如何识别串通欺诈。作者在Gojek设计并部署了多层注意力图神经网络GoSage，用以捕捉节点间与关系间的依赖，并以半监督方式训练，用于服务与支付网络中的欺诈识别。摘要称其性能优于现有图神经网络，并在工业规模下仍表现良好。",
 "en": "Presents GoSage, a multi-level attention heterogeneous GNN deployed at Gojek to detect collusion and fraud across multi-relation customer and merchant graphs.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626857": {
+"tz": "面向金融基于智能体模型的梯度辅助校准",
+"zh": "研究问题是基于智能体的金融市场模型难以进行参数推断与优化，原因在于模型复杂且离散结构无法直接求梯度。作者以离散智能体市场仿真模型为案例，给出构造梯度的解决方案，并用可微编程实现异质智能体模型。数值实验表明，该实现可借助概率机器学习和条件生成模型进行稳健的参数推断与不确定性量化。",
+"en": "Shows how differentiable programming makes discrete agent-based market models calibratable, enabling robust parameter inference and uncertainty quantification via generative modelling.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626858": {
 "tz": "稳健做市：报价还是不报价",
 "zh": "做市商通过买卖价差盈利，以往对抗性强化学习训练的做市商通常持续报价。该研究允许做市商偶尔不报价或只单边报价，设计了两类动作空间更丰富的新代理，并在多种对抗环境中进行比较。结果显示，偶尔拒绝双边报价可提高收益和/或夏普比率；训练良好的做市商报价比例可满足市场规则要求，部分情形下高达99.9%。",
 "en": "Lets market makers occasionally refuse or quote one-sidedly under adversarial RL, showing occasional non-quoting improves returns or Sharpe ratios.",
 "date": "2026-12-19"
+},
+"v:10.1145/3604237.3626859": {
+"tz": "噪声金融数据上的保守预测",
+"zh": "研究问题是金融价格噪声大，机器学习预测的收益往往不可靠且风险较高。方法上借鉴规则学习的思路，构造由多个模型组成的级联结构，模型在不确定时弃权，仅在有把握时给出预测，并以多层感知机与可微决策树预测固定期限收益。结果显示，该方法提高了单笔交易的平均收益及经下行风险调整后的收益。",
+"en": "Trains cascaded models that abstain on uncertain inputs, improving average gain per trade and downside-risk-adjusted return when predicting fixed-term returns on noisy market data.",
+"date": "2026-12-23"
 },
 "v:10.1145/3604237.3626861": {
 "tz": "利用财报电话会的文本与情境因子预测财报公告后漂移",
@@ -4554,6 +4998,12 @@
 "zh": "研究GARCH族模型的贝叶斯估计，传统上依赖蒙特卡洛采样，而变分推断在计量与金融领域应用较少。作者在标普500成分股上，用多种变分推断优化器和多种波动率模型进行大规模实验，并结合案例研究。结果显示，变分推断是一种有吸引力、校准良好且具有竞争力的贝叶斯学习方法。",
 "en": "Tests variational inference against Monte Carlo sampling for Bayesian GARCH-family estimation on S&P 500 constituents, finding it well-calibrated and competitive.",
 "date": "2026-12-19"
+},
+"v:10.1145/3604237.3626864": {
+"tz": "Dyn-GWN：基于时变图的时间序列预测及其在金融与交通预测中的应用",
+"zh": "研究问题是利用时变图刻画时空数据的动态结构。作者提出 Dyn-GWN 模型，通过张量图卷积模块对时变邻接关系与时变特征进行时间膨胀卷积与聚合。实验在金融与交通两类时间序列上验证了模型效果，并报告其相较于 EvolveGCN 等模型的速度优势。",
+"en": "Proposes Dyn-GWN, a spatio-temporal model for time-varying graphs that is evaluated on finance and traffic time series and runs substantially faster than EvolveGCN.",
+"date": "2026-12-23"
 },
 "v:10.1145/3604237.3626865": {
 "tz": "基于机器学习附加特征的最优资产配置方法",
@@ -4597,6 +5047,18 @@
 "en": "Introduces mbt_gym, an extensible Python suite of Gym environments for training RL agents on model-based limit order book trading problems.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626876": {
+"tz": "FinDiff：用于金融表格数据生成的扩散模型",
+"zh": "研究问题是监管机构的金融微观数据因隐私和保密限制难以共享，阻碍学界与业界的合作研究。作者提出 FinDiff 扩散模型，利用嵌入编码处理类别与数值混合的金融表格数据，可用于情景建模、压力测试和欺诈检测。在三个金融数据集上的实验显示，生成数据具有较高的保真度、隐私性与效用。",
+"en": "Introduces FinDiff, a diffusion model that generates mixed categorical and numeric financial tabular data with high fidelity, privacy and utility for downstream tasks.",
+"date": "2026-12-23"
+},
+"v:10.1145/3604237.3626877": {
+"tz": "基于机器学习优化证券借出",
+"zh": "研究问题是预测证券市场借出利率的变动方向和幅度。作者构建序列到序列（seq2seq）预测框架，将特征工程、模式挖掘与时序预测整合于同一流程。该方法已在大型托管业务场景中部署，可对大量股票及新上市的 IPO 证券进行实时或近实时预测。",
+"en": "Forecasts the direction and magnitude of securities lending rate movements with a seq2seq framework deployed in a large custodial setting across many equities.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626878": {
 "tz": "利用监督相似性从类别角度量化基金的离群程度",
 "zh": "研究基金分类错误的影响，因为分类不准确会影响配置与管理决策。作者把基金误分类问题表述为基于距离的离群点检测，用随机森林距离度量学习计算每只基金的类内离群度。摘要称，基金的离群度与其未来收益之间存在较强关系。",
@@ -4621,17 +5083,35 @@
 "en": "Proposes GANfather, a label-free GAN that generates malicious activity samples to bypass existing detectors and train stronger defences for money laundering and recommenders.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626883": {
+"tz": "TGEditor：面向时序金融交易网络增强的任务导向图编辑方法",
+"zh": "研究问题是金融交易网络数据稀疏、噪声多且动态变化，导致图挖掘算法泛化误差高，影响反洗钱和欺诈识别。作者提出 TGEditor，通过对抗训练优化两类编辑算子：添加算子补回缺失的时间连边，删除算子去除无关或噪声连边。实验显示，该方法保持了原网络的分布，并提升了顶点分类和欺诈交易检测的性能。",
+"en": "Proposes TGEditor, a task-guided temporal graph augmentation method that adds and prunes transaction links via adversarial training, improving fraud detection on financial networks.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626884": {
 "tz": "面向多元股票收益的生成式机器学习",
 "zh": "研究如何对标普500全部成分股的联合分布（约500维）进行建模。作者使用条件重要性加权自编码器和条件归一化流等现代生成模型学习收益分布。摘要认为，该生成模型可用于生成逼真合成数据、估计波动率与相关性、计算组合风险价值（VaR）以及支持组合优化。",
 "en": "Models the joint distribution of all S&P 500 stock returns with conditional importance-weighted autoencoders and normalizing flows, enabling synthetic data, risk and portfolio uses.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626886": {
+"tz": "基于累积前景理论执行者与截断分位数评论家的深度强化学习交易",
+"zh": "研究问题是深度强化学习交易智能体通常假设风险中性，难以刻画人类的风险敏感行为。方法上在截断分位数评论家（TQC）框架中引入累积前景理论（CPT）行动者，并加入现实交易约束，构建TQ2CPT交易算法。实验将该算法与多种基准策略在组合指标上进行比较，结果显示CPT作为风险度量对深度强化学习交易有效，并与TQC存在协同关系。",
+"en": "Builds TQ2CPT, a deep reinforcement learning trader that adds a cumulative prospect theory actor to truncated quantile critics, compared with benchmark strategies on portfolio metrics.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626887": {
 "tz": "利用可解释双神经网络建模逆需求函数",
 "zh": "研究价格传导型金融传染，即被迫清算压低资产价格并传导压力。现有模型依赖外生的逆需求函数，而真实清算量通常不可观测。作者提出两阶段双神经网络：第一个网络把初始冲击映射为预测的资产清算量，第二个网络由清算量推导均衡价格。模拟数据实验显示，其能准确预测均衡价格，并与真实清算量高度吻合。",
 "en": "Proposes a two-stage dual neural network that maps initial shocks to predicted liquidations and then to equilibrium prices, accurately forecasting prices in simulations.",
 "date": "2026-12-19"
+},
+"v:10.1145/3604237.3626888": {
+"tz": "SimStock：股票相似性表征模型",
+"zh": "研究问题是如何刻画股票之间的相似性，同时应对金融市场非平稳导致的时间分布漂移，以及地区与行业分类存在的歧义。作者提出结合自监督学习与时间域泛化技术的 SimStock 框架。在四个涵盖数千只股票的真实基准数据集上，该框架识别相似股票的表现优于多种基线模型。",
+"en": "Presents SimStock, a self-supervised and temporal domain generalization model that represents stock similarities and identifies similar stocks across four real-world benchmarks.",
+"date": "2026-12-23"
 },
 "v:10.1145/3604237.3626889": {
 "tz": "用于经济智能体模型校准的强化学习搜索方法组合",
@@ -4650,6 +5130,24 @@
 "zh": "研究数据有限的金融文本分类，比较对比学习的少样本方法与大模型少样本方法在性能与成本上的权衡。作者在Banking77意图识别数据集上比较OpenAI、Cohere和Anthropic的大模型，提出基于检索增强生成（RAG）的低成本查询方法，并探讨用GPT-4做数据增强。",
 "en": "Compares few-shot contrastive learning and LLMs on Banking77 for cost-performance, introducing a RAG-based query method that greatly cuts cost and GPT-4 augmentation.",
 "date": "2026-12-19"
+},
+"v:10.1145/3604237.3626892": {
+"tz": "基于生成对抗网络的股价异常检测与投资风险管理",
+"zh": "研究问题是股票价格偏离典型走势的异常波动会带来投资风险，需要及时识别并规避。方法上利用生成对抗网络检测股价中的异常模式，并据此设计简单的投资策略。在真实数据上，基于该模型的策略取得了优于标普500基准的收益与夏普比率，并降低了波动率和最大回撤。",
+"en": "Detects anomalous stock price patterns with GANs and builds strategies that beat the S&P 500 on returns and Sharpe ratio with lower volatility and drawdown.",
+"date": "2026-12-23"
+},
+"v:10.1145/3604237.3626894": {
+"tz": "基于相关矩阵聚类的统计套利组合构建",
+"zh": "研究问题是如何在大量股票中构建统计套利组合。方法上对股票市场残差收益的相关矩阵运用五种图聚类算法划分簇，并在每个簇内构建均值回归型统计套利组合。结果显示，该框架生成的交易策略盈利，夏普比率在统计上显著高于1，且表现与市场中性，不能完全由行业内均值回归效应解释。",
+"en": "Clusters residual return correlation matrices with graph algorithms and builds mean-reverting statistical arbitrage portfolios within each cluster, achieving Sharpe ratios above one.",
+"date": "2026-12-23"
+},
+"v:10.1145/3604237.3626895": {
+"tz": "CoMeTS-GAN：相关股票市场时间序列的生成",
+"zh": "研究问题是生成相互关联的多只股票价格与成交量序列，以支持多股票市场仿真。作者提出基于条件生成对抗网络（C-GAN）的 CoMeTS-GAN 框架，生成相关股票的中间价与成交量序列。实验依据股票市场公认的程式化事实及资产间相关性指标进行评估，并与主流架构进行比较。",
+"en": "Introduces CoMeTS-GAN, a conditional GAN that generates correlated mid-price and volume series for multiple stocks and is compared with leading architectures.",
+"date": "2026-12-23"
 },
 "v:10.1145/3604237.3626896": {
 "tz": "基于深度学习的NFT一级与二级销售价格预测",
@@ -4717,6 +5215,12 @@
 "en": "Proposes NMTucker, a nested non-linear Tucker completion model that recursively shrinks cores to curb overfitting, reducing RMSE by up to 53.91% on tensor tasks.",
 "date": "2026-12-19"
 },
+"v:10.1145/3604237.3626910": {
+"tz": "共同基金网络：用于估计共同基金业绩的动态异构图神经网络",
+"zh": "研究问题是共同基金之间通过共同投资、顾问和管理公司等多种关系相互关联，这些关系如何影响基金业绩。作者提出动态图神经网络，用图注意力机制逐月学习基金及其投资资产的嵌入表示，并据此估计未来收益。实证显示，该方法优于 DeepWalk 模型 10%，将网络连接纳入前馈模型后，模型性能提高了 118%。",
+"en": "Models mutual funds as a dynamic heterogeneous graph with graph attention, outperforming the DeepWalk model by 10% in estimating future fund returns.",
+"date": "2026-12-23"
+},
 "v:10.1145/3604237.3626911": {
 "tz": "学习时序二部金融图的时间表示",
 "zh": "研究数字支付与社交媒体中随时间演化的二部交互图，而现有动态图研究多针对同质图。作者提出时序二部图框架，包括二部图Transformer编码层与基于噪声对比学习的目标，使两类节点各自得到独立表示。在四个公开数据集上，模型在归纳与直推式动态链接预测及时序推荐任务中表现良好。",
@@ -4728,6 +5232,12 @@
 "zh": "研究加密货币次日日内已实现波动率的预测，并关注不同资产之间的共性。作者提出非参数框架，用机器学习在单资产、按聚类以及跨资产三种训练设定下进行预测，共性逐步进入模型。结论是，利用加密货币共性的模型在各类市场状态下都优于未显式考虑共性的模型。",
 "en": "Shows that crypto models exploiting cross-asset intraday volatility commonality beat single-asset models for next-day realized volatility in all market regimes.",
 "date": "2026-12-19"
+},
+"v:10.1145/3604237.3626913": {
+"tz": "Deeper Hedging：一种用于有效深度对冲的新型基于智能体模型",
+"zh": "研究问题是如何提高深度对冲策略的效果。作者提出 Chiarella-Heston 模型，纳入动量交易者、基本面交易者和波动率交易者，并用其生成训练数据，训练采用深度确定性策略梯度（DDPG）算法的对冲智能体。测试显示，该智能体在多数交易成本水平下优于基线。",
+"en": "Proposes an agent-based Chiarella-Heston market model that generates training data for a DDPG-based deep hedging agent, which outperforms baselines at most transaction cost levels.",
+"date": "2026-12-23"
 },
 "v:10.1145/3604237.3627721": {
 "tz": "大语言模型分析分析师：BERT与GPT能否从金融分析师报告中提取更多价值？",
@@ -4771,6 +5281,12 @@
 "en": "Proposes TRAD, step-level thought retrieval with aligned decisions for LLM agents; beats SOTA on ALFWorld and Mind2Web and is deployed at an insurer.",
 "date": "2026-12-19"
 },
+"v:10.1145/3626772.3657948": {
+"tz": "财报电话会议长文本的指令引导式要点摘要",
+"zh": "研究问题是财报电话会议记录篇幅长、事实与数字密集，通用摘要方法难以生成准确要点。方法上先用无监督的问题式抽取模块筛选关键内容，再用参数高效的指令微调生成模块输出要点摘要。在ECTSum数据集上，模型FLANFinBPS取得新的先进水平，平均ROUGE得分较最强基线提高14.88%，生成的要点摘要保持事实一致。",
+"en": "Generates bullet-point summaries of long earnings call transcripts by combining question-based extraction with instruction-tuned generation, reaching state-of-the-art ROUGE scores.",
+"date": "2026-12-23"
+},
 "v:10.1145/3626772.3657959": {
 "tz": "PAG-LLM：面向意图分类错误最小化的改写与聚合大语言模型方法",
 "zh": "大语言模型在类别很多的意图分类中仍会出错，还可能生成词表之外的意图标签。论文提出PAG-LLM：先让模型对输入查询生成多个改写版本，分别分类后再按置信度聚合标签。在CLINC和Banking两个数据集上，错误分别减少22.7%和15.1%，对模型不确定的困难样本尤其有效。",
@@ -4795,11 +5311,29 @@
 "en": "Combines control variates with no-arbitrage constrained networks, data synthesis and learnable cleaning for option pricing, tested on S&P 500 and TAIEX option markets.",
 "date": "2026-12-19"
 },
+"v:10.1145/3627673.3679544": {
+"tz": "基于对比学习的可解释股价走势预测",
+"zh": "针对现有股价走势预测方法将各子预测彼此独立、无法积累经验的问题，提出用于股票走势预测的三元组对比学习网络。模型以过去若干天的推文与价格序列作为锚点实例，配对走势高度相关但特征差异显著的正例，以及走势相似且特征接近的负例。通过同时优化交叉熵损失与对比距离，模型在股票预测基准上表现更优。",
+"en": "Proposes a triplet contrastive learning network that combines tweets and price series to make stock movement predictions more explainable and accurate on benchmarks.",
+"date": "2026-12-23"
+},
 "v:10.1145/3627673.3679577": {
 "tz": "基于自适应节点混合的图异常检测",
 "zh": "研究问题是图异常检测多为无监督或监督极少，因真实异常信息获取成本高，识别出的异常可能只是噪声。方法是提出gADAM框架：在嵌入空间中自适应插值实例以增强训练数据，设计获取高质量负样本的采样方法，并加入基于原型的学习模块。多种指标下的大量实证评估表明，该框架具有优势。",
 "en": "gADAM augments graph anomaly detection data with adaptive node mixup and high-quality negative sampling, showing superior results across multiple metrics.",
 "date": "2026-12-19"
+},
+"v:10.1145/3627673.3679670": {
+"tz": "面向欺诈交易检测的支付交易预训练模型",
+"zh": "针对商户欺诈交易日益增多、现有方法难以把交易有效转化为向量表示的问题，提出分组采样序列生成方法（GSSG），使相关交易形成可交互的序列。模型结合层次嵌入学习（HEL）与层次掩码预训练（HMP），处理扁平交易序列中的层级结构，并在微信支付数据上预训练得到PTP模型。结果显示，PTP在下游欺诈检测中表现优越，少样本场景尤为突出。",
+"en": "Presents PTP, a payment transaction pre-training model for merchant fraud detection that excels in few-shot scenarios after pretraining on WeChat Pay data.",
+"date": "2026-12-23"
+},
+"v:10.1145/3627673.3679707": {
+"tz": "DIAM：大规模加密货币多重图上的非法账户检测",
+"zh": "针对加密货币交易网络中非法账户难以识别、且过度依赖特征工程的问题，提出DIAM方法，用于在带边属性的有向多重图上检测非法账户。方法先用Edge2Seq模块从平行边中提取交易模式，再用多重图差异模块捕捉正常与非法节点的差异，并结合注意力机制进行端到端训练。在比特币和以太坊四个大型数据集上的比较中，DIAM整体优于15个现有方案。",
+"en": "Presents DIAM, an end-to-end method that detects illicit accounts in cryptocurrency multigraphs, outperforming 15 existing solutions on four Bitcoin and Ethereum datasets.",
+"date": "2026-12-23"
 },
 "v:10.1145/3627673.3679713": {
 "tz": "将大语言模型对齐到领域图数据库以实现自然语言到图查询语言的转换",
@@ -4812,6 +5346,18 @@
 "zh": "研究问题是基于分块的Transformer依赖预设块长度，需要专家经验，也难捕捉不同时间尺度的特征。方法是提出动态分词器与动态稀疏学习算法以捕捉多样感受野，并用多尺度Transformer结合分组感知的旋转位置编码。在多个真实数据集上，DRFormer的长期预测优于现有方法。",
 "en": "DRFormer uses a dynamic tokenizer and multi-scale transformer with group-aware rotary encoding to capture diverse receptive fields for long-term forecasting, outperforming baselines.",
 "date": "2026-12-19"
+},
+"v:10.1145/3627673.3679806": {
+"tz": "面向缺失与实时金融数据推断的时空扩散模型",
+"zh": "针对资产定价中企业特征存在缺失且披露滞后的问题，提出时空扩散模型STDM，以高维股票与特征的历史数据为条件，逐步恢复被掩码的金融数据。模型采用特征专属投影以降低内存开销，并结合时间注意力与空间图卷积网络学习企业间随时间变化的时空依赖。在开源数据集OSAP上的实验显示，该方法取得了当前最优表现。",
+"en": "Proposes STDM, a spatio-temporal diffusion model that recovers missing and real-time firm characteristics for asset pricing, reporting state-of-the-art results on the OSAP dataset.",
+"date": "2026-12-23"
+},
+"v:10.1145/3627673.3679886": {
+"tz": "CMG：面向股票趋势预测的因果增强多视图图模型",
+"zh": "针对股票趋势预测中传统因果发现在分布偏移下不准确、且忽视股票关系共性与差异的问题，提出因果增强多视图时序图模型CMG。模型将分布偏移混杂因子纳入因果关系刻画，并通过多视图对比学习挖掘股票关系的共性与差异。研究报告了投资模拟结果，显示该模型具有有效性与盈利性。",
+"en": "Proposes CMG, a causality-enhanced multi-view temporal graph model for stock trend prediction that uses distribution shift confounders and contrastive learning, with investment simulations showing profitability.",
+"date": "2026-12-23"
 },
 "v:10.1145/3627673.3679935": {
 "tz": "GraphVAE：基于变分自编码器因子建模揭示动态股票关系",
@@ -4842,6 +5388,12 @@
 "zh": "研究问题是光伏电站的长期性能损失率难以估计，对大规模光伏集群尤其困难。方法是提出时空图神经网络驱动的ST-GTrend：用并行图自编码器阵列提取老化趋势与波动项，并以正则化将二者分离，并用多层级并行计算扩展到大规模集群。用跨10年的三个真实数据集评估，误差平均降低约34%。",
 "en": "ST-GTrend uses parallel spatio-temporal graph autoencoders to separate aging trends from fluctuations, cutting error by about a third versus state-of-the-art on 10-year PV datasets.",
 "date": "2026-12-19"
+},
+"v:10.1145/3627673.3680027": {
+"tz": "基于变分自编码器与多元分位数建模的加密货币价格预测",
+"zh": "针对概率预测需要刻画不确定性、而非仅给出点估计的需求，提出用于多元分布预测的变分自编码器框架。模型以连续排序概率得分直接估计未来时间序列的条件累积分布函数，并在潜在空间中引入时间结构，借助广义lambda分布等分位数模型生成合成时间序列。在真实加密货币价格数据上，该方法在高波动情景下的预测表现更优。",
+"en": "Proposes a variational autoencoder framework for multivariate distributional forecasting of cryptocurrency prices, demonstrating superiority in high-volatility scenarios.",
+"date": "2026-12-23"
 },
 "v:10.1145/3627673.3680039": {
 "tz": "面向投资组合优化的动态图深度强化学习与长短期关系建模",
@@ -4878,6 +5430,12 @@
 "zh": "研究问题是金融素养不足、财富不平等加剧，以及社交媒体上的误导性金融信息，阻碍人们实现财务稳健。方法是讨论自然语言处理在包容性投资、更好的投资、绿色投资与知情投资四方面的作用，例如提高金融文本可读性、提供实体关系、识别误导信息，并针对印度市场提供资源。",
 "en": "Discusses how NLP can improve financial literacy through readability, entity relations and misinformation detection, with a focus on the Indian market and benchmarks.",
 "date": "2026-12-19"
+},
+"v:10.1145/3627673.3680267": {
+"tz": "基于图论方法与合成表格数据生成提升金融欺诈检测精度",
+"zh": "针对金融欺诈检测数据类别极不平衡、高度稀疏且属性分布非正态，以及隐私法规限制原始数据使用的问题，提出基于图论的生成模型SeparateGGM和SignedGGM。模型结合图神经网络特征工程、图拓扑与连通性分析以及图中心性指标，以获得最优图设置。初步结果显示，该模型在多个欺诈检测基准数据集上优于竞争方法。",
+"en": "Introduces SeparateGGM and SignedGGM, graph-theoretical generative models for synthetic tabular financial data that preliminarily outperform competing methods on fraud detection benchmarks.",
+"date": "2026-12-23"
 },
 "v:10.1145/3637528.3671489": {
 "tz": "第十届时间序列挖掘与学习研讨会：从经典方法到大语言模型",
@@ -4939,6 +5497,12 @@
 "en": "Proposes Generative Tabular Learning, enabling LLaMA-2 to do zero-shot and in-context tabular prediction without fine-tuning, across 384 datasets.",
 "date": "2026-12-19"
 },
+"v:10.1145/3637528.3672012": {
+"tz": "基于次模性的低成本保险理赔欺诈风险优化",
+"zh": "研究问题是保险理赔欺诈核查需要从多个信息源收集数据，数据越多准确性越高但成本也越高，二者需要平衡。方法上提出CEROS框架，包含次模集合分类模型SSCM与带分段点的原始-对偶算法PDA-SP，用于在多个信息源之间分配核查资源。在支付宝两个业务场景的离线实验与在线A/B测试中，CEROS相比其他方法收敛速度与成本表现更优，目前已部署于支付宝。",
+"en": "Allocates fraud investigation resources across information sources with CEROS, a submodular optimization framework that reduces verification cost and is deployed at Alipay.",
+"date": "2026-12-23"
+},
 "v:10.1145/3637528.3672037": {
 "tz": "BitLINK：比特币区块链中地址簇的时间链接",
 "zh": "同一实体有时在旧地址簇被弃用后很快新建另一地址簇，使其在链上表现为多个互不相连的簇。论文提出深度神经网络模型，利用无标签数据中的同步行为，以自监督方式判断两个簇是否属于同一实体。在26个已知实体的验证中，模型还揭示了HelixMixer、Primedice和Bitcoin Fog等服务的交易历史。",
@@ -4956,6 +5520,12 @@
 "zh": "KDD 2024金融日定于8月26日在西班牙巴塞罗那举行，是该活动的第二届。活动邀请了来自九个国家的12位讲者，他们分别来自政府机构、大型银行、对冲基金和高校等，议题涵盖金融科技创新以及机器学习中的伦理问题，旨在展示AI与金融交叉领域的进展。",
 "en": "KDD 2024 Finance Day, second edition, with 12 speakers from nine countries covering fintech innovation and ethics in ML.",
 "date": "2026-12-19"
+},
+"v:10.1145/3664647.3680903": {
+"tz": "NFT1000：用于非同质化代币检索的跨模态数据集",
+"zh": "针对非同质化代币（NFT）图像与文本的跨模态检索难题，构建了包含756万图文对的基准数据集NFT1000，并基于CLIP系列预训练模型提出动态掩码微调方案。该方案仅使用约13%的训练数据，即将top-1准确率提高7.4%。研究还提出综合方差指数（CVI），用于衡量图文数据的相似度与检索难度。",
+"en": "Introduces NFT1000, a 7.56-million image-text dataset for NFT retrieval, and a dynamic masking fine-tuning scheme on CLIP that raises top-1 accuracy by 7.4%.",
+"date": "2026-12-23"
 },
 "v:10.1145/3677052.3698595": {
 "tz": "基于贝叶斯优化的动态强化集成股票交易",
@@ -5023,6 +5593,12 @@
 "en": "Compares few-shot LLMs and RAG on Banking77 intent detection; small open models with good prompts and RAG beat larger closed models, and fine-tuned Mistral-7B (BAI-Fintent) performs best.",
 "date": "2026-12-19"
 },
+"v:10.1145/3677052.3698610": {
+"tz": "基于对比学习的金融时间序列资产嵌入",
+"zh": "研究问题是从金融时间序列中学习能够刻画资产关系的嵌入表示，以服务行业分类和组合优化。方法上利用多个子窗口中资产收益的相似性构造正负样本，并采用基于假设检验的统计采样策略应对金融数据噪声，同时比较多种对比损失函数。在真实数据集上，所学资产嵌入在基准行业分类和组合优化任务中均显著优于现有基线。",
+"en": "Learns asset embeddings from return time series via contrastive learning with hypothesis-test-based sampling, outperforming baselines on industry classification and portfolio tasks.",
+"date": "2026-12-23"
+},
 "v:10.1145/3677052.3698611": {
 "tz": "证券借贷市场的动态定价：面向代理出借人组合的收益优化",
 "zh": "研究证券借贷市场中代理出借人如何动态确定出借费率以最大化收益。作者把上下文多臂老虎机框架用于该市场，因为其双边议价方式与电商相似。基于真实历史数据的离线评估显示，该方法的总收益比典型方法至少高出15%。",
@@ -5053,6 +5629,12 @@
 "en": "Builds a FinBERT-based social sentiment index and a TAFT transformer that improves S&P 500 forecasting MAE by 33.3% over the best benchmark.",
 "date": "2026-12-19"
 },
+"v:10.1145/3677052.3698619": {
+"tz": "面向多期违约预测的时间感知图注意力网络",
+"zh": "研究问题是传统违约预测模型孤立地看待企业，忽略了企业之间跨行业的相互依赖，在多期预测中效果有限。方法上提出时间感知图注意力网络（TAGAT），利用图注意力刻画企业间的复杂关联。实验表明，TAGAT优于现有模型，在长期预测期限上的优势尤为突出。",
+"en": "Introduces TAGAT, a time-aware graph attention network that models inter-company dependencies to improve multiperiod default prediction, especially at long horizons.",
+"date": "2026-12-23"
+},
 "v:10.1145/3677052.3698620": {
 "tz": "用全球宏观状态增强股票因子投资",
 "zh": "研究如何识别宏观经济状态，并据此调整股票因子暴露。作者结合隐马尔可夫模型（HMM）与基于元相关性的聚类，生成时点一致的宏观状态模型。两种相互独立的方法给出的主题权重几乎一致，且两类模型构建的组合表现均超过等权多空组合和风险平价组合。",
@@ -5076,6 +5658,12 @@
 "zh": "研究期权交易策略通常需要预设市场动态或期权定价模型的问题。作者提出端到端深度学习方法，直接从市场数据学习到最优交易信号的映射，无需这些前提。在标普100成分股十多年的期权合约上回测，经该方法训练的深度学习模型在风险调整绩效上显著优于基于规则的策略，并且换手率正则化在高交易成本下进一步提升了表现。",
 "en": "Learns options trading signals end-to-end from market data without pricing-model assumptions, beating rules-based strategies on S&P 100 options over a decade.",
 "date": "2026-12-19"
+},
+"v:10.1145/3677052.3698625": {
+"tz": "基于扩散模型的金融表格数据实体条件合成",
+"zh": "研究问题是金融表格数据合成时，实体列（如公司或个人）通常被当作普通类别特征处理，带来局限并增加隐私风险。方法上提出EntTabDiff，包含学习实体分布以生成合成实体的模块，以及基于这些实体合成表格记录的模块。在三个金融数据集上的实验表明，该方法合成的数据效用高、保真度好。",
+"en": "Synthesizes financial tabular data conditioned on entities with EntTabDiff, a two-stage diffusion model that generates synthetic entities and then their records.",
+"date": "2026-12-23"
 },
 "v:10.1145/3677052.3698626": {
 "tz": "利用生成式AI提升非寿险公司咨询回复能力的案例研究",
@@ -5107,6 +5695,12 @@
 "en": "Computes quantile regression from random forest proximities, outperforming the original QRF in conditional distribution and interval accuracy and running faster, including on corporate bond volume forecasts.",
 "date": "2026-12-19"
 },
+"v:10.1145/3677052.3698633": {
+"tz": "市场冲击期间投资者日收益的函数型混合类型聚类分析",
+"zh": "研究问题是2020年市场崩盘前后，不同客户投资组合的收益为何出现差异，以及风险承担与结果是否相关。方法上对每日未实现收益做函数型主成分分析，再结合人口统计信息与风险偏好，用k-prototypes进行混合类型聚类。结果显示客户被分为六类，总体上业绩与崩盘期间承担的风险增加相关。",
+"en": "Clusters a dealer's client portfolios into six groups using functional principal components and k-prototypes, linking risk-taking to outcomes through the 2020 crash.",
+"date": "2026-12-23"
+},
 "v:10.1145/3677052.3698635": {
 "tz": "识别区块链上的洗钱子图",
 "zh": "区块链反洗钱中，现有子图分类方法在大图上成本高，且常需事先给定候选子图。作者提出RevTrack框架，追踪资金的初始发送者与最终接收者，据此提出子图分类网络RevClassify与过滤合法交易的RevFilter，用于发现可疑子图。在Elliptic2基准上，RevClassify优于现有方法。",
@@ -5125,11 +5719,29 @@
 "en": "Develops FinGPT search agents for individuals (RAG over local documents) and institutions (dynamic vector databases and fine-tuning), outperforming existing models on accuracy and speed.",
 "date": "2026-12-19"
 },
+"v:10.1145/3677052.3698638": {
+"tz": "基于条件时间序列生成对抗网络的资产价格模拟",
+"zh": "研究问题是传统时间序列生成对抗网络难以在样本外、特定条件下生成金融时间序列，而金融应用往往需要此类数据。方法上提出条件时间序列生成对抗网络（CTS-GAN），采用五网络架构并引入条件信息以生成多变量时间序列。生成数据质量较高，并在仅含股票的组合风险管理中展示了潜在应用。",
+"en": "Proposes CTS-GAN, a conditional time-series GAN that generates out-of-sample multivariate asset price series and shows a potential use in stock portfolio risk management.",
+"date": "2026-12-23"
+},
 "v:10.1145/3677052.3698639": {
 "tz": "PyMarketSim：用于训练与评估深度强化学习交易智能体的金融市场仿真环境",
 "zh": "研究如何训练和评估使用深度强化学习的交易智能体，这需要包含私人估值、信息不对称和限价订单簿机制的仿真环境。作者提出开源的PyMarketSim，展示了单智能体与多智能体两类设定：单智能体中学习以循环神经网络实现的背景交易策略，多智能体中用经验博弈论方法识别TRON智能体的均衡配置。",
 "en": "Presents open-source PyMarketSim, a market simulator with private valuations and limit order books for training DRL trading agents, including multi-agent equilibrium analysis.",
 "date": "2026-12-19"
+},
+"v:10.1145/3677052.3698640": {
+"tz": "基于去噪扩散概率模型的真实金融相关矩阵生成",
+"zh": "研究问题是生成既能反映市场结构与典型事实、又能体现不同市场状态差异的合成金融相关矩阵。方法上提出无条件与条件两种去噪扩散概率模型，并在资产配置与风险建模案例中用合成数据扩充经验数据集。实验表明，生成矩阵与经验数据高度相似，可在金融数据稀缺时支持稳健的量化建模。",
+"en": "Generates synthetic financial correlation matrices with unconditional and conditional diffusion models that closely resemble empirical data across market regimes.",
+"date": "2026-12-23"
+},
+"v:10.1145/3677052.3698642": {
+"tz": "基于LLM增强新闻分析的跨板块市场状态预测",
+"zh": "研究问题是利用新闻预测市场状态。方法上采用多个FinBERT模型组成的集成模型，摘要称其在准确率上较简单时间序列预测高出73%、F1值高出110%。该模型在两种不同市场状态场景中表现稳定，并能识别市场转向。",
+"en": "Shows that an ensemble of FinBERT models using news outperforms time-series prediction of market regimes by 73% in accuracy and 110% in F1.",
+"date": "2026-12-23"
 },
 "v:10.1145/3677052.3698643": {
 "tz": "检测集体流动性吸收者的分布",
@@ -5166,6 +5778,18 @@
 "zh": "研究金融交易图上的欺诈检测，图神经网络难以学习复杂模式、利用边属性，也难以在大图上保持效率。作者提出FraudGT，采用基于边的消息传递门控和基于边属性的注意力偏置。摘要称在多个大规模合成金融数据集上，其F1比其他模型高7.8%至17.8%，吞吐量平均高2.4倍。",
 "en": "Proposes FraudGT, a graph transformer with edge-based gating and attention bias, achieving 7.8–17.8% higher F1 and 2.4× throughput on synthetic fraud graphs.",
 "date": "2026-12-19"
+},
+"v:10.1145/3677052.3698649": {
+"tz": "基于扩散模型的金融时间序列去噪方法",
+"zh": "研究问题是金融时间序列信噪比低，影响准确预测与决策。方法上采用条件扩散模型作为去噪器，通过逐步加噪与去噪重构原始数据。实验表明，去噪后的序列提升了未来收益分类表现，基于其生成的交易信号收益更高、交易次数更少，并可用于识别市场噪声水平。",
+"en": "Uses a conditional diffusion model to denoise financial time series, improving return classification and yielding more profitable trading signals with fewer trades.",
+"date": "2026-12-23"
+},
+"v:10.1145/3677052.3698650": {
+"tz": "基于机器学习的市政债券相对估值",
+"zh": "研究问题是市政债券数量庞大且每日成交的证券仅约2%，依赖规则与经验的相对估值易受主观偏差影响。方法上基于CatBoost算法构建监督式相似性框架，依据风险特征识别相似债券，并以同类债券价格评估单只债券的相对价值。回测结果显示，该相似性方法优于基于规则和启发式的基准方法。",
+"en": "Uses a CatBoost-based supervised similarity framework to identify risk-similar municipal bonds, outperforming rule-based and heuristic benchmarks in back-testing.",
+"date": "2026-12-23"
 },
 "v:10.1145/3677052.3698651": {
 "tz": "利用神经赌博机在线个性化白盒大语言模型生成",
@@ -5227,6 +5851,12 @@
 "en": "Tests whether GANs capture stylized facts of univariate and multivariate financial series, finding performance depends heavily on generator architecture.",
 "date": "2026-12-19"
 },
+"v:10.1145/3677052.3698662": {
+"tz": "面向个人投资者的股票推荐：基于时序图网络与均值-方差有效采样的方法",
+"zh": "研究问题是个人投资者常偏离投资理论，股票推荐系统需要兼顾个人偏好、组合分散化及二者随时间的变化。方法上提出PfoTGNRec，一种可处理时变协同信号并引入分散化增强采样的时序图网络推荐模型。在真实个人交易数据上，该模型优于包括动态嵌入模型在内的先进基线，能够在客户偏好与较高投资回报之间取得平衡。",
+"en": "Recommends stock portfolios to individual investors with PfoTGNRec, a temporal graph network balancing personal preferences with diversification, outperforming state-of-the-art baselines.",
+"date": "2026-12-23"
+},
 "v:10.1145/3677052.3698663": {
 "tz": "面向模型稳健性与敏捷性的代际知识迁移：金融服务中的时效性标签增强",
 "zh": "研究反欺诈等时效性强的金融模型如何在减少重新训练时间的同时保持性能。作者提出一种时序知识蒸馏的标签增强方法，利用旧模型的学习成果加速新模型训练。实验显示，该方法缩短了重新训练时间，并提升了模型性能。",
@@ -5250,6 +5880,12 @@
 "zh": "研究期权对冲中极端分位数（如VaR与CVaR）估计不准的问题，因为尾部数据稀少。作者提出EX-DRL，用广义帕累托分布（GPD）为损失分布的尾部建模，并引入补充数据缓解极端分位数观测的稀缺，从而改进分位数回归。在伽马对冲期权的实验中，EX-DRL比现有分位数回归模型提供了更精确的极端分位数估计。",
 "en": "Proposes EX-DRL, modeling loss tails with a generalized Pareto distribution to improve extreme quantile estimation in distributional RL option hedging.",
 "date": "2026-12-19"
+},
+"v:10.1145/3677052.3698669": {
+"tz": "主权风险摘要生成",
+"zh": "研究问题是主权风险评级需要人工分析大量国别文件，耗时数周。方法上利用GPT-4从海量自然语言文档中抽取关键要点，生成按时间排序、带引用标注并检查幻觉的定性主权风险报告。摘要称，该方法可覆盖约120个国家，将分析与报告时间由一至两周缩短至一至两小时，F1值超过0.7。",
+"en": "Uses GPT-4 to summarize source documents into citation-backed, temporally ordered sovereign risk reports, cutting report time from weeks to hours with F1 above 0.7.",
+"date": "2026-12-23"
 },
 "v:10.1145/3677052.3698670": {
 "tz": "面向投资组合优化的自回归深度强化学习与习得内在奖励",
@@ -5287,6 +5923,12 @@
 "en": "Compares VADER, FinBERT, FinBERT-FOMC, GPT-4 and Llama-3-70B on FOMC sentiment, finding Llama 3 most accurate while smaller open models remain cost-effective.",
 "date": "2026-12-19"
 },
+"v:10.1145/3677052.3698676": {
+"tz": "基于聚类的层次化表示在大规模资产组合构建中的应用",
+"zh": "研究问题是大规模资产池下传统马科维茨组合优化因协方差矩阵过大而难以处理。方法上先用带符号谱聚类将高相关股票合并为合成资产，在缩小后的空间中进行马科维茨优化，再将权重映射回原始资产。基于该方法的交易策略在波动率和收益上均显著优于传统组合构建方法和多种基准。",
+"en": "Clusters highly correlated stocks into synthetic assets, runs Markowitz optimization on them, and maps the weights back, outperforming traditional portfolio construction methods.",
+"date": "2026-12-23"
+},
 "v:10.1145/3677052.3698677": {
 "tz": "FairNNV：用于认证公平性的神经网络验证工具",
 "zh": "研究信贷评分与贷款审批等高风险金融决策中机器学习公平性的形式化验证问题。作者介绍FairNNV工具，基于神经网络验证框架NNV，用可达性分析验证个体与反事实公平性，并提出“已验证公平性”（VF）分数。实验在Adult Census等数据集上比较了对抗去偏前后的验证结果。",
@@ -5298,6 +5940,18 @@
 "zh": "研究神经网络资产配置在输入发生微小扰动时是否出现异常权重跳变，以及由此造成的收益损失。作者引入形式化验证，找出会使配置变化超过阈值的输入扰动（称为配置尖峰），并用认证训练加以抑制。实验显示，标准回测表现良好的时间卷积网络会因微小扰动使累计收益下降最多28%，认证训练后的模型更稳健。",
 "en": "Uses formal verification to find input perturbations causing allocation spikes in TCN portfolios, which cut returns by up to 28%, and shows certified training reduces them.",
 "date": "2026-12-19"
+},
+"v:10.1145/3677052.3698679": {
+"tz": "限价订单簿中中间价变动的量子生成模型",
+"zh": "研究问题是对限价订单簿中中间价的方向性变动进行生成式建模。方法上将订单簿状态的可观测序列建模为与隐藏动态纠缠的辅助量子系统的测量过程，并以带中途测量的量子电路参数化。基于历史订单簿数据的评估表明，该模型参数简约、便于学习，并可解析给出观测与未来序列的概率。",
+"en": "Models directional mid-price movements in limit order books as measurements of a quantum channel, with analytically tractable sequence probabilities evaluated on historical data.",
+"date": "2026-12-23"
+},
+"v:10.1145/3677052.3698680": {
+"tz": "DySTAGE：基于时空注意力与图编码的动态图资产定价表示学习",
+"zh": "研究问题是基于图神经网络的资产价格预测多依赖固定资产组合与静态关系，难以适应资产增减和相关性变化。方法上将资产定价时间序列转化为动态图序列，通过拓扑模块的资产影响注意力与多类编码，并结合时间模块的注意力机制建模。在三组真实股票数据上，该模型收益预测优于常用基准，并可形成盈利的投资策略。",
+"en": "Models asset pricing as sequences of dynamic graphs with spatio-temporal attention, surpassing popular benchmarks in stock return prediction on three real-world datasets.",
+"date": "2026-12-23"
 },
 "v:10.1145/3677052.3698681": {
 "tz": "基于大语言模型的自适应可解释保证金交易组合管理",
@@ -5383,6 +6037,12 @@
 "en": "Fine-tunes Llama 2 7B for financial news sentiment direction and strength, with parameter-efficient training; simulated portfolios show higher returns and resilience.",
 "date": "2026-12-19"
 },
+"v:10.1145/3690624.3709189": {
+"tz": "面向不确定风险对比的股票排序渐进依赖表示学习",
+"zh": "针对股票排序中依赖关系建模忽视不确定风险的问题，提出渐进依赖表示学习方案PDU。模型设计渐进依赖学习模块（PD），从历史交易信号中捕捉时间、关系及多期依赖，并通过确定与不确定状态的对比机制稳定依赖学习。在四个真实股票市场数据集上，PDU的表现优于多个基线模型。",
+"en": "Proposes PDU, which progressively learns temporal and relational dependencies for stock ranking and adds uncertain-risk contrasting, outperforming baselines on four real-world datasets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3690624.3709234": {
 "tz": "TSPRank：以双线性旅行商模型连接成对与列表排序方法",
 "zh": "传统排序学习方法中，成对方法只看两两比较，难以得到全局最优的排序；深度列表方法调参复杂，提升有限。论文把排序问题转化为旅行商问题（TSP），提出兼具成对与列表特性的TSPRank，可直接接入现有骨干模型生成的嵌入。在股票排序、信息检索和历史事件排序等任务上，它优于纯成对方法和纯列表方法。",
@@ -5419,17 +6079,41 @@
 "en": "Multi-expert 10B-parameter tabular language model for banking; reports 29.3% and 16.5% gains and deployment at WeBank.",
 "date": "2026-12-19"
 },
+"v:10.1145/3690624.3709422": {
+"tz": "面向金融时间序列预测的多周期学习",
+"zh": "针对金融时间序列预测中单一输入周期信息不足、多周期输入整合不佳的问题，提出多周期学习框架MLF。框架设计了周期间冗余过滤、可学习加权平均集成和多周期自适应分块三个模块以提高精度，并通过Patch Squeeze模块减少自注意力中的分块数量以提高效率。MLF可整合不同长度的输入周期，减少训练时选择输入长度的成本。",
+"en": "Proposes a Multi-period Learning Framework that integrates inputs of varying lengths for financial time series forecasting, aiming to improve accuracy while cutting computational cost.",
+"date": "2026-12-23"
+},
 "v:10.1145/3696410.3714518": {
 "tz": "面向串谋欺骗交易检测的生成式动态图表示学习",
 "zh": "研究金融交易中的串谋欺骗（spoofing）检测问题。传统机器学习只看孤立的节点特征，而现有图方法难以刻画动态变化、关系复杂的交易行为。作者提出生成式动态图模型GDGM，用神经常微分方程与门控循环单元建模交易行为的时序动态，并结合伪标签生成与异质聚合。作者报告该模型检测准确率更高，且已部署在全球最大的交易市场之一。",
 "en": "Proposes GDGM, a generative dynamic graph model with neural ODEs and GRUs for conspiracy spoofing detection, deployed in a major global trading market.",
 "date": "2026-12-19"
 },
+"v:10.1145/3696410.3714530": {
+"tz": "面向银行间信用评级的双重成对预训练与对齐原型提示微调",
+"zh": "针对银行信用评级模型忽视财务披露时点错位与季度间分布漂移的问题，提出双重成对预训练与提示微调框架DPTAP。框架用成对预训练学习评级类别间的方向与距离差异，并将最新财务特征映射至对应银行上一季度的模式，同时融合相邻两季度评级指引构造对齐原型。基于最近8年的全球银行数据集实验显示，该框架优于多个竞争模型。",
+"en": "Proposes DPTAP, a pairwise pretraining and prompt-tuning framework with aligned prototypes for dynamic interbank credit rating, outperforming competitive models on eight years of bank data.",
+"date": "2026-12-23"
+},
+"v:10.1145/3696410.3714573": {
+"tz": "电商网站中不利金融条款的大规模测量与建模",
+"zh": "针对购物网站服务条款中可能带来重大经济后果的不利金融条款缺乏系统认识的问题，提出自动化数据收集与主题建模流程TermMiner，并构建了包含约180万条条款的ShopTC-100K数据集。研究归纳出4类22种不利条款，并开发基于大语言模型的检测器TermLens，其F1得分为94.6%，误报率为2.3%。在Tranco前10万网站中，42.06%的网站至少含有一条此类条款。",
+"en": "Measures unfavorable financial terms on shopping websites using TermMiner, the ShopTC-100K dataset, and TermLens, an LLM-based detector reaching 94.6% F1.",
+"date": "2026-12-23"
+},
 "v:10.1145/3696410.3714575": {
 "tz": "簇感知的图异常检测",
 "zh": "研究多视图图数据中的无监督异常检测问题，多视图异质性与缺乏标签使传统方法难以奏效。作者提出簇感知多视图异常检测方法CARE，用伪标签（软隶属度）增强图的邻接矩阵，以捕捉局部与全局节点相似性，并设计相似性引导损失以减轻伪标签偏差。作者报告CARE在Amazon数据集的AUPRC上比次优方法高出39%以上。",
 "en": "Proposes CARE, a cluster-aware multi-view graph anomaly detector with pseudo-label augmentation and similarity-guided loss, outperforming rivals on Amazon and YelpChi.",
 "date": "2026-12-19"
+},
+"v:10.1145/3696410.3714650": {
+"tz": "面向迷因股社交网络动态图嵌入的领域感知负采样策略",
+"zh": "针对Reddit等社交平台讨论驱动迷因股价格波动的现象，指出现有动态图嵌入的负采样策略不适用于迷因股相关网络。研究基于真实网络分析与金融知识，提出新的负采样策略，用于训练和评估面向此类网络的动态图嵌入模型。实验表明，该策略比现有基线更能有效评估并训练相关模型。",
+"en": "Proposes domain-informed negative sampling strategies for dynamic graph embedding in meme stock social networks, improving model training and evaluation over existing baselines.",
+"date": "2026-12-23"
 },
 "v:10.1145/3696410.3714666": {
 "tz": "FLock：基于实用区块链状态通道的鲁棒且保护隐私的联邦学习",
@@ -5472,6 +6156,12 @@
 "zh": "研究企业分析流水线在引入机器学习和人工智能后变得复杂、性能难以优化的问题。作者提出PipeMind多智能体框架，利用大语言模型和专门智能体实时监测执行时间、资源利用率和吞吐量，识别瓶颈并给出改进建议。论文展示了一个可运行原型，并以高频交易为案例进行了定量评估。",
 "en": "Presents PipeMind, an LLM multi-agent framework that monitors analytics pipelines in real time, finds bottlenecks, and recommends fixes; tested on a prototype and an HFT case.",
 "date": "2026-12-19"
+},
+"v:10.1145/3701716.3715216": {
+"tz": "CSPO：结合伪波动率优化的跨市场协同股价走势预测",
+"zh": "针对股票外生性影响和波动率异质性使价格走势预测更为复杂的问题，提出跨市场协同伪波动率优化框架CSPO。模型通过深度神经网络引入外部期货知识，以丰富股票嵌入的跨市场信息，并以伪波动率刻画每只股票的预测置信度，动态调整优化过程。研究报告了工业评估与公开基准上的优越表现。",
+"en": "Proposes CSPO, which uses external futures knowledge and pseudo-volatility optimization to forecast stock price movements, reporting superior results on industrial and public benchmarks.",
+"date": "2026-12-23"
 },
 "v:10.1145/3701716.3715232": {
 "tz": "HedgeAgents：平衡感知的多智能体金融交易系统",
@@ -5557,6 +6247,12 @@
 "en": "Evaluates 50 AI-generated interfaces against WCAG 2.1; accessibility-oriented prompts did not improve compliance, while iterative dialogue helped some tools.",
 "date": "2026-12-19"
 },
+"v:10.1145/3701716.3715561": {
+"tz": "文化与金融的交汇：Web3生态中迷因币的多模态分析",
+"zh": "针对迷因币依托社交媒体和文化叙事快速增长的现象，构建了来自Solana链Pump.fun平台的开源数据集Coin-Meme，涵盖图像、文本、社区和金融数据。研究提出多模态分析框架，通过聚类、情感分析和词云，识别出以幽默、动物和政治讽刺为核心的主题群。此外，还通过市场进入时间和市值等指标分析其金融特征。",
+"en": "Introduces the Coin-Meme multimodal dataset of memecoins from Pump.fun and analyzes cultural themes, community interaction, and financial metrics using clustering and sentiment analysis.",
+"date": "2026-12-23"
+},
 "v:10.1145/3701716.3715597": {
 "tz": "基于零知识证明与大语言模型的隐私保护个性化建议",
 "zh": "研究大语言模型在金融、医疗等领域提供个性化建议时需要敏感数据、带来隐私风险的问题。作者提出结合zkVM零知识证明技术与大语言模型聊天机器人的框架，在不泄露敏感信息的前提下验证用户特征，并给出相应的架构与提示策略。经验评估阐明了当前zkVM与该提示策略的性能限制，并显示其现实可行性。",
@@ -5617,6 +6313,18 @@
 "en": "Proposes CAMEF, a causal multimodal framework fusing policy text and prices with LLM counterfactual event augmentation for macro-event forecasting.",
 "date": "2026-12-19"
 },
+"v:10.1145/3711896.3736900": {
+"tz": "CryptoMixer：面向单一加密货币交易行为预测的细粒度市场信息感知MLP网络",
+"zh": "针对去中心化交易所中用户交易行为难以准确预测的问题，提出轻量级多层感知机模型CryptoMixer，利用区块链待定交易机制捕捉交易确认前的市场信息。模型包括市场信息增强、市场信息混合和双流融合等模块，用于处理用户行为数据的稀疏与异步问题。在Uniswap真实交易数据上，该模型优于传统预测模型，且计算开销较低。",
+"en": "Introduces CryptoMixer, a lightweight MLP model that predicts high-frequency cryptocurrency trading behavior on Uniswap, outperforming traditional models at low computational cost.",
+"date": "2026-12-23"
+},
+"v:10.1145/3711896.3736934": {
+"tz": "Enhancer：面向股票预测的分布感知时序-关系元学习框架",
+"zh": "针对股票预测中时间与关系分布偏移破坏独立同分布假设的问题，提出与下游预测模型无关的框架Enhancer。框架包含时序元学习器（TML）和关系元学习器（RML），分别引入反应式点过程注意力和近似-干预机制应对两类偏移。在四个长期股票数据集的趋势预测与投资推荐任务中，Enhancer相对基线平均提高利润率29.3%，夏普比率提高18.54%。",
+"en": "Proposes Enhancer, a model-agnostic meta-learning framework that mitigates temporal and relational distribution shifts, improving profit and Sharpe ratios in stock prediction tasks.",
+"date": "2026-12-23"
+},
 "v:10.1145/3711896.3736996": {
 "tz": "Hexagon-Net：用于隐含波动率曲面预测的异质跨视图对齐图注意力网络",
 "zh": "隐含波动率曲面预测对期权对冲和风险控制很重要，但期权的执行价与期限随时间变化，且曲面不同区域的信息充足程度不一。论文提出端到端的Hexagon-Net，同时完成历史数据的时空对齐、学习曲面形态并预测未来走势。在股指期权数据集上，模型在曲面建模和深度学习对比中持续优于既有方法。",
@@ -5634,6 +6342,12 @@
 "zh": "共形预测可为图神经网络提供不确定性区间，但标准方法假设数据可交换，而时序图的结构、属性和标签都随时间变化，违背了这一假设。论文提出端到端框架NCPNET，并设计基于扩散的非符合性分数，同时刻画拓扑与时间上的不确定性。在四个时序图数据集上，模型保证了覆盖率，并在WIKI上将预测集大小最多减少31%。",
 "en": "Proposes NCPNET, non-exchangeable conformal prediction for temporal GNNs with diffusion-based scores, cutting prediction set size by up to 31%.",
 "date": "2026-12-19"
+},
+"v:10.1145/3711896.3737149": {
+"tz": "TempASD：大规模动态金融网络中的时序异常子图发现",
+"zh": "针对金融网络中用户交易异常难以及时识别的问题，提出时序异常子图发现算法TempASD，用于发现洗钱和交易欺诈等异常交易模式。算法先用时序候选检测模块快速定位异常候选，再用基于强化学习的精炼器将候选优化至最异常方向。与十三种先进方法相比，TempASD的异常度平均提升7倍。",
+"en": "Introduces TempASD, an algorithm that discovers temporal anomalous subgraphs in large dynamic financial networks, improving abnormality scores by an average of 7x over state-of-the-art methods.",
+"date": "2026-12-23"
 },
 "v:10.1145/3711896.3737165": {
 "tz": "追踪与调整：实时监测并改进时序图神经网络的群体公平性",
@@ -5887,6 +6601,12 @@
 "en": "Proposes NeurIF, which uses firm characteristics as instruments to learn time-varying latent asset pricing factors and beats transformer baselines by 1% to 18%.",
 "date": "2026-12-19"
 },
+"v:10.1145/3746252.3761067": {
+"tz": "ReVol：基于收益与波动率归一化缓解股价数据分布漂移",
+"zh": "股价预测中，训练数据与测试数据之间存在分布偏移和形状错位，现有方法处理不充分。本文提出ReVol，通过归一化去除收益、波动率与价格尺度等样本特征，用注意力模块估计这些特征，并在预测阶段重新融入。该方法结合几何布朗运动刻画长期趋势与神经网络捕捉短期模式，在多数设置下提升了主干模型的表现。",
+"en": "Proposes ReVol, a return-volatility normalization method that mitigates distribution shift in stock price data and improves the accuracy of state-of-the-art backbone models.",
+"date": "2026-12-23"
+},
 "v:10.1145/3746252.3761074": {
 "tz": "Cequel：面向文本聚类的低成本大语言模型查询框架",
 "zh": "研究在有限大模型查询预算下完成文本聚类，因为大规模调用大模型的计算与费用成本很高。作者提出Cequel，通过EdgeLLM和TriangleLLM两种贪心选择策略，有选择地查询文本对或三元组，生成必连与禁连约束，再用加权约束聚类形成簇。实验表明，在相同查询预算下，该方法优于现有无监督方法。",
@@ -5904,6 +6624,12 @@
 "zh": "研究检索增强生成（RAG）在法律问答中产生幻觉的来源。作者用1039件韩国民事申诉的专家答复，比较了12种检索、重排序和生成组合的生成质量，并以大模型作裁判评估结论一致性等维度。结果显示，检索指标提高时生成质量反而下降，重排序指标提高时生成质量上升，因此“上下文越多越好”的看法并不成立。",
 "en": "Evaluates 12 RAG configurations on 1,039 Korean civil complaints and finds that stronger retrieval can lower legal answer quality while better reranking raises it.",
 "date": "2026-12-19"
+},
+"v:10.1145/3746252.3761239": {
+"tz": "FinD3：用于金融股票预测的双三维状态空间模型与动态超图",
+"zh": "金融市场依赖关系复杂且非平稳，现有方法或忽略跨特征与跨股票的影响，或难以刻画动态变化。本文提出FinD3，用双立方状态空间模型捕捉跨特征与跨股票模式，并用演化超图注意力模块刻画市场动态。在两个真实股票市场数据集上，该模型的量化交易表现达到先进水平。",
+"en": "Proposes FinD3, combining a dual cubic state space model with an evolving hypergraph attention module to capture dynamic cross-feature and cross-stock dependencies for stock prediction.",
+"date": "2026-12-23"
 },
 "v:10.1145/3746252.3761246": {
 "tz": "ABSSM：用于高频组合管理的自适应双向状态空间模型",
@@ -5941,17 +6667,35 @@
 "en": "Proposes WDformer, a wavelet-based differential Transformer that combines time- and frequency-domain features and reports state-of-the-art forecasting results.",
 "date": "2026-12-19"
 },
+"v:10.1145/3746252.3761399": {
+"tz": "STEAM：用于股价预测的时空小波增强注意力Mamba模型",
+"zh": "股价受市场非平稳性等因素影响，现有方法多对单一序列做频域分解，忽视了不同股票间跨频率的相互作用。本文提出STEAM，利用离散小波变换分离多频时间特征，设计小波增强注意力捕捉跨股票的空间依赖，并以市场指数作为前缀引入预测。实验显示其在多个国家的股票市场上达到先进预测性能。",
+"en": "Proposes STEAM, a model combining discrete wavelet decomposition, wavelet-enhanced attention and market index prefixes to forecast stock prices across national markets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3746252.3761410": {
 "tz": "TLCCSP：利用时滞互相关增强时间序列预测的可扩展框架",
 "zh": "研究时间序列预测中相关序列之间的时滞互相关常被忽略的问题。作者提出TLCCSP框架，用序列平移动态时间规整（SSDTW）捕捉滞后相关，并用对比学习编码器近似其距离。摘要称SSDTW在天气、股票和房地产数据上分别使均方误差降低16.01%、9.95%和21.29%，编码器使其计算时间减少约99%。",
 "en": "Proposes TLCCSP, which uses sequence-shifted DTW and a contrastive encoder to capture lagged correlations and cut SSDTW computation time by about 99%.",
 "date": "2026-12-19"
 },
+"v:10.1145/3746252.3761413": {
+"tz": "DYCOR：捕捉隐藏股票关系的股票趋势预测",
+"zh": "现有股票趋势预测多依赖预定义的静态关系，难以适应市场变化。本文提出DYCOR，包含两项创新：动态股票聚类，自适应发现隐藏关联；相关感知训练，在细粒度上对齐预测与真实趋势。在NASDAQ、NYSE和S&P 500数据集上，该方法在相关性与检索指标上优于现有基线，并保持有竞争力的运行效率。",
+"en": "Proposes DYCOR, which adaptively clusters stocks to discover hidden relationships and uses correlation-aware training, improving stock trend prediction on three US market datasets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3746252.3761498": {
 "tz": "边变分图神经网络：利用弱连接增强违约风险预测",
 "zh": "研究金融关系网络中，因欺诈和数据偏差导致的低可信连接如何影响违约风险预测。作者提出EVGNN，编码阶段用变分推断评估连接可信度，剔除低可信连接并强化有预测价值的弱连接，解码阶段基于校准后的网络结构重新编码节点表示。摘要称在公开数据集和一个大规模真实网络数据集上验证了该方法的有效性。",
 "en": "Proposes EVGNN, which uses variational inference to prune low-confidence edges and strengthen useful weak ties for default risk prediction.",
 "date": "2026-12-19"
+},
+"v:10.1145/3746252.3761504": {
+"tz": "SSH-T3：面向多场景金融风险评估的分层预训练框架",
+"zh": "用户在支付平台上的交易数据量大、标签稀缺，且涉及多场景、多金额的复杂交互。本文提出自监督分层双塔Transformer SSH-T3，通过重建多场景日级交易金额分布进行掩码预训练，并以日级表示压缩用户长序列，设计跨场景注意力机制识别违约模式。该方法在离线与在线真实业务数据上均显示出有效性与适用性。",
+"en": "Introduces SSH-T3, a self-supervised two-tower Transformer that models multi-scenario payment behavior sequences to identify defaulter patterns for financial risk assessment.",
+"date": "2026-12-23"
 },
 "v:10.1145/3746252.3761517": {
 "tz": "THEME：利用语义股票表示与时间动态增强主题投资",
@@ -6031,11 +6775,23 @@
 "en": "Finds that reasoning does not improve zero-shot financial sentiment classification; GPT-4o without chain-of-thought matches human labels best.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770342": {
+"tz": "面向金融合成时间序列条件对齐的范数修复嵌入",
+"zh": "针对可控金融扩散模型CoFinDiff难以使生成数据对齐波动率等输入条件的问题，提出范数修复嵌入（NSE）方法。NSE先将收益序列正交分解为平均分量和残差向量，再对残差向量做极坐标变换，并证明该嵌入显式包含趋势与波动率两个条件变量。实验显示，该方法使生成数据更多样、更真实，且更符合给定条件。",
+"en": "Proposes Norm-Salvaged Embedding, an invertible transformation that helps the CoFinDiff model generate synthetic stock return series aligned with specified trend and volatility conditions.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770343": {
 "tz": "IKNet：通过关键词引导融合新闻与技术指标的可解释股价预测",
 "zh": "研究如何量化单个新闻关键词对股价预测的影响。作者提出IKNet，先用FinBERT识别新闻中的关键词，再把各关键词的嵌入与技术指标时间序列融合，并用SHAP计算每个关键词对预测的贡献。基于2015至2024年标普500数据的实验显示，其RMSE最多降低32.9%，累计收益提高18.5%。",
 "en": "Keyword-guided network fuses FinBERT-selected news keywords with technical indicators and uses SHAP to attribute predictions, cutting RMSE by up to 32.9%.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770344": {
+"tz": "财报新闻稿结构提取与财报公告日收益预测",
+"zh": "利用2005年至2023年超过138,000份财报新闻稿，比较词袋模型与基于BERT的嵌入对公告日股票收益的预测力。结果显示，新闻稿内容（软信息）与盈余意外（硬信息）同样具有预测力，其中FinBERT最强。股价在开盘时已充分反映新闻稿内容，主题分析也揭示了管理层叙述中的自利偏差。",
+"en": "Shows that FinBERT embeddings of earnings press releases predict earnings-day stock returns as well as earnings surprises, with prices fully reflecting content at market open.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770345": {
 "tz": "面向金融教育问答的角色感知多智能体框架",
@@ -6091,6 +6847,24 @@
 "en": "Introduces FinBias and the SAFE metric to measure bias in financial LLMs; prompt engineering reduces bias in Mixtral, Gemma and LLaMA.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770358": {
+"tz": "面向金融的约束表格扩散模型",
+"zh": "金融生成模型既要生成逼真数据，又要满足严格的监管与经济目标，标准表格扩散模型难以同时做到。本文提出CTDF，在混合类型表格扩散的反向采样过程中加入免训练的可行性算子，强制满足模拟、法律合规与外推等硬约束。大规模金融数据实验显示约束违反为零，并提升了稀缺数据场景下的效用。",
+"en": "Introduces CTDF, which inserts a training-free feasibility operator into tabular diffusion sampling to enforce hard regulatory constraints, with zero violations in experiments.",
+"date": "2026-12-23"
+},
+"v:10.1145/3768292.3770359": {
+"tz": "基于项目感知文档级辅助任务的10-Q与10-K报告统一条目切分",
+"zh": "针对10-Q和10-K等上市公司财报中风险因素、管理层讨论等条目切分困难的问题，提出可同时处理两类报告的统一切分流程。方法引入主题感知文档结构目标和联合对比语义学习两个文档级辅助任务，并在训练中动态平衡其贡献。研究还发布了季度报告基准数据集IS10QF，在低资源场景下准确率提升尤为明显。",
+"en": "Proposes a unified pipeline that segments items in 10-Q and 10-K filings using two document-level auxiliary tasks, with clear gains in low-resource settings.",
+"date": "2026-12-23"
+},
+"v:10.1145/3768292.3770360": {
+"tz": "MacroVAE：基于宏观经济条件的反事实金融情景生成",
+"zh": "针对传统情景分析依赖历史数据、难以刻画罕见宏观环境的问题，提出变分自编码器MacroVAE，可依据宏观经济指标生成期货收益序列。模型在滚动样本外检验中，复现经验分布和金融典型事实的能力优于生成式基线。研究展示了其在反事实情景分析和前瞻性压力测试中的应用。",
+"en": "Proposes MacroVAE, a macroeconomically conditioned variational autoencoder that generates futures return sequences for counterfactual scenario analysis and stress testing.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770361": {
 "tz": "FinDER：面向金融问答与检索增强生成评测的数据集",
 "zh": "研究金融领域检索增强生成（RAG）的评测问题。作者构建了由领域专家标注的FinDER数据集，包含5703个查询—证据—答案三元组。其查询常含缩写和简写，更接近专业人士的真实检索场景。作者还评估了多种检索模型和大语言模型，表明该基准具有挑战性。",
@@ -6120,6 +6894,12 @@
 "zh": "多模态大语言模型在金融等专业领域缺乏高质量评测数据。该研究提出FinMR，一个含3,200余个问答对、覆盖15个金融主题的多模态数据集，考察数学推理、金融知识和图像理解能力。测试显示，主流大模型与专业分析师存在明显差距，主要体现在图像分析精度、复杂金融公式应用和深层语境理解上。",
 "en": "Introduces FinMR, over 3,200 expert-annotated multimodal financial QA pairs across 15 topics, showing clear gaps between leading MLLMs and professional analysts.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770366": {
+"tz": "面向现实约束的财务错报检测正例-未标注学习",
+"zh": "针对财务错报检测中类别极不平衡、发现滞后且标注稀缺的问题，提出正例-未标注（PU）学习框架，仅需少量已知错报样本即可训练。该框架纳入未标注数据、保留时间结构并处理极端不平衡，同时发布了反映这些特征的基准数据集。结果显示，基于PU的模型持续优于监督学习方法。",
+"en": "Proposes a positive-unlabeled learning framework for detecting financial misstatements from few known positives, consistently outperforming supervised approaches on a released benchmark.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770367": {
 "tz": "FinDPO：基于大语言模型偏好优化的金融情感分析（用于算法交易）",
@@ -6151,11 +6931,23 @@
 "en": "Introduces ESG-Activities, 1,325 labeled EU-taxonomy text segments, and shows fine-tuned open models like Llama_7B can beat proprietary LLMs on ESG activity detection.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770372": {
+"tz": "基于分类变量到数值表示转换的财务报表舞弊检测",
+"zh": "财务报表同时包含类别变量与数值变量，二者之间的交互难以被多数方法有效建模。本文比较多种类别变量数值化方法，并与CatBoost等方法对比，在FiGraph与USFSD数据集上进行实验。结果显示，CURE结合XGBoost的表现超过所有对比方法，并能揭示可解释的舞弊路径。",
+"en": "Compares categorical-to-numerical encodings for financial statement fraud detection, finding that CURE with XGBoost achieves the best macro-level recall on two datasets.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770373": {
 "tz": "NeuralBeta：用深度学习估计贝塔系数",
 "zh": "研究如何更准确地估计随时间变化的贝塔系数，以服务于对冲等应用。作者提出NeuralBeta，用神经网络跟踪贝塔的动态变化，并设计受正则化加权线性回归启发的输出层以提高可解释性。在合成数据和市场数据上，尤其是在市场状态切换等贝塔高度时变的情形中，其表现优于基准方法。",
 "en": "Proposes NeuralBeta, a neural network that tracks time-varying beta with a regularized weighted regression output layer, outperforming benchmarks when beta shifts sharply.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770374": {
+"tz": "RAM-Net：面向金融预测的市场状态感知元学习样本加权框架",
+"zh": "股市存在动态的市场状态转换，现有模型训练时未显式考虑结构变化。本文提出RAM-Net，依据牛市、熊市与震荡市等状态对训练样本动态加权，并显式学习不同状态之间的结构差异。在S&P 500与NASDAQ 100数据集上，该方法使多数基线模型性能提升10%，个股预测同样有效。",
+"en": "Proposes RAM-Net, a meta-learning framework that reweights training samples by market regime, improving forecasts of six baseline models on S&P 500 and NASDAQ 100 data.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770375": {
 "tz": "你的AI，而非你的观点：大语言模型在投资分析中的偏见",
@@ -6180,6 +6972,12 @@
 "zh": "研究全局最小方差组合（GMVP）的协方差估计如何直接以投资决策质量为目标。作者推导了基于GMVP解析解的决策损失梯度，并比较了以预测误差为目标与以决策为目标的估计方法。大量实证结果显示，后一类方法的组合决策表现更好，作者还分析了其降低波动的机制。",
 "en": "Derives gradients of decision loss for global minimum-variance portfolios, showing decision-focused covariance estimation consistently beats prediction-focused methods.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770380": {
+"tz": "基于多模态对齐的异常检测企业破产预测方法",
+"zh": "提出MABAD，一种用于次年企业破产预测的异常检测方法，同时利用年报中的财务数据与文本内容。该方法学习共享表示空间，使非破产企业在其中具有相近的位置与方向，偏离该模式的样本获得更高异常分数。方法面向高度不平衡场景，对异构、不完整及可能相互矛盾的输入具有稳健性，实验表明其持续优于多个强基线。",
+"en": "Proposes MABAD, a multimodal alignment-based anomaly detector that predicts next-year bankruptcy from annual report figures and text, outperforming strong baselines.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770381": {
 "tz": "随机森林的案例解释：原型、批评者、反事实与半反事实",
@@ -6229,6 +7027,12 @@
 "en": "Combines deterministic execution algorithms into a mixture-of-experts policy tuned by MoE-DPO, outperforming single Q-learned strategies in simulated trading.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770392": {
+"tz": "基于图神经网络的Uniswap v3桥接交换链接预测",
+"zh": "针对Uniswap v3中的跨池桥接交换，将其建模为动态有向图上的链接预测任务，预测未来六小时内的交换事件。研究使用2022年1月至2024年6月的链上数据，比较了多类模型，其中两层GraphSAGE网络效果最好。特征分析显示，跨池价格比率和低手续费交易池是主要驱动因素。",
+"en": "Predicts six-hour-ahead bridge swap links across Uniswap v3 liquidity pools using graph neural networks, finding a two-layer GraphSAGE model performs best.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770393": {
 "tz": "TSTR用于金融欺诈：无需真实数据学习识别操纵行为",
 "zh": "研究在缺乏真实标注数据时，如何用合成数据训练拉高出货（pump-and-dump）识别模型。作者用高斯采样、GAN、VAE和扩散模型生成合成时间序列，并只用其训练Rocket分类器。纯合成数据的准确率为79.75%，加入20%真实数据后提高到88.1%；高斯采样优于所有深度生成模型。",
@@ -6259,6 +7063,12 @@
 "en": "FLARKO combines LLMs, knowledge graphs and KTO fine-tuning to recommend assets aligned with investor behavior, outperforming baselines on FAR-Trans.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770401": {
+"tz": "基于信用违约互换的金融网络系统性风险快速监测",
+"zh": "金融网络中的机构面临传染风险，理论上对其暴露程度的计算存在障碍。本文以带信用违约互换（CDS）且设有中央清算机构的金融网络为对象进行实证研究，表明该计算方法能在较短时间内完成大规模网络清算。研究还探讨机器学习能否进一步提升表现：基于CNN的模型可即时给出解，但存在不可忽略的精度误差。",
+"en": "Shows that a computational approach can clear large CDS-linked financial networks quickly and that CNN surrogates give instant but imprecise solutions.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770402": {
 "tz": "BForTFin：面向金融领域的时间序列基础模型多尺度评测方法",
 "zh": "研究时间序列基础模型（TSFM）能否有效预测金融市场，并提出面向金融领域的评测方法。作者构建了覆盖50多个国家、九个经济区域、七类资产的数据集，并设计了日、周、月三个频率的多尺度评测协议。结果显示模型表现因资产类别和时间尺度而异，且参数最少的Lag-Llama在若干场景中表现最好。",
@@ -6270,6 +7080,12 @@
 "zh": "研究金融新闻在宏观环境变化时的语义漂移如何削弱市场预测模型的可靠性。作者提出四项指标，分别衡量因果归因、语义扰动敏感性、时间语义波动和逻辑一致性，并应用于LSTM与Transformer模型，覆盖疫情前、疫情、疫情后和加息四个时期。结果显示，危机期间模型表现下降，语义波动与预测误差相关。",
 "en": "Proposes four robustness metrics for financial NLP under regime shifts, showing LSTMs and Transformers degrade in crises and semantic volatility tracks prediction error.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770405": {
+"tz": "基于市场模拟强化学习的执行优化",
+"zh": "针对大额订单执行中如何同时控制市场冲击与执行风险的问题，提出基于强化学习的执行策略发现框架，并在反应式智能体市场模拟器中评估。研究借助Almgren和Chriss的有效前沿衡量策略在风险与成本之间的平衡，并将滑点分解为市场冲击与执行风险两部分。结果显示，强化学习策略持续优于基线，并接近有效前沿。",
+"en": "Presents a reinforcement learning framework that discovers order execution strategies in a reactive agent-based market simulator, operating near the efficient frontier.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770406": {
 "tz": "深度均值回归：用于配对交易的物理信息对比学习方法",
@@ -6307,11 +7123,23 @@
 "en": "Combines a static factor model with a network VAR driven by block structure, outperforming factor and LASSO-VAR models on returns and macro data.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770413": {
+"tz": "DiffVolume：用于限价订单簿挂单量生成的扩散模型",
+"zh": "限价订单簿的高维挂单量快照具有时间与流动性模式，生成仍具挑战。本文提出条件扩散模型DiffVolume，以历史挂单量和时段为条件生成未来快照，并支持假设流动性情景下的反事实生成。实验表明，其生成数据能较好再现边际分布、空间相关性与自相关衰减，并改善流动性预测模型的表现。",
+"en": "Proposes DiffVolume, a conditional diffusion model that generates future limit order book volume snapshots, reproducing realistic statistics and improving liquidity forecasting.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770414": {
 "tz": "从新闻到收益：球面上的格兰杰因果超图Transformer",
 "zh": "研究金融新闻和市场情绪对资产收益的有向影响，并提供可解释的传导路径。作者提出CSHT模型，把格兰杰因果依赖编码为球面上的有向超边，并用角度掩码约束Transformer注意力。在标普500数据（2018至2023年，含2020年疫情冲击）上，该模型在收益预测、状态分类和头部资产排序任务中均优于基线。",
 "en": "Introduces CSHT, a Granger-causal hypergraph transformer on a hypersphere that beats baselines on S&P 500 return prediction and regime classification (2018-2023).",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770415": {
+"tz": "面向投资组合优化的可扩展条件自编码器与不确定性感知因子选择",
+"zh": "针对条件自编码器通常将潜在因子维度限制在5左右的问题，提出结合高维条件自编码器与不确定性感知因子选择的可扩展框架。三类预测模型按预测不确定性对因子排序，只保留最可预测的前κ个因子用于组合构建。结果显示，该剪枝策略在各预测模型上都提高了风险调整后收益，加权集成表现更优。",
+"en": "Proposes a scalable conditional autoencoder framework that keeps only the most predictable latent factors by forecast uncertainty, improving risk-adjusted portfolio performance.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770416": {
 "tz": "JaxMARL-HFT：用于高频交易的GPU加速大规模多智能体强化学习",
@@ -6324,6 +7152,12 @@
 "zh": "研究前沿大模型能否理解长篇复杂的年报。作者构建包含480份国际年报、2878个问答三元组的Financial Touchstone基准，并测试11个前沿模型。结果显示，Gemini 2.5 Pro准确率达91.6%，但上下文信息不足时准确率骤降至0.2%，瓶颈主要在信息检索而非推理。",
 "en": "Benchmarks 11 frontier LLMs on 2,878 annual-report questions; accuracy hits 91.6% but collapses to 0.2% when context lacks evidence, showing retrieval is the bottleneck.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770418": {
+"tz": "面向外汇统计套利的图学习方法",
+"zh": "针对外汇统计套利，提出两步图学习方法：第一步把多币种及币种与利率的关系建模为时空图上的边回归，以预测汇率；第二步在考虑观察与成交时滞的条件下优化套利策略。实验显示，汇率预测的均方误差有统计显著改善，套利策略的信息比率比基准高61.89%。",
+"en": "Proposes a two-step graph learning method for foreign exchange statistical arbitrage that predicts exchange rates on a spatiotemporal graph and optimizes trades under execution lag.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770421": {
 "tz": "DeltaLag：学习金融市场中的动态领先-滞后模式",
@@ -6349,11 +7183,29 @@
 "en": "Extracts topic-level sentiment from five decades of Beige Book reports with LLMs, with contemporaneous recession nowcasts reaching F1 up to 0.89.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770426": {
+"tz": "超越简单效用函数的投资组合管理学习方法",
+"zh": "针对基金经理的投资目标难以用简单效用函数刻画的问题，提出一种生成式框架，无需显式设定效用即可学习基金策略的潜在表示。模型基于生成对抗网络（GAN），直接对组合权重的条件概率建模，输入包括股票特征、历史收益、前期权重和潜在策略变量。在1436只美国股票共同基金数据上，学到的表示能捕捉成长、价值等已知风格，并揭示基金经理的隐含目标。",
+"en": "Proposes a GAN-based generative framework that learns latent fund manager strategies from holdings and market data, without requiring an explicit utility function.",
+"date": "2026-12-23"
+},
+"v:10.1145/3768292.3770427": {
+"tz": "面向股票推荐的均值-方差有效协同过滤",
+"zh": "针对股票推荐中只推荐高收益股票或过度分散化组合、忽视用户偏好的问题，提出均值-方差有效协同过滤模型（MVECF），将用户偏好与组合理论结合。模型系统处理股价不确定性，改善收益与风险之间的帕累托最优性。真实数据实验表明，该模型能提高推荐组合的均值-方差效率，推荐准确度仅有小幅下降。",
+"en": "Proposes MVECF, a mean-variance efficient collaborative filtering model that blends user preferences with portfolio theory, raising recommended portfolio efficiency with minor accuracy loss.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3770429": {
 "tz": "TF-GAN：面向金融时间序列预测的拓扑感知生成对抗网络",
 "zh": "研究如何让金融时间序列预测的生成模型保留真实数据的结构特征。作者在ForGAN与Fin-GAN基础上引入基于持续同调的拓扑损失函数，并在PyTorch中实现端到端可训练版本。对亚马逊和IBM的5分钟数据，该方法提升了RMSE、MAE及夏普比率；摘要称夏普比率最多比ForGAN高318%。",
 "en": "Adds a differentiable persistent-homology loss to GAN forecasting, reporting up to 318% higher Sharpe ratio than ForGAN on Amazon and IBM 5-minute data.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770430": {
+"tz": "面向增强中间价预测的注意力多资产订单流网络",
+"zh": "高频交易中的中间价预测需要捕捉市场间的联动关系，而多数模型只关注单一资产。本文提出OF-MATNet，利用多只纳斯达克上市资产的订单流失衡数据，通过基于Transformer的多轴注意力机制刻画跨资产的非线性依赖。在110只资产上的实验显示，其显著优于单资产基线及DeepLOB、TLOB等先进模型。",
+"en": "Proposes OF-MATNet, a Transformer with multi-axis attention that forecasts mid-prices from order flow imbalance of multiple Nasdaq-listed assets, outperforming DeepLOB and TLOB.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770431": {
 "tz": "冲击偏置注意力：用振幅驱动的时间核增强Transformer霍克斯过程",
@@ -6372,6 +7224,12 @@
 "zh": "研究大语言模型在金融表格数据提取和计算中的幻觉问题。作者提出一种基于掩码片段预测的自动化数据集构建方法，并用标普500公司年报构建评测集，系统评估主流大模型的内在幻觉模式。该框架为企业内部评测大模型提供了可复用的方法。",
 "en": "Introduces FAITH, an automated masked-span benchmark from S&P 500 annual reports for measuring intrinsic tabular hallucinations in financial LLMs.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3770434": {
+"tz": "面向ETF及其成分股的数据驱动交易流分解",
+"zh": "提出一种数据驱动的交易流分解方法，基于ETF与成分股的共现模式，以主成分分析降维、k-means++聚类替代已有的固定规则聚类。作者在每个簇内构建条件订单失衡的因子模拟组合，并对基准风险因子正交化。使用SPY及其成分股2018至2021年的数据，部分组合获得统计显著的夏普比率。",
+"en": "Decomposes ETF and constituent trade flows using PCA and k-means++, then builds factor-mimicking portfolios from cluster-conditional order imbalances with significant Sharpe ratios.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3770435": {
 "tz": "一体两面：大语言模型如何揭示年报中的双重叙事",
@@ -6397,6 +7255,12 @@
 "en": "Tests ten LLMs on 1,971 scenario variants from 73 real enforcement cases; larger models are more cautious yet swayed by incentives, and all models misjudge some trades.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3770440": {
+"tz": "自适应量子通道作为长记忆生成模型",
+"zh": "提出自适应量子通道，作为完全正保迹保持映射（CPTP）的历史依赖扩展，测量基底根据观测历史动态选择，使量子动力学呈非马尔可夫特性。作者将该框架用于学习限价订单簿中中间价的生成模型，结果能较准确地再现中间价变动及波动率状态的边际与联合分布。研究还分析了历史长度与适应策略对模型表现的影响。",
+"en": "Introduces adaptive quantum channels whose measurement bases depend on observation history, applied to generate limit order book mid-price dynamics that reproduce volatility regimes.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3771250": {
 "tz": "用深度学习优化方法对（粗糙）随机波动率模型进行蒙特卡洛校准",
 "zh": "金融机构需要快速准确地校准模型参数，传统做法要为每种模型单独编写校准程序。该研究提出自动蒙特卡洛校准（AMCC），把蒙特卡洛校准表述为深度学习问题，从而直接套用反向传播和基于梯度的优化方法。研究用标普500指数期权数据校准粗糙随机波动率模型，展示了该方法的灵活性。",
@@ -6415,11 +7279,23 @@
 "en": "Uses a GAN to turn noisy arbitrage-violating implied volatility surfaces into smooth, arbitrage-free ones, beating traditional smoothing in error and speed.",
 "date": "2026-12-19"
 },
+"v:10.1145/3768292.3771253": {
+"tz": "CMS-VAE：面向高保真加密市场模拟的策略感知变分自编码器",
+"zh": "加密市场波动剧烈且资产间依赖复杂，生成逼真合成数据对风险管理、回测和策略开发很重要。本文提出CMS-VAE，采用扩张卷积刻画长程时间依赖与跨资产相关性，并引入集成金融绩效损失（EFPL），使合成数据与策略的风险收益目标一致。实验显示，其预测误差最多降低96.8%，夏普比率提升1.4倍。",
+"en": "Proposes CMS-VAE, a dilated-CNN variational autoencoder with a strategy-aware loss that generates crypto market data, reducing prediction errors by up to 96.8%.",
+"date": "2026-12-23"
+},
 "v:10.1145/3768292.3771254": {
 "tz": "基于正则藤Copula的金融深度神经网络预测不确定性量化",
 "zh": "研究如何为多变量金融预测给出联合预测分布，刻画厚尾、偏态与资产间非对称依赖。作者在已训练的深度神经网络上增加正则藤（regular vine）Copula层，利用潜在表示作为条件进行采样，无需重新训练基础模型。在CDS、股票ETF和加密货币数据上，其预测区间与联合依赖校准优于若干现有方法。",
 "en": "Adds a regular-vine copula layer to pretrained DNNs for joint predictive distributions, improving interval sharpness and dependence calibration on CDS, ETF and crypto returns.",
 "date": "2026-12-19"
+},
+"v:10.1145/3768292.3771255": {
+"tz": "金融时间序列的上下文嵌入：状态空间视角",
+"zh": "提出一种学习金融时间序列上下文嵌入的框架，刻画各序列与其他序列随时间共同演化的关系。方法结合状态空间重构与贝叶斯非参数方法，并支持不确定性量化。在GICS行业板块分类中，其嵌入优于近期基准；在组合构建中，相似性篮子在滚动回测中取得更优的风险调整收益。",
+"en": "Proposes a state-space and Bayesian nonparametric framework for contextual time series embeddings, validated on GICS sector classification and portfolio construction.",
+"date": "2026-12-23"
 },
 "v:10.1145/3768292.3771256": {
 "tz": "融合叙事语义的金融波动率预测",
@@ -6505,6 +7381,12 @@
 "en": "Proposes HERMES, reconstructing graph diffusion histories via mean-field parameter estimation and GNN-guided MCMC, outperforming methods on 12 datasets.",
 "date": "2026-12-19"
 },
+"v:10.1145/3770855.3818120": {
+"tz": "AlphaMaster：兼顾可扩展性与多样性的双链反馈Alpha因子挖掘",
+"zh": "研究自动化因子挖掘中因子同质化、冗余多且衰减快的问题。作者提出AlphaMaster，将强化学习、生成流网络、大语言模型符号合成与遗传规划整合为生成与优化双链结构，并通过相关性感知的多样性约束抑制冗余。在CSI 500与CSI 1000（2010至2025年）上，其多项指标领先，例如CSI 500的IC为0.050、IR为1.464。",
+"en": "Presents AlphaMaster, a dual-chain alpha discovery framework with correlation-aware diversity that ranks first on most metrics for the CSI 500 and CSI 1000 indices.",
+"date": "2026-12-23"
+},
 "v:10.1145/3770855.3818264": {
 "tz": "第十二届时间序列挖掘与学习研讨会（MILETS）",
 "zh": "这是KDD 2026时间序列研讨会的说明，关注医疗、金融、娱乐和交通等领域时间序列数据的爆炸式增长，以及不规则采样、时空依赖和不确定性量化等挑战。研讨会希望连接理论与实践，鼓励AI、机器学习、统计等相关领域的投稿。",
@@ -6558,6 +7440,12 @@
 "zh": "研究超大规模有向图的GNN训练问题。图规模可达数百万节点、数十亿条有向边，超出硬件限制，而现有方法多只处理无向图，忽略了欺诈检测所需的方向信息。作者提出有向图蒸馏框架Dir-GD，先用社区检测把有向图划分为子图进行分布式训练，再聚合参数，得到保留拓扑与方向性的紧凑合成图。摘要报告在百万节点的soc-pokec数据集上，0.001蒸馏比例下准确率超过91%。",
 "en": "Proposes Dir-GD, a distributed directed-graph distillation method reaching over 91% accuracy at 0.001 distillation ratio on a million-node graph.",
 "date": "2026-12-19"
+},
+"v:10.1145/3774904.3792185": {
+"tz": "CEX与DEX套利机会的隐马尔可夫模型分析",
+"zh": "研究去中心化交易所与中心化交易所之间的套利机会，做市商报价滞后于外部市场价格，为套利者提供了空间。作者利用以太坊主网交易日志拟合随机网格优化模型，比较不同金融数学方法。结果表明，隐马尔可夫模型结合跳跃扩散后，对套利次数与利润的估计比传统双参数Black-Scholes模型更贴近实际。",
+"en": "Estimates arbitrage trades and profits between Ethereum AMMs and external markets using hidden Markov models combined with jump diffusion, outperforming two-parameter Black-Scholes models.",
+"date": "2026-12-23"
 },
 "v:10.1145/3774904.3792306": {
 "tz": "双向思考：面向大语言模型文本事件预测的推理与自我纠错方法",
@@ -6745,17 +7633,53 @@
 "en": "Linear probes on residual streams detect confident hallucinations in FinQA better than output-level baselines (AUROC 0.68-0.77 vs 0.55-0.63), suggesting a triage tool for human review.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858689": {
+"tz": "同均值、相反结果：异质交易者多智能体强化学习中的参数共享",
+"zh": "研究交易者的私人信息质量存在差异时，多智能体强化学习中的参数共享会带来什么影响。作者在合成市场中训练共享与独立的PPO策略，并以基于价值的学习器和固定信号规则作为基线。结果显示，交易成本上升后，共享策略使信息最好的交易者利润最低，信号噪声与利润的相关性由−0.98变为+0.88；独立策略则在各成本水平下保留了信息溢价。",
+"en": "Studies parameter sharing among reinforcement-learning traders with heterogeneous signal quality, finding that shared policies reverse the information premium as transaction costs rise.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858692": {
+"tz": "基于速度与状态感知的日内期权市场操纵检测及可解释归因",
+"zh": "研究日内期权市场操纵的检测问题。作者利用市场状态的速度而非水平构建分钟级检测流程，并用SHAP对每个告警进行解释。在印度BANKNIFTY指数期权的锁定测试集上，普通自编码器识别出监管认定的10个操纵日中的全部10个；将HMM推断的市场状态纳入后，召回有所下降，精度仍接近25%。该特征形态也可迁移到美国薄交易股票案例中，AUC分别为0.91和0.81。",
+"en": "Detects intraday options manipulation from state-velocity signatures, recovering all ten regulator-identified days on a locked BANKNIFTY test with SHAP explanations for each alert.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858696": {
+"tz": "基金配置建议中的公开披露可恢复性",
+"zh": "研究仅依据公开披露信息构造的候选集，能否恢复基金之后实际报告的可行配置。作者构建了包含295,182份基金报告、14,073个基金系列的面板，用经验授权代理界定可行区域，并比较考虑可行性的推荐规则。结果显示，偏离经验可行区域的报告在下一期的配置变化显著更大；持续性排序菜单覆盖了41%的测试报告，高于所有受限于代理的学习排序器。",
+"en": "Tests whether candidate fund allocations built from public disclosures can recover feasible allocations reported later, finding that a persistence ranking covers 41% of test reports.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858698": {
 "tz": "面向多期限公司事件预测的候选日期排序",
 "zh": "分红、财报发布和股东大会等周期性事件的时点具有经济意义，但以往方法很少直接优化日期顺序。该研究把事件日期预测重构为对特征化日历日期的排序学习，且与模型无关。在分红日期预测中，三类排序方法的精确命中率为51.6%至54.0%，高于最强事件时间基线的47.2%。",
 "en": "Reformulates corporate event-date prediction as learning to rank calendar dates; on dividend dates, the best ranking methods reach 51.6-54.0% exact hit rate versus 47.2% for a time-to-event baseline.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858699": {
+"tz": "加密期权曲面的修复风险量化",
+"zh": "研究加密期权原始报价被修复为价格曲面时，不同但均可接受的修复方式如何影响希腊字母、对冲量与风险度量。作者在Deribit BTC和ETH期权链上比较L2投影与平滑惩罚修复，并提出神经投影修复NN-Proj。结果显示，中位数的现货伽马差距约为匹配的L1–L2对照的近20倍；对一百万美元的风险逆转，切换修复方式使对冲名义金额中位数变化18.62个基点。",
+"en": "Shows that equally admissible repairs of Deribit option quotes shift hedge notionals by 18.62 basis points for a USD 1 million risk reversal.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858702": {
+"tz": "超越多腿组合捷径的已完成通道分类审计：基于加密期权RFQ的证据",
+"zh": "研究Deribit加密期权询价（RFQ）通道与传统双边大宗交易在可比成交之间能否区分。作者使用239,904笔BTC和ETH期权组合，采用嵌套经济特征组、固定时间测试和分层配对AUC进行审计。结果显示，两类已完成通道之间存在中等程度的条件可分性；在更细的匹配下，结构细节与原生风险特征分别为LightGBM增加0.025和0.040的匹配AUC。",
+"en": "Audits whether Deribit RFQ-executed crypto option packages remain distinguishable from bilateral blocks after matching on structure, finding only moderate conditional separation.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858703": {
 "tz": "JaxMARL-BC：几秒内完成宏观经济建模的多智能体强化学习",
 "zh": "多智能体强化学习（MARL）能在模拟经济中纳入大量异质决策者，但宏观领域采用较慢，一是缺少与DSGE模型的共同参照，二是训练时间过长。该研究提出基于JAX加速的模拟器JaxMARL-BC，训练速度比参考实现快75至724倍，可扩展至20万个独立学习的家庭。模型在已知的DSGE极限情形下得到验证。",
 "en": "JaxMARL-BC trains multi-agent RL business-cycle economies 75-724x faster than the reference, scaling to 200,000 learning households and verified against DSGE limits.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858713": {
+"tz": "先训练，选择性部署：加密市场中带前向门控的模型替换",
+"zh": "研究加密永续合约的概率预测模型在持续再训练后，是否应立即替换在线模型。作者提出Shadow Before Swap策略：在后台热训练挑战者，用同一周的延迟标签与现役模型比较，只有配对负对数似然超过预设优势时才晋升。在两段共48周的币安历史回放中，该策略相对日历替换降低NLL 0.1472%，部署模型变动减少78.4%。",
+"en": "Proposes Shadow Before Swap, a deployment policy that promotes retrained crypto forecasters only after a paired likelihood advantage, reducing deployed model changes by 78.4%.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858715": {
 "tz": "记忆与自我进化：当具备认知框架的代理遇上市场范式转换",
@@ -6769,11 +7693,23 @@
 "en": "Maps a filtered clique forest of 94 firm characteristics into a sparse homological network with about 80x fewer parameters, matching a 3-layer benchmark and improving cross-sectional correlation.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858730": {
+"tz": "FinEntropyBench：熵能说明市场效率的什么问题",
+"zh": "研究金融收益序列中的熵统计量能否可靠地衡量市场效率。作者提出FinEntropyBench，用解析与预言真值、多种熵估计器和计量检验来验证估计量，并在16组公开日频市场序列上比较符号与幅度的代码增益。结果显示，原始幅度代码增益平均为每日0.0150比特，符号增益平均为-0.0009，且在错误发现控制下没有符号结果通过检验。",
+"en": "Introduces FinEntropyBench, a benchmark that validates entropy estimators before market-efficiency rankings, and finds that sign-based code gains do not survive false-discovery control.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858732": {
 "tz": "Sylvester：开放金融数据上生命周期感知实体解析的基准与实证研究",
 "zh": "跟踪法律实体在并购、更名、分拆中的变化是合规工作的难点，但现有基准多为快照式。该研究发布Sylvester，含125,519个来自GLEIF、SEC EDGAR和Wikidata的标注实体对，并按时间、事件类型和辖区设留出测试集。由于名称相似性在发布样本池上具反向预测性，研究在三类候选池上评估方法。",
 "en": "Sylvester benchmarks lifecycle-aware entity resolution on 125,519 pairs; cross-encoders transfer best, yet end-to-end Hits@1 is only 21-39% because candidate retrieval misses successors.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858738": {
+"tz": "TRACE-Default：具有时间校准和容量约束的企业违约早期预警",
+"zh": "研究企业违约模型能否在有限审查容量和时间漂移下提供可用的早期预警。作者提出TRACE-Default评估框架，使用1999至2018年美国78,682个企业年度样本，比较逻辑回归、XGBoost和LSTM。结果显示，逻辑回归在主要保留期内PR-AUC最高，XGBoost在滚动折中平均PR-AUC最高；多数容量差异经多重检验校正后并不显著，时间验证与校准比单纯增加模型复杂度更可靠。",
+"en": "Presents TRACE-Default, a capacity-constrained early-warning framework finding that temporal validation and calibration are more reliable than added model complexity for corporate default.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858739": {
 "tz": "更多提及，更少信息？诊断Reddit嵌入在波动率预测中的身份与对齐",
@@ -6781,17 +7717,59 @@
 "en": "Diagnostics show most WSB-embedding volatility fit reflects firm identity; adding embeddings to HAR cuts MSE only 1.22%, vanishing under alignment shuffling and after 2019.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858745": {
+"tz": "记忆即回放：流动性陷阱经济中的强化学习",
+"zh": "研究强化学习家庭在目标稳态与陷阱稳态之间形成通胀预期的规则，如何产生经验效应。作者在新凯恩斯经济中模拟重叠世代家庭，比较两种学习规则：非策略更新（同时更新菜单中所有预测的价值）与策略更新（仅更新所采用预测的价值）。结果显示，非策略更新稳健地再现了经验效应，策略更新则几乎没有影响，提示家庭可能采用非策略学习。",
+"en": "Models overlapping cohorts of reinforcement-learning households in a New Keynesian economy, showing that off-policy updating reproduces experience effects in inflation forecasts while on-policy updating does not.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858747": {
+"tz": "利差不定价竞争对手的信息：学习型做市均衡的认证比较静态分析",
+"zh": "研究在随机报价博弈中，一家做市商的信息变得更精确时，未知情做市商是否会扩大买卖价差。作者用独立强化学习训练报价策略，并以精确动态规划求解单智能体情形作为基准。结果显示，在所考察的各类设定中，未知情做市商的平均价差都没有随对手精度提高而扩大；竞争较弱时其斜率与零在统计上等价，竞争较强时价差反而收窄。",
+"en": "Finds that uninformed market makers' quoted spreads do not widen when a rival becomes better informed, based on learned quoting strategies in a stochastic game.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858750": {
+"tz": "贸易政策不确定性下的家庭资产选择：基于深度算子网络",
+"zh": "研究贸易政策不确定性如何影响家庭的股票与债券配置。作者将Merton组合模型扩展为跳跃扩散系统，并用多输入深度算子网络（DeepONet）求解Hamilton–Jacobi–Bellman方程，softmax输出保证权重可行。在1,500组测试配置中，带傅里叶特征的版本股票权重平均绝对误差为0.436个百分点，评估策略约需256毫秒，而数值求解需约123秒。",
+"en": "Solves a jump-diffusion Merton portfolio model under trade policy uncertainty with a Fourier-feature DeepONet, achieving an equity-weight error of 0.436 percentage points.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858756": {
+"tz": "历史条件路由的影子评级：来自市政债的证据",
+"zh": "研究对未评级市政债进行影子评级的问题，即在发行时依据发行利差、结构和历史市场证据预测参考评级。作者提出按发行人历史进行固定路由的策略：无历史的发行人交给检索增强的大语言模型，有历史的发行人交给历史感知的梯度提升树。在美国市政债的样本外检验中，该策略总体误差最低，大语言模型仅对无历史发行人带来收益，并处理了23.4%的债券。",
+"en": "Proposes routing municipal bonds by issuer history, sending no-history issuers to a retrieval-grounded LLM, which yields the lowest overall error among the policies tested.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858757": {
+"tz": "OSCAR：在选择性和延迟标签下用于可审计金融筛查的认证在线学习",
+"zh": "研究制裁、反洗钱和支付欺诈筛查系统在部署后如何安全地更新自动放行规则。作者提出OSCAR框架，在有限个可审计规则中进行安全的在线选择，并以有限样本置信上界为每项策略提供证书，以高概率保证其危险自动放行率低于监管阈值。实验显示，与静态部署相比，OSCAR能吸收新到期的质检反馈，显著减少分析师的人工复核量。",
+"en": "Proposes OSCAR, a framework that selects screening rules online with finite-sample safety certificates, significantly reducing analyst review burden compared with static deployment.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858763": {
 "tz": "FinLifeBench：从长期银行对话中穷尽重建人生事件与财务状态",
 "zh": "银行助手需要在日常对话中持续维护完整、最新且可追溯的客户记录。该研究构建FinLifeBench，基于6000段韩语银行对话，考察模型能否找出全部生活事件，并重建34条财务状态路径。在11个大模型上，随会话数从15增至300，事件召回率从0.591降至0.445。",
 "en": "FinLifeBench tests 11 LLMs on reconstructing life events and financial states from 6,000 Korean banking sessions; recall drops from 0.591 to 0.445 and superseded facts persist.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858775": {
+"tz": "单次回测能否否决策略却无法验证模型替换：多智能体Black–Litterman资产配置中的LLM栈敏感性",
+"zh": "研究在多智能体Black–Litterman资产配置中，替换大语言模型是否会改变策略表现。作者在14个标的的60/40代理组合上，将开源32B模型替换为分层前沿模型栈，回测期为2019至2024年。结果显示，两套模型相对被动基准与规则启发式控制组，分别每年损失3.5%和4.7%，且均无预测能力；替换改变了观点，但对收益的影响在10个基点成本下不显著。",
+"en": "Shows that swapping an open 32B model for a frontier LLM stack changes return views in a multi-agent Black–Litterman strategy, while both stacks lose value against passive benchmarks.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858780": {
 "tz": "学习SABR模型",
 "zh": "SABR模型是利率波动率建模的基础，但常用的Hagan解析近似在高波动率、长期限和价外期权上精度下降，并可能产生套利。该研究开发SABR DNN，通过监督学习，在超过2亿个数据点的利率Cap/Floor波动率曲面上学习SABR动态，期限可至30年。该网络可对真实市场波动率曲面进行精确校准。",
 "en": "Trains a deep network on over 200 million Monte Carlo-simulated cap/floor volatility points to learn SABR dynamics, calibrating to market surfaces without retraining across dates.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858789": {
+"tz": "在何处能够修正选择偏误：上市企业范围内征信评级的部分识别视角",
+"zh": "研究银行将机构评级映射到内部评级体系时，因评级企业集中于大型企业而产生的选择偏误能否被修正。作者以6,866家日本上市企业、120,337个企业年度样本为例，采用部分识别方法。结果显示，最大企业区段在条件可忽略假设下可得点估计，其中A级占比由51%降至43%，BBB级由28%升至43%；小企业尾部只能给出界限，在规模相关的随机占优假设下，至少89%的反事实质量为BBB级或以下。",
+"en": "Applies partial identification to correct selection bias in solicited credit ratings for 6,866 Japanese listed firms, bounding counterfactual ratings for smaller firms rather than point estimating them.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858798": {
 "tz": "面向截面波动率预测的机制门控残差专家混合模型",
@@ -6805,11 +7783,23 @@
 "en": "Proposes Hawkes-Structured Network, a learnable mixture-of-exponentials filter for RL market making, with non-asymptotic bounds, outperforming general neural architectures.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858807": {
+"tz": "学习Gerber阈值的决策聚焦学习",
+"zh": "研究含硬阈值和归一化计数的已部署估计器如何进行决策聚焦学习。作者提出DiffGerber，从实现的组合风险中学习Gerber协方差统计量的阈值，前向始终使用硬统计量以保证部署一致，反向传播则经过全局最小方差决策的解析灵敏度。在市值前100的股票池中，年化波动率由14.04%降至13.76%。",
+"en": "Introduces DiffGerber, which learns a hard Gerber covariance threshold from realized portfolio risk, cutting annualized volatility from 14.04% to 13.76% on a top-100 universe.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858809": {
 "tz": "同一市场，不同像素：不变性训练能否修复金融视觉模型？",
 "zh": "价格图表会因颜色、背景等视觉选择而不同。该研究测试同一组价量数据换成深色模式后，图像模型的预测是否仍然一致：在37只ETF的1,036次预测中，对数波动率平均绝对误差从0.355升至0.731。训练时惩罚两种样式的预测分歧后，深色模式下的预测变化平均下降94.1%。",
 "en": "Penalizing disagreement across two chart styles cuts dark-mode prediction shifts by 94.1% in an image volatility model, while preserving accuracy on the original style.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858812": {
+"tz": "研究分工：LLM投资团队中的信息获取与独立账簿容量",
+"zh": "研究LLM投资团队中，模型数量与信息获取方式如何共同决定独立决策账簿的广度。作者提出有效账簿曲线，在固定模型路线、标的、日期和提示等条件下，比较共享信息与分割信息两种分配方式。结果显示，在七个席位下，共享访问只产生2.05个有效账簿，混合分配和分域分配分别为3.98和3.89个，且混合分配的提示词元数减少68%。",
+"en": "Introduces the Effective-Book Curve, showing that splitting evidence across seats in an LLM investment team yields more independent books than shared access.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858813": {
 "tz": "SlipClock：加密货币期货中评估金融AI策略的条件显示深度成本基准",
@@ -6817,17 +7807,35 @@
 "en": "SlipClock prices frozen crypto-futures orders against minute-level L2 displayed depth, finding 99% of cost from depth beyond the best quote and costs of 6.7-56.1 bp across strategies.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858816": {
+"tz": "超越准确率：AI驱动投资流程中的偏见检测框架",
+"zh": "研究投资流程中用于护栏的LLM检测器如何选型。作者构建了包含25类偏见、4个家族、5012条输入的基准，并提出Sentinel架构，使每个被选中的偏见都产生一条审计记录。作者还设计了5维敏感性测试并评估7个检测器，发现相近的基准F1可能掩盖不同的扰动失效和政策阈值表现，因此准确率不足以支撑部署选择。",
+"en": "Proposes a 25-bias investment benchmark and a five-axis sensitivity protocol, showing that similar benchmark F1 scores can hide different failures across seven detectors.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858822": {
 "tz": "用Forma长期预测完整财务报表",
 "zh": "以往很少有研究同时预测一年以上的完整财务报表，但估值中大部分企业价值正位于这一区间之后。该研究发布ProForma-20Q基准，预测78个报表科目1至20个季度后的数值。提出的Forma模型把报表视为（科目、季度、数值）元组，在该基准上优于多类基线，且随预测期拉长优势扩大。",
 "en": "Forma, a transformer over (account, quarter, value) tuples, forecasts 78 statement items up to 20 quarters ahead and beats ML, gradient boosting, TSFM and frontier LLMs on ProForma-20Q.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858832": {
+"tz": "集中流动性提供中强化学习的执行感知基准",
+"zh": "研究强化学习在Uniswap v3集中流动性做市中的表现。作者构建了CLEB基准，使用来自2,260万笔以太坊主网交换的六个资金池，统一控制手续费核算、无数据泄露的模型选择、可执行的动作几何和运营成本。在守恒且逐笔计费的设定下，所有策略的平均表现都低于持有，且没有一种算法在各资金池中占优，活跃流动性提供更像损失缓释。",
+"en": "Introduces CLEB, an execution-aware benchmark showing that reinforcement learning policies for Uniswap v3 liquidity provision fail to beat holding, characterizing it as loss mitigation.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858833": {
 "tz": "SAiFE-gym：面向集中流动性自动做市的模型环境",
 "zh": "集中流动性恒定乘积做市中，流动性提供者可动态调整价格区间，从而影响手续费收益。该研究提出Python模块SAiFE_gym，把这类市场的微观结构拆成可组合的组件，并用向量化方法提升扩展性。研究还在多种市场条件下评估了强化学习代理的表现。",
 "en": "Presents SAiFE_gym, a vectorized Python module of simulation environments for concentrated-liquidity AMMs, and demonstrates RL liquidity-provision agents across market conditions.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858837": {
+"tz": "金融文本中情态因果抽取的审计与修复",
+"zh": "研究金融文本中因果陈述的抽取问题，提出情态因果框架（MCF），以保留情态、承诺和机构主体信息。作者审计了一个开源抽取流程，发现全文段基线在所用FinCausal分词重叠指标上优于两个抽取器，并据此提出可溯源的验证协议。验证后的学生模型在精确片段定位上超过基座模型，但在利率方向预测的下游任务中，仅在狭窄设定下有收益。",
+"en": "Audits an open causal-extraction pipeline for financial text, showing that a whole-passage null baseline outperforms it, and repairs it with a provenance-aware verification protocol.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858839": {
 "tz": "面向动态多空组合配置的不确定性条件分层专家路由",
@@ -6841,17 +7849,53 @@
 "en": "Across 96,600 prompts, identity shifts equity recommendations from 4.78 to 10.34 points as financial facts disappear; ablating one axis just moves reliance elsewhere.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858848": {
+"tz": "让尾部约束真正生效：CVaR约束组合强化学习的两种静默失效",
+"zh": "研究用强化学习训练的组合分配器，在以CVaR拉格朗日惩罚控制尾部风险时的失效问题。作者指出两种静默失效：惩罚与收益的尺度不一致时，约束始终不起作用；单一压力窗口可能颠倒滚动样本外的排名。作者加入决策时滤波器，在预测CVaR超出预算时转向最小方差组合，使预算突破率由75.1%降至7.4%，并在两个ETF股票池上得到显著的尾部风险降低。",
+"en": "Identifies two silent failure modes in CVaR-constrained reinforcement learning portfolios and adds a decision-time filter that cuts budget breaches from 75.1% to 7.4%.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858849": {
 "tz": "从提取误差到决策成本：金融大模型抽取流程的压力测试",
 "zh": "大模型常作为金融流程的抽取层，但通常只用字段级准确率评估。该研究提出考虑决策的压力测试框架，衡量错误对截面RankIC的下降。在28,857份财报8-K事件中，方向反转是最具破坏性的错误；在380份人工标注样本中，方向不一致约占29.8%，但多为轻微的一步之差，未观察到符号反转。",
 "en": "Stress-tests LLM extraction on 28,857 8-K events: sign reversals are most damaging but unobserved in a 380-sample audit, so prevalence and severity should both guide validation.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858854": {
+"tz": "已部署信贷模型的推理时公平层：审计要求与失效模式",
+"zh": "研究对已部署的信贷模型加装推理时公平层的审计要求与失效模式。作者以DeBiasTransform为例，在不改动冻结分类器的前提下，用审计样本拟合变换层。在马里兰HMDA样本上，p%规则指标由53.7提高到73.3，仍低于80的启发式标准；在未调参的第二地区仅提高4.4个百分点。作者同时指出，公平指标改善可能只是因为预测信息减少。",
+"en": "Examines inference-time fairness layers for frozen mortgage credit models, showing that a p%-rule gain on Maryland HMDA data falls short of 80 and may reflect less information.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858858": {
+"tz": "AssetPAG：神经网络组合的提案授权与治理",
+"zh": "研究神经网络组合模型给出的配置方案何时应被采纳、何时需要干预。作者提出AssetPAG治理层，将神经提案与市场状态预测进行比较：两者一致则保留提案，冲突则做出恢复一致的最小调整。在Bloomberg宽基指数面板上，该方法保留收益、降低波动和下行风险并提高夏普比率；在可交易ETF上，样本外下行风险同样降低，风险调整后表现改善。",
+"en": "Proposes AssetPAG, a governance layer that amends neural portfolio proposals only when a regime prediction conflicts with them, reducing downside risk on index and ETF panels.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858859": {
 "tz": "FUSE：基于不确定性感知选择与估计的因子学习",
 "zh": "可投资的潜在因子模型需要决定构造哪些因子、哪些因子能获得可预测的回报，以及如何组合成投资组合。该研究提出可微框架FUSE：条件自编码器构造候选因子，概率预测器估计因子收益分位数，并保留预测幅度相对不确定性较大的因子。随后，岭正则化的随机折现因子层为资产定价并生成个股权重。",
 "en": "FUSE jointly learns factors, uncertainty-aware selection and an SDF pricing layer; a tangency ensemble reaches net Sortino 2.60 and Sharpe 1.49 on US equities, 2000-2024.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858867": {
+"tz": "SPY美式看涨期权TP2违规的机器学习条件交易",
+"zh": "研究SPY美式看涨期权中的TP2违规能否被盈利地交易。作者先通过合约级检验区分提前行权的影响与欧式基准下的违规，再在六个滚动测试期中比较LightGBM、MLP、TP2专用Transformer和逻辑回归的条件选择。若对全部候选交易计入佣金，会亏损约1,252万美元；而各类模型选出的子集在样本外均取得正的总盈亏，说明交易应视为条件选择问题。",
+"en": "Tests whether TP2 violations in SPY American call options can be traded profitably, finding that learned selection of candidates yields positive out-of-sample P&L in walk-forward tests.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858869": {
+"tz": "网格就是阿尔法：LLM事件驱动交易中的有效多重性与置换零假设",
+"zh": "研究大语言模型事件驱动交易研究中，因报告的配置网格过大而被低估的多重检验问题。作者基于2,978份SEC 8-K文件和三个开源模型，构建了包含7,776个配置的预注册网格，其年化夏普比率在-3.85至2.46之间。作者用置换基准衡量有效多重性，结果显示置换分数后的网格最佳夏普为2.72，高于真实流程的2.46（p=0.746）。",
+"en": "Measures the effective multiplicity of an LLM event-driven trading grid of 7,776 configurations, finding that a permutation benchmark reaches a higher best Sharpe than the real pipeline.",
+"date": "2026-12-23"
+},
+"v:10.1145/3858063.3858871": {
+"tz": "不变算子学习在隐含波动率预测中的应用",
+"zh": "研究不变算子学习能否改进隐含波动率曲面的多步预测。作者先由稀疏且有噪声的期权报价，用HyperIV重构平滑的SPX日度隐含波动率曲面，再用iMOOE框架进行预测，并与参数化的Black–Scholes方法及非参数函数基准比较。结果显示，短期限内持续性模型仍具竞争力，而iMOOE在中长期限上相对更好，且结论在不同曲面构建方法下稳健。",
+"en": "Applies invariant operator learning (iMOOE) to forecast SPX implied volatility surfaces over 1 to 20 trading days, performing relatively better than persistence at longer horizons.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858872": {
 "tz": "基于蒙特卡洛树搜索的高维金融回归特征选择",
@@ -6883,6 +7927,12 @@
 "en": "SLM-Multi (four Gemma 4 E4B roles with debate) earned 18.28% net return versus 16.57% for a single Gemini 2.5 Flash agent over 15 monthly rebalances in ten six-stock portfolios.",
 "date": "2026-12-19"
 },
+"v:10.1145/3858063.3858898": {
+"tz": "基于专家知识库可解释检索的生产级金融教育助手",
+"zh": "介绍AIDA，一个已投入使用的意大利语金融教育助手，由89条专家整理的知识库、检索、Gemini生成和来源溯源构成。在150题的审核中，对116个有知识库覆盖的问题，其检索的Hit@5为0.845、MRR为0.652，但与其他方法的比较属于事后分析。专家评分显示正确性为1.513/2、有据性为0.967/2，有4题的回答不安全。",
+"en": "Describes AIDA, a deployed Italian financial-education assistant whose retrieval over an expert-curated knowledge base is evaluated against several post hoc baselines.",
+"date": "2026-12-23"
+},
 "v:10.1145/3858063.3858899": {
 "tz": "BookDiT：减少限价订单簿世界模型中的自回归滚动漂移",
 "zh": "长期市场模拟需要模型自主滚动时保持结构有效。该研究提出BookDiT，一种流匹配扩散Transformer，生成十个价位的订单簿状态并保证价差为正。在LOB-Bench综合L1指标上它为0.249，略逊于消息模型的0.228；剔除时钟后的18项统计中则为0.193对0.219，BookDiT更优。",
@@ -6900,6 +7950,12 @@
 "zh": "企业财报常跨越多个高频收益区间，若基准的预测目标早于模型可用的文本或音频输入完整的时刻，就会出现事件内部的时点错配。该研究提出可得性契约，要求基准说明输入边界、可得性证据、结果起点及所支持的结论。在24家公司的552场财报电话会议上，只改变时点定义，收益符号就有9.4%的翻转。",
 "en": "Introduces an Availability Contract for earnings-call benchmarks; shifting the outcome clock flips return signs for 9.4% of calls and raises MSE by 18-21%.",
 "date": "2026-12-19"
+},
+"v:10.1145/3858063.3858907": {
+"tz": "衰减缓冲：中位数三价格标记如何重新安排去中心化永续交易所的清算",
+"zh": "研究去中心化永续合约交易所Hyperliquid的标记价格规则在清算级联中的作用。作者使用394天的60秒市场状态数据和310天的账户快照，指出该规则主要重新安排清算时间而非阻止清算，并估计缓冲的时间常数约为140秒。研究还发现，相关冲击下的脆弱性曲面与公布的清算价格关系不固定，去杠杆方差的93%出现在同一天之内。",
+"en": "Examines how Hyperliquid's median-of-three mark price retimes rather than prevents liquidations during a cascade, using 394 days of market-state data.",
+"date": "2026-12-23"
 },
 "v:10.1145/3858063.3858910": {
 "tz": "ACE-RL：面向自主做市商策略级治理的反事实审计信号",
@@ -6925,6 +7981,12 @@
 "en": "Models credit card transactions with attention and 3D convolution to detect fraud end to end, beating baselines on real data.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v34i01.5415": {
+"tz": "生成逼真的股票市场订单流",
+"zh": "研究基于生成对抗网络（GAN）生成高保真股票市场数据，提出条件Wasserstein GAN模型Stock-GAN来捕捉订单的历史依赖。生成器纳入模拟拍卖机制并利用订单簿构造增强订单历史。在合成与真实市场数据上，生成数据与真实数据接近，并与多种基线生成模型进行了比较。",
+"en": "Generates realistic stock market order streams with Stock-GAN, a conditional Wasserstein GAN with auction-mechanism components, and finds the output close to real data.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v34i01.5445": {
 "tz": "将专家投资观点信号纳入股票预测：一个深度学习框架",
 "zh": "研究问题是社交媒体上的投资评论具有时效性和目标相关性，且发布者可靠性不同，但既有方法未充分利用这些特点。方法是提出三部分框架：时效与目标感知的立场检测模型MFN，基于专家的动态立场聚合，以及股价涨跌预测。在真实数据上，框架提升了观点挖掘与个股预测效果。",
@@ -6942,6 +8004,12 @@
 "zh": "研究问题是加密货币交易所热钱包中应保留多少在线资产，既要支持提现又要降低被盗风险。方法是提出基于深度学习的阈值估计框架Shoreline，依据历史钱包活动与动态交易网络估计热钱包的最优阈值。作者在某交易平台的真实交易数据上进行了实证研究。",
 "en": "Estimates optimal hot-wallet reserve thresholds for crypto exchanges with a deep learning framework on historical wallet and trading network data.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v34i01.5478": {
+"tz": "基于随机神经网络的带基数约束指数跟踪",
+"zh": "部分复制指数跟踪旨在用指数的部分成分股构建跟踪组合，带有ℓ0约束时优化问题为NP难问题。研究提出一种可扩展的连接主义模型，通过新的重参数化方法并用随机神经网络求解。以标普500指数十多年的数据为样本，该模型跟踪误差最低，并在多种组合规模下表现稳定。",
+"en": "Solves cardinality-constrained index tracking with stochastic neural networks and a reparametrisation, achieving the lowest tracking error across portfolio sizes on S&P 500 data.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v34i02.5587": {
 "tz": "基于模仿深度强化学习的自适应量化交易",
@@ -6966,6 +8034,12 @@
 "zh": "研究问题是如何把伦理约束嵌入AI应用，使其与人类价值对齐。方法是提出伦理设计嵌入框架EPbD，用深度神经网络同时建模功能条件与伦理条件，结合形式化知识推理与伦理增强的训练数据进行归纳学习。在数字信贷银行应用的数据上，结果显示分类准确率与伦理合规可以兼顾并可调节平衡。",
 "en": "Proposes embedding ethics by design in deep neural networks and shows on digital lending data that accuracy and ethical compliance can be balanced.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v34i04.6087": {
+"tz": "众筹动态追踪：强化学习方法",
+"zh": "众筹资金进展预测需要刻画投资者与项目之间的决策关系。研究提出基于轨迹的连续控制算法TC3，用行动者—评论家框架建模投资者与项目的互动，并把资金序列分为快速增长和慢速增长两类，扩展出TC3-Options。在Indiegogo数据集上的实验验证了方法有效，并证实TC3-Options学到的整体模式为U形。",
+"en": "Proposes TC3-Options, an actor-critic reinforcement learning method that tracks crowdfunding progress and finds the learned overall pattern is U-shaped on Indiegogo data.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v34i04.6102": {
 "tz": "基于多层逻辑感知机与随机二值化的透明分类",
@@ -7014,6 +8088,12 @@
 "zh": "研究问题与完整版相同，即加密货币交易所热钱包在线资产的阈值设定，目标是降低运营被盗风险。方法是提出基于深度学习的Shoreline框架，利用历史钱包活动和动态交易网络估计最优阈值。该文为短篇摘要，摘要中未给出定量结果。",
 "en": "Short version of Shoreline, a deep learning framework that estimates hot-wallet thresholds from wallet activity and trading networks.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v35i1.16077": {
+"tz": "基于属性驱动图注意力网络的动量溢出股票预测",
+"zh": "研究上市公司之间的动量溢出效应对股价趋势预测的影响。针对预定义关系图引入噪声、传统图卷积忽略节点属性的问题，作者提出属性驱动图注意力网络（AD-GAT），将关联公司与源公司的属性相乘，并通过无掩码注意力从市场信号中推断动态关系。在标普500三年数据上，该模型优于GCN、eLSTM和TGC等方法。",
+"en": "Proposes AD-GAT, an attribute-driven graph attention network that infers dynamic firm relations to predict stock trends, outperforming GCN, eLSTM and TGC.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v35i1.16083": {
 "tz": "基于预言机策略蒸馏的通用交易执行",
@@ -7111,6 +8191,12 @@
 "en": "Proposes JEL, an end-to-end neural entity linker that matches company names in financial news to a knowledge graph, deployed for alerts at JPMorgan Chase.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v35i18.17936": {
+"tz": "基于条件变分自编码器与知识蒸馏的长篇金融报告生成",
+"zh": "研究如何根据一条新闻自动生成长篇金融报告，难点在于缺乏足够的背景知识支撑长文本生成。作者提出基于条件变分自编码器（CVAE）的方法，从新闻与报告配对的语料中蒸馏外部知识。实验结果表明，该方法达到了最优（SOTA）性能。",
+"en": "Generates long financial reports from news using conditional variational autoencoders that distill knowledge from news-report data, reaching state-of-the-art performance.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v35i18.17984": {
 "tz": "基于机器学习的自然灾害智能体建模预测",
 "zh": "研究问题是飓风路径预测等现有模型在速度与误差上存在局限，错误预测会影响疏散决策。方法是构建机器学习智能体模型（ML-ABM），用双向时间分布式长短期记忆网络预测飓风路径，并以NetLogo实现多智能体展示。模型与美国国家飓风中心的五年平均预报误差及BCD5误差模型做了基准比较。",
@@ -7129,11 +8215,23 @@
 "en": "Hybridizes deep RL and constraint programming via dynamic programming, beating stand-alone RL and CP on three hard combinatorial problems.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v35i5.16568": {
+"tz": "耦合宏观、行业与微观金融指标的低不确定性股票表征学习",
+"zh": "研究股票走势预测中因数据与建模不确定性导致的泛化能力不足问题。作者提出基于Copula的对比预测编码（Co-CPC）方法，先建模行业与异质宏观经济变量之间的依赖关系，再引入宏观-行业语境，以自监督方式学习股票表征。在两个典型股票数据集上的实验验证了该方法的有效性。",
+"en": "Learns stock representations via copula-based contrastive predictive coding that conditions on macro-sector context for stock movement prediction.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v35i5.16582": {
 "tz": "面向消费贷款欺诈检测：带角色约束条件随机场的图神经网络",
 "zh": "研究问题是多人以卖家、中介等不同角色串通申请欺诈性消费贷款，仅依靠个人属性和历史行为的方法难以识别。方法是提出GRC模型，用图神经网络结合自注意力刻画多类关系，并用角色约束的条件随机场使同角色用户的表示相近。在支付宝的大规模汽车贷款场景中取得了当前最优的检测结果。",
 "en": "Graph neural network with role-constrained conditional random field detects collusive consumer loan fraud, reaching state-of-the-art results on Alipay data.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v35i5.16594": {
+"tz": "面向事件型企业画像的自监督原型表征学习",
+"zh": "研究基于企业事件序列的动态企业画像问题。传统方法或依赖领域知识，或以任务特定的监督学习实现，难以服务多种下游应用。作者提出自监督原型表征学习框架SePaL，利用事件图拓扑信息与四个置换不变的自监督信号学习企业表征，并用少量标注数据微调至股价跳升预测与企业违约风险评估。",
+"en": "Learns self-supervised corporate representations from event graphs that can be fine-tuned with few labels for stock price spike prediction and default risk evaluation.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v35i8.16908": {
 "tz": "UAG：用于防御对抗攻击的不确定性感知注意力图神经网络",
@@ -7171,6 +8269,12 @@
 "en": "Releases ReforesTree, a benchmark dataset from Ecuador, and shows a drone-imagery CNN estimates tropical forest carbon stock within certification standards.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v36i11.21478": {
+"tz": "TransBoost：用于提升金融包容性的提升树核迁移学习算法",
+"zh": "研究问题是新用户信用记录有限、数据分布特殊，使个人金融风险评估困难，制约金融包容性。作者提出 TransBoost，结合树模型与核方法的优点，采用并行树结构与高效的权重更新机制。在两个公开数据集和一个移动支付大规模数据集上，该算法准确率和效率均优于迁移学习基线。",
+"en": "Introduces TransBoost, a boosting-tree kernel transfer learning algorithm that improves risk evaluation for new users and advances financial inclusion.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v36i11.21484": {
 "tz": "存在删失情况下的纵向公平性",
 "zh": "研究问题是精准医疗、精算分析等场景中，事件发生时间未知导致类别标签被删失，既有公平性方法无法适用。方法是为纵向右删失环境设计适用的公平性度量，提出去偏算法，并给出连接有删失与无删失公平性的理论工具。在四个删失数据集上的实验验证了该方法的效用。",
@@ -7182,6 +8286,12 @@
 "zh": "研究问题是气候变化使农业支持支出上升，农业保险费率需要更及时、可靠的作物状况预测。方法是提取时间条件下的拓扑特征，描述作物产区之间的时空依赖，并将其整合进长短期记忆网络，形成ZZTop-LSTM，用近实时的地球观测信息预测大区域作物状况。文章同时讨论了该方法在保险费率制定与风险跟踪中的效用与局限。",
 "en": "Integrates zigzag persistence topological features into an LSTM to forecast crop status from Earth observation data for more reliable crop insurance rating.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v36i11.21528": {
+"tz": "信用风险模型中抽样偏差的自训练方法",
+"zh": "研究问题是信用风险模型只用已获放款的申请训练，存在抽样偏差，影响对新借款人违约风险的判断。作者提出一种数据增强方法，对历史上被拒绝的贷款申请进行识别与伪标注，并引入按违约率水平衡量审批通过率的业务指标。上线初期结果显示，在违约率相近的情况下，审批通过率最高可提高 8.8%。",
+"en": "Uses self-training to pseudo-label declined loan applications, reducing sampling bias in credit risk models and raising approval rates by up to 8.8% in deployment.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v36i11.21590": {
 "tz": "通过对抗性数据扰动操纵SHAP（学生摘要）",
@@ -7206,6 +8316,12 @@
 "zh": "研究问题是金融数据信噪比低，难以学习有效的因子模型。方法是提出FactorVAE，把动态因子模型与变分自编码器结合，用先验后验学习法借助未来信息逼近最优后验因子模型，并从隐空间分布估计方差以刻画风险。在真实股票市场数据上，其预测效果优于多种基线方法。",
 "en": "Combines a dynamic factor model with a variational autoencoder to predict cross-sectional stock returns and estimate risk, outperforming baselines on real markets.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v36i8.20888": {
+"tz": "融资市场与销售市场的协同预测：合作-竞争注意力方法",
+"zh": "研究问题是孤立市场的预测方法难以利用众筹融资市场与电商销售市场之间的关联。作者提出 CATN 跨市场迁移网络，以合作注意力刻画两类市场商品间的互补关系，以竞争注意力刻画同一市场内的竞争关系。在 Indiegogo 与 Amazon 的真实数据集上，实验验证了该模型的有效性和泛化能力。",
+"en": "Proposes CATN, a cooperative-competitive attention transfer network that co-predicts popularity in crowdfunding and sales markets using Indiegogo and Amazon data.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v37i11.26540": {
 "tz": "基于结构搜索与前缀文本生成的低资源量化信息抽取",
@@ -7249,6 +8365,24 @@
 "en": "Describes how Hyundai Capital built trustworthy residual value models for auto finance, meeting monotonicity compliance and generalizing to rare car models.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v37i13.26945": {
+"tz": "基于多目标多臂老虎机的最优执行（学生摘要）",
+"zh": "研究问题是大额卖出股票时，一次性卖出会因价格冲击降低收益，需要将卖单拆分到一段时间内以平衡价格与市场风险。方法上将该问题表述为多目标优化问题，并用一种新的多臂老虎机算法求解。摘要未报告量化结果。",
+"en": "Reformulates optimal execution of large stock sales as a multi-objective problem and solves it with a novel multi-armed bandit algorithm.",
+"date": "2026-12-23"
+},
+"v:10.1609/aaai.v37i13.26973": {
+"tz": "用于风险预测的财报电话会议超图探索（学生摘要）",
+"zh": "研究问题是财报电话会议记录篇幅长、包含大量无关内容，影响基于文本的企业风险预测。方法上显式建模管理层与分析师之间的对话结构，用TextRank抽取关键信息，并借助超图学习刻画讨论内部的语义关联。在大规模数据集上，该方法较先进的文本模型显著提升了预测性能。",
+"en": "Models manager-analyst dialogue in earnings call transcripts with TextRank and hypergraph learning to improve text-based firm risk prediction.",
+"date": "2026-12-23"
+},
+"v:10.1609/aaai.v37i13.26982": {
+"tz": "用于预测动态股票趋势的序列图注意力学习（学生摘要）",
+"zh": "研究问题是股票市场中公司之间及公司与市场整体之间关系复杂，需要同时捕捉时序中的全局与局部信息。方法上将序列图结构与注意力机制结合，提出GAT-AGNN模块，并比较跨行业与单一行业内的模型表现。在台湾股票数据集上，该框架预测多个行业股票趋势的效果优于先进方法。",
+"en": "Combines sequential graph structures with attention in a GAT-AGNN module to predict stock trends across industries, outperforming state-of-the-art methods on Taiwan stock data.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v37i13.27019": {
 "tz": "你能回答这个问题吗？探索大语言模型的零样本问答泛化能力（学生摘要）",
 "zh": "研究问题是BERT等Transformer语言模型在医学、金融等需要专业知识的封闭领域中表现会大幅下降。方法是考察大语言模型在抽取式问答中的零样本能力，关注目标领域与源领域语义和统计特性差异较大时的性能变化，并设计两项研究。结论是当前一代语言模型存在缺陷，限制了其在封闭领域任务上的表现。",
@@ -7260,6 +8394,18 @@
 "zh": "研究问题是子模最大化常同时受多种约束，而既有研究多只考虑一种。方法是提出SPROUT算法，把部分枚举融入同时贪心框架，求解k-拟阵与m-背包约束交集下的问题，并证明其近似保证优于现有算法；再引入随机枚举与平滑技术得到SPROUT++，在近似保证相近的情况下提高效率。实验显示其更实用。",
 "en": "Proposes SPROUT and SPROUT++ for submodular maximization under matroid and knapsack constraints, with better approximation guarantees and experiments on recommendation and max-cut.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v37i4.25648": {
+"tz": "PEN：提升可解释性的股价走势预测-解释网络",
+"zh": "研究问题是股价走势预测缺乏可解释性，而银行、对冲基金和资产管理机构出于审计或监管需要关注解释。方法上提出预测-解释网络PEN，将新闻、社交媒体等文本流与价格流联合建模，通过共享表示学习模块筛选可能与股价变动相关的文本。实验显示，PEN准确率优于最先进基线，可解释性远优于注意力机制，能以较高置信度挑出关键文本。",
+"en": "Jointly models news text and price streams in the PEN network, which predicts stock movements more accurately than baselines while selecting explanatory texts.",
+"date": "2026-12-23"
+},
+"v:10.1609/aaai.v37i4.25675": {
+"tz": "基于多视图数据的网络借贷欺诈用户识别",
+"zh": "研究问题是网络借贷平台中，许多用户（尤其是新用户）缺少历史借贷记录，难以识别欺诈借款人。方法上利用用户属性、应用列表、应用安装行为和应用内日志等异构数据视图，提出端到端深度多视图学习方法，将异构视图编码为同构表示、生成缺失视图并融合为综合视图。基于401,978条借贷记录、228,117名用户的真实数据集，该方法取得先进性能。",
+"en": "Detects loan fraud users in online lending with an end-to-end deep multiview model that fuses heterogeneous data views and generates missing ones, achieving state-of-the-art results.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v37i5.25794": {
 "tz": "版权认证的蒸馏数据集：用私钥将一百万枚硬币蒸馏为一枚比特币",
@@ -7321,6 +8467,12 @@
 "en": "Proposes T-SPEAR, an adversarial edge attack on temporal GNN link prediction, and T-SHIELD, a robust defense that recovers up to 11.2% performance.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v38i12.29305": {
+"tz": "ECHO-GL：基于业绩电话会议的异质图学习股价走势预测",
+"zh": "针对股票关系构建不充分或静态、难以刻画动态关系的问题，提出基于业绩电话会议语义构建股票关系的模型ECHO-GL。模型在多模态异质图上学习相关股票间的走势信号，并依据业绩公告后漂移现象构造可学习的随机过程以生成股价路径，便于接入不同投资期限的策略。在两个金融数据集上，模型展现出较高的预测精度与交易收益。",
+"en": "Proposes ECHO-GL, which builds stock relations from earnings call semantics and uses multimodal heterogeneous graph learning to predict price movements and trading profitability.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v38i13.29331": {
 "tz": "是否担心函数评估次数有限：面向昂贵多目标优化的数据增强帕累托集学习",
 "zh": "研究问题是昂贵的多目标优化中函数评估次数有限，数据不足，且既有方法多重视解的质量而忽视有潜力样本的数量。方法是提出数据增强的多目标贝叶斯优化算法：用生成对抗网络扩充数据，用支配预测模型筛选高质量样本，并支持帕累托集学习。合成与真实问题的实验显示其优于多种先进与经典算法。",
@@ -7350,6 +8502,12 @@
 "zh": "研究问题是金融、医疗中被机器学习模型做出不利决定的人需要改进建议，而既有序列补救未考虑特征变化的不确定性与高成本风险。方法是提出考虑成本变异性的安全补救SafeAR，把算法补救与风险敏感强化学习结合，并借用风险价值与条件风险价值概括风险。两个真实数据集上比较了不同风险厌恶水平的策略。",
 "en": "Risk-aware sequential algorithmic recourse uses Value-at-Risk and CVaR so people can choose recourse by risk tolerance, tested on two real datasets.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v38i14.29531": {
+"tz": "Market-GAN：用语义上下文控制金融市场数据生成",
+"zh": "针对金融模拟器难以适应特定情境、现有数据集缺乏情境标签的问题，构建了以市场动态、股票代码和历史状态为情境的市场数据集，并提出生成对抗网络架构Market-GAN实现带情境控制的数据生成。模型结合自编码器与监督器，并采用两阶段训练。在道琼斯工业平均指数2000至2023年的数据上，Market-GAN优于4个先进的时间序列生成模型。",
+"en": "Presents Market-GAN, a GAN-based architecture for context-controlled financial market data generation, outperforming four state-of-the-art time-series generators on Dow Jones data.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v38i15.29589": {
 "tz": "风险条件化强化学习：适应不同风险度量的通用方法",
@@ -7404,6 +8562,12 @@
 "zh": "研究问题是设立保护区时需在财务可行性与生态效益之间权衡，而现有决策模型多为线性。方法是提出无导数优化框架，并与种群生存力分析这一非线性组件结合，构建混合整数非线性规划模型，把连通性、竞争等问题交给生存力分析软件处理。概念验证的数值结果显示，所选保护区的期望风险与保护整个栖息地相近，但成本明显更低。",
 "en": "Derivative-free optimization with population viability analysis selects protected areas with similar expected risk to full habitat preservation at lower cost.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v38i20.30259": {
+"tz": "面向保险欺诈检测的预训练在线对比学习",
+"zh": "针对医保欺诈模式不断演变、离线训练模型难以识别新型欺诈的问题，提出在线学习方法POCL。方法先用历史数据进行对比学习预训练以获得丰富的风险表示，再采用时序记忆感知突触策略进行增量更新，以减少对既往知识的遗忘。在真实保险欺诈数据集上，该方法准确率优于先进基线，且运行时间与空间开销较低。",
+"en": "Proposes POCL, a pre-trained online contrastive learning method for insurance fraud detection that updates incrementally, outperforming baselines in accuracy and efficiency.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v38i20.30287": {
 "tz": "图深度学习：以数据为中心的探索",
@@ -7579,6 +8743,12 @@
 "en": "Monte Carlo GAN uses a regression-based generator loss for stable training, improving multiple GAN backbones across image, time series, including stock data, and video.",
 "date": "2026-12-19"
 },
+"v:10.1609/aaai.v39i20.35492": {
+"tz": "带库存约束的在线学习自适应做市策略",
+"zh": "做市商需要在提供买卖报价获取利润的同时控制库存风险。针对已有在线学习做市研究主要关注利润而忽视库存风险的问题，本文提出两类带固定买卖价差的参考策略，使在线学习算法满足库存约束，并分析了收益依赖库存状态时的遗憾界。实验结果表明，所提算法在库存风险控制方面表现优越。",
+"en": "Develops model-free market-making strategies with inventory constraints using online learning, achieving low regret while controlling inventory risk in experiments.",
+"date": "2026-12-23"
+},
 "v:10.1609/aaai.v39i21.34434": {
 "tz": "WaveletMixer：基于多分辨率小波的MLP-Mixer，用于多变量长期时间序列预测",
 "zh": "研究问题是多变量时间序列的长期预测因时序依赖复杂而很困难。方法是提出WaveletMixer，以迭代的多层级、多分辨率方式，用小波变换在不同频率上建立预测模型，并让各层级模型相互调整误差；它也可用于增强MLP、LSTM或Transformer。在九个真实数据集上，其优于先进方法。",
@@ -7662,6 +8832,12 @@
 "zh": "研究问题是大模型在医疗、金融、教育等领域应用扩大，需要理解其机制以减轻幻觉与偏见。方法是结合影响函数与机制可解释性，分析具体训练数据点与内部结构对模型预测的影响。初步发现显示，FAISS等语义检索技术可在GPT-2 small中高效识别有影响力的训练样本，后续工作将把方法扩展到更多任务与模型。",
 "en": "Uses influence functions and FAISS-based semantic search to find influential training points in GPT-2 small, with preliminary findings.",
 "date": "2026-12-19"
+},
+"v:10.1609/aaai.v39i28.35272": {
+"tz": "基于格拉姆角场的金融时间序列迁移学习（学生摘要）",
+"zh": "针对金融时间序列的迁移学习，提出利用格拉姆角场（GAF）变换改进时间序列相似度函数，以更好地对齐源域与目标域并避免负迁移。在DNN与LSTM模型上的大量实验表明，基于GAF的相似度函数，特别是DNN中的Coral（GAF）和LSTM中的CMD（GAF），能显著降低预测误差。",
+"en": "Uses Gramian Angular Field transformations to improve source-domain selection, significantly reducing prediction errors for DNN and LSTM models on financial time series.",
+"date": "2026-12-23"
 },
 "v:10.1609/aaai.v39i28.35298": {
 "tz": "借助大语言模型检测电话诈骗：我们处于何种阶段？（学生摘要）",
@@ -7813,6 +8989,72 @@
 "en": "Introduces InsureDial, a motor-insurance persuasion dialogue dataset, and PersuaRL, an RL framework coordinating expert strategy modules that outperforms baselines.",
 "date": "2026-12-19"
 },
+"v:10.18653/2026.findings-emnlp.971": {
+"tz": "智能体交易系统能否用利润覆盖自身的智能成本",
+"zh": "研究基于大语言模型的交易智能体，其推理、工具调用和持续决策产生的成本能否转化为增量利润。作者提出TradeLens，一个基于交易记录、运行轨迹和部署配置的诊断工具，用于重建交易路径并归因利润与成本。分析表明，模型、资金规模、交易频率和系统架构的效果主要通过决策带来的择时价值体现，作者主张将评估从能力排名转向基于轨迹的诊断。",
+"en": "Introduces TradeLens, a trace-grounded toolkit that attributes profit and cost in LLM trading agents to test whether they pay for their own intelligence.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2020.acl-main.307": {
+"tz": "由新闻与价格历史获取股票嵌入及其在组合优化中的应用",
+"zh": "既有研究多把新闻与价格直接放入同一神经网络做价格预测，这类做法难以迁移到价格预测之外的金融问题。研究提出向量形式的股票嵌入（stock embedding），通过深度学习同时利用新闻和价格历史学习该表示。用路透和彭博标题做组合优化示例，资本收益为仅用股价基线方法的2.8倍。",
+"en": "Learns a vector stock embedding from news and price history and applies it to portfolio optimization, reporting 2.8 times the capital gain of a price-only baseline.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2020.emnlp-main.643": {
+"tz": "VolTAGE：基于图卷积与文本音频融合的业绩会波动率预测",
+"zh": "自然语言处理已用于股价走势与波动率预测，业绩电话会议中高管语音线索仍未被充分利用，且多数方法忽略了股票之间的相关性。研究提出VolTAGE模型，通过图卷积考虑股票相互依赖，并在半监督多任务风险预测框架中融合语言、语音和财务特征。实验表明该模型优于现有方法。",
+"en": "Proposes VolTAGE, which fuses verbal, vocal and financial features with graph convolutions in a semi-supervised multi-task model to predict stock volatility from earnings calls.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2020.emnlp-main.676": {
+"tz": "基于社交媒体文本与公司关联的注意力股价走势预测",
+"zh": "股价走势受历史价格以外的社交媒体信息与股票间相关性影响。研究提出一种图神经网络架构，以分层时间方式融合金融数据、社交媒体与股票间关系的信号。在标普500指数数据和英文推文上的实验表明，该模型可作为投资决策与交易的工具。",
+"en": "Introduces a hierarchical graph neural network that fuses financial data, social media tweets and inter-stock relations to forecast S&P 500 stock movements.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2020.findings-emnlp.220": {
+"tz": "基于事件驱动学习股票市场的系统性行为",
+"zh": "金融新闻中的事件会影响投资者的多空决策和股市走势。研究利用金融事件流训练分类神经网络，结合开放信息抽取与神经共指消解的事件抽取、BERT/ALBERT事件表示，以及含事件、新闻和时间三层注意力的网络，检测事件与股票之间的潜在联系。在主要美国股指及10只个股上，其准确率和模拟年化收益均优于现有模型。",
+"en": "Detects latent event-stock linkages from financial news with BERT/ALBERT event representations and hierarchical attention, outperforming state-of-the-art models on major US indices.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2021.acl-long.254": {
+"tz": "TAT-QA：金融表格与文本混合内容的问答基准",
+"zh": "研究金融报告中表格与文本混合数据的问答问题，此类问答通常需要数值推理。作者从真实财务报告中构建大规模问答数据集TAT-QA，并提出能够同时推理表格与文本的TAGOP模型。TAGOP的F1为58.0%，比此前最佳基线绝对提高11.1个百分点，但仍远低于专家人类90.8%的F1。",
+"en": "Introduces TAT-QA, a financial question-answering benchmark over tables and text, where the TAGOP model reaches 58.0% F1.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2021.acl-long.526": {
+"tz": "多模态多说话人并购电话会金融建模：新任务、数据集与神经基线",
+"zh": "研究并购（M&A）电话会中高管表述所蕴含的金融风险预测问题。作者整理了2016至2020年间的会议电话转录文本与对应音频构建数据集，并提出M3ANet基线模型，融合多模态与多说话人输入预测并购相关金融风险。实验表明该任务具有挑战性，所提模型仅略优于基于BERT的强基线。",
+"en": "Introduces the M3A dataset of M&A conference calls and M3ANet, a multimodal multi-speaker baseline for forecasting associated financial risk.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2021.emnlp-main.300": {
+"tz": "FinQA：金融数据数值推理数据集",
+"zh": "研究财务报告上的深层问答与复杂数值推理问题，以实现金融文档分析的自动化。作者由金融专家基于财务报告编写问答对，构建大规模数据集FinQA，并标注可解释的金标推理程序，同时提供基线模型。实验表明，主流大型预训练模型在金融知识获取与多步数值推理方面远低于专家人类。",
+"en": "Presents FinQA, an expert-written question-answering dataset over financial reports with gold reasoning programs, where pretrained models fall far short of experts.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2022.acl-long.281": {
+"tz": "融合股市信号的推特立场检测",
+"zh": "研究问题是仅依靠文本的立场检测无法利用金融市场信息，而并购相关推文的立场与股价变动密切相关。作者提出多任务神经网络，将推文文本与股票市场的日内高频价格序列结合，并扩展了 wt–wt 数据集。实验表明，金融信号有助于立场检测，并在 wt–wt 数据集上取得了当前最优的结果。",
+"en": "Combines tweet text with intraday stock price series in a multi-task network to detect stance on mergers and acquisitions, achieving state-of-the-art results on wt–wt.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2022.acl-long.303": {
+"tz": "FiNER：面向 XBRL 标注的金融数值实体识别",
+"zh": "研究问题是上市公司定期报告需要人工标注 XBRL 标签，过程繁琐且成本高。作者将 XBRL 标注定义为金融领域的实体抽取任务，发布包含 1.1M 句子、139 类实体的 FiNER-139 数据集。研究发现，数值的子词切分会损害 BERT 的表现，并提出用反映原词形状和数量级的伪词元替代数值表达。",
+"en": "Introduces FiNER-139, a 1.1M-sentence dataset with 139 XBRL entity types, and shows that numeric pseudo-tokens improve BERT on financial numeric tagging.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2022.acl-long.437": {
+"tz": "引导注意力多模态多任务金融预测：融合公司间关系与全局及本地新闻",
+"zh": "研究问题是股票收益预测需要同时利用公司自身信息、宏观新闻和公司间关系，而这些信息的噪声比、时间尺度与分布各不相同。作者提出引导注意力多模态多任务网络 GAME，以专门的注意力模块引导全局与本地多模态信息的学习，并采用动态公司关系网络。大量实验表明，该模型在多项预测任务上优于现有模型。",
+"en": "Proposes GAME, a guided-attention multimodal multitask network that combines global and local news with dynamic inter-company relationships to forecast stock returns.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2022.acl-short.12": {
 "tz": "买入特斯拉，卖出福特：评估预训练语言模型中隐含的股市偏好",
 "zh": "研究问题是BERT及其金融版FinBERT在股市相关文本中是否存在隐含偏好，而这会影响基于自然语言处理的金融决策系统。方法是评估两者对股市的隐含偏好。结果显示，模型总体偏正面，但行业板块之间，甚至同一板块内部，偏好差异明显。作者认为从业者应关注这类偏好，以提高金融自然语言处理流程的稳健性。",
@@ -7825,11 +9067,83 @@
 "en": "Introduces FLANG, a financial language model with keyword-aware masking, and FLUE, an open financial NLP benchmark suite that includes five new tasks.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2022.emnlp-main.421": {
+"tz": "ConvFinQA：金融会话问答中数值推理链的探索",
+"zh": "研究问题是金融会话问答需要复杂的长程数值推理，而现有模型主要擅长语言模式匹配。作者构建大规模数据集 ConvFinQA，研究会话问答中的数值推理链，并分别用神经符号方法与基于提示的方法开展实验与分析。结果表明，长程复杂数值推理对现有方法仍具有很大挑战。",
+"en": "Introduces ConvFinQA, a large-scale conversational finance QA dataset that tests numerical reasoning chains, benchmarked with neural symbolic and prompting methods.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2022.emnlp-main.469": {
+"tz": "PACIFIC：面向金融表格与文本数据的主动式会话问答",
+"zh": "研究问题是金融场景中混合表格与文本的会话式问答，缺乏同时具备主动性和数值推理能力的数据集与方法。作者构建 PACIFIC 数据集，定义主动会话问答任务，即结合澄清问题生成与会话问答，并提出 UniPCQA 方法，将数值推理过程改写为代码生成。该数据集配有大量基线的评测。",
+"en": "Introduces PACIFIC, a dataset for proactive conversational QA over financial tables and text, and UniPCQA, which reformulates numerical reasoning as code generation.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2022.findings-emnlp.117": {
+"tz": "DialogueGAT：基于财报电话会议对话建模的金融风险预测图注意力网络",
+"zh": "研究问题是财报电话会议中管理层与分析师的对话结构能否提升市场风险预测，而既有模型主要关注文本语义。作者提出 DialogueGAT，将发言人与话语构建为图，并设计发言人与话语两个层面的上下文注意力。在标普 1500 成分公司的会议记录数据集上，该模型优于现有基线。",
+"en": "Models speakers and utterances in earnings call transcripts as a graph attention network to predict market risk, outperforming baselines on S&P1500 companies.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2022.findings-emnlp.139": {
+"tz": "DocFin：基于半结构化文档的多模态金融预测与偏差缓解",
+"zh": "研究问题是股价波动与价格走势预测通常只利用电话会议的文本与音频，忽略了财务报表中的表格数据，且相关人群在经济领域中代表性不足。作者把半结构化财务文档中的表格数据与文本记录、音频相结合，证明该方法可将股价波动与价格走势预测提升 5-12%。研究还表明，可降低基于音频神经网络带来的性别偏差超过 30%。",
+"en": "Combines tables from semi-structured financial reports with transcripts and audio to improve stock volatility and price movement prediction by 5-12%, reducing gender bias.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.acl-long.368": {
+"tz": "万亿美元之词：新金融数据集、任务与市场分析",
+"zh": "研究问题是美联储联邦公开市场委员会（FOMC）的政策表态如何影响金融市场。方法上构建了FOMC讲话、会议纪要和新闻发布会文本的大型标注数据集，提出鹰派-鸽派分类任务，并以表现最好的RoBERTa-large模型构建货币政策立场指标。该指标被用于考察其对国债市场、股票市场和宏观经济指标的影响。",
+"en": "Constructs a large FOMC text dataset, benchmarks hawkish-dovish classification with pre-trained language models, and studies how the resulting policy stance measure relates to markets.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2023.acl-long.412": {
 "tz": "何时多任务学习聚合多种技能有效？金融自然语言处理案例研究",
 "zh": "研究问题是多任务学习并非总是有效，相关性弱的技能聚合时可能出现负迁移，而应纳入哪些任务尚不清楚。方法是以金融自然语言处理为案例，聚合数值推理、情感分析等多个数据集中的相关技能，考察多任务学习何时有效。发现认为，成功的关键在于技能多样性、任务之间的相关性，以及聚合规模与模型共享容量之间的平衡。",
 "en": "Multitask learning in financial NLP works when tasks are diverse yet related and when aggregation size and shared capacity are balanced.",
 "date": "2026-12-19"
+},
+"v:10.18653/v1/2023.acl-long.679": {
+"tz": "面向多变量股价走势预测的因果引导多记忆交互网络",
+"zh": "研究问题是股价走势预测中，如何同时利用金融文本与股票之间的相关关系，并避免虚假相关的干扰。方法上提出因果引导的多记忆交互网络CMIN，用转移熵计算多只股票之间的因果关系以构造因果注意力，并通过融合机制建模文本与股票相关性之间的双向交互。在美国与中国市场的三个真实数据集上，CMIN的预测准确率达到新的先进水平。",
+"en": "Introduces CMIN, a causality-guided network that applies transfer-entropy-based causal attention over stock correlations and news text, reaching state-of-the-art accuracy.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.emnlp-main.164": {
+"tz": "FinGPT：面向小语种的大型生成模型",
+"zh": "面向小语种的大型生成式语言模型研究，不属于金融领域。",
+"en": "Presents large generative language models for a small language; it is not a finance paper.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.emnlp-main.578": {
+"tz": "STINMatch：基于新闻标签扩散的金融风险检测半监督语义-拓扑迭代网络",
+"zh": "研究问题是金融风险检测需要大量标注的商业新闻，但标注成本高，训练数据稀疏。方法上提出半监督的语义-拓扑迭代网络STINMatch，并构建新闻-企业知识图谱（NEKG），通过标签相关矩阵与交互一致性正则化，联合学习文本与图模块，使文章语义与标签相关性之间发生标签扩散。大量实验表明，该方法具有较好的有效性和泛化能力。",
+"en": "Detects financial risk from news with STINMatch, a semi-supervised network that diffuses labels between article semantics and a news-enterprise knowledge graph.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.emnlp-main.65": {
+"tz": "金融情感分类中的时间数据分布偏移问题研究",
+"zh": "研究问题是金融文本存在时间维度的数据分布偏移，导致情感分类模型在波动市场中性能下降。方法上基于三年的真实金融社交媒体数据进行实证研究，发现微调模型在分布偏移下普遍性能退化，并提出结合分布外检测与时间序列建模的时序金融情感分析方法。实验表明，该方法增强了模型适应市场演变的能力。",
+"en": "Shows that fine-tuned financial sentiment models degrade under temporal distribution shift and proposes combining out-of-distribution detection with time-series modeling to adapt.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.emnlp-main.956": {
+"tz": "FinEntity：面向金融文本的实体级情感分类",
+"zh": "研究问题是金融领域缺乏公开的实体级情感分类数据集，难以判断文本中针对特定金融实体的情感倾向。方法上构建了标注金融实体及其正面、中性、负面情感的财经新闻数据集FinEntity，并对BERT、FinBERT和ChatGPT等模型进行基准测试。案例研究展示了该数据集在加密货币市场监测中的实际用途。",
+"en": "Introduces FinEntity, a dataset of entity-level sentiment in financial news, benchmarks BERT, FinBERT and ChatGPT, and demonstrates use in cryptocurrency market monitoring.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.findings-acl.219": {
+"tz": "FNXL：金融数值极端标注的数据集与基准测试",
+"zh": "研究问题是美国证券交易委员会要求上市公司提交的财务报表中，数字需按分类体系标注标签，而标签集合极大，人工标注成本高。方法上发布了包含2794个标签的数据集FNXL，并将任务分别构建为序列标注问题和先抽取后极限分类的流水线进行基准测试。两种方法表现相当，流水线方法在最低频标签上略有优势。",
+"en": "Releases FNXL, a dataset annotating SEC filing numerals with 2,794 labels, and benchmarks sequence labelling against a span-extraction plus extreme classification pipeline.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2023.findings-emnlp.1035": {
+"tz": "金融领域预训练模型的参数高效微调方法评估",
+"zh": "研究问题是参数高效微调方法在通用自然语言处理任务上已被证明有效，但在金融等专业领域的研究较少。方法上比较一组类BERT金融预训练模型与其全量微调版本，考察多种参数高效微调方法。结果显示，参数高效微调效果与传统全量微调相当，同时节省了时间和计算资源。",
+"en": "Compares parameter-efficient fine-tuning with full fine-tuning on financial BERT-like models, finding comparable performance at lower time and resource cost.",
+"date": "2026-12-23"
 },
 "v:10.18653/v1/2023.findings-emnlp.138": {
 "tz": "语料多样性对金融预训练语言模型的影响探究",
@@ -7843,11 +9157,59 @@
 "en": "Introduces FinLMEval, a nine-dataset benchmark finding that ChatGPT trails fine-tuned models like FinBERT on most financial NLP tasks, especially proprietary data.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2023.findings-emnlp.770": {
+"tz": "KeFVP：知识增强的金融波动率预测",
+"zh": "研究问题是财报电话会议文本中的财务指标知识（如EBIT、EPS、ROI）未被充分利用，且文本与价格信息难以有效融合。方法上构建相关数据集，提出知识增强的金融波动率预测方法KeFVP，通过知识增强自适应预训练注入财务指标知识，并以条件时间序列预测模块融合文本与价格信息。在三个真实公开数据集上，KeFVP优于所有先进方法。",
+"en": "Predicts financial volatility from earnings call transcripts with KeFVP, which injects financial metric knowledge via adaptive pre-training and fuses text with price series.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.acl-long.328": {
+"tz": "FinTextQA：长文本金融问答数据集",
+"zh": "针对现有金融问答数据集在问题类型与复杂度上覆盖不足的问题，构建了来自金融教材和政府机构网站的长文本问答数据集FinTextQA，包含1,262组带来源标注的问答对。研究还搭建了基于检索增强生成（RAG）的长文本问答系统，并以人工排序、自动指标和GPT-4评分进行评测。结果显示，Baichuan2-7B的准确率得分与GPT-3.5-turbo较为接近。",
+"en": "Introduces FinTextQA, a dataset of 1,262 source-attributed long-form financial QA pairs, and benchmarks RAG-based systems under noisy conditions.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.acl-long.402": {
+"tz": "EFSA：面向事件层面的金融情感分析",
+"zh": "研究将金融情感分析从文本层面扩展到事件层面，设计粗粒度与细粒度两级事件类别，并定义输出（企业、行业、粗粒度事件、细粒度事件、情感）五元组的EFSA任务。研究发布了包含12,160篇新闻和13,725个五元组的中文数据集，并提出基于四步思维链的大语言模型方法。实验显示，基准方法与所提方法的得分均可达到当前先进水平。",
+"en": "Introduces event-level financial sentiment analysis, releasing a 12,160-article Chinese dataset and a four-hop chain-of-thought LLM approach that outputs company, industry, event, and sentiment quintuples.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.acl-long.452": {
+"tz": "BizBench：面向商业与金融的定量推理基准",
+"zh": "针对大语言模型在商业与金融问题中推理能力不足的问题，提出包含八类定量推理任务的基准BizBench，重点考察基于程序合成的金融问答。任务涵盖金融文本与表格阅读、金融概念与公式理解，以及代码生成。对开源与商用大语言模型的评测显示，当前性能瓶颈在于其对商业与金融的理解有限。",
+"en": "Introduces BizBench, a benchmark of eight quantitative reasoning tasks for business and finance that tests LLM financial understanding through program synthesis.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.acl-long.693": {
+"tz": "FinanceMATH：面向金融领域知识密集型数学推理的基准",
+"zh": "针对大语言模型在金融领域知识密集型数学推理中的能力评估问题，提出包含1,200道题目的基准FinanceMath，题目混合文本与表格，并附有专家标注的Python程序解答。研究评测了44个大语言模型，结果显示当前表现最好的GPT-4o在思维链提示下准确率为60.9%，与估计的人类专家92%水平仍有明显差距。",
+"en": "Presents FinanceMath, a benchmark of 1,200 knowledge-intensive finance math problems with Python solutions, where even the best model, GPT-4o, reaches only 60.9% accuracy.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.acl-short.42": {
+"tz": "DocFinQA：长上下文金融推理数据集",
+"zh": "针对金融研究数据集多基于短文本片段、与真实长文档场景不符的问题，为FinQA的7,437个问题补充了完整文档上下文，将平均上下文长度从不足700词扩展至12.3万词。实验表明，基于检索的问答流程与长上下文语言模型在该数据集上均面临显著挑战，长文档上的表现尤为薄弱。",
+"en": "Introduces DocFinQA, a long-context financial reasoning dataset that extends 7,437 FinQA questions with full-document context, averaging 123k words, challenging current systems.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2024.emnlp-main.63": {
 "tz": "CryptoTrade：用于零样本加密货币交易的反思型大模型智能体",
 "zh": "研究大语言模型在加密货币交易中的应用，此前其应用多集中于股票市场。作者提出CryptoTrade智能体，结合链上数据与新闻等链下信号进行分析，并设计反思机制，通过分析既往交易结果来调整每日交易决策。摘要称其在多种加密货币和市场条件下的收益优于时间序列基线，但未超过传统交易信号。",
 "en": "Presents CryptoTrade, an LLM agent that combines on-chain and off-chain data and refines daily trades via reflection, beating time-series baselines but not traditional signals.",
 "date": "2026-12-19"
+},
+"v:10.18653/v1/2024.emnlp-main.818": {
+"tz": "FinDVer：长篇混合内容金融文档上的可解释论断验证基准",
+"zh": "针对大语言模型在长篇、混合内容金融文档中进行可解释论断验证能力不足的问题，提出包含4,000个专家标注样本的基准FinDVer，覆盖四类常见金融场景。研究在长上下文与检索增强生成两种设定下评测了25个大语言模型。结果显示，表现最好的GPT-4o仍明显落后于人类专家。",
+"en": "Introduces FinDVer, a benchmark of 4,000 expert-annotated examples for explainable claim verification over long hybrid financial documents, where GPT-4o still lags human experts.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.findings-acl.185": {
+"tz": "LLMFactor：通过提示提取可盈利因子的可解释股价走势预测",
+"zh": "针对传统文本方法难以直接关联股市动态的问题，提出LLMFactor框架，利用序列知识引导提示（SKGP）让大语言模型从相关新闻中识别影响股价的因子。框架先生成背景知识，再结合文本化的历史股价预测走势。在美国与中国股市的四个基准数据集上，该框架优于现有先进方法。",
+"en": "Proposes LLMFactor, which uses sequential knowledge-guided prompting so LLMs extract stock-moving factors from news, outperforming state-of-the-art methods on four benchmarks.",
+"date": "2026-12-23"
 },
 "v:10.18653/v1/2024.findings-acl.231": {
 "tz": "评估大语言模型在金融文档问答中的数学推理能力",
@@ -7879,6 +9241,18 @@
 "en": "FinTral, multimodal LLMs built on Mistral-7B for finance, reports outperforming ChatGPT-3.5 on all tasks and GPT-4 on five of nine per the abstract.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2024.findings-emnlp.228": {
+"tz": "面向混合数据金融数学推理的论点识别增强",
+"zh": "针对长文档金融数学问答中候选论点众多、生成器难以识别正确论点的问题，提出训练生成器提升论点识别的方法。方法通过论点聚合器建模各候选生成的概率，并用论点集合损失使真实论点获得更高权重。基于金融数学问答数据集，相对FinQANet模型，执行准确率与程序准确率分别提高3.62%和3.98%。",
+"en": "Proposes an argument aggregator and argument set loss that improve argument recognition for financial mathematical reasoning, raising execution and program accuracy over FinQANet.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2024.findings-emnlp.486": {
+"tz": "基于时间序列与表格数据的金融预测",
+"zh": "研究问题是预测上市公司下一季度盈利相对分析师预期的表现。方法上设计了融合财务数值数据、宏观经济状态和长篇财务文档的多模态时间序列模型，并采用多阶段训练进行融合。实验显示该模型在此任务上达到先进水平，且在模拟交易场景中具有实用价值。",
+"en": "Predicts whether public companies will beat analyst expectations next quarter by fusing financial statements, macroeconomic data and long financial documents.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2024.findings-emnlp.617": {
 "tz": "微调较小语言模型以完成金融文档问答",
 "zh": "研究如何让较小的语言模型学会回答金融文本中需要多步数值推理的问题。作者用较大教师模型生成的推理程序对小模型进行微调，使其生成编码金融计算的程序。结果显示，微调后的小模型接近教师模型的表现，并且所需的训练数据可以相对较少。摘要还分析了微调具体提升了哪些能力。",
@@ -7891,11 +9265,47 @@
 "en": "Proposes FLAN-FinXC, a LoRA-tuned generative LLM for XBRL tagging of financial numerals, reporting new state-of-the-art results on two datasets.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2025.acl-long.1138": {
+"tz": "FCMR：金融跨模态多跳推理的稳健评测",
+"zh": "现有多模态问答基准存在数据污染，且缺少跨越两种以上模态的复杂查询。本文构建金融跨模态多跳推理基准FCMR，要求模型综合文本报告、表格与图表进行推理，并分为三个难度等级。实验显示，表现最好的Claude 3.5 Sonnet在最难等级上仅达到30.4%的准确率。",
+"en": "Introduces FCMR, a three-level benchmark requiring multimodal large language models to perform cross-modal multi-hop reasoning over financial reports, tables and charts.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2025.acl-long.126": {
 "tz": "INVESTORBENCH：基于大语言模型智能体的金融决策任务基准",
 "zh": "研究问题是大模型智能体在金融决策中缺少统一框架与标准化基准。方法是提出首个面向大模型智能体的金融决策评测基准InvestorBench，覆盖股票、加密货币与交易所交易基金等任务，用十三种大模型作骨干，在不同市场环境中评估推理与决策能力。",
 "en": "InvestorBench is a benchmark for LLM agents across stocks, crypto and ETFs, tested with thirteen backbone models in varied market environments.",
 "date": "2026-12-19"
+},
+"v:10.18653/v1/2025.acl-long.1426": {
+"tz": "FinMME：金融多模态推理评测数据集",
+"zh": "针对金融领域缺乏专门多模态评测数据集的问题，本文提出FinMME，包含超过11,000条金融研究样本，覆盖18个金融领域与6类资产。作者配套设计了含幻觉惩罚的FinScore评测体系。实验显示，即使是GPT-4o等先进模型表现也不理想，不同提示下的预测波动低于1%。",
+"en": "Presents FinMME, a multimodal financial benchmark of over 11,000 chart-based research samples with a hallucination-penalized scoring system for evaluating MLLMs.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.acl-long.495": {
+"tz": "InvestAlign：羊群行为下对齐大语言模型与投资者决策过程",
+"zh": "真实用户数据稀缺且隐私风险高，限制了大语言模型在羊群效应下对齐投资者决策的监督微调。本文提出InvestAlign，用简单投资问题的理论最优解构建微调数据，理论分析表明其参数收敛更快。据此微调的InvestAgent在简单和复杂投资问题上，均比微调前的模型更接近真实用户数据。",
+"en": "Constructs supervised fine-tuning data from theoretical solutions of simple optimal investment problems, producing an agent that aligns better with real investor behavior under herd effects.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.acl-long.766": {
+"tz": "FinanceReasoning：更可信、更全面、更具挑战性的金融数值推理基准",
+"zh": "现有金融数值推理基准存在可信度不足、覆盖不全等问题。本文提出FinanceReasoning，更新了四个公开数据集中15.6%的问题，新增908道带Python解法的题目，并构造3,133个Python函数。在238道困难题上，表现最好的模型准确率为89.1%，但数值精度仍是挑战。",
+"en": "Introduces FinanceReasoning, a benchmark of revised and newly annotated financial numerical reasoning questions with Python solutions, testing large reasoning models on hard problems.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.emnlp-main.1229": {
+"tz": "VisFinEval：面向金融整体理解的场景驱动中文多模态基准",
+"zh": "多模态大语言模型有望自动化复杂金融分析，但缺少覆盖完整业务链条的评测。本文提出VisFinEval，包含15,848组标注问答对，基于八类金融图像，涵盖三层场景。对21个先进模型的零样本评测显示，最佳模型Qwen-VL-max准确率为76.3%，但比金融专家低超过14个百分点。",
+"en": "Introduces VisFinEval, a Chinese multimodal benchmark of 15,848 annotated question-answer pairs spanning the full front-, middle- and back-office financial lifecycle.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.emnlp-main.1336": {
+"tz": "基于双视角适应的金融风险关系识别",
+"zh": "企业的风险事件可能通过监管变化、地缘冲突等途径波及其他企业，识别企业间风险关系对投资组合管理很重要，但传统依赖专家判断的方式主观且难以规模化。本文以10-K年报为数据源，通过基于时间顺序与词汇模式的无监督微调训练领域金融编码器，并提出可解释的风险关系评分。实验显示该方法优于多个强基线。",
+"en": "Extracts inter-firm risk relations from Form 10-K filings via unsupervised encoder fine-tuning and an interpretable risk relation score, outperforming strong baselines.",
+"date": "2026-12-23"
 },
 "v:10.18653/v1/2025.emnlp-main.1535": {
 "tz": "Plutus：低资源希腊语金融领域大语言模型基准评测",
@@ -7903,11 +9313,47 @@
 "en": "Introduces Plutus-ben, a Greek financial benchmark across six tasks, and Plutus-8B, reporting persistent challenges for 24 LLMs in Greek finance.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2025.emnlp-main.1577": {
+"tz": "面向金融数值推理的思维程序：动态上下文示例与生成式检索",
+"zh": "大语言模型在金融数值推理上仍落后，在FinQA与ConvFinQA数据集上尤其明显。本文提出两步框架FINDER，先由生成式检索器从文本与表格中提取相关事实，再以动态选择上下文示例的思维程序提示完成计算。FINDER在两个数据集上取得新的先进性能，执行准确率分别提高5.98%和4.05%。",
+"en": "Introduces FINDER, combining a generative retriever with dynamically selected in-context examples for Program of Thought prompting on financial numerical reasoning.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2025.emnlp-main.1579": {
 "tz": "解析金融大模型的领域自适应后训练",
 "zh": "研究大模型在金融领域后训练的适应标准与训练策略。作者提出FINDAP框架，包括界定核心能力的FinCap、联合优化持续预训练与指令跟随的FinRec、训练数据集FinTrain和评测套件FinEval。基于该框架训练的Llama-Fin在多类金融任务上达到最先进水平，论文并分析了各阶段的作用。",
 "en": "Presents FINDAP, a framework for domain-adaptive post-training of financial LLMs, with Llama-Fin reaching state-of-the-art results across many financial tasks.",
 "date": "2026-12-19"
+},
+"v:10.18653/v1/2025.emnlp-main.1774": {
+"tz": "税务与金融教育领域术语在类型多样语言中的翻译研究",
+"zh": "领域多语言术语是准确机器翻译的基础。本文基于政府公开出版物，构建了涵盖七种语言的税务与金融教育术语金标准资源。作者评估了多种机器翻译系统与大语言模型的翻译质量和术语准确率，标注了3000余个术语的领域专属性，发现模型在专门税务术语上存在困难。",
+"en": "Builds a gold-standard tax and financial education terminology resource across seven languages and evaluates machine translation systems and LLMs on term accuracy.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.emnlp-main.179": {
+"tz": "FinMTEB：金融大规模文本嵌入基准",
+"zh": "现有嵌入基准多使用通用数据集，难以反映金融领域需求。本文构建FinMTEB，涵盖中英文共64个数据集与7类任务，并微调得到金融嵌入模型Fin-E5。对15个主流嵌入模型的评测显示，领域专用模型明显优于通用模型，通用基准成绩难以预测金融任务表现。",
+"en": "Introduces FinMTEB, a 64-dataset English and Chinese benchmark for financial text embeddings, along with Fin-E5, a domain-adapted embedding model that ranks first.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.emnlp-main.211": {
+"tz": "FinRAGBench-V：金融领域带视觉引用的多模态检索增强生成基准",
+"zh": "现有金融检索增强生成研究多聚焦文本，忽视了财务文档中的视觉内容。本文构建FinRAGBench-V，包含中文60,780页、英文51,219页的双语检索语料及人工标注的问答数据集，并提出带视觉引用的基线RGenCite与自动引用评估方法。实验表明，该基准对多模态检索增强系统极具挑战性。",
+"en": "Presents FinRAGBench-V, a bilingual visual retrieval-augmented generation benchmark for finance with citation-aware evaluation, and the RGenCite baseline.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.emnlp-main.292": {
+"tz": "OmniEval：金融领域全方位自动化RAG评测基准",
+"zh": "现有RAG金融评测仍不全面。本文提出OmniEval，按五类任务和16个金融主题构建矩阵式评测框架，结合GPT-4生成与人工标注的数据，其中生成实例的人工接受率为87.47%；评测同时考察检索与生成环节，并结合规则指标与经微调的大模型评价指标。实验显示，RAG系统在不同主题与任务间表现差异明显。",
+"en": "Introduces OmniEval, a matrix-structured automatic RAG benchmark for finance covering five task classes and sixteen topics, with combined rule-based and LLM-based metrics.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.emnlp-main.512": {
+"tz": "FinTrust：金融领域大模型可信度评估基准",
+"zh": "大语言模型在金融应用中风险高、影响大，需要系统评估其可信度。本文提出FinTrust，围绕实践场景中的对齐问题设计细粒度任务，对11个大语言模型进行评测。结果显示，闭源模型在安全等多数任务上表现更优，开源模型在行业公平性等方面有优势，但在受托人对齐与信息披露等任务上所有模型均表现不足。",
+"en": "Introduces FinTrust, a fine-grained benchmark evaluating eleven LLMs on trustworthiness in finance, revealing gaps in fiduciary alignment and disclosure.",
+"date": "2026-12-23"
 },
 "v:10.18653/v1/2025.findings-acl.1164": {
 "tz": "金融语言模型评估（FLaME）",
@@ -7920,6 +9366,12 @@
 "zh": "研究问题是大模型存在性别、种族、宗教等偏见，而金融领域偏见研究有限。方法是评估23个主流大模型，发现不同程度的金融偏见，金融专用模型偏见更明显；提出金融偏见指标框架FBI，并基于金融因果知识提出去偏方法。摘要称，对偏见最严重的模型，关键指标偏见降低68%。",
 "en": "Evaluates 23 LLMs for financial bias, proposes the FBI framework and a causal-knowledge debiasing method, reporting a 68% bias reduction in the most biased model.",
 "date": "2026-12-19"
+},
+"v:10.18653/v1/2025.findings-acl.14": {
+"tz": "MFinMeeting：多语言、多行业、多任务的金融会议理解评测数据集",
+"zh": "现有金融基准多依赖新闻、财报和公告，难以反映金融会议的真实动态。本文提出MFinMeeting，覆盖英语、中文和日语，依据全球行业分类标准（GICS）涵盖多个行业板块，并包含摘要生成、问答对抽取和问答三类任务。对七个主流大语言模型的实验表明，即使是长上下文模型仍有较大提升空间。",
+"en": "Presents MFinMeeting, a multilingual dataset for summarization, QA extraction and question answering on financial meetings across GICS sectors, showing significant room for LLM improvement.",
+"date": "2026-12-23"
 },
 "v:10.18653/v1/2025.findings-acl.457": {
 "tz": "XFinBench：评测大语言模型在复杂金融问题求解与推理中的能力",
@@ -7945,11 +9397,35 @@
 "en": "Presents Golden Touchstone, a bilingual Chinese-English benchmark with eight financial NLP tasks, and open-sources the Touchstone-GPT model.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2025.findings-emnlp.1405": {
+"tz": "KAHAN：面向金融数据叙述的知识增强分层分析与叙述框架",
+"zh": "从原始表格数据生成可读的金融叙述，需要在不同层次挖掘洞察。本文提出知识增强的分层框架KAHAN，在实体、两两、群组与系统四个层级提取洞察，并让大语言模型充当领域专家驱动分析。在DataTales金融报告基准上，其叙述质量比现有方法高出20%以上，事实性保持在98.2%。",
+"en": "Proposes KAHAN, a knowledge-augmented hierarchical framework that generates financial narratives from tabular data, maintaining 98.2% factuality on the DataTales benchmark.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.findings-emnlp.225": {
+"tz": "David vs. Goliath：基于级联多智能体推理的低成本金融问答",
+"zh": "大语言模型在金融问答中仍受限于深层金融知识与复杂数值推理，而闭源模型成本高昂。本文提出多智能体框架FinMAN，使8B等小模型无需昂贵模型或任务微调即可完成复杂推理，并通过轻量校验纠正常见错误。在BizBench上，它比最佳开源模型高出10.46%，与GPT-3.5相当但参数量显著更少。",
+"en": "Proposes FinMAN, a multi-agent framework that lets small LLMs answer financial questions with complex numerical reasoning without expensive models or task-specific fine-tuning.",
+"date": "2026-12-23"
+},
+"v:10.18653/v1/2025.findings-emnlp.87": {
+"tz": "FinHEAR：融合专家经验与风险感知的金融决策时序推理",
+"zh": "金融决策涉及随时间变化、风险敏感且受事件驱动的情境，而通用大模型常忽视人类金融行为中的专家依赖与损失厌恶等模式。本文提出多智能体框架FinHEAR，基于行为经济学设计专家引导检索以减少信息不对称，并通过动态仓位调整反映损失厌恶。在一个整理的真实金融数据集上，其趋势预测与决策表现均优于基线。",
+"en": "Presents FinHEAR, a behavior-grounded multi-agent framework combining expert-guided retrieval and dynamic position sizing to improve financial trend forecasting and decisions.",
+"date": "2026-12-23"
+},
 "v:10.18653/v1/2025.findings-emnlp.908": {
 "tz": "FinLFQA：评估大模型在金融长文本问答中的溯源文本生成能力",
 "zh": "研究大模型在复杂金融长文本问答中的幻觉问题，并指出现实场景中的溯源不应只是检索参考文本。作者构建FinLFQA基准，通过人工标注评估三方面：财报中的支持证据、中间数值推理步骤，以及支撑推理的金融专业知识，并提供回答质量与溯源质量的自动评估框架。对八个大模型的实验显示，细粒度指标更能区分模型能力。",
 "en": "Introduces FinLFQA, a benchmark for attributed long-form financial answers that evaluates evidence, numerical reasoning steps and domain knowledge across eight LLMs.",
 "date": "2026-12-19"
+},
+"v:10.18653/v1/2025.findings-emnlp.947": {
+"tz": "基于表格转文本序列化方法的大语言模型贷款审批公平性与性能评估",
+"zh": "评估大语言模型在加纳、德国和美国三个地区贷款审批数据上的表现与公平性，考察零样本和上下文学习两种设置。结果表明，序列化格式显著影响模型性能与公平性，其中GReaT与LIFT格式的F1分数较高，但加剧了公平性差异。上下文学习使性能相对零样本提升4.9%至59.6%，其对公平性的影响因数据集而异。",
+"en": "Evaluates zero-shot and in-context LLMs on serialized loan approval data from three regions, finding that serialization format strongly affects both performance and fairness.",
+"date": "2026-12-23"
 },
 "v:10.18653/v1/2025.findings-emnlp.972": {
 "tz": "金融领域的大语言模型智能体：连接研究、实践与真实部署的综述",
@@ -7981,6 +9457,12 @@
 "en": "Presents CFinBench, a Chinese financial benchmark of 99,100 questions across four categories, with the best average accuracy at 66.02%.",
 "date": "2026-12-19"
 },
+"v:10.18653/v1/2026.acl-long.538": {
+"tz": "基于LLM代码演化的认知式Alpha挖掘",
+"zh": "研究如何从高维、信噪比极低的金融数据中自动挖掘预测性因子（alpha）。作者提出CogAlpha框架，以代码形式表示alpha，将大语言模型（LLM）作为认知智能体，通过多阶段提示与金融反馈迭代地改写、变异和重组候选因子。在3个股票市场的5个数据集上，该方法发现的因子在预测准确性、稳健性和泛化能力上优于现有方法。",
+"en": "Proposes CogAlpha, which evolves code-level alpha candidates with LLM reasoning and financial feedback, reporting better predictive accuracy than existing methods on five stock datasets.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2020/122": {
 "tz": "基于自编码器激活与重构误差子集扫描的对抗攻击检测",
 "zh": "神经网络易受对抗样本攻击，存在安全风险。本文提出无监督方法，通过最大化自编码器（AE）内层异常节点激活的非参数度量来检测对抗攻击。该方法无需带标签噪声样本或重新训练，并能返回对异常分数有贡献的节点子集。在多种对抗噪声模型和扰动强度下，检测能力稳定高于现有方法。",
@@ -7992,6 +9474,12 @@
 "zh": "智能合约漏洞造成巨额损失，而依赖固定专家规则的方法准确率较低。该研究用图神经网络检测漏洞：构建同时表示语法与语义结构的合约图，设计消去阶段对图归一化，并提出无度数图卷积网络（DR-GCN）和时序消息传播网络（TMP）进行学习。在三类漏洞检测中，该方法显著优于现有方法。",
 "en": "Builds contract graphs and applies DR-GCN and temporal message propagation networks to detect three vulnerability types, outperforming state-of-the-art rule-based and learning methods.",
 "date": "2026-12-19"
+},
+"v:10.24963/ijcai.2020/615": {
+"tz": "基于无模型学习的数据驱动做市策略",
+"zh": "研究做市商在电子限价订单簿（LOB）中何时下单，可在约束风险的同时最大化期望净利润。研究采用无模型、离策略的Q学习并结合状态聚合，形成可用简单查找表实现的交易策略，训练数据来自记录订单簿状态的逐笔事件数据。该策略通过合作做市机构回测系统的样本内与样本外检验，并优于其他基准策略。",
+"en": "Develops a model-free Q-learning market-making strategy with state aggregation, implementable as a lookup table, which outperforms benchmarks in backtests on event-level order book data.",
+"date": "2026-12-23"
 },
 "v:10.24963/ijcai.2020/617": {
 "tz": "基于任务的学习：面向金融应用的任务导向预测网络",
@@ -8011,6 +9499,12 @@
 "en": "F-HMTC encodes news with BERT and uses a hierarchy-aware loss for multi-label financial event classification, beating baselines on a private annotated dataset.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2020/621": {
+"tz": "以太坊钓鱼诈骗账户检测：面向区块链生态的金融安全",
+"zh": "区块链上骗局泛滥，钓鱼诈骗已成为用户金融安全的重要威胁。研究提出基于区块链交易的检测方法，以以太坊为例，先基于交易记录进行图级联特征提取，再用基于LightGBM的双采样集成算法构建识别模型。大量实验表明该算法能有效识别钓鱼诈骗账户。",
+"en": "Detects Ethereum phishing accounts using graph-based cascade features from transaction records and a LightGBM-based dual-sampling ensemble classifier.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2020/622": {
 "tz": "FinBERT：用于金融文本挖掘的预训练金融语言表示模型",
 "zh": "金融文本挖掘需要大量标注数据，而金融领域标注数据稀缺，深度学习难以奏效。该研究提出FinBERT，一个在大规模金融语料上预训练的领域语言模型，设计了六项预训练任务，同时在通用语料和金融语料上训练，以更好地捕捉语言与语义知识。结果显示，FinBERT优于当时的先进模型。",
@@ -8028,6 +9522,12 @@
 "zh": "均值-方差组合理论通常假设资产收益的统计特征已知，现实中往往并非如此。本文研究收益服从混合模型、各成分比例未知但恒定的模糊组合选择问题，且比例会随未来观测更新。作者用强化学习构建两层框架：下层用动态规划求解各情景子问题，上层用渐进对冲算法汇总情景解。实验展示了该策略的执行过程。",
 "en": "Two-level RL combines dynamic programming with progressive hedging to learn unknown mixture proportions in mean-variance portfolio selection, demonstrated on experiments.",
 "date": "2026-12-19"
+},
+"v:10.24963/ijcai.2020/626": {
+"tz": "基于图网络建模股票关联的隔夜股价走势预测",
+"zh": "既往研究多按日预测价格走势，但新闻影响可能在更短时间内被吸收，且股票之间并非相互独立。研究提出预测前一收盘价至次日开盘价之间隔夜走势的目标，并发布路透金融新闻的隔夜股价数据集。研究提出LSTM关系图卷积网络（LSTM-RGCN），利用股票相关矩阵建模关联，实验表明其优于基线模型。",
+"en": "Proposes LSTM-RGCN, a relational graph convolutional network over stock correlation matrices, to predict overnight stock movements from Reuters news and outperform baselines.",
+"date": "2026-12-23"
 },
 "v:10.24963/ijcai.2020/627": {
 "tz": "基于近端策略优化的端到端最优交易执行框架",
@@ -8047,6 +9547,12 @@
 "en": "WATTNet, a TCN with wavelet attention, selects NDF tenors across 64 FX pairs using DTCC data and earns positive ROI in all tested markets, beating recurrent and classical baselines.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2020/631": {
+"tz": "基于多轮问答注意力网络的财务风险预测",
+"zh": "财报电话会议之后的财务波动率预测对投资者和公司管理者很重要，但既有工作忽视了会议中问答交替的对话结构。研究提出多轮问答注意力网络，基于业绩电话会议文字稿，用双向注意力机制逐轮提取对话特征并预测会后波动率。结果显示，该模型在三个不同时期上明显优于既有先进方法和其他基线。",
+"en": "Proposes a Multi-Round Q&A Attention Network that extracts dialogue-round features from earnings call transcripts with bidirectional attention to predict post-call volatility.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2020/632": {
 "tz": "面向降低奖励波动的风险规避信赖域优化",
 "zh": "强化学习用于算法交易时，除期望收益外，还需控制中间步骤的持仓风险。本文提出奖励波动这一新风险度量，即状态占用测度下奖励的方差，并证明降低它可约束收益方差。作者据此推导了新目标函数的策略梯度定理，并以风险规避方式改造TRPO算法。在两个使用真实市场数据的金融环境中，该方法得到检验。",
@@ -8064,6 +9570,12 @@
 "zh": "投资者常设想股市的各种可能情形后再投资，这类似于思想实验。本文提出新的生成对抗网络架构GANr，在GAN中加入回归网络，用于投资组合风险最小化。其生成器与判别器、回归器相互对抗，模拟接近现实又涵盖各种情景的股市。实证显示，GANr组合在悲观金融情景下比CLSGAN和LASSO组合更具韧性。",
 "en": "GANr adds a regression network to a GAN to simulate diverse market scenarios for robust minimum-risk portfolios, which hold up better than CLSGAN and LASSO portfolios in bleak scenarios.",
 "date": "2026-12-19"
+},
+"v:10.24963/ijcai.2020/638": {
+"tz": "市场操纵：用于检测与规避的对抗学习框架",
+"zh": "监管者开发工具检测市场操纵，操纵者则掩饰行为以逃避检测，研究用对抗学习框架刻画二者的动态博弈。框架包括生成器、判别器与基于智能体的模拟器三部分，分别调整操纵订单流、区分正常交易并评估操纵效果。在模拟订单流上的实验生成了能模仿做市商报价模式的多样化操纵策略，可帮助训练更稳健的检测算法。",
+"en": "Proposes an adversarial framework in which a generator adapts manipulation order streams to evade a discriminator and a simulator, generating diverse unseen manipulation strategies for training detectors.",
+"date": "2026-12-23"
 },
 "v:10.24963/ijcai.2020/64": {
 "tz": "NLP模型公平性违规的变形测试与可认证缓解",
@@ -8083,6 +9595,12 @@
 "en": "Relation-aware Transformer (RAT) captures both sequential patterns and cross-asset correlations for deep RL portfolio selection, reporting state-of-the-art results on crypto and stock data.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2020/642": {
+"tz": "用于信用卡欺诈检测的联邦元学习",
+"zh": "信用卡交易欺诈给发卡机构造成巨大损失，且欺诈样本远少于正常交易，同时各银行不能共享交易数据。研究提出联邦元学习框架，各银行在本地数据上训练并聚合本地更新得到共享模型，还设计基于元学习的分类器，结合改进的三元组式度量学习与K个负样本进行联合比较。实验表明该方法性能明显高于其他先进方法。",
+"en": "Proposes federated meta-learning in which banks train locally and aggregate updates to detect fraudulent credit card transactions without sharing raw data, outperforming state-of-the-art methods.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2020/643": {
 "tz": "基于图结构供应链挖掘的中小企业金融风险分析",
 "zh": "中小企业是现代经济的重要力量，但移动金融机构很少直接收集其信贷数据，导致风险分析的数据不足。本文提出基于图的供应链挖掘框架，用时空感知图神经网络从企业间的交互关系中挖掘供应链结构，再据此分析信用风险。在真实金融数据集上的实验证明了该框架对中小企业风险分析的有效性。",
@@ -8100,6 +9618,12 @@
 "zh": "在线支付交易激增，实时监管亟需利用文本等多模态信号。本文提出跨模态与模态内注意力网络CIAN，联合学习文本与交易信息，使正样本更接近、负样本更远离。为满足金融监管的可解释性要求，作者设计CIAN-Explainer，将解释问题转化为低秩矩阵近似。基于腾讯微信支付的真实数据，CIAN优于现有方法。",
 "en": "CIAN combines cross-modal attention over text and transactions for online payment regulation, with a low-rank explainer, outperforming state-of-the-art methods on WeChat Pay data.",
 "date": "2026-12-19"
+},
+"v:10.24963/ijcai.2020/646": {
+"tz": "基于上下文赌博机、兼顾基数约束与交易成本的在线组合选择",
+"zh": "在线组合选择需同时面对基数约束与非零交易成本等真实交易限制。研究提出LExp4.TCGP方法，在两类约束并存时保证亚线性遗憾，并将侧信息纳入上下文赌博机框架。在四个代表性真实数据集上，该方法在两类约束共存时显著优于现有先进方法。",
+"en": "Proposes LExp4.TCGP, a contextual-bandit online portfolio method with sublinear regret guarantees that handles cardinality constraints and transaction costs, outperforming baselines on four datasets.",
+"date": "2026-12-23"
 },
 "v:10.24963/ijcai.2020/670": {
 "tz": "认知科学视角下的解释理论综述",
@@ -8137,6 +9661,18 @@
 "en": "SAH-RNN uses multi-scale behavior sequences from web-page structure with stacked RNNs and dual attention for online payment fraud detection on Alibaba transactions.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2021/508": {
+"tz": "面向股票趋势预测的分层自适应时序-关系建模",
+"zh": "研究股票趋势预测中的非平稳动态与复杂市场关联问题。现有方法或忽略股票间关系，或依赖固定的预定义图，循环神经网络（RNN）也难以捕捉不同时间跨度的波动模式。作者为此提出分层自适应时序-关系网络（HATR），结合扩张因果卷积、霍克斯过程双注意力与多图交互模块，并在三个真实股票市场数据集上验证了有效性。",
+"en": "Proposes HATR, a hierarchical network combining dilated causal convolutions, Hawkes-process attention and multi-graph interaction to predict stock trends.",
+"date": "2026-12-23"
+},
+"v:10.24963/ijcai.2021/518": {
+"tz": "基于图的多视角建模的交易量变动预测",
+"zh": "研究交易量变动预测问题，这对多种金融应用具有重要意义。现有方法通常只考虑过去数周的波动信息，效果较差。作者提出基于图的方法，将长期股票趋势、短期波动与突发事件信息共同纳入时序异构图，并借助深度典型相关分析突出不同视角间的相关性，实验结果大幅优于较强基线。",
+"en": "Predicts trading volume movements by combining long-term trends, short-term fluctuations and sudden events in a temporal heterogeneous graph.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2021/608": {
 "tz": "基于推理的可解释机器学习模型学习",
 "zh": "AI广泛用于金融、医疗等关键领域，理解其决策依据因而重要，这推动了可解释AI（XAI）研究。决策树、决策列表和决策集等可解释模型以if-then规则为基础，便于人类理解。许多方法将学习问题编码为逻辑形式，再借助推理或离散优化求解。本文综述了基于推理与约束的可解释模型学习方法的进展，并讨论其优缺点。",
@@ -8167,6 +9703,12 @@
 "en": "EPPO jointly trains individual policies and their ensemble with diversity regularization, showing better generalization and sample efficiency than vanilla PPO and other ensemble methods.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2022/510": {
+"tz": "基于条件风险价值约束的安全强化学习",
+"zh": "研究深度强化学习在状态转移扰动与观测扰动下的安全性问题。现有方法通常只能处理其中一种扰动，而最坏情况回报可能导致策略过于保守。作者证明性能退化与价值函数范围（VFR）相关，并提出以CVaR约束风险的CPPO算法；在MuJoCo连续控制任务中，CPPO获得更高累计回报，且对两类扰动更稳健。",
+"en": "Proposes CPPO, a safe reinforcement learning algorithm that constrains conditional value-at-risk and is robust to transition and observation disturbances.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2022/529": {
 "tz": "用于捕捉多重风险传播过程的子序列图路由网络",
 "zh": "金融实体的风险既取决于自身历史，也受相关同业传导的影响。已有研究多用图神经网络（GNN）建模，但其统一消息传递机制假设风险以相同时滞和强度传播，与实际不符。本文提出子序列图路由网络（S-GRN），为每对节点动态选择消息传递机制。在两个合成任务和三个真实数据集上，S-GRN取得了当前先进表现。",
@@ -8179,11 +9721,23 @@
 "en": "Hybrid RL first narrows limit prices continuously then picks a discrete tick-level price, improving sample efficiency and stability over existing RL for order execution.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2022/550": {
+"tz": "融合投资评论的股票画像与推荐异构交互快照网络",
+"zh": "研究如何结合社交媒体投资评论与价格技术指标刻画股票市场状态并进行股票推荐。作者将每个快照中的评论建模为异构文档图，并用双GRU（twins-GRU）以交叉交互方式耦合媒体与价格序列。在中英文基准的交易模拟中，累计收益与风险调整收益较现有最优方法高出7.6%。",
+"en": "Proposes a heterogeneous interactive snapshot network fusing investment reviews and price indicators for stock ranking, exceeding state-of-the-art returns by 7.6% in simulations.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2022/551": {
 "tz": "面向股票投资选择的自适应长短模式Transformer",
 "zh": "股票投资选择因市场非平稳且相互依赖复杂而困难。已有RNN方法难以捕捉细粒度波动模式间的交互，常把股票孤立看待或依赖固定先验图。本文提出自适应长短模式Transformer（ALSP-TF）按预期收益给股票排序，并借助图自监督正则化学习股票协同关系。在三个交易所数据集上，ALSP-TF优于现有方法。",
 "en": "ALSP-TF adds fine-grained pattern distillation and time-adaptive modulation to self-attention plus graph self-supervision, outperforming state-of-the-art stock forecasting on three exchanges.",
 "date": "2026-12-19"
+},
+"v:10.24963/ijcai.2022/557": {
+"tz": "基于归一化流的组合管理智能交易策略",
+"zh": "研究同时决定组合权重与日内交易点、以获取超额日内收益的组合优化问题（TPPO）。作者提出基于归一化流的STrader策略，用于建模不规则的微观股价时间序列，并识别适当的交易点。在三个公开数据集上的实验表明，该策略优于现有组合策略。",
+"en": "Proposes STrader, a normalizing-flow strategy that jointly chooses portfolio weights and intraday trading points, outperforming state-of-the-art portfolio strategies.",
+"date": "2026-12-23"
 },
 "v:10.24963/ijcai.2022/701": {
 "tz": "肾脏交换中的患者结局预测",
@@ -8245,6 +9799,18 @@
 "en": "Frames trade execution as offline RL with dynamic context, traces overfitting to large context spaces, and learns compact context representations that generalize better in a LOB simulator.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2023/555": {
+"tz": "基于归一化流哈希的动态股票相关性估计",
+"zh": "研究问题是非平稳金融市场中股票动态相关矩阵的估计，以及股票数量增加时现有方法在效率与效果上的挑战。作者提出基于哈希的动态相关性预测模型 HDCF，借助归一化流学习哈希表示，而非实值表示，在相关矩阵的结构假设下进行高效估计。实验表明，该模型在投资组合决策的效果与效率上均优于基线。",
+"en": "Estimates dynamic stock correlations with a hash-based model built on normalizing flows, outperforming baselines on portfolio decisions in effectiveness and efficiency.",
+"date": "2026-12-23"
+},
+"v:10.24963/ijcai.2023/581": {
+"tz": "超越纯文本：基于文本与表格数据的财务报告摘要",
+"zh": "研究问题是财务报告中包含大量表格和图表，使多数文本摘要方法难以适用。作者先人工构建“表格加文本到摘要”数据集，再以行和列两种方式嵌入表格，并用预训练模型编码句子。作者设计显著性门控机制匹配高度相关的内容，在自建数据集上的实验及自动与人工评估均表明该方法效果良好。",
+"en": "Summarizes financial reports jointly from text and tables using row- and column-wise table embeddings and a salient detector gate, evaluated on a newly built dataset.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2023/658": {
 "tz": "面向心理健康预测的性别公平性",
 "zh": "研究心理健康预测中的性别偏见，包括数据偏见与算法偏见。作者在Depresjon、Psykose和D-Vlog数据集上检验发现两类偏见都存在，并比较了预处理、训练中和后处理三个阶段的缓解策略。在D-Vlog上出现了与直觉相反的结果，作者据此提出避免缓解工作失效的实际建议。",
@@ -8304,6 +9870,12 @@
 "zh": "研究时间序列建模中非线性、噪声和概念漂移带来的挑战，以及深度模型可解释性不足的问题。作者提出核表示学习（KRL）视角，通过核诱导的自表示刻画时间结构与动态转移，并建立了KRL与先进深度网络之间的理论联系。摘要未给出实验结果。",
 "en": "Proposes kernel representation learning via kernel-induced self-representation for interpretable time series, linking it theoretically to deep models; no experiments reported in the abstract.",
 "date": "2026-12-19"
+},
+"v:10.24963/ijcai.2024/221": {
+"tz": "用于股票投资推荐的自动去偏时序关系建模",
+"zh": "研究问题是时序关系模型用于股票推荐时，受低信噪比、不恰当的关系拓扑和宏观分布漂移影响，泛化能力受限。方法上提出自动去偏时序关系模型ADB-TRM，包括元学习的双阶段训练、自动对抗样本生成和全局-局部交互三个部分。在三个不同股票市场的数据集上，其累计收益与风险调整后收益分别较先进方法高出28.41%和9.53%。",
+"en": "Proposes ADB-TRM, a meta-learned temporal-relational model with adversarial training that reduces bias and distribution shift to improve stock recommendation returns.",
+"date": "2026-12-23"
 },
 "v:10.24963/ijcai.2024/38": {
 "tz": "用于语音伪造检测的判别性特征解耦增强",
@@ -8485,6 +10057,12 @@
 "en": "Introduces history tokens that accumulate prefix information during next-token pretraining, significantly improving transformers for event-sequence classification in finance, e-commerce and healthcare.",
 "date": "2026-12-19"
 },
+"v:10.24963/ijcai.2026/721": {
+"tz": "超越孤立投资者：基于角色扮演集体智能体的初创企业成功预测",
+"zh": "研究初创企业融资成功的预测问题。作者提出SimVC-CAS，将风险投资决策模拟为多智能体交互过程，每个智能体代表具有不同特质与偏好的投资者，并借助图神经网络模块在联合投资网络上交换信息。在包含专有与公开数据的实验中，平均精度@10相对提升约25%，对网络中心位置的初创企业效果尤为明显。",
+"en": "Proposes SimVC-CAS, a collective agent system that simulates venture capital decisions over a co-investment network, improving average precision@10 by about 25 percent.",
+"date": "2026-12-23"
+},
 "v:10.24963/ijcai.2026/836": {
 "tz": "DART：通过分布自适应样条应对即时配送的末端异质性",
 "zh": "研究外卖即时配送中预计送达时间估计对骑手不公平的问题：无GNSS定位环境下，高并发订单的骑手更易因超时受罚。作者与中国大型平台合作，分析127万条真实轨迹，提出DART，包含可学习自适应样条编码器、时空转移图和分布门控。大规模在线A/B测试显示，复杂环境下MAE降低14.0%，超时率降低1.7%，每日节省约2.4万美元。",
@@ -8497,10 +10075,82 @@
 "en": "Position paper arguing AI benchmarks need sealed, community-governed, rolling item banks; proposes PeerBench, with no experimental results.",
 "date": "2026-12-19"
 },
+"v:alphaagentevoevolutionorientedalphaminingviaselfevolvingagenticreinforcementlearning": {},
+"v:alphabenchbenchmarkinglargelanguagemodelsinformulaicalphafactormining": {},
+"v:alphaparetoformulaicalphadiscoverywithllmguidedmultiobjectivereinforcementlearning": {
+"tz": "AlphaPareto：基于大语言模型引导的多目标强化学习公式化Alpha挖掘",
+"zh": "研究公式化Alpha挖掘中因子池动态变化导致的非平稳问题，以及单一目标奖励的局限。作者提出AlphaPareto，将当前因子池编码进状态，并用多目标向量奖励同时兼顾预测力、时间稳定性、扰动稳健性与多样性，通过帕累托正则化学习进行优化。实际数据上的应用显示，该方法优于对比方法。",
+"en": "Proposes AlphaPareto, which augments the state with an LLM-encoded alpha pool and uses vector rewards with Pareto regularization to outperform competing methods on real data.",
+"date": "2026-12-23"
+},
+"v:alphasagestructureawarealphaminingviagflownetsforrobustexploration": {
+"tz": "AlphaSAGE：基于生成流网络、结构感知的稳健探索Alpha挖掘",
+"zh": "研究强化学习生成公式化Alpha因子时存在的奖励稀疏、表达结构被忽视和策略收敛到单一模式等问题。作者提出AlphaSAGE框架，包括基于关系图卷积网络的结构感知编码器、生成流网络（GFlowNets）以及稠密的多维奖励。实验表明，该方法能挖掘出比现有基线更多样、更新颖且预测力更强的Alpha组合。",
+"en": "Proposes AlphaSAGE, which combines a structure-aware encoder, GFlowNets and dense multi-faceted rewards to mine more diverse and predictive alpha portfolios than baselines.",
+"date": "2026-12-23"
+},
 "v:editableneuralnetworks": {
 "tz": "可编辑神经网络",
 "zh": "深度神经网络的单个错误可能造成严重后果，因此需要快速修正特定样本的错误，同时不影响其他样本。该研究提出可编辑训练（Editable Training），一种与模型无关的训练技术，使训练后的模型便于快速编辑。在大规模图像分类和机器翻译任务上，实验验证了该方法的有效性。",
 "en": "Proposes Editable Training, a model-agnostic method that makes trained networks quick to patch on individual mistakes without disturbing other predictions, shown on image classification and translation.",
 "date": "2026-12-19"
+},
+"v:exploringextremeparametercompressionforpretrainedlanguagemodels": {
+"tz": "面向预训练语言模型的极端参数压缩探索",
+"zh": "研究BERT等预训练语言模型的参数压缩问题。作者提出张量分解及两种分解与重构方案，将Transformer层参数压缩至原来的1/7，并在GLUE基准上与原模型表现相当，部分任务略优。微型版本在不含嵌入层时仅使用不到2M参数，即达到BERT-base的96.7%性能，推理速度提升2.7倍。",
+"en": "Proposes tensor decomposition protocols that compress BERT to one-seventh of its Transformer-layer parameters while keeping GLUE performance on par.",
+"date": "2026-12-23"
+},
+"v:globalmergerarbitrageforecastingwithlanguagemodels": {
+"tz": "基于语言模型的全球并购套利预测",
+"zh": "研究用语言模型预测已公告并购交易结果的问题，结果包括按原条款完成、更高报价及交易终止三类。作者结合专家引导的上下文工程与基于历史事后推理轨迹的微调，在42个国家、400余笔大型交易的样本外测试中取得最佳表现，将类别平衡Brier分数降至0.151。",
+"en": "Presents a language-model system that forecasts outcomes of announced mergers, reducing class-balanced Brier score to 0.151 on more than 400 out-of-sample deals.",
+"date": "2026-12-23"
+},
+"v:healthcareinsurancefrauddetectionviacontinualfiedlervectorgraphmodel": {
+"tz": "ConFVG：用于医疗保险欺诈检测的持续Fiedler向量图模型",
+"zh": "研究标签稀缺且欺诈模式随时间变化的医疗保险欺诈检测问题。作者提出ConFVG框架，包括由Fiedler向量引导的图自编码器（用于在无标签情况下识别结构异常节点），以及子图注意力融合模块和Mean Teacher机制，以适应新型欺诈并防止遗忘。在真实医疗欺诈数据集上，该模型在低标签和分布漂移场景中优于基线。",
+"en": "Proposes ConFVG, a continual graph model that pairs a Fiedler-vector autoencoder with Mean Teacher updates to detect healthcare insurance fraud under label scarcity and drift.",
+"date": "2026-12-23"
+},
+"v:nasdaqnormalizedobservationspacedynamicsaugmentedqlearning": {
+"tz": "NASDAQ：归一化观测空间动力学增强的Q学习",
+"zh": "针对观测动力学预测增强的强化学习在低维观测任务中表现不佳的问题，根源在于各维度重构损失不平衡，取值范围大的维度主导损失。作者提出面向在线强化学习的观测归一化方法，并据此构建NASDAQ框架，将价值学习与两个辅助任务相耦合。实验表明其性能与先进方法相当或更优，训练耗时显著减少。",
+"en": "Proposes NASDAQ, an observation-predictive Q-learning framework with a normalized observation space that balances reconstruction losses across low- and high-dimensional inputs.",
+"date": "2026-12-23"
+},
+"v:neuralpseudolabeloptimismforthebankloanproblem": {
+"tz": "银行贷款问题中的神经伪标签乐观方法",
+"zh": "研究一类分类问题，典型例子是银行放贷：放贷方只能观察到已发放贷款的还款结果，模型可能因此陷入自我实现的错误判断。作者提出神经伪标签乐观方法（PLOT），为当前决策点添加乐观伪标签并训练深度神经网络，在三个基准问题上取得有竞争力的结果。作者还在若干假设下证明了对数级的后悔（regret）保证。",
+"en": "Proposes Pseudo-Label Optimism, a deep-network method that adds optimistic labels to decision points to avoid self-fulfilling errors in selective-label classification.",
+"date": "2026-12-23"
+},
+"v:onlineportfolioselectionwithmlpredictions": {},
+"v:optimizingconditionalvalueatriskofblackboxfunctions": {
+"tz": "黑箱函数条件风险价值的贝叶斯优化",
+"zh": "研究如何最大化黑箱函数的条件风险价值（CVaR）。作者提出两种贝叶斯优化算法：基于乐观原则的CV-UCB与基于汤普森采样的CV-TS，并利用CVaR与VaR之间的联系证明CV-UCB具有无悔保证。两种算法均在合成基准函数和模拟的现实优化问题上得到实证评估。",
+"en": "Proposes CV-UCB and CV-TS Bayesian optimization algorithms for maximizing conditional value-at-risk of black-box functions, with a no-regret guarantee for CV-UCB.",
+"date": "2026-12-23"
+},
+"v:signatureinformedtransformerforassetallocation": {
+"tz": "面向资产配置的签名感知Transformer",
+"zh": "研究资产配置中预测与优化相分离的问题。作者提出签名感知Transformer，将特征提取与决策统一为一个策略，以路径签名编码路径依赖，并直接最小化条件风险价值（CVaR）。在多个股票池的实验中，该方法显著优于传统策略与先进的预测基线。",
+"en": "Proposes the Signature-Informed Transformer, a single policy that encodes path signatures and directly minimizes CVaR to allocate assets across equity universes.",
+"date": "2026-12-23"
+},
+"v:stablealphaadversarialinvariantrepresentationlearningfornonlinearassetpricingundertemporaldistributionshifts": {},
+"v:thesecfilingsdatasetreconstructinguscorporateandfinancialdisclosuresintolayoutfaithfulandtokenefficientpretrainingdata": {},
+"v:timeawarehyperboliclstmforfinancialstreammodeling": {},
+"v:uncertaintyawarelookaheadfactormodelsforquantitativeinvesting": {
+"tz": "面向量化投资的不确定性感知前瞻因子模型",
+"zh": "上市公司定期披露营收、利润、负债等基本面数据，量化研究据此构建因子。模拟显示，若能用未来基本面计算因子选股，组合表现会远超标准因子模型。为此，研究用深度网络根据过去5年历史预测未来基本面，提出前瞻因子模型，并结合不确定性估计调整组合以规避风险。回溯分析中，该模型模拟年化收益为17.7%（标准因子模型为14.0%）。",
+"en": "Predicts future fundamentals with deep nets and uses uncertainty estimates in lookahead factor models, raising simulated annualized return to 17.7% from 14.0% for a standard model.",
+"date": "2026-12-23"
+},
+"v:valueatriskoptimizationwithgaussianprocesses": {
+"tz": "基于高斯过程的风险价值优化",
+"zh": "研究如何在随机环境因素下最大化黑箱目标函数的风险价值（VaR）。作者提出VaR上置信界（V-UCB）算法，并首次为其给出无悔（no-regret）保证。该算法在合成基准函数、组合优化问题及模拟机器人任务上均表现出最优性能。",
+"en": "Proposes V-UCB, a Gaussian process algorithm that maximizes black-box value-at-risk with a no-regret guarantee, including on a portfolio task.",
+"date": "2026-12-23"
 }
 }

@@ -32,6 +32,9 @@ export function codeLinks(urls) {
 /** The page of one paper inside the site, without the base: '/en/arxiv/paper/2611.34858/'. */
 export const paperSitePath = (id, code = 'zh') => localizePath(`/arxiv/paper/${paperSlug(id)}/`, code)
 
+/** The page of an AI × finance paper that is not on the radar (scripts/site/paper_library.mjs): '/en/paper/kdd-2023-x/'. */
+export const libraryPaperPath = (slug, code = 'zh') => localizePath(`/paper/${slug}/`, code)
+
 /** A new-style arXiv id ('2612.16415', with or without a version), the only kind the reader opens. */
 export const ARXIV_ID = /^\d{4}\.\d{4,5}(v\d+)?$/
 /** The site's own reader for an arXiv paper ('/arxiv/read?id=2612.16415'); '' for any other paper. */

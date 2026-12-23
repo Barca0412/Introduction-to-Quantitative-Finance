@@ -3,10 +3,12 @@
 // 14 computer-science conferences, each marked for whether it uses AI (scripts/research/release.py,
 // copied to /library-data/cs-conferences.json by gen_library.mjs and fetched here). Filters by
 // conference, year, track and the AI mark live in the address (?kind=cs&venue=&year=&track=&ai=&q=).
+// A title opens the paper's page on this site when it has one (`radar`, or `p` written by
+// gen_library.mjs), else the source.
 import { computed, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
-import { paperSitePath } from '../radar/paperLinks.mjs'
+import { libraryPaperPath, paperSitePath } from '../radar/paperLinks.mjs'
 
 const { t, isZh, code } = useI18n()
 const data = ref(null)
@@ -55,6 +57,8 @@ const LIMIT = 60
 const more = ref({})
 const authors = (a) => (a.length > 4 ? `${a.slice(0, 4).join(', ')}${isZh.value ? ' 等' : ' et al.'}` : a.join(', '))
 const radarHref = (r) => withBase(paperSitePath(r.radar, code.value))
+// The paper's page on this site: its radar page, or its page among the other AI × finance papers; '' without one.
+const pageHref = (r) => (r.radar ? radarHref(r) : r.p ? withBase(libraryPaperPath(r.p, code.value)) : '')
 
 function clear() { venue.value = ''; year.value = 0; track.value = ''; ai.value = ''; query.value = '' }
 
@@ -133,11 +137,13 @@ watch([venue, year, track, ai, query], () => {
                 <span :class="{ 'ol-ai': r.ai === 'yes' }">{{ t(`resources.ccAi_${r.ai}`) }}</span>
                 <span v-if="r.track !== 'main'">{{ t(`resources.ccTrack_${r.track}`) }}</span>
               </div>
-              <a class="rc-title" :href="r.u" target="_blank" rel="noopener" lang="en">{{ r.t }}</a>
+              <a v-if="pageHref(r)" class="rc-title" :href="pageHref(r)" lang="en">{{ r.t }}</a>
+              <a v-else class="rc-title" :href="r.u" target="_blank" rel="noopener" lang="en">{{ r.t }}</a>
               <p class="rc-meta"><span lang="en">{{ authors(r.a) }}</span><span v-if="r.checked">{{ t('resources.ccChecked', { d: r.checked }) }}</span></p>
             </div>
             <span class="rc-acts">
               <a v-if="r.radar" class="rc-pdf" :href="radarHref(r)">{{ t('resources.ccRadar') }}</a>
+              <a v-else-if="r.p" class="rc-pdf" :href="pageHref(r)">{{ t('resources.ccPage') }}</a>
               <a class="rc-pdf" :href="r.u" target="_blank" rel="noopener">{{ t('resources.ccOriginal') }}</a>
             </span>
           </li>

@@ -4,6 +4,11 @@ The map (/atlas/, figure 3) places the AI x finance papers the site already trac
 
   - venue library: papers at 18 computer-science and finance venues that its rules mark as both
     finance and AI (data/venue_library/*.parquet, kept in a GitHub Release, not in git);
+  - the library's list of finance papers at computer-science conferences (会议论文 → 计算机会议,
+    data/research/cs-conferences.json): the papers it marks as using AI, workshop papers and
+    the papers it finds on the radar apart.
+    The list is read from the official accepted lists and marked paper by paper, so it holds
+    papers the venue library's keyword rules miss;
   - finance annual meetings (AFA, EFA, CICF, CFAM, CFRC) marked as AI (data/conferences/site.json);
   - the paper radar's shown papers (docs/public/arxiv-data/).
 
@@ -12,7 +17,7 @@ works it cites and its citation count. Everything goes to data/atlas/.cache/ (ig
 abstracts are for computing the map only and are never published.
 
   uv run --no-project -p 3.11 --with pyarrow python scripts/atlas/corpus.py \
-      [--venue-library DIR] [--conferences FILE] [--radar-data DIR]
+      [--venue-library DIR] [--conferences FILE] [--radar-data DIR] [--cs-conferences FILE]
 
 Then scripts/site/atlas_map.mjs turns the cache into data/atlas/map.json (--add for the weekly update).
 """
@@ -43,7 +48,28 @@ def radar_papers(base=None):
     return papers
 
 
-def collect(venue_dir, conferences, radar_dir=None):
+def cs_list_rows(path):
+    """The computer-conference list's AI papers as venue rows (the same key as a venue-library
+    row of the same paper, so its label and summary stay with it). Without the file the run
+    stops: carrying on would take these papers, and their pages, off the site."""
+    if not os.path.exists(path):
+        sys.exit(f'The computer-conference list is not at {path}: copy the live one '
+                 '(https://quant.hfthnu.com/library-data/cs-conferences.json) and pass it with --cs-conferences.')
+    rows = []
+    for x in json.load(open(path)).get('rows') or []:
+        if x.get('ai') != 'yes' or x.get('track') == 'workshop' or x.get('radar'):
+            continue  # a paper the list finds on the radar has its page there
+        pid = str(x.get('id') or '')
+        doi = pid[4:].lower() if pid.startswith('doi:') else None
+        url = x.get('u') or ''
+        rows.append({'key': 'v:' + (doi or title_key(x['t'])), 'src': 'venue', 'venue': x['venue'], 'year': int(x['year']),
+                     't': x['t'], 'a': authors(x.get('a')), 'doi': doi, 'arxiv': None,
+                     'oa': url.rsplit('/', 1)[-1] if 'openalex.org/W' in url else None,
+                     'url': url if url and 'openalex.org' not in url else None})
+    return rows
+
+
+def collect(venue_dir, conferences, radar_dir=None, cs_list=None):
     import pyarrow.parquet as pq
     rows = []
     for file in sorted(glob.glob(os.path.join(venue_dir, '*.parquet'))):
@@ -56,6 +82,8 @@ def collect(venue_dir, conferences, radar_dir=None):
                          'doi': (r.get('doi') or '').lower() or None,
                          'arxiv': r.get('arxiv_id') or None, 'oa': url.rsplit('/', 1)[-1] if 'openalex.org/W' in url else None,
                          'url': url if url and 'openalex.org' not in url else None})
+    # After the venue library, so a paper in both keeps the library's row.
+    rows += cs_list_rows(cs_list)
     for x in json.load(open(conferences))['items']:
         if not x.get('ai'):
             continue
@@ -217,9 +245,12 @@ def main():
                         'For the weekly update, a copy of the live site\'s /arxiv-data/.')
     parser.add_argument('--no-fetch-abstracts', action='store_true', help='skip the OpenReview and arXiv look-ups for missing abstracts')
     parser.add_argument('--extra', help='JSON list of extra lookup keys (the milestones), written by the map script')
+    parser.add_argument('--cs-conferences', default=os.path.join(ROOT, 'data', 'research', 'cs-conferences.json'),
+                        help='the computer-conference list (scripts/research/release.py), or a copy of the live '
+                        'site\'s /library-data/cs-conferences.json')
     args = parser.parse_args()
     os.makedirs(CACHE, exist_ok=True)
-    rows = collect(args.venue_library, args.conferences, args.radar_data)
+    rows = collect(args.venue_library, args.conferences, args.radar_data, args.cs_conferences)
     print('papers:', len(rows), {s: sum(r['src'] == s for r in rows) for s in ('venue', 'meeting', 'radar')})
     works_file = os.path.join(CACHE, 'openalex.json')
     works = json.load(open(works_file)) if os.path.exists(works_file) else {}
