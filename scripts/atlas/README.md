@@ -6,14 +6,17 @@ map a reader saw last week stays recognisable. Run from the repository root:
 
 1. Copy the live radar data (the local copy is only as new as the last site build):
    download `https://quant.hfthnu.com/arxiv-data/manifest.json` and the paper files it lists
-   into `data/atlas/.cache/radar-live/`.
+   into `data/atlas/.cache/radar-live/`. Copy the live computer-conference list the same way:
+   `https://quant.hfthnu.com/library-data/cs-conferences.json` to
+   `data/atlas/.cache/cs-conferences.json` (its AI papers, workshop papers apart, get pages too).
 2. Gather the papers and ask OpenAlex for their abstracts and references (only new ones are
    fetched; the rest come from `data/atlas/.cache/`):
 
        uv run --no-project -p 3.11 --with pyarrow python -I scripts/atlas/corpus.py \
          --venue-library ../iqf-agent-hosted/data/venue_library \
          --conferences ../iqf-agent-hosted/data/conferences/site.json \
-         --radar-data data/atlas/.cache/radar-live --extra data/atlas/.cache/extra.json
+         --radar-data data/atlas/.cache/radar-live --extra data/atlas/.cache/extra.json \
+         --cs-conferences data/atlas/.cache/cs-conferences.json
 
 3. `node scripts/site/atlas_map.mjs --add` lists the papers with no label yet in
    `data/atlas/.cache/unlabelled.jsonl`.

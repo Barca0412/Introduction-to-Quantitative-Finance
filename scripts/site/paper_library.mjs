@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 import { localizePath } from '../../docs/.vitepress/locales.mjs'
-import { paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { libraryPaperPath, paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 export const PAPERS_FILE = join(ROOT, 'data', 'papers', 'papers.json')
@@ -29,7 +29,7 @@ const CACHE = join(ROOT, 'data', 'atlas', '.cache')
 const SIMILAR = 5
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
 
-export const librarySitePath = (slug, code = 'zh') => localizePath(`/paper/${slug}/`, code)
+export const librarySitePath = libraryPaperPath
 /** The slug in a library paper page path inside a language, else ''. */
 export const librarySlugOfPath = (inside) => String(inside || '').match(/^\/?paper\/([^/[\]]+)\/?(?:index(?:\.md|\.html)?)?$/)?.[1] || ''
 
@@ -192,6 +192,22 @@ export function libraryRoutes(code, file = PAPERS_FILE) {
 }
 
 /** slug -> { languages } for config.ts: a language is listed when the page has a summary in it. */
+/**
+ * For a list of conference papers kept elsewhere (会议论文 → 计算机会议, gen_library.mjs): which
+ * of its rows have a page here. Returns row -> slug, '' without a page. A row ({ id, u, venue, t })
+ * is the paper of a page when they share a DOI, or the same title at the same venue.
+ */
+export function libraryPageFinder(papers) {
+  const doiOf = (text) => String(text || '').toLowerCase().match(/(?:^doi:|doi\.org\/)(10\.\S+)$/)?.[1] || ''
+  const titleOf = (venue, title) => `${venue}|${String(title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}`
+  const byDoi = new Map(), byTitle = new Map()
+  for (const p of papers) {
+    if (p.doi) byDoi.set(String(p.doi).toLowerCase(), p.s)
+    if (p.v && p.t) byTitle.set(titleOf(p.v, p.t), p.s)
+  }
+  return (row) => byDoi.get(doiOf(row.id)) || byDoi.get(doiOf(row.u)) || byTitle.get(titleOf(row.venue, row.t)) || ''
+}
+
 export function libraryIndex(file = PAPERS_FILE) {
   return new Map(loadLibrary(file).papers.map((p) => [p.s, { languages: ['zh', 'en'].filter((code) => summaryIn(p, code)) }]))
 }

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { PAPERS_FILE, libraryRoutes, librarySlugOfPath, libraryView, slugFor } from '../paper_library.mjs'
+import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, slugFor } from '../paper_library.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 test('a paper page address is readable, short and never given twice', () => {
@@ -26,6 +26,18 @@ test('similar papers on the radar link to arXiv when this build has no page for 
   assert.deepEqual(view.similar.map((s) => s.href), ['/en/arxiv/paper/2612.00001/', 'https://arxiv.org/abs/2612.00002', '/en/paper/kdd-2023-y/'])
   assert.equal(view.summary, '', 'no English summary: the English page has none')
   assert.equal(libraryView(paper, 'zh').summary, '概括')
+})
+
+test('a conference list row finds its page by DOI, else by the same title at the same venue', () => {
+  const pageOf = libraryPageFinder([
+    { s: 'aaai-2020-x', v: 'aaai', doi: '10.1609/AAAI.v34i02.5587', t: 'Adaptive Quantitative Trading' },
+    { s: 'icaif-2024-y', v: 'icaif', t: 'Market Making: A Survey' },
+  ])
+  assert.equal(pageOf({ id: 'doi:10.1609/aaai.v34i02.5587', u: '', venue: 'aaai', t: 'Another title' }), 'aaai-2020-x', 'the DOI in the id')
+  assert.equal(pageOf({ id: 'x:1', u: 'https://doi.org/10.1609/aaai.v34i02.5587', venue: 'aaai', t: '' }), 'aaai-2020-x', 'the DOI in the link')
+  assert.equal(pageOf({ id: 'x:2', u: 'https://example.org/p', venue: 'icaif', t: 'Market making - a survey' }), 'icaif-2024-y', 'case and punctuation apart')
+  assert.equal(pageOf({ id: 'x:3', u: '', venue: 'kdd', t: 'Market Making: A Survey' }), '', 'the same title at another venue is another paper')
+  assert.equal(pageOf({ id: 'doi:10.1/none', u: '', venue: 'aaai', t: 'Unknown' }), '')
 })
 
 test('every message of the paper pages exists in both languages', () => {

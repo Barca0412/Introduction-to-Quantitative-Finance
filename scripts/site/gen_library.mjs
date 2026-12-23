@@ -29,6 +29,7 @@ import { LOCALES } from '../../docs/.vitepress/locales.mjs'
 import { isExternal, libraryPdfs } from './library_index.mjs'
 import { readerQuery } from './library_files.mjs'
 import { scholarPapers } from './scholar_papers.mjs'
+import { PAPERS_FILE, libraryPageFinder } from './paper_library.mjs'
 
 // A file's link: its GitHub page, or for files kept outside Git (library_index.mjs) the main
 // site's reader. On the server build config.ts turns both into links to its own reader.
@@ -180,6 +181,18 @@ if (isMain) {
   for (const name of ['scholars.json', 'cs-conferences.json']) {
     if (existsSync(join(researchDir, name))) copyFileSync(join(researchDir, name), join(confOut, name))
     else rmSync(join(confOut, name), { force: true })
+  }
+  // A conference paper with a page of its own here (/paper/<slug>/) carries the slug as `p`, so
+  // the list opens that page. A paper on the radar already carries `radar`.
+  const csFile = join(confOut, 'cs-conferences.json')
+  if (existsSync(csFile) && existsSync(PAPERS_FILE)) {
+    const cs = JSON.parse(readFileSync(csFile, 'utf8'))
+    const pageOf = libraryPageFinder(JSON.parse(readFileSync(PAPERS_FILE, 'utf8')).papers || [])
+    for (const row of cs.rows || []) {
+      const slug = row.radar ? '' : pageOf(row)
+      if (slug) row.p = slug
+    }
+    writeFileSync(csFile, JSON.stringify(cs))
   }
   const worksFile = join(researchDir, 'scholar-works.json')
   const byScholar = new Map()
