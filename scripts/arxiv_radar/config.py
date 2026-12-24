@@ -565,15 +565,17 @@ def _env(*names: str, default: str = "") -> str:
             return value
     return default
 
-# Two upstreams serve the same model family, DeepSeek V4.1 Flash:
+# Two upstreams serve the same model, DeepSeek V4.1 Flash, 2026-12-14 snapshot.
+# Nothing has to be configured (默认不用配置): with the repository secrets LLM_API_KEY and
+# ARK_API_KEY in place, runs start on Bailian and move to Ark when Bailian refuses.
 #
 # - "bailian": Alibaba Cloud Model Studio (Bailian), Singapore. LLM_API_KEY, with
 #   LLM_BASE_URL / LLM_MODEL to point it elsewhere (e.g. DeepSeek's own API:
 #   https://api.deepseek.com and deepseek-flash). Legacy DASHSCOPE_* names still work.
-#   Default snapshot: deepseek-v4.1-flash-1017 (2026-10-17).
+#   Default snapshot: deepseek-v4.1-flash-1214 (the 10-17 one is deepseek-v4.1-flash-1017).
 # - "ark": Volcengine Ark (火山方舟), Beijing. ARK_API_KEY, with ARK_BASE_URL / ARK_MODEL.
-#   Default snapshot: deepseek-v4-1-flash-261214 (2026-12-14), passed as the model ID
-#   directly (no ep-... endpoint needed). The 10-17 one is deepseek-v4-1-flash-261017.
+#   Default snapshot: deepseek-v4-1-flash-261214, passed as the model ID directly (an
+#   account that must use endpoints puts its ep-... ID in ARK_MODEL).
 #
 # LLM_PROVIDER (bailian | ark, default bailian) picks the one tried first. When it refuses
 # for account reasons (overdue, bad key, quota used up) or keeps failing with 5xx, the
@@ -583,7 +585,7 @@ def _env(*names: str, default: str = "") -> str:
 # The Singapore shared address takes a key from any workspace in that region; a key
 # from another region (or billing plan) gets HTTP 401.
 BAILIAN_SINGAPORE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-BAILIAN_DEFAULT_MODEL = "deepseek-v4.1-flash-1017"
+BAILIAN_DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
 ARK_BEIJING_URL = "https://ark.cn-beijing.volces.com/api/v3"
 ARK_DEFAULT_MODEL = "deepseek-v4-1-flash-261214"
 LLM_PROVIDERS = ("bailian", "ark")
@@ -646,10 +648,13 @@ def parse_provider(value: str) -> str:
     return _PROVIDER_ALIASES[value]
 
 
-def build_llm_upstreams(environ: Optional[Mapping[str, str]] = None) -> List[LLMUpstream]:
+def build_llm_upstreams(
+    environ: Optional[Mapping[str, str]] = None, include_missing: bool = False
+) -> List[LLMUpstream]:
     """The upstreams to try, in order: LLM_PROVIDER's first, then the other one.
 
     Only upstreams that have a key are returned; with LLM_FAILOVER=false only the first.
+    ``include_missing`` returns both in that order, with or without a key (for llm_check).
     """
     source = os.environ if environ is None else environ
 
@@ -678,6 +683,8 @@ def build_llm_upstreams(environ: Optional[Mapping[str, str]] = None) -> List[LLM
     }
     first = parse_provider(get("LLM_PROVIDER"))
     order = [first] + [name for name in LLM_PROVIDERS if name != first]
+    if include_missing:
+        return [slots[name] for name in order]
     ready = [slots[name] for name in order if slots[name].api_key]
     if ready and ready[0].name != first:
         logging.getLogger(__name__).warning(
@@ -689,6 +696,7 @@ def build_llm_upstreams(environ: Optional[Mapping[str, str]] = None) -> List[LLM
 
 
 LLM_UPSTREAMS = [u for u in build_llm_upstreams() if u.api_key]
+LLM_FAILOVER_OFF = _env("LLM_FAILOVER", default="true").lower() in ("false", "0", "no", "off")
 _PRIMARY = LLM_UPSTREAMS[0] if LLM_UPSTREAMS else build_llm_upstreams()[0]
 LLM_PROVIDER = _PRIMARY.name
 # The first upstream's settings, under the names the scripts have always imported.

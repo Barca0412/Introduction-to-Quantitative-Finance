@@ -136,13 +136,15 @@ jobs:
 
       - name: Fetch and tag new arXiv papers
         env:
-          # Any OpenAI-compatible endpoint. Defaults to Alibaba Cloud Model Studio
-          # (Bailian), Singapore, deepseek-v4.1-flash-1017, so LLM_API_KEY must be a
+          # 默认不用配置 / nothing to configure by default. Any OpenAI-compatible endpoint.
+          # Defaults to Alibaba Cloud Model Studio
+          # (Bailian), Singapore, deepseek-v4.1-flash-1214, so LLM_API_KEY must be a
           # Singapore-region Model Studio key. Override with repository variables
           # LLM_BASE_URL / LLM_MODEL (e.g. https://api.deepseek.com + deepseek-flash).
           # Second upstream: Volcengine Ark (ARK_API_KEY, DeepSeek V4.1 Flash 12-14). Variable
-          # LLM_PROVIDER = bailian | ark picks the first; on an overdue account, a refused
-          # key, a used-up quota or repeated 5xx the run moves to the other one.
+          # LLM_PROVIDER = bailian | ark picks the first (unset: bailian); on an overdue
+          # account, a refused key, a used-up quota or repeated 5xx the run moves to the
+          # other one. The job summary says which one each step used and why it switched.
           # Backfill window (workflow_dispatch only); empty on scheduled runs.
           RADAR_FETCH_SINCE: ${{ inputs.since }}
           RADAR_FETCH_UNTIL: ${{ inputs.until }}
