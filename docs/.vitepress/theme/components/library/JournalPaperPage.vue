@@ -13,6 +13,7 @@ import 'katex/dist/katex.min.css'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { journalSitePath } from './journalPaper.mjs'
+import { authorSitePath } from './journalAuthor.mjs'
 
 const { params } = useData()
 const { t, link, code, fmt, isZh } = useI18n()
@@ -23,6 +24,8 @@ const date = computed(() => {
   return isZh.value ? `${d.slice(0, 4)} 年 ${Number(d.slice(5, 7))} 月 ${Number(d.slice(8, 10))} 日` : fmt.date(d)
 })
 const list = computed(() => link('/library/papers'))
+// An author with a page of their own (at least three papers in the Chinese journals): the name links to it.
+const authorHref = (index) => { const id = paper.value?.authorPages?.[index]; return id ? withBase(authorSitePath(id, code.value)) : '' }
 const zhText = (text) => /[㐀-鿿]/.test(text)
 const sep = computed(() => (isZh.value ? '、' : ', '))
 const colon = computed(() => (isZh.value ? '：' : ': '))
@@ -126,8 +129,8 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
     <p class="pp-meta pp-meta-row"><a class="pp-journal" :href="`${list}?inst=${paper.journalId}`" :title="t('resources.jpJournalLink', { name: paper.journal })">{{ paper.journal }}</a><span>{{ date }}</span><span v-if="paper.ai" class="pp-core">{{ t('resources.jpAi') }}</span></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="person in paper.people" :key="person.name"><span>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
-    <p v-else-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p>
+    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+    <p v-else-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span><template v-for="(name, index) in paper.authors" :key="index"><template v-if="index">{{ sep }}</template><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template></p>
 
     <section class="pp-summary" aria-labelledby="pp-summary-h">
       <h2 id="pp-summary-h">{{ t('resources.jpSummary') }}</h2>
@@ -245,6 +248,9 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
 .paper-page .pp-journal { padding: 1px 10px; border: 1px solid var(--control, var(--rule)); border-radius: 6px; color: var(--ink); font-size: 13.5px; text-decoration: none; }
 .paper-page .pp-journal:hover, .paper-page .pp-journal:focus-visible { border-color: currentColor; }
 .pp-note + .pp-note { margin-block-start: 10px !important; }
+/* An author who has a page of their own: the underline is plain to see, so the name reads as a link. */
+.paper-page .pp-people a, .paper-page .pp-authors a { text-decoration-color: var(--muted); }
+.paper-page .pp-people a:hover, .paper-page .pp-authors a:hover { text-decoration-color: currentColor; }
 /* The abstract: the translation and the original side by side on a wide page, one under the other on a narrow one. */
 .pp-abs { display: grid; gap: 18px 40px; }
 .pp-abs.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

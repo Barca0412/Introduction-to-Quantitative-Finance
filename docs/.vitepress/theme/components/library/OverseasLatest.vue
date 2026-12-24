@@ -17,6 +17,7 @@ import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import JournalPaperDrawer from './JournalPaperDrawer.vue'
 import { journalSitePath } from './journalPaper.mjs'
+import { authorSitePath } from './journalAuthor.mjs'
 
 const props = defineProps({ research: { type: Object, required: true }, kind: { type: String, default: 'overseas' } })
 const journals = props.kind === 'journals'
@@ -95,6 +96,9 @@ const openSlug = ref('')
 const openItem = computed(() => bySlug.get(openSlug.value) || null)
 const openIndex = computed(() => (openItem.value ? shown.value.indexOf(openItem.value) : -1))
 const pageHref = (it) => withBase(journalSitePath(it.p, code.value))
+// Authors with a page of their own (it.ap, the ids in the authors' order): their names on the row link to it.
+const rowAuthors = (it) => String(it.a).replace(/ 等$/, '').split(', ')
+const authorHref = (id) => withBase(authorSitePath(id, code.value))
 // A plain click opens the panel; with a modifier key (or the middle button) the link opens the paper's page.
 function onTitle(event, it) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -222,7 +226,8 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
               <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)">{{ title(it) }}</a>
               <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
-              <span v-if="it.a" class="ol-orig ol-authors">{{ it.a }}</span>
+              <span v-if="it.a && it.ap" class="ol-orig ol-authors"><template v-for="(name, index) in rowAuthors(it)" :key="index"><template v-if="index">, </template><a v-if="it.ap[index]" class="ol-author" :href="authorHref(it.ap[index])" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template><template v-if="/ 等$/.test(it.a)"> 等</template></span>
+              <span v-else-if="it.a" class="ol-orig ol-authors">{{ it.a }}</span>
               <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ it.se }}</a><template v-else>{{ it.se }}</template></span>
               <span v-if="line(it)" class="rc-note" :lang="isZh && it.z ? undefined : 'en'">{{ line(it) }}</span>
               <span v-if="tagData && it.f" class="ol-facets">

@@ -1,0 +1,85 @@
+# 中文刊作者的单位（学校一级）→ 英文刊论文里的写法（OpenAlex 给的机构名）。
+# 只用来判断"中文刊的这位作者，和英文刊里拼音相同的那位，是不是同一个人"：拼音一致，
+# 并且学校对得上，才算（scripts/journals/authors.py）。表里没有的学校不对应，不会错链，
+# 只会少链；要补就加一行。en 可以写多个写法，比较时不分大小写、不管标点和开头的 The。
+#
+# 2026-12-23 第一版：中文刊里出现 3 次以上的学校，英文名按当时英文刊数据里的写法核对过；
+# 标了 "# 未见" 的是数据里还没出现过、按 OpenAlex 的常用写法填的。
+
+institutions:
+  - {zh: 中国人民大学, en: [Renmin University of China]}
+  - {zh: 厦门大学, en: [Xiamen University]}
+  - {zh: 中央财经大学, en: [Central University of Finance and Economics]}
+  - {zh: 西南财经大学, en: [Southwestern University of Finance and Economics]}
+  - {zh: 中山大学, en: [Sun Yat-sen University]}
+  - {zh: 北京大学, en: [Peking University]}
+  - {zh: 对外经济贸易大学, en: [University of International Business and Economics]}
+  - {zh: 上海财经大学, en: [Shanghai University of Finance and Economics]}
+  - {zh: 湖南大学, en: [Hunan University]}
+  - {zh: 南开大学, en: [Nankai University]}
+  - {zh: 武汉大学, en: [Wuhan University]}
+  - {zh: 清华大学, en: [Tsinghua University]}
+  - {zh: 中南财经政法大学, en: [Zhongnan University of Economics and Law]}
+  - {zh: 首都经济贸易大学, en: [Capital University of Economics and Business]}
+  - {zh: 山东大学, en: [Shandong University]}
+  - {zh: 东北财经大学, en: [Dongbei University of Finance and Economics]}   # 未见
+  - {zh: 中国社会科学院, en: [Chinese Academy of Social Sciences]}            # 未见
+  - {zh: 中国社会科学院大学, en: [University of Chinese Academy of Social Sciences]}   # 未见
+  - {zh: 复旦大学, en: [Fudan University]}
+  - {zh: 浙江工商大学, en: [Zhejiang Gongshang University]}                   # 未见
+  - {zh: 北京师范大学, en: [Beijing Normal University]}
+  - {zh: 广东外语外贸大学, en: [Guangdong University of Foreign Studies]}
+  - {zh: 吉林大学, en: [Jilin University]}                                    # 未见
+  - {zh: 南京大学, en: [Nanjing University]}
+  - {zh: 上海对外经贸大学, en: [Shanghai University of International Business and Economics]}
+  - {zh: 天津财经大学, en: [Tianjin University of Finance and Economics]}
+  - {zh: 浙江大学, en: [Zhejiang University]}
+  - {zh: 华东师范大学, en: [East China Normal University]}                    # 未见
+  - {zh: 北京航空航天大学, en: [Beihang University]}                          # 未见
+  - {zh: 北京工商大学, en: [Beijing Technology and Business University]}      # 未见
+  - {zh: 东南大学, en: [Southeast University]}
+  - {zh: 西安交通大学, en: ["Xi'an Jiaotong University"]}
+  - {zh: 山东财经大学, en: [Shandong University of Finance and Economics]}
+  - {zh: 南京农业大学, en: [Nanjing Agricultural University]}
+  - {zh: 四川大学, en: [Sichuan University]}
+  - {zh: 南京财经大学, en: [Nanjing University of Finance and Economics]}     # 未见
+  - {zh: 暨南大学, en: [Jinan University]}
+  - {zh: 江西财经大学, en: [Jiangxi University of Finance and Economics]}
+  - {zh: 华南师范大学, en: [South China Normal University]}
+  - {zh: 香港中文大学（深圳）, en: ["Chinese University of Hong Kong, Shenzhen"]}
+  - {zh: 南京审计大学, en: [Nanjing Audit University]}
+  - {zh: 北京理工大学, en: [Beijing Institute of Technology]}
+  - {zh: 天津大学, en: [Tianjin University]}
+  - {zh: 华中科技大学, en: [Huazhong University of Science and Technology]}
+  - {zh: 浙江财经大学, en: [Zhejiang University of Finance and Economics]}
+  - {zh: 华南理工大学, en: [South China University of Technology]}
+  - {zh: 香港大学, en: [University of Hong Kong]}
+  - {zh: 上海交通大学, en: [Shanghai Jiao Tong University]}
+  - {zh: 大连理工大学, en: [Dalian University of Technology]}
+  - {zh: 中国科学技术大学, en: [University of Science and Technology of China]}
+  - {zh: 香港科技大学, en: [Hong Kong University of Science and Technology]}
+  - {zh: 香港中文大学, en: [Chinese University of Hong Kong]}
+  - {zh: 香港城市大学, en: [City University of Hong Kong]}
+  - {zh: 香港理工大学, en: [Hong Kong Polytechnic University]}
+  - {zh: 南方科技大学, en: [Southern University of Science and Technology]}
+  - {zh: 深圳大学, en: [Shenzhen University]}
+  - {zh: 苏州大学, en: [Soochow University]}
+  - {zh: 中南大学, en: [Central South University]}
+  - {zh: 重庆大学, en: [Chongqing University]}
+  - {zh: 华东理工大学, en: [East China University of Science and Technology]}
+  - {zh: 上海外国语大学, en: [Shanghai International Studies University]}
+  - {zh: 电子科技大学, en: [University of Electronic Science and Technology of China]}
+  - {zh: 北京科技大学, en: [University of Science and Technology Beijing]}
+  - {zh: 中国科学院大学, en: [University of Chinese Academy of Sciences]}
+  - {zh: 中国科学院, en: [Chinese Academy of Sciences]}
+  - {zh: 上海科技大学, en: [ShanghaiTech University]}
+  - {zh: 澳门大学, en: [University of Macau]}
+  - {zh: 斯坦福大学, en: [Stanford University]}
+  - {zh: 宾夕法尼亚大学, en: [University of Pennsylvania]}
+  # 作者页英文版显示用（数据里的英文刊还没出现过这些学校）  # 未见
+  - {zh: 华中师范大学, en: [Central China Normal University]}
+  - {zh: 厦门国家会计学院, en: [Xiamen National Accounting Institute]}
+  - {zh: 北京化工大学, en: [Beijing University of Chemical Technology]}
+  - {zh: 中国海洋大学, en: [Ocean University of China]}
+  - {zh: 广东工业大学, en: [Guangdong University of Technology]}
+  - {zh: 中央民族大学, en: [Minzu University of China]}

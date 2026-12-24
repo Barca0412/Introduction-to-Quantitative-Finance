@@ -2,7 +2,7 @@
 // Used in the browser (OverseasLatest.vue, JournalPaperDrawer.vue) and at build time
 // (scripts/site/journal_pages.mjs), so it must stay free of vitepress and node imports.
 // The data is data/journals/site.json (scripts/journals/site_data.py): items carry p (the page's
-// slug), d, s, t, tz / te, u, a, al, z, e, ai and, once tagged, f / m / dt / r, th / the, ds, nd, dz / de.
+// slug), d, s, t, tz / te, u, a, al, ap (the authors' own pages, journalAuthor.mjs), z, e, ai and, once tagged, f / m / dt / r, th / the, ds, nd, dz / de.
 // A paper whose data was read from its full text also carries df ({ s, se, t, te, src, n }); the
 // rest of it is in data/journals/detail.json, which only the paper's own page gets (fullData), as
 // is the abstract (abstractOf) and what the paper studies, its theory and its methods (studyOf).
@@ -168,6 +168,8 @@ export function journalView(item, data, code = 'zh') {
     slug: item.p, date: item.d, journalId: item.s, journal: sourceName(source), journalEn: source.name_en,
     title, original: title !== item.t ? item.t : '', rawTitle: item.t,
     authors: authorsOf(item), people: item.ao?.some(Boolean) ? peopleOf(item) : [], summary: summaryIn(item, code), ai: Boolean(item.ai),
+    // The pages of the authors who have one, in the authors' order ('' for the others); absent when none has (journalAuthor.mjs).
+    ...(item.ap?.some(Boolean) ? { authorPages: item.ap } : {}),
     url: item.u || '', doi,
     // Where the paper was printed, for a journal whose site keeps only the current issue: when the
     // article page is gone there is no link (url is ''), and this line says where to find the paper.

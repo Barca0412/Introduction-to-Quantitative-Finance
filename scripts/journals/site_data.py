@@ -14,6 +14,9 @@ in the list ({s, se: the sample; t, te: the period; src: the sources' names; n: 
 controls]}); everything else about them goes to data/journals/detail.json (slug -> sample, period,
 selection steps, variables, controls, sources), which only the paper's own page reads at build
 time. The sentence quoted from the paper stays in items.json: the site shows no text of the paper.
+
+The same run writes data/journals/authors.json (scripts/journals/authors.py): the authors of the
+Chinese journals' papers who get a page of their own, worked out again from the papers each time.
 """
 
 from __future__ import annotations
@@ -27,7 +30,7 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from . import collect, tag
+from . import authors, collect, tag
 
 SITE_FILE = collect.DATA_DIR / "site.json"
 DETAIL_FILE = collect.DATA_DIR / "detail.json"
@@ -141,6 +144,12 @@ def details(store: Dict[str, Any], shown: List[Dict[str, Any]]) -> Dict[str, Any
     return out
 
 
+def shown_papers(store: Dict[str, Any], site: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The papers on the page as items.json has them (authors, institutions, id), each with `p`, its slug."""
+    wanted = {it["p"] for it in site["items"]}
+    return [{**item, "p": slug(item)} for item in store["items"] if slug(item) in wanted]
+
+
 def tag_names(items: List[Dict[str, Any]], vocabulary: Dict[str, Any]) -> Dict[str, Any]:
     """Names and counts of the ids in use, in the vocabulary's order, for the page's filters."""
     out: Dict[str, Any] = {"version": vocabulary["version"], "tagged": sum(1 for it in items if "f" in it)}
@@ -188,8 +197,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--days", type=int, default=365)
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args(argv)
-    store = collect.load_store()
-    data = build(store, collect.load_sources(), datetime.now(timezone.utc).date(), args.days, args.all)
+    store, journals = collect.load_store(), collect.load_sources()
+    data = build(store, journals, datetime.now(timezone.utc).date(), args.days, args.all)
     detail = details(store, data["items"])
     SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -199,6 +208,7 @@ def main(argv: Optional[List[str]] = None) -> int:
           f"({sum(1 for d in detail.values() if 'abz' in d)} with a Chinese translation), "
           f"{sum(1 for d in detail.values() if 'sample_zh' in d)} with data read from the full text, "
           f"{sum(1 for d in detail.values() if 'study' in d)} with question, theory and methods")
+    print("\n".join(authors.summary(*authors.write(shown_papers(store, data), journals))))
     for s in data["sources"]:
         print(f"- {s['name']}: {s['count']} (latest {s['latest'] or '—'})")
     return 0
