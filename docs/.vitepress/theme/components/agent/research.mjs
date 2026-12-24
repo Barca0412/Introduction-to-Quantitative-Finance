@@ -3,14 +3,27 @@
 import { createGlossary, fold } from './glossary.mjs'
 
 export { fold }
-export const datasets = ['papers', 'meetings', 'reports', 'news']
+// Every collection the MCP/API serve, in the order they are searched and listed. The site build
+// makes each one in scripts/site/agent_data.mjs (DATASET_BUILDERS, the same names in the same order).
+export const datasets = ['papers', 'meetings', 'reports', 'news', 'journal_papers', 'library_papers', 'cs_conference_papers',
+  'scholars', 'scholar_papers', 'overseas_research', 'capital_deals', 'regulation', 'events', 'industry', 'replication_code',
+  'open_source', 'resources', 'atlas_milestones']
+// The collections the Agent page's own trial search shows (AgentAccess.vue), and so loads.
+export const pageDatasets = ['reports', 'news', 'papers', 'meetings']
+// Lists and directories: their records have no date of their own, so nothing in them is "new since".
+export const undatedDatasets = ['library_papers', 'cs_conference_papers', 'scholars', 'replication_code', 'open_source', 'resources']
+// Collections where some records have no date: undated lists, reports whose file name gives none,
+// scholars' papers without one, the institutions next to the overseas articles, the industry's companies.
+export const mayBeUndated = new Set([...undatedDatasets, 'reports', 'scholar_papers', 'overseas_research', 'industry', 'events'])
 // Chinese <-> English names of the same concept. The MCP/API add the taxonomy
 // of the export at start-up (see queries.mjs); the page uses the built-in list.
 export const glossary = createGlossary()
 export const recordDate = (name, row) => (name === 'meetings' ? row.meeting_date : row.date) || ''
 export const contains = (value, term) => !term || fold(value).includes(fold(term))
+// A date may be a month (2026-12) or a year: it is in a range when any of its days is.
 export const during = (date, args) => (!args.from && !args.to)
-  || Boolean(date && (!args.from || date >= args.from) && (!args.to || date <= args.to))
+  || Boolean(date && (!args.from || (date + '-12-31'.slice(date.length - 4)) >= args.from)
+    && (!args.to || (date + '-01-01'.slice(date.length - 4)) <= args.to))
 
 // A translated spelling must start a word: "option" is not in "adoption".
 const wordStart = new Map()
@@ -79,6 +92,17 @@ function passes(name, row, args) {
   return true
 }
 
+// Fields that are links, dates, bookkeeping or long text: never compared with a free-text query.
+const NOT_TEXT = new Set(['url', 'site_url', 'code_url', 'homepage', 'site', 'more', 'call_for_papers', 'registration', 'checked_against',
+  'basis', 'checked', 'reviewed', 'date', 'when', 'end', 'zone', 'closed', 'effective', 'comment_until', 'currency', 'amount', 'amount_usd',
+  'valuation', 'valuation_usd', 'citations', 'github_stars', 'page', 'similar', 'full_text', 'code', 'huggingface', 'news_id'])
+function words(value, out = []) {
+  if (typeof value === 'string') out.push(value)
+  else if (Array.isArray(value)) for (const v of value) words(v, out)
+  else if (value && typeof value === 'object') for (const [key, v] of Object.entries(value)) if (!NOT_TEXT.has(key)) words(v, out)
+  return out
+}
+
 /** The text a free-text query is compared with. */
 export function searchText(name, row) {
   const common = [row.id, row.title, row.summary?.zh, row.summary?.en]
@@ -88,7 +112,20 @@ export function searchText(name, row) {
     case 'meetings': return [...common, row.title_zh, row.authors_display, row.session, row.name, row.conference]
     case 'reports': return [...common, row.broker, row.collection, row.series]
     case 'news': return [...common, row.kind, row.links.flatMap(l => [l.name, l.name_en, l.title])]
+    // Titles, our summary, tags, data notes and theory; search_journal_papers also reads what the site took from the full text.
+    case 'journal_papers': return [...common, row.title_zh, row.title_en, row.authors, row.journal.name, row.journal.name_en,
+      Object.values(row.tags || {}).map(list => list.map(t => [t.id, t.zh, t.en])), row.data_note?.zh, row.data_note?.en,
+      row.theory?.zh, row.theory?.en, row.named_datasets]
+    // The other collections: every field that is text.
+    default: return words(row)
   }
+}
+
+// A search result leaves out what only one record's page needs; get_record has it all.
+function trim(name, row) {
+  if (name === 'journal_papers') { const { full_text, affiliations, ...rest } = row; return { ...rest, read_in_full: Boolean(full_text) } }
+  if (name === 'library_papers') { const { similar, ...rest } = row; return rest }
+  return row
 }
 
 export const matchesRecord = (name, row, args) => passes(name, row, args) && matches(args.q, searchText(name, row))
@@ -103,7 +140,7 @@ export function searchRecords(name, records, args) {
   const result = page(rows, args)
   if (near) result.relaxed = near.relaxed
   result.items = result.items.map(row => {
-    const { points, links, code_urls, terms, ...brief } = row
+    const { points, links, code_urls, terms, ...brief } = trim(name, row)
     if (links) {
       const link = newsLink(row, args)
       return { ...brief, title: link.title || row.title, url: link.url, provider: link.name, official: link.official, paywall: link.paywall, link_count: links.length }

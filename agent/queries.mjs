@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
-import { datasets, recordDate, matchesRecord, matches, compile, nearest, searchText, contains, during, fold, page, searchRecords, glossary } from '../docs/.vitepress/theme/components/agent/research.mjs'
+import { datasets, undatedDatasets, recordDate, matchesRecord, matches, compile, nearest, searchText, contains, during, fold, page, searchRecords, glossary } from '../docs/.vitepress/theme/components/agent/research.mjs'
 import { sources, statuses, VERSION, SITE } from '../scripts/site/public_data.mjs'
 import { paperPasses, brief, scope, teach, vectorTable, neighbours, overlap, discover, codeLink, round, topicList, topicDigest } from './core.mjs'
+import { searchJournals, journalRow, journalPaper, journalCoverage, PARTS, STEPS } from './journals.mjs'
 
 const text = z.string().trim().min(1).max(160)
 const recordId = z.string().trim().min(1).max(512)
@@ -88,8 +89,50 @@ function describe(name, records) {
     case 'meetings': return { ...range, conferences: distinct('conference') }
     case 'reports': return { ...range, brokers: distinct('broker'), with_code: records.filter(r => r.code_urls.length).length }
     case 'news': return { ...range, kinds: distinct('kind') }
+    case 'journal_papers': return {
+      ...range, ...journalCoverage(records), what: 'Papers in top finance and economics journals, international ones from the last year and Chinese ones since October 2023, with the site\'s own summary. Some are tagged and have a line on their data and theory; the papers read in full also have the sample, variables, data sources, theories, hypotheses, contributions and each step of the analysis. Abstracts are not included: follow url.',
+      next: 'search_journal_papers to search by data source, variable, identification method or theory; get_journal_paper for one paper\'s structured notes.',
+    }
+    case 'library_papers': return { ...range, ...counted(records, 'venue.id', 'kind'), years: span(records.map(r => r.year)),
+      on_research_map: records.filter(r => r.on_research_map).length, citations_from: records[0]?.citations_from || null,
+      what: 'AI x finance papers at AI conferences and finance journals and meetings that have a page on the site (/paper/...), with the site\'s summary, citation count and where they sit on the research map. Not the radar\'s papers.' }
+    case 'cs_conference_papers': return { ...range, ...counted(records, 'venue.id', 'ai_finance', 'track'), years: span(records.map(r => r.year)),
+      what: 'Finance papers on the accepted lists of computer-science conferences. ai_finance: yes, no (read and found not to be about AI x finance) or pending (not read yet).' }
+    case 'scholars': return { ...range, ...counted(records, 'field', 'programs', 'role'), finance: records.filter(r => r.finance).length,
+      ai_finance: records.filter(r => r.ai_finance).length, institutions: new Set(records.map(r => r.institution).filter(Boolean)).size,
+      what: 'NBER researchers in finance and scholars who work on AI x finance, with their institution and how many of their papers the site lists. Their papers are in scholar_papers.' }
+    case 'scholar_papers': return { ...range, ...counted(records, 'kind'), finance: records.filter(r => r.finance).length, ai_finance: records.filter(r => r.ai_finance).length,
+      what: 'The working papers and preprints the scholar directory lists under each scholar (scholars gives the IDs). Dates may be a month.' }
+    case 'overseas_research': return { ...range, ...counted(records, 'institution.id', 'kind'),
+      what: 'Articles, white papers and outlooks from overseas investment and research institutions, with a Chinese title and the site\'s summary; kind institution is the institution\'s own research page.' }
+    case 'capital_deals': return { ...range, ...counted(records, 'type.id', 'company.region.id', 'company.business.id', 'stage.id', 'source_level.id'),
+      with_amount: records.filter(r => r.amount != null).length,
+      what: 'Funding rounds, acquisitions, IPOs and AI funds of AI x finance companies, each checked against its source (checked). Amounts are in the announced currency; amount_usd converts at the month\'s rate.' }
+    case 'regulation': return { ...range, ...counted(records, 'region.id', 'issuer.id', 'type.id', 'status.id', 'topic.id'),
+      what: 'Original texts of AI rules, guidance, standards and consultations for finance, each with the issuer\'s link and the date it was checked.' }
+    case 'events': return { ...range, ...counted(records, 'field.id', 'type.id'),
+      what: 'Conferences, calls for papers and competitions with their deadlines and dates, checked against the organisers\' pages. A date marked estimate is from last year\'s; date is when the event is held.' }
+    case 'industry': return { ...range, ...counted(records, 'type'),
+      what: 'The industry pages: AI companies and financial firms, labs and their people, applications with the kind of evidence behind them, agentic-commerce protocols and deals.' }
+    case 'replication_code': return { ...range, ...counted(records, 'section'),
+      what: 'Strategies from broker reports the site has replication code for: the report, the papers and the code page. The code itself is read on the site.' }
+    case 'open_source': return { ...range, ...counted(records, 'category.id'), what: 'Open-source projects for quant research the site recommends, with a line on each.' }
+    case 'resources': return { ...range, ...counted(records, 'page.key'), what: 'Entries of the site\'s reviewed resource pages (data sources, backtesting frameworks and so on).' }
+    case 'atlas_milestones': return { ...range, ...counted(records, 'lane', 'kind', 'sector'),
+      what: 'Milestones of AI x finance the research map draws (papers, models, datasets, systems), each checked against its source. Dates are months. CC BY 4.0.' }
   }
 }
+
+const valueAt = (row, path) => path.split('.').reduce((v, key) => v?.[key], row)
+/** How many records have each value of a field ('venue.id', or a list such as 'programs'). */
+function counted(records, ...paths) {
+  return Object.fromEntries(paths.map(path => {
+    const counts = new Map()
+    for (const r of records) for (const value of [].concat(valueAt(r, path) ?? [])) counts.set(value, (counts.get(value) || 0) + 1)
+    return ['by_' + path.replace(/\.id$/, '').replace(/\./g, '_'), Object.fromEntries([...counts].sort((a, b) => b[1] - a[1]))]
+  }))
+}
+const span = values => { const known = values.filter(Number.isFinite); return known.length ? [Math.min(...known), Math.max(...known)] : null }
 
 
 const extra = async (get, name) => (get.extra ? get.extra(name).catch(() => null) : null)
@@ -107,20 +150,22 @@ async function vectors(get) {
 
 export const tools = {
   list_datasets: {
-    description: 'Inspect coverage, filters, update times and provenance of papers, meeting programs, broker reports and news. Collections can overlap.',
+    description: 'Inspect every collection the site has: coverage, filters, update times and provenance. AI x finance papers (radar), finance meeting programs, broker reports, news, top finance and economics journal papers with their data, variables and methods, papers at AI conferences and finance meetings, scholars and their papers, overseas institutions\' research, AI x finance funding deals, AI regulation in finance, conference and competition deadlines, the industry pages, replication code, open-source projects and the research map\'s milestones. Collections can overlap.',
     inputSchema: z.strictObject({ ...trace }),
     async run(get) {
       return {
         ...await forEachDataset(get, datasets, describe),
-        citation: 'Credit the site and original sources. Summaries are machine-generated. Meeting dates are not publication dates. Reports contain metadata only.',
+        citation: 'Credit the site and original sources. Summaries are machine-generated. Meeting dates are not publication dates. Reports contain metadata only. Journal papers carry the site\'s summary and notes, not the journal\'s abstract.',
       }
     },
   },
   search_research: {
-    cap: 10, // per collection, and it searches four at once
-    description: 'Search any or all collections at once. Each group is dated and paginated independently. Use get_record with dataset and id for full citations. Check partial and unavailable before reporting no results.',
+    cap: 10, // per collection, and it searches all of them at once
+    description: 'Search any or all collections at once by keywords and dates (list_datasets says what each holds). Each group is dated and paginated independently; pass datasets to search only some and save tokens. Use get_record with dataset and id for a full record. For journal papers by data source, variable, identification method or theory use search_journal_papers. Check partial and unavailable before reporting no results.',
     inputSchema: z.strictObject({
-      ...common, ...paging, limit: limit(3, 'Results per dataset', 10),
+      ...common, ...paging,
+      limit: z.number().int().min(1).max(1000).optional()
+        .describe('Results per dataset: default 2 when searching every collection, 3 when you pass datasets or a report/news filter. At most 10; page with offset.'),
       datasets: z.array(z.enum(datasets)).min(1).max(datasets.length).optional(),
       broker: text.optional().describe('Broker name substring, reports only'),
       has_code: z.boolean().optional().describe('Has a replication code link, reports only'),
@@ -135,11 +180,13 @@ export const tools = {
       const only = reports ? 'reports' : news ? 'news' : null
       const names = [...new Set(args.datasets || (only ? [only] : datasets))]
       if (only && names.some(name => name !== only)) throw new Error('These filters only apply to ' + only)
-      return forEachDataset(get, names, (name, rows) => searchRecords(name, rows, args))
+      // Every collection at once is 18 groups: two rows each keeps the answer short.
+      const rows = args.limit ?? (args.datasets || only ? 3 : 2)
+      return forEachDataset(get, names, (name, records) => searchRecords(name, records, { ...args, limit: rows }))
     },
   },
   get_record: {
-    description: 'Read a single search result by exact dataset and id. Includes public notes, replication links or all retained news sources where available. Does not fetch document contents.',
+    description: 'Read a single search result by exact dataset and id: every field the site has, such as public notes, replication links, all retained news sources, a deal\'s investors or an event\'s deadlines. Does not fetch document contents. A journal paper read in full is long: get_journal_paper returns only the parts and the language you need.',
     inputSchema: z.strictObject({ dataset: z.enum(datasets), id: recordId, ...trace }),
     async run(get, { dataset, id }) {
       const data = await get(dataset)
@@ -315,16 +362,18 @@ export const tools = {
     },
   },
   whats_new: {
-    description: 'What the site has dated on or after a day, per collection: papers (publication date), broker reports, news, and conference talks (scheduled date, so future talks count). Optional paper filters. Use it to catch up since a last visit.',
+    description: 'What the site has dated on or after a day, per collection: papers (publication date), broker reports, news, journal papers, overseas research, deals, regulation, events and more, and conference talks (scheduled date, so future talks count). Lists without dates (scholars, code, open source) are left out unless named in datasets. Optional paper filters. Use it to catch up since a last visit.',
     inputSchema: z.strictObject({
       since: z.iso.date().describe('First date, inclusive (YYYY-MM-DD)'),
       datasets: z.array(z.enum(datasets)).min(1).max(datasets.length).optional(),
       domain: filters.domain, method: filters.method, task: filters.task, market: filters.market, has_code: filters.has_code,
-      limit: limit(5, 'Newest items per collection'), ...trace,
+      limit: z.number().int().min(1).max(1000).optional()
+        .describe('Newest items per collection: default 3 for every dated collection, 5 when you pass datasets or a paper filter. At most ' + CAP + '.'), ...trace,
     }),
     async run(get, args) {
       const paperOnly = args.domain || args.method || args.task || args.market || args.has_code !== undefined
-      const names = [...new Set(args.datasets || (paperOnly ? ['papers'] : datasets))]
+      args = { ...args, limit: args.limit ?? (args.datasets || paperOnly ? 5 : 3) }
+      const names = [...new Set(args.datasets || (paperOnly ? ['papers'] : datasets.filter(name => !undatedDatasets.includes(name))))]
       if (paperOnly && names.some(name => name !== 'papers')) throw new Error('These filters only apply to papers')
       const result = await forEachDataset(get, names, (name, rows) => {
         if (name !== 'papers') return searchRecords(name, rows, { from: args.since, offset: 0, limit: args.limit })
@@ -332,7 +381,57 @@ export const tools = {
         found.items = found.items.map(brief)
         return found
       })
-      return { since: args.since, ...result, dates: 'Papers and reports: publication date. News: event day. Meetings: scheduled talk date. The site adds records some days after these dates.' }
+      return { since: args.since, ...result, dates: 'Papers and reports: publication date. News: event day. Meetings: scheduled talk date. Journal papers: online date. Deals: announcement. Regulation: publication. Events: when held. Some dates are months. The site adds records some days after these dates.' }
+    },
+  },
+  search_journal_papers: {
+    description: 'Papers in top finance and economics journals (JF, JFE, RFS, JFQA, AER, QJE, Econometrica, Management Science, 金融研究, 管理世界, 中国工业经济, 世界经济 and others; list_datasets names them) by what the site has structured: data_source (a database or source, e.g. 中国工业企业数据库, CSMAR, CRSP), variable (a variable\'s name or how it is measured), identification (e.g. 双重差分, instrumental variable, regression discontinuity), theory, plus free text, journal, tags and dates. Each result has the site\'s summary, its tags, its data note and, for papers read in full, the data sources, the period and the baseline and identification steps, and says what matched. Each structured parameter searches only the papers that have that part, and scope says how many that is: report it. So far most structured papers are in the Chinese journals. get_journal_paper gives one paper\'s variables, theories, hypotheses, contributions and every analysis step.',
+    inputSchema: z.strictObject({
+      q: text.optional().describe('Words in the title, our summary, tags, data note, theory, variable and source names, Chinese or English. Every term must match.'),
+      data_source: text.optional().describe('A data source or database, e.g. 中国工业企业数据库, CSMAR, Wind, CRSP, 中国家庭金融调查. Matched in the data note, named datasets, the sources and the sample read from the full text.'),
+      variable: text.optional().describe('A variable: its name, symbol or how it is measured, e.g. 全要素生产率, leverage, 融资约束. Only papers read in full have variables.'),
+      identification: text.optional().describe('How the paper identifies or estimates its effect, e.g. 双重差分, difference-in-differences, 工具变量, regression discontinuity, PSM. Matched in the method tags and the analysis steps read from the full text.'),
+      theory: text.optional().describe('A theory or model the paper uses, e.g. 信息不对称, limited attention, 世代交叠模型.'),
+      journal: many.describe('Journal IDs or names, any of: jf, jfe, rfs, jfqa, ms, jryj (金融研究), mwm (管理世界), cie (中国工业经济), sj (世界经济) ... (list_datasets)'),
+      field: many.describe('Field tag IDs, any of: asset-pricing, corporate-finance, credit-banking, fintech, macro-policy, public, firms-innovation, environment-energy ... (list_datasets)'),
+      method: many.describe('Method tag IDs, any of: panel-regression, did, event-study, iv, rdd, structural, theory, ml, text, experiment ...'),
+      data: many.describe('Data tag IDs, any of: stock-market, firm-financials, firm-micro, bond-credit, bank-loan, household, regional, trade, patent, text, alternative ...'),
+      region: many.describe('Region tag IDs, any of: cn, us, europe, asia-pacific, global, other-regions'),
+      uses_ai: z.boolean().optional().describe('True keeps papers that use AI or machine learning'),
+      read_in_full: z.boolean().optional().describe('True keeps only papers whose full text the site has read'),
+      lang: z.enum(['zh', 'en', 'both']).default('both').describe('Language of the summaries and notes. One language halves the size.'),
+      from: common.from, to: common.to, ...paging, ...trace,
+    }),
+    async run(get, args) {
+      const data = await get('journal_papers')
+      const found = searchJournals(data.records, args)
+      const result = page(found.rows, args)
+      result.items = result.items.map(row => journalRow(row, args.lang))
+      return {
+        ...metadata('journal_papers', data), ...result, ...(found.relaxed && { relaxed: found.relaxed }), scope: found.scope,
+        abstracts: 'Not included (copyright). The summary and notes are the site\'s own; follow url for the paper.',
+        next: 'get_journal_paper with an id for its variables, theories, hypotheses, contributions and analysis steps.',
+      }
+    },
+  },
+  get_journal_paper: {
+    description: 'One journal paper by id (journal:..., from search_journal_papers or search_research): the site\'s summary, tags and data note and, for a paper read in full, the sample, period and selection steps, every variable and control with how it is measured and the page, the data sources, the question, theories, model, hypotheses, contributions and each step of the analysis (estimation, baseline, identification, robustness, mechanism, heterogeneity). Ask only for the parts and steps you need, in one language, to keep it short. A missing part means the site has not read it: say so, never fill it in.',
+    inputSchema: z.strictObject({
+      id: recordId,
+      parts: z.array(z.enum(PARTS)).min(1).max(PARTS.length).optional().describe('Which parts of a paper read in full: data (sample, period, selection, sources), variables (and controls), theory (question, theories, model, hypotheses), methods (the analysis steps), contributions. Default all.'),
+      steps: z.array(z.enum(STEPS)).min(1).max(STEPS.length).optional().describe('Only these analysis steps, e.g. ["identification", "robustness"]'),
+      lang: z.enum(['zh', 'en', 'both']).default('both').describe('zh or en keeps one language and halves the size'),
+      ...trace,
+    }),
+    async run(get, args) {
+      const data = await get('journal_papers')
+      const record = data.records.find(r => r.id === args.id)
+      if (!record) throw new Error('Journal paper not found. Use search_journal_papers first.')
+      return {
+        ...metadata('journal_papers', data), paper: journalPaper(record, args),
+        ...(!record.full_text && { note: 'The site has not read this paper\'s full text: it has the summary and, if tagged, the tags, data note and theory only. Read the paper for its variables and identification.' }),
+        rules: 'Notes are the site\'s, written by a model from the paper and checked in part; page numbers point into the paper. Verify against the paper before relying on a detail.',
+      }
     },
   },
 }

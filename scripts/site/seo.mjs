@@ -11,7 +11,7 @@ import { newsFeedPath, newsIndexed } from '../../docs/.vitepress/theme/component
 // language without an entry here is left out of llms.txt until its section is written.
 const ROOT_PAGES = [
   ['首页', '/', '网站做什么、给谁用，以及各栏目入口'],
-  ['Agent 接入', '/agent/', '把本站接进 DeepSeek Harness、Claude、ChatGPT、Codex 等 AI 工具，免费免登录查论文、研报、资讯和会议报告'],
+  ['Agent 接入', '/agent/', '把本站接进 DeepSeek Harness、Claude、ChatGPT、Codex 等 AI 工具，免费免登录查论文、顶刊、卖方投研报告、资讯、会议报告和其他栏目'],
   ['教程', '/tutorials/', '两篇和 AI 一起做的 A 股量化实战讲义：CAPM Beta，价值效应与规模效应'],
   ['资料库', '/library/', '国内券商的金融工程研报（可按系列、券商、时间筛选，在线阅读）、海外机构的量化研究、金融学期刊新论文与主题精选论文、金融学会议和计算机会议中的金融相关论文'],
   ['资料库 · 学者名录', '/library/scholars', 'NBER 资产定价、公司金融、国际金融与宏观经济学、货币经济学四个研究项目的学者，以及发表过 AI × 金融论文的计算机学者和经济学者，附机构与工作论文链接'],
@@ -37,7 +37,7 @@ export const LLMS_SECTIONS = {
     intro: 'The same site in English. The two lectures and the weekly digest are still in Chinese, and English paper summaries are being added. Each paper in FinPaperRadar has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources); papers with an English summary are listed in sitemap.xml. When citing, use these URLs and credit the Hunan University FinTech Association, Quant Group.',
     pages: [
       ['Home', '/', 'What the site is for and where each section is'],
-      ['Agent access', '/agent/', 'Connect this site to DeepSeek Harness, Claude, ChatGPT, Codex and other AI tools to search papers, reports, news and conference talks, free and without sign-in'],
+      ['Agent access', '/agent/', 'Connect this site to DeepSeek Harness, Claude, ChatGPT, Codex and other AI tools to search papers, top journals, sell-side research reports, news, conference talks and every other section, free and without sign-in'],
       ['Tutorials (lectures in Chinese)', '/tutorials/', 'Two hands-on China A-share lectures done with AI: CAPM beta, and the size and value effects'],
       ['Library', '/library/', 'Quant research reports from Chinese brokers (filter by series, broker and date; read online), quant research from international firms, new finance journal papers and selected papers, and papers from finance conferences and finance papers at computer-science conferences'],
       ['Library: scholar directory', '/library/scholars', 'Members of the NBER Asset Pricing, Corporate Finance, International Finance and Macroeconomics, and Monetary Economics programs, and computer scientists and economists with AI × finance papers, with affiliations and links to their working papers'],
@@ -100,7 +100,7 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
     `- [FinPaperRadar RSS (English)](${origin}${feedPath('en')}): 最新论文 / the newest papers, with English summaries`,
     `- [FinPaperRadar RSS (中文)](${origin}${feedPath('zh')}): 最新论文，附中文总结 / the newest papers, with Chinese summaries`,
     ...LOCALES.filter((l) => newsIndexed(l.code)).map((l) => `- [AI × 金融资讯 RSS (${l.code === 'zh' ? '中文' : 'English'})](${origin}${newsFeedPath(l.code)}): 最新的 AI × 金融新闻 / the newest AI-in-finance news`),
-    `- [Agent data catalog v1 (JSON)](${origin}/data/v1/catalog.json): 论文、会议议程、研报与资讯 / papers, meetings, reports and news with counts, timestamps and SHA-256 hashes`,
+    `- [Agent data catalog v1 (JSON)](${origin}/data/v1/catalog.json): 网站各栏目的数据，包括论文、顶刊论文、会议议程、卖方投研报告、资讯、学者、机构研究、融资与交易、监管、征稿与竞赛 / every section's data (papers, top-journal papers, meetings, sell-side reports, news, scholars, research, deals, regulation, events and more) with counts, timestamps and SHA-256 hashes`,
     `- [MCP for Codex, Claude Code and WorkBuddy](${repo}/tree/main/agent): 只读工具与命令行 / read-only tools, CLI and data format`,
     ...(HOSTED.live ? [
       `- [Online MCP server](${HOSTED.mcp}): 免登录的在线 MCP，地址直接填进支持远程 MCP 的工具 / remote MCP server (Streamable HTTP), no sign-in`,

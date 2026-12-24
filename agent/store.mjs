@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SITE, VERSION, EXTRAS, sha256, sortRecords, paperDataset, meetingDataset } from '../scripts/site/public_data.mjs'
-import { datasets, recordDate } from '../docs/.vitepress/theme/components/agent/research.mjs'
+import { datasets, recordDate, mayBeUndated } from '../docs/.vitepress/theme/components/agent/research.mjs'
 
 const MAX_FILE = 10 * 1024 * 1024
 const MAX_TOTAL = 96 * 1024 * 1024
@@ -116,7 +116,7 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
   }
   async function load(name, catalog) {
     const data = catalog ? await fromCatalog(name, catalog, read) : await legacy(name, fetchFile)
-    check(data.generated_at && data.records.every(r => r.id && r.title && (recordDate(name, r) || (name === 'reports' && r.date === null)))
+    check(data.generated_at && data.records.every(r => r.id && r.title && (recordDate(name, r) || (mayBeUndated.has(name) && r.date === null)))
       && new Set(data.records.map(r => r.id)).size === data.records.length, 'Missing or duplicate records')
     sortRecords(name, data.records)
     return data
@@ -126,7 +126,7 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
     const { catalog: promise, cache } = snapshot()
     const catalog = await promise
     if (catalog) check(catalog.datasets[name], 'Dataset unavailable in this snapshot: ' + name)
-    else check(['papers', 'meetings'].includes(name), 'Site has not deployed ' + name + ' yet. Use --data-dir with a four-dataset snapshot.')
+    else check(['papers', 'meetings'].includes(name), 'Site has not deployed ' + name + ' yet. Use --data-dir with a v1 snapshot.')
     if (!cache.has(name)) {
       cache.set(name, load(name, catalog).catch(error => {
         if (current?.cache === cache) current = null

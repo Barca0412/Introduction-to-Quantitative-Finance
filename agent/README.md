@@ -1,6 +1,6 @@
 # 用 Agent 查询金融研究数据
 
-在 [Agent 接入页](https://quant.hfthnu.com/agent/) 换一个关键词，点击「复制提问指令」，粘贴到 Codex、Claude Code 或 WorkBuddy 的对话框。页面和 MCP 使用相同的关键词匹配逻辑，分组显示[券商研报](https://quant.hfthnu.com/library/)、[金融资讯](https://quant.hfthnu.com/news/)、[论文雷达](https://quant.hfthnu.com/arxiv/papers)和[金融会议议程](https://quant.hfthnu.com/library/conferences)。
+在 [Agent 接入页](https://quant.hfthnu.com/agent/) 换一个关键词，点击「复制提问指令」，粘贴到 Codex、Claude Code 或 WorkBuddy 的对话框。页面和 MCP 使用相同的关键词匹配逻辑。页面上的试搜只分组显示[卖方投研报告](https://quant.hfthnu.com/library/)、[金融资讯](https://quant.hfthnu.com/news/)、[论文雷达](https://quant.hfthnu.com/arxiv/papers)和[金融会议议程](https://quant.hfthnu.com/library/conferences)四类；接入 MCP 后还能查网站其他栏目：[顶刊论文](https://quant.hfthnu.com/library/papers)、会议与期刊论文库、计算机会议论文、[学者名录](https://quant.hfthnu.com/library/scholars)和学者论文、[海外机构研究](https://quant.hfthnu.com/library/overseas)、[融资与交易](https://quant.hfthnu.com/capital/)、[监管原文](https://quant.hfthnu.com/regulation/)、[会议征稿与竞赛](https://quant.hfthnu.com/events/)、[产业专题](https://quant.hfthnu.com/industry/)、卖方报告复现代码目录、[开源项目](https://quant.hfthnu.com/library/opensource)和[全景图](https://quant.hfthnu.com/atlas/)里程碑。
 
 直接提问优先使用已配置的工具。未连接 MCP 时，Agent 需要能联网并运行脚本才能直接读取分片。在页面中选择「接入 MCP」可以复制特定客户端的配置说明。MCP 服务运行在本机，通过标准输入输出（stdio）通信。它只读公开数据，无需站点账号或模型密钥。
 
@@ -49,8 +49,10 @@ claude mcp get finpaperradar
 | 工具 | 用法 |
 |---|---|
 | `list_datasets` | 查看条数、生成时间、日期范围、可用的来源、状态、金融领域、研究方法和会议 ID。缺失的数据集会标记为 `unavailable`。 |
-| `search_research` | 跨库查询。可用 `datasets` 指定 `papers`、`meetings`、`reports`、`news` 的子集。每库单独分页，`limit` 默认 3、上限 10，填更大的数按 10 返回。 |
-| `get_record` | 传入结果组的 `dataset` 和该记录的 `id`，查看公开信息，包括可用的研报复现代码链接或事件的全部保留来源。 |
+| `search_research` | 跨库查询，默认查全部库。用 `datasets` 只查其中几个（库名见 `list_datasets`）更省 token。每库单独分页；不指定库时 `limit` 默认 2，指定库或用研报、资讯筛选时默认 3，上限 10，填更大的数按 10 返回。 |
+| `get_record` | 传入结果组的 `dataset` 和该记录的 `id`，查看公开信息，包括可用的研报复现代码链接、事件的全部保留来源、一笔交易的投资方或一场征稿的各个截止日。读过全文的顶刊论文很长，用 `get_journal_paper`。 |
+| `search_journal_papers` | 按本站整理的结构化字段查顶刊论文：`data_source`（数据来源，如 中国工业企业数据库、CSMAR、CRSP）、`variable`（变量名或度量方式）、`identification`（识别方法，如 双重差分、工具变量、断点回归）、`theory`（理论），也可用 `q`、`journal`、标签和日期筛选。每条结果给出本站概括、标签、数据说明；读过全文的还给数据来源、样本期和基准与识别步骤，并说明是哪部分命中的。结构化参数只在有这部分的论文里查，`scope` 写明这次查了多少篇（例如「本次只查了已结构化的 591 篇」），转述结果时要说明。 |
+| `get_journal_paper` | 一篇顶刊论文的详细整理：样本、样本期、筛选步骤、每个变量和控制变量的度量与页码、数据来源、研究问题、理论、模型、假设、贡献和每一步分析。用 `parts`、`steps` 和 `lang` 只取需要的部分和一种语言。没有的部分是本站还没读，不能补。 |
 | `search_papers` | 按 `q`、`author`、`venue`、`source`、`status`、`domain`、`method`、`core` 组合筛选，返回雷达页和原文地址。 |
 | `get_paper` | 传入搜索结果的完整 `id`，例如 `nber:w34861`。查看中英文要点、局限和已有的会议或期刊信息。 |
 | `aggregate_papers` | 接受相同的论文筛选参数。用 `group_by` 指定 `source`、`status`、`month`、`method` 或 `domain`，统计全部匹配记录。 |
@@ -60,8 +62,9 @@ claude mcp get finpaperradar
 | `get_paper_code` | 最多 10 篇论文的代码、模型、数据集链接。只有作者自己在摘要或备注里写的链接，没人验证过能不能跑；没有链接的论文会列出最接近的、有代码的论文。 |
 | `topic_overview` | 一个研究方向的现成梳理：篇数和每周趋势、高频关键词、主要机构和作者、代表论文、有代码的论文、提到它的研报和即将召开的会议报告。不传 `topic` 时列出全部方向。 |
 | `compare_papers` | 把 2 到 8 篇论文并排：类型、任务、市场、方法、发表状态、代码、要点。已经从正文提取过实验条件的论文会附股票池、时间段、基线、交易成本等，每项带出处；论文没写的是 `null`，不能补。 |
-| `whats_new` | 某一天之后各库新增了什么。可按方向、任务、市场、是否有代码筛选论文。 |
+| `whats_new` | 某一天之后各库新增了什么，默认每库最新 3 条；学者名录、开源项目这类没有日期的目录不算在内，要看就在 `datasets` 里写上。可按方向、任务、市场、是否有代码筛选论文。 |
 
+- 顶刊论文不含原文摘要（有版权），只给本站写的概括、结构化字段和原文链接。结构化的那一层目前多数是国内期刊，海外期刊整理到的还很少，`scope.searched_by_journal` 列出每本刊查了多少篇。
 - 跨库检索支持日期和关键词。各组分别返回 `total`、`items`、`next_offset`，可向 `datasets` 传单个库名组成的数组单独翻页。若 `partial` 为真，检查哪些组标有 `unavailable`，请勿将它们报告为零匹配。
 - 研报可按 `broker`（券商名子串）和 `has_code` 检索。日期缺失记为 `null`，排在末尾，设置时间范围时不纳入结果。检索标题、券商、系列与分组，不抓取 PDF 正文。
 - 资讯可按 `kind`、`provider`（中英文来源名）和 `official_only` 查找，复用网站的下架规则。多家报道同一事件只计一条，`links` 标明官方来源及付费限制。研报或资讯专用筛选条件自动限定为对应的单个库。
@@ -89,7 +92,7 @@ node agent/server.mjs --data-dir ./snapshot config
 
 ### 数据目录 v1
 
-站点构建直接使用论文页面数据、会议清单、研报目录和过滤后的资讯事件，在两个部署路径各生成一份 `data/v1/catalog.json`。目录含 `version`、`datasets.papers`、`datasets.meetings`、`datasets.reports` 和 `datasets.news`，未恢复的数据集会省略。每组给出 `source`、`generated_at`、`count` 和按序排列的 `parts`。每个分片是相对于目录的 UTF-8 JSON 数组，带文件名、条数、字节数及 SHA-256。内容更新时跟随目录中的新文件名。示例只需 Python 标准库，在上面的快照目录运行。
+站点每次构建都用各栏目页面本身读的数据，在两个部署路径各生成一份 `data/v1/catalog.json`，网站更新后服务器上的 Agent 一分钟内跟上。目录含 `version` 和 `datasets`，现有 `papers`、`meetings`、`reports`、`news`、`journal_papers`、`library_papers`、`cs_conference_papers`、`scholars`、`scholar_papers`、`overseas_research`、`capital_deals`、`regulation`、`events`、`industry`、`replication_code`、`open_source`、`resources`、`atlas_milestones`，未恢复的数据集会省略。各库怎么从网站数据生成，见 `scripts/site/agent_data.mjs` 的 `DATASET_BUILDERS`；网站新加数据目录或栏目时，要在同一文件的 `AGENT_COVERAGE` 里写明它进了哪个库，或者为什么不进，`scripts/site/test/agent-coverage.test.mjs` 会检查。每组给出 `source`、`generated_at`、`count` 和按序排列的 `parts`。每个分片是相对于目录的 UTF-8 JSON 数组，带文件名、条数、字节数及 SHA-256。内容更新时跟随目录中的新文件名。示例只需 Python 标准库，在上面的快照目录运行。
 
 ```python
 from pathlib import Path
@@ -154,4 +157,4 @@ FINPAPERRADAR_API=http://127.0.0.1:8732/api/v1 python3 agent/examples/rest_examp
 
 ## English quick start
 
-Run the install block above with Node.js 20+, then use the command for your MCP client. For JSON-based clients, `node agent/server.mjs config` prints absolute paths. Merge the named entry into your existing configuration. The stdio server exposes the same thirteen read-only tools as the CLI. For a research question start with `discover_papers` (pass the question and your keywords; Chinese and English terms match each other), then `compare_papers`, `related_papers`, `get_paper_code`, `topic_overview` and `whats_new`. The same tools can run as a hosted service (`node agent/server.mjs serve`, see deploy/README.md); only that service records questions and keywords, never an address, and `/mcp/private` or `log=off` turns it off. Search papers, meetings, broker report metadata and news events together with `search_research`. Call `get_record` with the returned dataset and ID for citations and replication links. Check `partial` for unavailable collections. Start with `list_datasets`, then use `search_papers` and `get_paper` for citable results. Use `aggregate_papers` for counts across all matches. Group membership can overlap. Query scheduled presentations separately with `search_meetings`. Use `snapshot` and `--data-dir` for offline reproduction. Credit FinPaperRadar, record the timestamp and verify summaries against the source links.
+Run the install block above with Node.js 20+, then use the command for your MCP client. For JSON-based clients, `node agent/server.mjs config` prints absolute paths. Merge the named entry into your existing configuration. The stdio server exposes the same fifteen read-only tools as the CLI. For a research question start with `discover_papers` (pass the question and your keywords; Chinese and English terms match each other), then `compare_papers`, `related_papers`, `get_paper_code`, `topic_overview` and `whats_new`. The same tools can run as a hosted service (`node agent/server.mjs serve`, see deploy/README.md); only that service records questions and keywords, never an address, and `/mcp/private` or `log=off` turns it off. Search every section of the site together with `search_research`: papers, meetings, sell-side research report metadata, news events, top-journal papers, the paper library, scholars, international research, deals, regulation, events, industry, the replication-code catalog, open-source projects and atlas milestones (`list_datasets` names them). For top-journal papers by data source, variable, identification method or theory use `search_journal_papers`, then `get_journal_paper` for the parts you need; `scope` says how many structured papers were searched, so report it. Abstracts are not included. Call `get_record` with the returned dataset and ID for citations and replication links. Check `partial` for unavailable collections. Start with `list_datasets`, then use `search_papers` and `get_paper` for citable results. Use `aggregate_papers` for counts across all matches. Group membership can overlap. Query scheduled presentations separately with `search_meetings`. Use `snapshot` and `--data-dir` for offline reproduction. Credit FinPaperRadar, record the timestamp and verify summaries against the source links.

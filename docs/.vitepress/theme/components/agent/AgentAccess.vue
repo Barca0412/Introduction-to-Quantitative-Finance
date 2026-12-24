@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { data as initial } from '../../agent.data.js'
-import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './access.mjs'
+import { argsFor, browserSearch, clients, instructions, otherPages, repo, HOSTED } from './access.mjs'
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
 import { Check, Copy, Search } from 'lucide-vue-next'
@@ -12,6 +12,8 @@ import { track } from '../../analytics.js'
 const { t, code, fmt, link } = useI18n()
 const collections = ['reports', 'news', 'papers', 'meetings']
 const pages = { reports: '/library/', news: '/news/', papers: '/arxiv/papers', meetings: '/library/conferences' }
+// The other collections the MCP server searches (the page's own trial covers the four above).
+const more = Object.keys(otherPages).filter(name => initial.counts?.[name])
 const client = ref(clients[0]), setup = ref(false), local = ref(false)
 const catalog = ref('https://quant.hfthnu.com/data/v1/catalog.json')
 const text = ref(null), full = ref(null), copied = ref(''), input = ref(initial.q), topic = ref(initial.q)
@@ -149,6 +151,16 @@ async function run(value, from = 'typed') {
           <p>{{ t('agent.' + name + 'Info') }}</p>
         </div>
       </div>
+      <template v-if="more.length">
+        <h3 class="more-title">{{ t('agent.moreTitle') }}</h3>
+        <ul class="more">
+          <li v-for="name in more" :key="name">
+            <a :href="link(otherPages[name])">{{ t(`agent.ds.${name}`) }}</a>
+            <span class="count">{{ fmt.number(initial.counts[name]) }}</span>
+            <p>{{ t(`agent.ds.${name}Info`, { read: fmt.number(initial.stats.journalsRead) }) }}</p>
+          </li>
+        </ul>
+      </template>
       <p class="note"><a :href="link('/arxiv/topic/')">{{ t('agent.topics') }}</a></p>
           <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
     </details>
@@ -231,8 +243,17 @@ summary { cursor: pointer; }
 pre { background: var(--surface); margin-top: 8px; padding: 14px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 310px; font-size: 13px; color: var(--ink); }
 .collections { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; margin-top: 6px; }
 .collections strong { display: block; margin: 4px 0; font-size: 2rem; line-height: 1.32; font-weight: 500; }
+.more-title { margin-top: 30px; font-size: 1rem; font-weight: 600; }
+.more { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+.more li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.more a { font-weight: 500; }
+.more .count { font-variant-numeric: tabular-nums; color: var(--muted); }
+.more p { grid-column: 1 / -1; }
 @media (max-width: 900px) {
   .collections { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .more { grid-template-columns: 1fr; }
 }
 @media (max-width: 540px) {
   .choices { gap: 5px; }

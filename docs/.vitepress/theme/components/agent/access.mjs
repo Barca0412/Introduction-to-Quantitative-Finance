@@ -1,4 +1,4 @@
-import { datasets, searchRecords } from './research.mjs'
+import { pageDatasets, searchRecords } from './research.mjs'
 
 export const repo = 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance'
 export const clients = ['Codex', 'Claude Code', 'WorkBuddy']
@@ -60,6 +60,15 @@ export async function copyText(value, element) {
 
 export const argsFor = q => ({ q, limit: 3 })
 
+// The collections beyond the page's own trial, each with the page of the site it comes from,
+// for the page's list of what else the MCP server searches.
+export const otherPages = {
+  journal_papers: '/library/papers', library_papers: '/atlas/', cs_conference_papers: '/library/conferences', scholars: '/library/scholars',
+  scholar_papers: '/library/scholars', overseas_research: '/library/overseas', capital_deals: '/capital/', regulation: '/regulation/',
+  events: '/events/', industry: '/industry/', replication_code: '/library/', open_source: '/library/opensource', resources: '/resources/',
+  atlas_milestones: '/atlas/',
+}
+
 export function instructions(t, { client, setup, q, catalog }) {
   const term = JSON.stringify(q)
   if (!setup) return [
@@ -76,7 +85,8 @@ export function instructions(t, { client, setup, q, catalog }) {
   ].join('\n\n')
 }
 
-// Load indexes only on a new search. The keyword never leaves the page.
+// Load indexes only on a new search. The keyword never leaves the page. Only the collections
+// the page shows are downloaded (pageDatasets); the MCP server searches them all.
 export function browserSearch(base, read = fetch) {
   const cache = new Map()
   let catalog
@@ -105,7 +115,7 @@ export function browserSearch(base, read = fetch) {
     if (catalog.version !== 1) { catalog = null; throw new Error('Unknown catalog') }
     const entries = catalog.datasets
     const groups = {}
-    await Promise.all(datasets.map(async name => {
+    await Promise.all(pageDatasets.map(async name => {
       const entry = entries[name]
       if (!entry) return
       try {

@@ -25,12 +25,13 @@ const cells = computed(() => {
   const s = props.stats
   return [
     { n: fmt.number(s.papers), label: 'papers', notes: [t('agent.stat.papersFrom', { scanned: isZh.value ? wan(s.scanned) : plus(s.scanned, 1e3) })] },
-    { n: fmt.number(s.reports), label: 'reports', notes: [t('agent.stat.reportsFrom', { brokers: s.brokers })] },
-    { n: plus(s.collected, 100), label: 'news', notes: [t('agent.stat.newsFrom', { sources: s.sources })] },
+    { n: fmt.number(s.journals), label: 'journals', notes: [t('agent.stat.journalsFrom', { read: fmt.number(s.journalsRead) })] },
     { n: fmt.number(s.aiPapers + s.meetings), label: 'meetings', notes: [
       t('agent.stat.aiFrom', { names: list(s.aiVenues), n: fmt.number(s.aiPapers) }),
       t('agent.stat.financeFrom', { names: list(s.financeVenues), n: fmt.number(s.meetings) }),
     ] },
+    { n: fmt.number(s.reports), label: 'reports', notes: [t('agent.stat.reportsFrom', { brokers: s.brokers })] },
+    { n: plus(s.collected, 100), label: 'news', notes: [t('agent.stat.newsFrom', { sources: s.sources })] },
     { n: isZh.value && s.researchers >= 1e4 ? wan(s.researchers) + '+' : plus(s.researchers, 1e3), label: 'people',
       notes: [t('agent.stat.peopleFrom', { places: isZh.value ? down(s.institutions, 100) + ' 多' : plus(s.institutions, 100) })] },
   ].filter(c => c.n !== '0')
@@ -148,11 +149,10 @@ async function copy(key, value, element, what) {
 .eyebrow { display: inline-block; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: 5px 14px; font-size: var(--step-small); font-weight: 600; letter-spacing: .02em; }
 .hero h1 { margin-top: 18px; font-size: var(--step-head); font-weight: 600; letter-spacing: -.03em; line-height: 1.12; }
 .lead { margin-top: 16px; max-width: 36em; font-size: var(--step-lead); line-height: 1.55; color: var(--muted); }
-/* The same yellow band as the home page's figures: three across, then two sharing the second row. */
-.reach { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 22px; margin: 26px 0 0; padding: 22px 0; background: var(--accent); color: var(--accent-ink); border-radius: var(--box); }
-.reach > div { grid-column: span 2; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline: clamp(16px, 2vw, 26px); border-inline-start: 1px solid rgba(13, 42, 28, .22); }
-.reach > div:nth-child(n+4) { grid-column: span 3; }
-.reach > div:first-child, .reach > div:nth-child(4) { border-inline-start: 0; }
+/* The same yellow band as the home page's figures: papers on the first row, three across, the rest on the second. */
+.reach { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 22px; margin: 26px 0 0; padding: 22px 0; background: var(--accent); color: var(--accent-ink); border-radius: var(--box); }
+.reach > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline: clamp(16px, 2vw, 26px); border-inline-start: 1px solid rgba(13, 42, 28, .22); }
+.reach > div:nth-child(3n+1) { border-inline-start: 0; }
 .reach dd { margin: 0; }
 .reach .num { order: -1; white-space: nowrap; font-size: clamp(1.6rem, 1.15rem + 1.2vw, 2.25rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .reach dt { font-weight: 600; font-size: .95rem; }
@@ -206,12 +206,10 @@ li::before { content: counter(step); display: grid; place-items: center; width: 
   .panel { padding: 20px 18px; }
 }
 @media (max-width: 540px) {
-  /* Two by two, with the conferences, the longest, on a row of their own at the end. */
-  .reach { grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
-  .reach > div, .reach > div:nth-child(n+4) { grid-column: auto; }
-  .reach > div:nth-child(4) { grid-column: 1 / -1; order: 1; }
-  .reach > div:nth-child(3) { border-inline-start: 0; }
-  .reach > div:nth-child(5) { border-inline-start: 1px solid rgba(13, 42, 28, .22); }
+  /* Two across, three rows. */
+  .reach { grid-template-columns: 1fr 1fr; }
+  .reach > div:nth-child(3n+1) { border-inline-start: 1px solid rgba(13, 42, 28, .22); }
+  .reach > div:nth-child(odd) { border-inline-start: 0; }
   .snippet { flex-wrap: wrap; padding: 10px 12px; }
   .snippet .btn { width: 100%; justify-content: center; }
   .actions .btn { justify-content: center; }
