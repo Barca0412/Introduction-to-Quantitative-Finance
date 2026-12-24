@@ -565,13 +565,15 @@ def _env(*names: str, default: str = "") -> str:
             return value
     return default
 
-# Two upstreams serve the same model, DeepSeek V4.1 Flash (the 2026-10-17 release):
+# Two upstreams serve the same model family, DeepSeek V4.1 Flash:
 #
 # - "bailian": Alibaba Cloud Model Studio (Bailian), Singapore. LLM_API_KEY, with
 #   LLM_BASE_URL / LLM_MODEL to point it elsewhere (e.g. DeepSeek's own API:
 #   https://api.deepseek.com and deepseek-flash). Legacy DASHSCOPE_* names still work.
+#   Default snapshot: deepseek-v4.1-flash-1017 (2026-10-17).
 # - "ark": Volcengine Ark (火山方舟), Beijing. ARK_API_KEY, with ARK_BASE_URL / ARK_MODEL.
-#   Ark spells the same release deepseek-v4-1-flash-261017.
+#   Default snapshot: deepseek-v4-1-flash-261214 (2026-12-14), passed as the model ID
+#   directly (no ep-... endpoint needed). The 10-17 one is deepseek-v4-1-flash-261017.
 #
 # LLM_PROVIDER (bailian | ark, default bailian) picks the one tried first. When it refuses
 # for account reasons (overdue, bad key, quota used up) or keeps failing with 5xx, the
@@ -583,7 +585,7 @@ def _env(*names: str, default: str = "") -> str:
 BAILIAN_SINGAPORE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 BAILIAN_DEFAULT_MODEL = "deepseek-v4.1-flash-1017"
 ARK_BEIJING_URL = "https://ark.cn-beijing.volces.com/api/v3"
-ARK_DEFAULT_MODEL = "deepseek-v4-1-flash-261017"
+ARK_DEFAULT_MODEL = "deepseek-v4-1-flash-261214"
 LLM_PROVIDERS = ("bailian", "ark")
 _PROVIDER_ALIASES = {
     "bailian": "bailian", "dashscope": "bailian", "aliyun": "bailian", "alibaba": "bailian",

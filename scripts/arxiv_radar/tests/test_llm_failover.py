@@ -81,7 +81,7 @@ class UpstreamOrder(unittest.TestCase):
         bailian, ark = upstreams
         self.assertEqual((bailian.base_url, bailian.model), (BAILIAN_SINGAPORE_URL, BAILIAN_DEFAULT_MODEL))
         self.assertEqual((ark.base_url, ark.model), (ARK_BEIJING_URL, ARK_DEFAULT_MODEL))
-        self.assertEqual(ark.model, "deepseek-v4-1-flash-261017")
+        self.assertEqual(ark.model, "deepseek-v4-1-flash-261214")
         self.assertEqual(ark.api_url, "https://ark.cn-beijing.volces.com/api/v3/chat/completions")
 
     def test_provider_variable_picks_the_first(self):
@@ -105,10 +105,10 @@ class UpstreamOrder(unittest.TestCase):
         self.assertEqual(self.names({**self.BOTH, "LLM_FAILOVER": "false", "LLM_PROVIDER": "ark"}), ["ark"])
 
     def test_variables_override_addresses_and_models(self):
-        environ = {**self.BOTH, "ARK_MODEL": "deepseek-v4-1-flash-261214", "ARK_BASE_URL": "https://ark.example/api/v3/",
+        environ = {**self.BOTH, "ARK_MODEL": "deepseek-v4-1-flash-261017", "ARK_BASE_URL": "https://ark.example/api/v3/",
                    "LLM_BASE_URL": "https://api.deepseek.com", "LLM_MODEL": "deepseek-flash"}
         bailian, ark = build_llm_upstreams(environ)
-        self.assertEqual((ark.base_url, ark.model), ("https://ark.example/api/v3", "deepseek-v4-1-flash-261214"))
+        self.assertEqual((ark.base_url, ark.model), ("https://ark.example/api/v3", "deepseek-v4-1-flash-261017"))
         self.assertEqual((bailian.base_url, bailian.model), ("https://api.deepseek.com", "deepseek-flash"))
 
     def test_thinking_switch_per_upstream(self):
@@ -174,10 +174,10 @@ class Failover(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(client.switches), 1)
         self.assertIn("switching to ark", "\n".join(logs.output))
         self.assertIn("Arrearage", client.switches[0])
-        # Same model on both, each in its own spelling, with its own key and thinking switch.
+        # Each upstream gets its own model ID, with its own key and thinking switch.
         self.assertEqual(bailian.requests[0]["model"], "deepseek-v4.1-flash-1017")
         self.assertEqual(bailian.requests[0]["enable_thinking"], False)
-        self.assertEqual(ark.requests[0]["model"], "deepseek-v4-1-flash-261017")
+        self.assertEqual(ark.requests[0]["model"], "deepseek-v4-1-flash-261214")
         self.assertEqual(ark.requests[0]["thinking"], {"type": "disabled"})
         self.assertEqual(ark.requests[0]["_auth"], "Bearer key-ark")
         self.assertNotIn("enable_thinking", ark.requests[0])

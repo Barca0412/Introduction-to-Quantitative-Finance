@@ -140,7 +140,7 @@ jobs:
           # (Bailian), Singapore, deepseek-v4.1-flash-1017, so LLM_API_KEY must be a
           # Singapore-region Model Studio key. Override with repository variables
           # LLM_BASE_URL / LLM_MODEL (e.g. https://api.deepseek.com + deepseek-flash).
-          # Second upstream: Volcengine Ark (ARK_API_KEY, same model). Variable
+          # Second upstream: Volcengine Ark (ARK_API_KEY, DeepSeek V4.1 Flash 12-14). Variable
           # LLM_PROVIDER = bailian | ark picks the first; on an overdue account, a refused
           # key, a used-up quota or repeated 5xx the run moves to the other one.
           # Backfill window (workflow_dispatch only); empty on scheduled runs.
@@ -156,7 +156,7 @@ jobs:
           RADAR_ID_SALT: ${{ secrets.RADAR_ID_SALT }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
           ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
           ARK_MODEL: ${{ vars.ARK_MODEL }}
@@ -171,7 +171,7 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
           ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
           ARK_MODEL: ${{ vars.ARK_MODEL }}
@@ -197,7 +197,7 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
-          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
           ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
           ARK_MODEL: ${{ vars.ARK_MODEL }}
