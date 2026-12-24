@@ -113,6 +113,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.enrich --days "${{ inputs.days || '8' }}" --limit 300 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build the news page data
@@ -120,6 +125,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.site_data $([ "$REBUILD_ONLY" = "true" ] && echo --reuse) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Sources that failed today
@@ -135,6 +145,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.benchmark --days 14 >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the data in the news-data release

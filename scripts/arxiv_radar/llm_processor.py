@@ -1,20 +1,24 @@
 """
 LLM processing module for LLM-Finance-Radar.
-Handles paper analysis via an OpenAI-compatible chat API (Alibaba Cloud Model Studio by default).
+Handles paper analysis via an OpenAI-compatible chat API: Alibaba Cloud Model Studio by default,
+Volcengine Ark as the second upstream (see config.LLM_UPSTREAMS and LLMClient).
 """
 
 import asyncio
 import functools
 import logging
+import os
 import socket
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from dataclasses import replace
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence
 
 import aiohttp
 
 from .config import (
     LLM_API_KEY,
-    LLM_API_URL,
-    THINKING_OFF_FIELDS,
+    LLM_BASE_URL,
+    LLM_UPSTREAMS,
+    LLMUpstream,
     MODEL_NAME,
     MAX_CONCURRENT,
     MAX_RETRIES,
@@ -221,22 +225,58 @@ def fallback_tags_for_paper(paper: Dict[str, Any]) -> List[str]:
 
 
 # The API refuses every request with these (no balance, bad or revoked key): retrying
-# a paper, or moving on to the next one, cannot help. Stop the batch instead.
+# a paper, or moving on to the next one, cannot help. Switch upstream, or stop the batch.
 FATAL_STATUSES = (401, 402, 403)
-# Alibaba Cloud Model Studio answers some of these with a 400/404 and an error code in the
-# body: an overdue account ("Arrearage") or a model the region does not serve.
-FATAL_ERROR_CODES = ("Arrearage", "model_not_found")
+# Some providers answer an account problem with a 400/404 and an error code in the body.
+FATAL_ERROR_CODES = (
+    # Alibaba Cloud Model Studio: overdue account, or a model the region does not serve.
+    "Arrearage", "model_not_found",
+    # Volcengine Ark: overdue, account blocked, model or service not activated, plan expired.
+    "AccountOverdueError", "ServiceOverdue", "InvalidAccountStatus", "ModelNotOpen",
+    "ServiceNotOpen", "InvalidEndpointOrModel", "InvalidSubscription",
+)
+# 429s that mean a quota is used up, not "slow down": Ark's spending limit (安心体验模式),
+# its free trial and daily token quota, and the OpenAI-style insufficient_quota.
+QUOTA_ERROR_CODES = (
+    "SetLimitExceeded", "AccountQuotaExceeded", "ModelAccountTpdRateLimitExceeded",
+    "free trial quota", "insufficient_quota",
+)
+# Move to the other upstream after this many 5xx answers or dropped connections in a row
+# (any success resets the count). With a single upstream such errors are only retried.
+# Seconds before the second try of a request; doubled for each further try.
+RETRY_BASE_DELAY = 2.0
+FAILOVER_AFTER_SERVER_ERRORS = max(1, int(os.getenv("LLM_FAILOVER_AFTER_5XX", "6") or 6))
 
 
 def is_fatal_response(status: int, body: str) -> bool:
     """True when the API will refuse every request, not just this one."""
     if status in FATAL_STATUSES:
         return True
-    return status in (400, 404) and any(code in body for code in FATAL_ERROR_CODES)
+    if status in (400, 404) and any(code in body for code in FATAL_ERROR_CODES):
+        return True
+    return status == 429 and any(code in body for code in QUOTA_ERROR_CODES)
+
+
+def rejects_json_mode(status: int, body: str) -> bool:
+    """A 400 that complains about response_format: the endpoint has no JSON mode."""
+    lowered = body.lower()
+    return status == 400 and ("response_format" in lowered or "json_object" in lowered)
 
 
 class FatalLLMError(Exception):
     """The LLM API refuses all requests (e.g. HTTP 402 Insufficient Balance)."""
+
+
+class UpstreamServerError(Exception):
+    """A 5xx answer, a timeout or a dropped connection: the upstream itself is failing."""
+
+
+class _Switched(Exception):
+    """Another request moved the client to the next upstream: send this one there too."""
+
+
+class _UpstreamDown(Exception):
+    """FAILOVER_AFTER_SERVER_ERRORS server errors in a row: time to move to the next upstream."""
 
 
 class LLMBudgetExhausted(RuntimeError):
@@ -281,16 +321,61 @@ def async_retry(max_retries: int = 3, base_delay: float = 2.0):
     return decorator
 
 
-class LLMClient:
-    """Async HTTP client for an OpenAI-compatible chat completions API."""
+def _client_upstreams(api_key: str, upstreams: Optional[Sequence[LLMUpstream]]) -> List[LLMUpstream]:
+    """Upstreams for one client. Given ``upstreams`` win; otherwise the configured ones,
+    starting from the one whose key was passed. A key that matches none of them is used
+    alone, at the first upstream's address and model (no failover)."""
+    if upstreams is not None:
+        return [u for u in upstreams if u.api_key]
+    if not api_key:
+        return []
+    configured = list(LLM_UPSTREAMS)
+    for index, upstream in enumerate(configured):
+        if upstream.api_key == api_key:
+            return configured[index:] + configured[:index]
+    template = configured[0] if configured else LLMUpstream("custom", LLM_BASE_URL, MODEL_NAME)
+    return [replace(template, api_key=api_key)]
 
-    def __init__(self, api_key: str, max_concurrent: int = MAX_CONCURRENT):
-        if not api_key:
-            raise ValueError("LLM_API_KEY is required for LLM processing")
-        self.api_key = api_key
+
+def _announce(message: str) -> None:
+    """Log it, and on GitHub Actions also show it as a warning on the run's page."""
+    logger.warning(message)
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        print(f"::warning title=LLM upstream switched::{message}", flush=True)
+
+
+class LLMClient:
+    """Async HTTP client for OpenAI-compatible chat completions, with failover.
+
+    Requests go to the first upstream (config.LLM_UPSTREAMS: LLM_PROVIDER's first). When
+    it refuses for account reasons, or answers ``FAILOVER_AFTER_SERVER_ERRORS`` 5xx in a
+    row, the client moves to the next one and stays there for the rest of its life (one
+    run). Only when the last upstream refuses too is FatalLLMError raised, so a batch
+    stops as before.
+    """
+
+    def __init__(
+        self,
+        api_key: str,
+        max_concurrent: int = MAX_CONCURRENT,
+        upstreams: Optional[Sequence[LLMUpstream]] = None,
+    ):
+        self.upstreams = _client_upstreams(api_key, upstreams)
+        if not self.upstreams:
+            raise ValueError("LLM_API_KEY (or ARK_API_KEY) is required for LLM processing")
+        self.active = 0
+        self.switches: List[str] = []
         self.max_concurrent = max_concurrent
         self.semaphore = asyncio.Semaphore(max_concurrent)
         self.session: Optional[aiohttp.ClientSession] = None
+        self._server_errors = 0
+        self._refusals: Dict[str, str] = {}
+        self._no_json_mode: set = set()
+
+    @property
+    def upstream(self) -> LLMUpstream:
+        """The upstream new requests go to."""
+        return self.upstreams[self.active]
 
     async def __aenter__(self):
         connector = aiohttp.TCPConnector(
@@ -308,51 +393,121 @@ class LLMClient:
         if self.session:
             await self.session.close()
 
-    @async_retry(max_retries=MAX_RETRIES, base_delay=2.0)
+    def _fail_over(self, index: int, reason: str) -> bool:
+        """Move past upstream ``index``. False when there is nothing left to move to."""
+        if self.active != index:
+            return True  # another request has already moved on
+        if index + 1 >= len(self.upstreams):
+            return False
+        old, new = self.upstreams[index], self.upstreams[index + 1]
+        self.active = index + 1
+        self._server_errors = 0
+        message = (
+            f"LLM upstream {old.name} ({old.model}) {reason}; switching to {new.name} "
+            f"({new.base_url}, model {new.model}) for the rest of this run"
+        )
+        self.switches.append(message)
+        _announce(message)
+        return True
+
     async def call_llm(self, messages: List[Dict[str, str]]) -> str:
-        """Call the chat completions API with retry logic.
+        """Ask the active upstream, retrying ordinary errors (MAX_RETRIES tries in all)
+        and moving to the next upstream on account-level refusals or repeated 5xx.
 
-        Args:
-            messages: List of message dicts with 'role' and 'content'
-
-        Returns:
-            LLM response text
-
-        Raises:
-            Exception: If all retry attempts fail
+        Raises FatalLLMError when every upstream refuses, or the last error otherwise.
         """
+        while True:
+            index = self.active
+            try:
+                return await self._call_with_retries(index, messages)
+            except _Switched:
+                continue
+            except FatalLLMError as exc:
+                self._refusals[self.upstreams[index].name] = str(exc)
+                if not self._fail_over(index, f"refused the request ({str(exc)[:200]})"):
+                    if len(self._refusals) > 1:
+                        raise FatalLLMError(
+                            "every LLM upstream refused: "
+                            + "; ".join(f"{name}: {err}" for name, err in self._refusals.items())
+                        ) from exc
+                    raise
+            except _UpstreamDown as exc:
+                cause = exc.__cause__
+                if not self._fail_over(index, f"kept failing ({exc}, last: {str(cause)[:200]})"):
+                    raise cause if cause is not None else exc
+
+    async def call_once(self, messages: List[Dict[str, str]]) -> str:
+        """One request to the active upstream: no retry, no failover (for llm_check)."""
+        return await self._post(self.upstream, messages)
+
+    async def _call_with_retries(self, index: int, messages: List[Dict[str, str]]) -> str:
+        upstream = self.upstreams[index]
+        last: Optional[Exception] = None
+        for attempt in range(MAX_RETRIES):
+            if self.active != index:
+                raise _Switched()
+            try:
+                reply = await self._post(upstream, messages)
+            except FatalLLMError:
+                raise
+            except UpstreamServerError as exc:
+                last = exc
+                self._server_errors += 1
+                if self._server_errors >= FAILOVER_AFTER_SERVER_ERRORS and index + 1 < len(self.upstreams):
+                    raise _UpstreamDown(f"{self._server_errors} server errors in a row") from exc
+            except Exception as exc:  # other HTTP errors, bad JSON: retried as before
+                last = exc
+            else:
+                self._server_errors = 0
+                return reply
+            if attempt < MAX_RETRIES - 1:
+                await asyncio.sleep(RETRY_BASE_DELAY * (2 ** attempt))
+        if last is None:
+            raise RuntimeError("call_llm failed without capturing an exception")
+        raise last
+
+    async def _post(self, upstream: LLMUpstream, messages: List[Dict[str, str]]) -> str:
+        if self.session is None:
+            raise RuntimeError("LLMClient session has not been initialized")
+        headers = {
+            "Authorization": f"Bearer {upstream.api_key}",
+            "Content-Type": "application/json",
+        }
+        payload: Dict[str, Any] = {
+            "model": upstream.model,
+            "messages": messages,
+            "temperature": 0.1,  # Low temperature for consistent output
+        }
+        if upstream.name not in self._no_json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        payload.update(upstream.thinking_off)
+
         async with self.semaphore:
-            if self.session is None:
-                raise RuntimeError("LLMClient session has not been initialized")
-
-            headers = {
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            }
-
-            payload = {
-                "model": MODEL_NAME,
-                "messages": messages,
-                "temperature": 0.1,  # Low temperature for consistent output
-                "response_format": {"type": "json_object"},
-            }
-
-            payload.update(THINKING_OFF_FIELDS)
-
-            async with self.session.post(
-                LLM_API_URL,
-                headers=headers,
-                json=payload,
-                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
-            ) as response:
-                if response.status != 200:
+            try:
+                async with self.session.post(
+                    upstream.api_url,
+                    headers=headers,
+                    json=payload,
+                    timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+                ) as response:
+                    if response.status == 200:
+                        data = await response.json()
+                        return data["choices"][0]["message"]["content"]
                     error_text = await response.text()
-                    if is_fatal_response(response.status, error_text):
-                        raise FatalLLMError(f"API error {response.status}: {error_text[:300]}")
-                    raise Exception(f"API error {response.status}: {error_text}")
+            except (aiohttp.ClientConnectionError, asyncio.TimeoutError) as exc:
+                raise UpstreamServerError(f"{upstream.name}: {type(exc).__name__}: {exc}") from exc
 
-                data = await response.json()
-                return data["choices"][0]["message"]["content"]
+        status = response.status
+        if is_fatal_response(status, error_text):
+            raise FatalLLMError(f"API error {status}: {error_text[:300]}")
+        if "response_format" in payload and rejects_json_mode(status, error_text):
+            # Every prompt asks for JSON in words too, and answers are parsed leniently.
+            self._no_json_mode.add(upstream.name)
+            logger.warning("LLM upstream %s has no JSON mode; asking without response_format", upstream.name)
+            return await self._post(upstream, messages)
+        if status >= 500:
+            raise UpstreamServerError(f"API error {status}: {error_text[:300]}")
+        raise Exception(f"API error {status}: {error_text}")
 
 
 # How many times one paper is re-asked when its answer fails validation (S3, 4.3.7).

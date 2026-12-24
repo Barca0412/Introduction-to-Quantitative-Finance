@@ -140,6 +140,9 @@ jobs:
           # (Bailian), Singapore, deepseek-v4.1-flash-1017, so LLM_API_KEY must be a
           # Singapore-region Model Studio key. Override with repository variables
           # LLM_BASE_URL / LLM_MODEL (e.g. https://api.deepseek.com + deepseek-flash).
+          # Second upstream: Volcengine Ark (ARK_API_KEY, same model). Variable
+          # LLM_PROVIDER = bailian | ark picks the first; on an overdue account, a refused
+          # key, a used-up quota or repeated 5xx the run moves to the other one.
           # Backfill window (workflow_dispatch only); empty on scheduled runs.
           RADAR_FETCH_SINCE: ${{ inputs.since }}
           RADAR_FETCH_UNTIL: ${{ inputs.until }}
@@ -153,6 +156,11 @@ jobs:
           RADAR_ID_SALT: ${{ secrets.RADAR_ID_SALT }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
           DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
         run: npm run arxiv:fetch
 
@@ -163,6 +171,11 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.arxiv_radar.discover --since-year "$(date -u +%Y)"
 
       # NBER working papers of the last ~5 weeks. The list of pages already read
@@ -184,6 +197,11 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark), same model; LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.arxiv_radar.nber --since "$(date -u -d '35 days ago' +%Y-%m-%d)" --budget-minutes 15 || echo "::warning title=NBER::NBER step failed; see the log"
       - name: Keep the NBER seen-list for the next run
         if: always() && hashFiles('data/nber_seen.json') != ''
