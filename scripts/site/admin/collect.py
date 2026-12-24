@@ -186,24 +186,89 @@ def pct(part: float, whole: float) -> Optional[float]:
 # ---------------------------------------------------------------- page names
 
 
-# (prefix, section). Longer prefixes first. Paths are taken without the /en prefix.
+# The site's sections as its header shows them since 2026-12-22 (docs/.vitepress/theme/sections.mjs):
+# 研究 · 资本与产业 · 资讯 · 全景图 | 开源与数据 · Agent 接入. Each top section lists its parts (the
+# items of its menu, and the detail pages that belong to them) in the order the site shows them; the
+# home page, subscribe/about/contact pages and unknown addresses get rows of their own.
+#
+# Nothing is stored by section: every Umami query sorts the raw page views again, so these rules also
+# apply to visits from before the change (Umami keeps every view; the dashboard reads the last 90 days).
+SITE_SECTIONS: List[Tuple[str, List[str]]] = [
+    ("首页", ["首页"]),
+    ("研究", ["研究总览", "论文雷达", "雷达论文页", "arXiv 阅读器",
+             "期刊与工作论文", "期刊论文页", "期刊作者页",
+             "会议论文", "会议场次页", "会议论文页", "学者名录",
+             "卖方投研报告", "研报阅读页", "海外机构研究"]),
+    ("资本与产业", ["融资与交易", "产业专题"]),
+    ("资讯", ["每日资讯", "周报", "监管原文与时间线", "会议征稿与竞赛"]),
+    ("全景图", ["全景图"]),
+    ("开源与数据", ["开源与数据总览", "开源项目", "复现代码页", "教程与方法笔记"]),
+    ("Agent 接入", ["Agent 接入页"]),
+    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系"]),
+    ("其他页面", ["其他页面"]),
+]
+TOP_OF: Dict[str, str] = {sub: top for top, subs in SITE_SECTIONS for sub in subs}
+SITES = ("all", "zh", "en")  # both sites together, the Chinese site, the English one (/en/...)
+# pages of one paper, for the 热门论文页 list: on the radar, in the journals, at a conference
+PAPER_PAGES = ("雷达论文页", "期刊论文页", "会议论文页")
+# pages whose query string says what was opened (a report, a code folder, an arXiv paper)
+QUERY_PAGES = ("研报阅读页", "arXiv 阅读器", "复现代码页")
+
+# (address prefix, part). Longer prefixes first; addresses are taken without the /en prefix, so the
+# English site (/en/...) uses the same rules. A prefix matches itself, itself + "/..." and itself + ".html".
 SECTIONS: List[Tuple[str, str]] = [
-    ("/library/read", "研报阅读页"),
-    ("/arxiv/read", "论文阅读页"),
+    # 研究
+    ("/research", "研究总览"),
+    ("/arxiv/paper", "雷达论文页"),          # one radar paper: /arxiv/paper/<arXiv id>/
+    ("/arxiv/read", "arXiv 阅读器"),         # the site's reader for arXiv PDFs: /arxiv/read?id=…
+    ("/arxiv", "论文雷达"),                  # overview, papers, NBER, trends, authors, topics, archive, about
+    ("/library/papers", "期刊与工作论文"),   # the list of new journal papers
+    ("/library/paper", "期刊论文页"),        # one journal paper: /library/paper/<slug>/
+    ("/library/author", "期刊作者页"),       # an author of the Chinese journals: /library/author/<id>/
+    ("/library/conferences", "会议论文"),
+    ("/library/session", "会议场次页"),      # one session of a meeting: /library/session?m=…&s=…
+    ("/paper", "会议论文页"),                # one paper of a CS venue or a finance annual meeting: /paper/<slug>/
+    ("/library/scholars", "学者名录"),
+    ("/library/overseas", "海外机构研究"),
+    ("/library/read", "研报阅读页"),         # the PDF reader: /library/read?f=…
+    ("/library/reports", "卖方投研报告"),    # the old address of the report list, sends readers to /library/
+    # 开源与数据 (the open-source list joined the library on 2026-12-18; the code page sits with it)
+    ("/library/opensource", "开源项目"),
     ("/library/code", "复现代码页"),
-    ("/library", "研报库"),
-    ("/arxiv/paper", "论文详情页"),
-    ("/arxiv", "论文雷达"),
-    ("/news", "资讯"),
+    ("/open", "开源与数据总览"),
+    ("/tutorials", "教程与方法笔记"),
+    # the method notes moved from /wiki/... and older top-level addresses to /resources/method-...
+    # (scripts/site/routes.mjs); the old addresses still redirect, and old visits count with the notes
+    ("/resources", "教程与方法笔记"),
+    ("/wiki", "教程与方法笔记"),
+    ("/guide", "教程与方法笔记"),
+    ("/data", "教程与方法笔记"),
+    ("/factors", "教程与方法笔记"),
+    ("/backtest", "教程与方法笔记"),
+    ("/portfolio", "教程与方法笔记"),
+    ("/sentiment", "教程与方法笔记"),
+    ("/library", "卖方投研报告"),            # /library/ itself is the sell-side report list
+    # 资本与产业
+    ("/capital", "融资与交易"),
+    ("/industry", "产业专题"),
+    # 资讯 (the weekly digest is no longer in the news menu since 12-23, but it is still a news page)
+    ("/news", "每日资讯"),                   # today's news and past issues /news/<week>/
     ("/weekly", "周报"),
-    ("/tutorials", "教程"),
-    ("/resources", "学习资源"),
-    ("/wiki", "知识库"),
+    ("/regulation", "监管原文与时间线"),
+    ("/events", "会议征稿与竞赛"),
+    ("/atlas", "全景图"),
     ("/agent", "Agent 接入页"),
     ("/subscribe", "订阅页面"),
     ("/about", "关于"),
-    ("/contact", "联系"),
+    ("/contact", "投稿与联系"),
 ]
+# Old addresses whose whole page moved to another part than their prefix says (exact matches, checked
+# first): /resources/ and /wiki/ were the open-source list before it joined the library (routes.mjs).
+MOVED: Dict[str, str] = {
+    "/resources": "开源项目",
+    "/wiki": "开源项目",
+    "/guide": "开源项目",
+}
 
 
 def split_lang(path: str) -> Tuple[str, str]:
@@ -222,13 +287,35 @@ def clean_path(path: str) -> str:
 
 
 def section_of(path: str) -> str:
+    """The part of the site a page belongs to (the second level of SITE_SECTIONS), either language."""
     _lang, p = split_lang(clean_path(path))
     if p in ("/", ""):
         return "首页"
+    moved = MOVED.get(p.rstrip("/"))
+    if moved:
+        return moved
     for prefix, name in SECTIONS:
         if p == prefix or p.startswith(prefix + "/") or p.startswith(prefix + ".") or (prefix.endswith(("read", "code")) and p.startswith(prefix)):
             return name
     return "其他页面"
+
+
+def top_section_of(path: str) -> str:
+    """The section of the site's header a page belongs to (首页, 研究, 资讯, ..., 其他页面)."""
+    return TOP_OF[section_of(path)]
+
+
+def section_tree(views: Counter, visitors: Dict[str, set]) -> List[Dict[str, Any]]:
+    """Views and visitors of every section and its parts, in the site's order, zeros included (a part
+    nobody opened is worth seeing too). A visitor who opened two parts of a section counts once for it."""
+    rows = []
+    for top, subs in SITE_SECTIONS:
+        people: set = set()
+        for sub in subs:
+            people |= visitors.get(sub, set())
+        rows.append({"name": top, "views": sum(views.get(s, 0) for s in subs), "visitors": len(people),
+                     "children": [{"name": s, "views": views.get(s, 0), "visitors": len(visitors.get(s, ()))} for s in subs]})
+    return rows
 
 
 def query_value(query: Optional[str], key: str) -> str:
@@ -247,7 +334,7 @@ def report_name(file_path: str) -> str:
 
 
 def journey_label(path: str) -> str:
-    """A page as one step of a path: its section ("论文雷达", "研报阅读页"); a page outside the known
+    """A page as one step of a path: its part of the site ("论文雷达", "研报阅读页"); a page outside the known
     sections keeps its own address."""
     sec = section_of(path)
     if sec == "其他页面":
@@ -763,8 +850,11 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         sids = {e["session_id"] for e in evs}
         vids = {e["visit_id"] for e in evs}
 
-        sec_views: Counter = Counter(section_of(e["url_path"]) for e in pages)
-        sec_visitors: Dict[str, set] = defaultdict(set)
+        # by part of the site, for both sites together and for each (zh: Chinese, en: English, /en/...)
+        sec_views: Dict[str, Counter] = {k: Counter() for k in SITES}
+        sec_visitors: Dict[str, Dict[str, set]] = {k: defaultdict(set) for k in SITES}
+        site_visitors: Dict[str, set] = {k: set() for k in SITES}
+        unsorted: Counter = Counter()
         page_views: Counter = Counter()
         page_visitors: Dict[str, set] = defaultdict(set)
         titles: Dict[str, str] = {}
@@ -776,12 +866,18 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         for e in pages:
             p = clean_path(e["url_path"])
             sec = section_of(p)
-            sec_visitors[sec].add(e["session_id"])
+            site = split_lang(p)[0]
+            for k in ("all", site):
+                sec_views[k][sec] += 1
+                sec_visitors[k][sec].add(e["session_id"])
+                site_visitors[k].add(e["session_id"])
+            if sec == "其他页面":
+                unsorted[p] += 1
             page_views[p] += 1
             page_visitors[p].add(e["session_id"])
             if e.get("page_title") and p not in titles:
                 titles[p] = re.sub(r"\s*\|\s*AI\+金融与量化研究资源站.*$", "", e["page_title"])
-            lang[split_lang(p)[0]] += 1
+            lang[site] += 1
             if sec == "研报阅读页":
                 f = query_value(e.get("url_query"), "f")
                 if f:
@@ -791,8 +887,13 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 d = query_value(e.get("url_query"), "d")
                 if d:
                     codes[d.rstrip("/").rsplit("/", 1)[-1]] += 1
-            elif sec == "论文详情页":
+            elif sec in PAPER_PAGES:
                 papers[p] += 1
+        trees = {k: section_tree(sec_views[k], sec_visitors[k]) for k in SITES}
+
+        def page_rows(paths: Counter, n: int) -> List[Dict[str, Any]]:
+            return [{"path": p, "title": titles.get(p, ""), "views": v, "visitors": len(page_visitors[p])}
+                    for p, v in top(paths, n)]
 
         # entry, exit and channel of each visit
         entries: Counter = Counter()
@@ -861,14 +962,14 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("提交邮箱", lambda e, en=en: e.get("event_name") == "subscribe-submit" and _on_english(e) == en),
                 ("在页面上看到已确认", lambda e, en=en: e.get("event_name") == "subscribe-confirmed-live" and _on_english(e) == en),
             ])} for site, en in (("中文站", False), ("英文站", True))),
-            {"name": "研报", "steps": _funnel(by_session, [
+            {"name": "卖方投研报告", "steps": _funnel(by_session, [
                 ("首页", lambda e: _is_page(e, "首页")),
-                ("研报库", lambda e: _is_page(e, "研报库")),
+                ("卖方投研报告", lambda e: _is_page(e, "卖方投研报告")),
                 ("打开一份研报", lambda e: _is_page(e, "研报阅读页") or e.get("event_name") == "pdf-open"),
             ])},
-            {"name": "论文", "steps": _funnel(by_session, [
+            {"name": "论文雷达", "steps": _funnel(by_session, [
                 ("论文雷达", lambda e: _is_page(e, "论文雷达")),
-                ("论文详情页", lambda e: _is_page(e, "论文详情页")),
+                ("雷达论文页", lambda e: _is_page(e, "雷达论文页")),
                 ("去看原文", lambda e: e.get("event_name") in ("outbound", "pdf-open")),
                 ("在站内读到一半", lambda e: e.get("event_name") == "reader-progress"
                  and any(k == "pct" and v in ("50", "75", "100") for k, v in data_by_event.get(e["event_id"], []))),
@@ -895,9 +996,16 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         tables[str(n)] = {
             "summary": _period_stats(evs, visits),
             "returning": {"returning": returning, "new": len(sids) - returning},
-            "sections": [{"name": k, "views": v, "visitors": len(sec_visitors[k])} for k, v in top(sec_views, 30)],
-            "pages": [{"path": p, "title": titles.get(p, ""), "views": v, "visitors": len(page_visitors[p])}
-                      for p, v in top(page_views, 40)],
+            # the header's sections, busiest first (the shape dashboards before 12-24 read)
+            "sections": sorted(({"name": r["name"], "views": r["views"], "visitors": r["visitors"]}
+                                for r in trees["all"] if r["views"]), key=lambda r: -r["views"]),
+            # every section and its parts in the site's order: both sites, the Chinese one, the English one
+            "section_tree": trees,
+            "sites": {k: {"views": sum(sec_views[k].values()), "visitors": len(site_visitors[k])} for k in ("zh", "en")},
+            "unsorted_pages": page_rows(unsorted, 15),
+            "pages": page_rows(page_views, 40),
+            "pages_by_site": {k: page_rows(Counter({p: v for p, v in page_views.items() if split_lang(p)[0] == k}), 40)
+                              for k in ("zh", "en")},
             "reports": [{"file": f, "name": report_name(f), "views": v, "readers": len(report_readers[f])}
                         for f, v in top(reports, 30)],
             "codes": [{"name": k, "views": v} for k, v in top(codes, 20)],
@@ -944,7 +1052,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             "channel": channel(first_page.get("referrer_domain"), first_page.get("utm_source"), first_page.get("utm_medium")),
             "referrer": first_page.get("referrer_domain") or "",
             "steps": [{"t": iso(e["_t"]), "kind": "page" if e["event_type"] == "1" else "event",
-                       "what": (clean_path(e["url_path"]) + (("?" + e["url_query"].lstrip("?")) if e.get("url_query") and section_of(e["url_path"]) in ("研报阅读页", "论文阅读页", "复现代码页") else ""))
+                       "what": (clean_path(e["url_path"]) + (("?" + e["url_query"].lstrip("?")) if e.get("url_query") and section_of(e["url_path"]) in QUERY_PAGES else ""))
                        if e["event_type"] == "1" else e.get("event_name", ""),
                        "title": e.get("page_title", "") if e["event_type"] == "1" else
                        "，".join(f"{k}={v}" for k, v in data_by_event.get(e["event_id"], []))}
@@ -971,7 +1079,7 @@ def analyse_realtime(rows: List[Dict], now: datetime) -> Dict[str, Any]:
         "online": len(online),
         "last_30_min": len(latest),
         "pages": top(pages, 10),
-        "people": [{"page": clean_path(r["url_path"]) + (("?" + r["url_query"]) if r.get("url_query") and section_of(r["url_path"]) in ("研报阅读页", "复现代码页") else ""),
+        "people": [{"page": clean_path(r["url_path"]) + (("?" + r["url_query"]) if r.get("url_query") and section_of(r["url_path"]) in QUERY_PAGES else ""),
                     "title": r.get("page_title", ""), "at": iso(r["_t"]),
                     "place": " ".join(x for x in (country_name(r.get("country")), region_name(r.get("region")) if (r.get("region") or "").startswith("CN-") else "") if x and x != "未知"),
                     "device": DEVICE_NAMES.get(r.get("device") or "", r.get("device") or "")}

@@ -41,11 +41,78 @@ class PageNames(unittest.TestCase):
         self.assertEqual(c.section_of("/en/"), "首页")
         self.assertEqual(c.section_of("/library/read"), "研报阅读页")
         self.assertEqual(c.section_of("/library/code"), "复现代码页")
-        self.assertEqual(c.section_of("/library/"), "研报库")
-        self.assertEqual(c.section_of("/arxiv/paper/2412.01234"), "论文详情页")
+        self.assertEqual(c.section_of("/library/"), "卖方投研报告")
+        self.assertEqual(c.section_of("/arxiv/paper/2412.01234"), "雷达论文页")
         self.assertEqual(c.section_of("/en/arxiv/trends"), "论文雷达")
-        self.assertEqual(c.section_of("/news/2026-w50/index.html"), "资讯")
+        self.assertEqual(c.section_of("/news/2026-w50/index.html"), "每日资讯")
         self.assertEqual(c.section_of("/nothing-like-this"), "其他页面")
+
+    def test_every_page_of_the_new_structure_has_a_part(self):
+        # the site's header since 12-22 (docs/.vitepress/theme/sections.mjs) and the pages added 12-22..12-24
+        cases = {
+            "/research/": ("研究", "研究总览"),
+            "/arxiv/": ("研究", "论文雷达"),
+            "/arxiv/papers": ("研究", "论文雷达"),
+            "/arxiv/topic/llm-factors/": ("研究", "论文雷达"),
+            "/arxiv/archive/2026-11/": ("研究", "论文雷达"),
+            "/arxiv/paper/2612.16415/": ("研究", "雷达论文页"),
+            "/arxiv/read": ("研究", "arXiv 阅读器"),
+            "/library/papers": ("研究", "期刊与工作论文"),
+            "/library/paper/jf-2026-some-paper/": ("研究", "期刊论文页"),
+            "/library/author/zhang-san/": ("研究", "期刊作者页"),
+            "/library/conferences": ("研究", "会议论文"),
+            "/library/session": ("研究", "会议场次页"),
+            "/paper/icaif-2025-some-paper/": ("研究", "会议论文页"),
+            "/library/scholars": ("研究", "学者名录"),
+            "/library/": ("研究", "卖方投研报告"),
+            "/library/overseas": ("研究", "海外机构研究"),
+            "/capital/": ("资本与产业", "融资与交易"),
+            "/industry/": ("资本与产业", "产业专题"),
+            "/industry/labs/": ("资本与产业", "产业专题"),
+            "/news/": ("资讯", "每日资讯"),
+            "/weekly/2026-w51/": ("资讯", "周报"),
+            "/regulation/": ("资讯", "监管原文与时间线"),
+            "/events/": ("资讯", "会议征稿与竞赛"),
+            "/atlas/": ("全景图", "全景图"),
+            "/open/": ("开源与数据", "开源与数据总览"),
+            "/library/opensource": ("开源与数据", "开源项目"),
+            "/library/code": ("开源与数据", "复现代码页"),
+            "/tutorials/lecture-01/": ("开源与数据", "教程与方法笔记"),
+            "/resources/method-factors": ("开源与数据", "教程与方法笔记"),
+            "/agent/": ("Agent 接入", "Agent 接入页"),
+            "/subscribe/confirmed": ("订阅、关于与联系", "订阅页面"),
+            "/about": ("订阅、关于与联系", "关于"),
+            "/contact": ("订阅、关于与联系", "投稿与联系"),
+        }
+        for path, (top, part) in cases.items():
+            for p in (path, "/en" + path):  # the English site has the same structure under /en/
+                with self.subTest(path=p):
+                    self.assertEqual((c.top_section_of(p), c.section_of(p)), (top, part))
+
+    def test_old_addresses_count_with_their_new_part(self):
+        # addresses visitors used before the 12-18 and 12-22 changes; they redirect now (scripts/site/routes.mjs)
+        cases = {
+            "/library/reports": "卖方投研报告",     # the old report index
+            "/resources/": "开源项目",              # the open-source list until 12-18
+            "/en/resources/": "开源项目",
+            "/wiki/": "开源项目",
+            "/guide/": "开源项目",
+            "/wiki/factors/llm-factors": "教程与方法笔记",
+            "/guide/framework": "教程与方法笔记",
+            "/factors/technical": "教程与方法笔记",
+            "/backtest/": "教程与方法笔记",
+            "/arxiv/paper.html": "雷达论文页",
+        }
+        for path, part in cases.items():
+            with self.subTest(path=path):
+                self.assertEqual(c.section_of(path), part)
+
+    def test_parts_are_listed_once_and_all_reachable(self):
+        parts = [s for _top, subs in c.SITE_SECTIONS for s in subs]
+        self.assertEqual(len(parts), len(set(parts)))
+        used = {name for _prefix, name in c.SECTIONS} | set(c.MOVED.values()) | {"首页", "其他页面"}
+        self.assertEqual(used - set(parts), set())  # every rule points at a listed part
+        self.assertEqual(set(parts) - used, set())  # and every listed part has a rule
 
     def test_journey_labels_use_sections(self):
         self.assertEqual(c.journey_label("/arxiv/"), "论文雷达")
@@ -124,7 +191,7 @@ class Umami(unittest.TestCase):
         self.assertEqual(t["summary"]["bounce_rate"], 66.7)  # v2 and v3 saw one page each
         self.assertEqual(t["returning"], {"returning": 0, "new": 3})
         self.assertEqual(t["reports"][0]["name"], "报告")
-        self.assertIn(["首页 → 研报库 → 研报阅读页", 1], t["journeys"])
+        self.assertIn(["首页 → 卖方投研报告 → 研报阅读页", 1], t["journeys"])
         self.assertEqual(dict(t["channels"]), {"搜索引擎": 1, "周报邮件": 1, "直接打开": 1})
         self.assertEqual(t["entries"][0][1], 1)
         self.assertEqual(t["event_props"]["pdf-open|file"], [["报告.pdf", 1]])
@@ -135,12 +202,52 @@ class Umami(unittest.TestCase):
         zh = next(f for f in t["funnels"] if f["name"] == "订阅框（中文站）")["steps"]
         en = next(f for f in t["funnels"] if f["name"] == "订阅框（英文站）")["steps"]
         self.assertEqual(([s["n"] for s in zh], [s["n"] for s in en]), ([1, 1, 0], [1, 0, 0]))
-        lib = next(f for f in t["funnels"] if f["name"] == "研报")["steps"]
+        lib = next(f for f in t["funnels"] if f["name"] == "卖方投研报告")["steps"]
         self.assertEqual([s["n"] for s in lib], [1, 1, 1])
         self.assertEqual(dict(t["screens"])["手机（< 768）"], 1)
         self.assertEqual(out["daily"][-1]["visitors"], 3)
         self.assertEqual(len(out["recent_visits"]), 3)
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
+
+    def test_sections_for_each_site(self):
+        events = [
+            ev("s1", "v1", 50, "/capital/"),
+            ev("s1", "v1", 49, "/library/paper/jf-x/", title="一篇期刊论文"),
+            ev("s1", "v1", 48, "/library/author/zhang-san/"),
+            ev("s2", "v2", 40, "/en/capital/"),
+            ev("s2", "v2", 39, "/en/paper/icaif-x/", title="A conference paper"),
+            ev("s2", "v2", 38, "/en/arxiv/paper/2612.16415/"),
+            ev("s3", "v3", 30, "/brand-new-page/"),
+            ev("s3", "v3", 29, "/brand-new-page/", et=2, name="engaged"),  # not a page view
+        ]
+        out = c.analyse_umami(events, [sess("s1"), sess("s2"), sess("s3")], [], NOW, days=90)
+        t = out["tables"]["7"]
+
+        def row(site, top):
+            return next(r for r in t["section_tree"][site] if r["name"] == top)
+
+        def part(site, top, name):
+            return next(x for x in row(site, top)["children"] if x["name"] == name)
+
+        # the header's order, every section listed even with no views
+        self.assertEqual([r["name"] for r in t["section_tree"]["all"]], [top for top, _subs in c.SITE_SECTIONS])
+        self.assertEqual((row("all", "资本与产业")["views"], row("all", "资本与产业")["visitors"]), (2, 2))
+        self.assertEqual((row("zh", "资本与产业")["views"], row("en", "资本与产业")["views"]), (1, 1))
+        # s1 opened two parts of 研究 and counts once for it
+        self.assertEqual((row("zh", "研究")["views"], row("zh", "研究")["visitors"]), (2, 1))
+        self.assertEqual(part("zh", "研究", "期刊作者页")["views"], 1)
+        self.assertEqual(part("en", "研究", "期刊作者页")["views"], 0)
+        self.assertEqual(part("en", "研究", "会议论文页")["views"], 1)
+        self.assertEqual(t["sites"], {"zh": {"views": 4, "visitors": 2}, "en": {"views": 3, "visitors": 1}})
+        # the flat list dashboards before 12-24 read: sections with views, busiest first
+        self.assertEqual(t["sections"][0], {"name": "研究", "views": 4, "visitors": 2})
+        self.assertNotIn("全景图", [r["name"] for r in t["sections"]])
+        # a page the rules do not know is listed, so it can be given a section
+        self.assertEqual([r["path"] for r in t["unsorted_pages"]], ["/brand-new-page/"])
+        self.assertEqual({r["path"] for r in t["pages_by_site"]["en"]}, {"/en/capital/", "/en/paper/icaif-x/", "/en/arxiv/paper/2612.16415/"})
+        self.assertNotIn("/en/capital/", [r["path"] for r in t["pages_by_site"]["zh"]])
+        # paper pages of all three kinds
+        self.assertEqual({p["path"] for p in t["papers"]}, {"/library/paper/jf-x/", "/en/paper/icaif-x/", "/en/arxiv/paper/2612.16415/"})
 
     def test_reading_in_the_pdf_reader(self):
         def rd(sid, vid, minutes_ago, name, eid, **props):
@@ -181,8 +288,8 @@ class Umami(unittest.TestCase):
         self.assertEqual(paper["title"], "Multi-Scale Frequency Domain Learning")
         self.assertEqual((paper["ready"], paper["readers"], paper["abandon"], paper["p50"], paper["t2m"]), (1, 1, 1, 1, 1))
         self.assertEqual(next(f for f in r["files"] if f["from"] == "site")["title"], "华泰-因子")
-        self.assertEqual(c.section_of("/en/arxiv/read"), "论文阅读页")
-        papers = next(f for f in out["tables"]["7"]["funnels"] if f["name"] == "论文")["steps"]
+        self.assertEqual(c.section_of("/en/arxiv/read"), "arXiv 阅读器")
+        papers = next(f for f in out["tables"]["7"]["funnels"] if f["name"] == "论文雷达")["steps"]
         self.assertEqual(papers[-1]["step"], "在站内读到一半")
         reader_step = next(st for v in out["recent_visits"] for st in v["steps"] if st["kind"] == "page" and "read" in st["what"] and "id=" in st["what"])
         self.assertIn("id=2612.16415", reader_step["what"])

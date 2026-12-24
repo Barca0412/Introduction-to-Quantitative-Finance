@@ -205,3 +205,8 @@ td .err, .card p.err { background: none; border: 0; padding: 0; }
   .tile .v { font-size: 20px; }
   .card { padding: 14px 16px; }
 }
+/* 各栏目: sections in bold, their parts indented; parts nobody opened are grayed */
+table.tree tr.sec td { font-weight: 600; }
+table.tree tr.sub td:first-child { padding-left: 26px; color: var(--ink-2); }
+table.tree tr.sub td { padding-top: 6px; padding-bottom: 6px; }
+table.tree tr.zero td { color: var(--muted); }
