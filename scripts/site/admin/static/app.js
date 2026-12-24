@@ -5,7 +5,8 @@
 
 const $ = (sel) => document.querySelector(sel)
 // real: show visitor figures without automated browsers and 1-second visitors (collect.py, real_visitors)
-const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d', real: localStore('admin-real') !== '0' }
+const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d', real: localStore('admin-real') !== '0',
+  site: localStore('admin-site') || 'all' } // which site the 栏目 and 热门页面 cards count: all, zh or en
 const TABS = [
   ['overview', '概览'], ['subscribe', '订阅'], ['visitors', '访客'],
   ['paths', '停留与轨迹'], ['reading', '阅读'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
@@ -514,11 +515,16 @@ function pageVisitors() {
   const grid = h('div', { class: 'grid' })
   grid.append(card('每天的访客和浏览', { full: true, src: umamiSrc(), umami: true },
     lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }, { name: '页面浏览', values: d.map((r) => r.pageviews) }])))
-  grid.append(card('各栏目', { src: '浏览量（访客数）', umami: 'pages' }, bars(t.sections.map((r) => [r.name, r.views]), { suffix: (r) => `（${num((t.sections.find((x) => x.name === r[0]) || {}).visitors)} 人）` })))
-  grid.append(card('热门页面', { src: '浏览量', umami: 'pages' }, bars(t.pages.map((r) => [r.title || r.path, r.views, r.path]), { limit: 12 })))
+  grid.append(sectionsCard(t))
+  const hot = S.site !== 'all' && t.pages_by_site ? t.pages_by_site[S.site] : t.pages
+  grid.append(card(`热门页面${t.pages_by_site ? ' · ' + SITE_NAMES[S.site] : ''}`, { src: '浏览量', umami: 'pages' }, bars(hot.map((r) => [r.title || r.path, r.views, r.path]), { limit: 12 })))
+  if (t.unsorted_pages && t.unsorted_pages.length) {
+    grid.append(card('没归进栏目的页面', { src: '浏览量', note: '网站加了新页面、看板还没给它分栏目时，地址会出现在这里，在上面的表里算作「其他页面」。归类规则在 collect.py 的 SECTIONS。' },
+      bars(t.unsorted_pages.map((r) => [r.path, r.views, r.title || r.path]))))
+  }
   grid.append(card('热门研报', { src: '阅读页打开次数' }, bars(t.reports.map((r) => [r.name, r.views, r.file]), { empty: '这段时间没人打开研报' })))
   grid.append(card('热门复现代码', { src: '代码页打开次数' }, bars(t.codes.map((r) => [r.name, r.views]))))
-  grid.append(card('热门论文页', { src: '论文详情页浏览' }, bars(t.papers.map((r) => [r.title || r.path, r.views, r.path]))))
+  grid.append(card('热门论文页', { src: '单篇论文页浏览：雷达、期刊、会议' }, bars(t.papers.map((r) => [r.title || r.path, r.views, r.path]))))
   grid.append(card('从哪来', { src: '每次访问的第一页', umami: 'referrers', note: '「站内」以外都按第一页的来源算；周报邮件按链接里的 utm_source=weekly-mail 认。' }, bars(t.channels, { share: true })))
   grid.append(card('来源网站', { src: '来源网站', umami: 'referrers' }, bars(t.referrers)))
   grid.append(card('UTM 参数', { src: 'source / medium / campaign' }, bars(t.utm, { empty: '这段时间没有带 UTM 的访问' })))
@@ -548,6 +554,43 @@ function pageVisitors() {
       { t: '4 周后', n: true, f: (r) => (r.w4 == null ? '还没到' : `${r.w4}%`) }], ret.cohorts.slice().reverse())))
   out.push(grid)
   return out
+}
+const SITE_NAMES = { all: '两站合计', zh: '中文站', en: '英文站' }
+
+// 各栏目: the site header's sections and their parts, for both sites or one of them (collect.py, SITE_SECTIONS)
+function sectionsCard(t) {
+  if (!t.section_tree) {
+    // an Umami summary kept from before 12-24: the old flat list, until the next query (at most 10 minutes)
+    return card('各栏目', { src: '浏览量（访客数）', umami: 'pages', note: '这份数据是改版前的格式，下一次从 Umami 取数（最多 10 分钟）后会按新栏目分。' },
+      bars(t.sections.map((r) => [r.name, r.views]), { suffix: (r) => `（${num((t.sections.find((x) => x.name === r[0]) || {}).visitors)} 人）` }))
+  }
+  const rows = t.section_tree[S.site] || t.section_tree.all
+  const total = rows.reduce((a, r) => a + r.views, 0)
+  const sites = t.sites || {}
+  const siteLine = ['zh', 'en'].map((k) => `${SITE_NAMES[k]} ${num((sites[k] || {}).views)} 次浏览、${num((sites[k] || {}).visitors)} 人`).join('；')
+  const pick = seg(Object.entries(SITE_NAMES), S.site, (k) => { S.site = k; localStore('admin-site', k); render() })
+  let showEmpty = false
+  const holder = h('div', {})
+  const hidden = rows.reduce((a, r) => a + (r.children.length > 1 ? r.children.filter((x) => !x.views).length : 0), 0)
+  const share = (v) => (total ? `${Math.round((1000 * v) / total) / 10}%` : '—')
+  const draw = () => {
+    const list = []
+    for (const r of rows) {
+      list.push({ ...r, top: true })
+      if (r.children.length > 1) for (const x of r.children) if (showEmpty || x.views) list.push(x)
+    }
+    holder.replaceChildren(h('div', { class: 'scroll' }, h('table', { class: 'tree' },
+      h('thead', {}, h('tr', {}, h('th', { text: '栏目' }), h('th', { class: 'n', text: '浏览' }), h('th', { class: 'n', text: '访客' }), h('th', { class: 'n', text: '占浏览' }))),
+      h('tbody', {}, ...list.map((r) => h('tr', { class: [r.top ? 'sec' : 'sub', r.views ? '' : 'zero'].join(' ').trim() },
+        h('td', { text: r.name }), h('td', { class: 'n', text: num(r.views) }), h('td', { class: 'n', text: num(r.visitors) }), h('td', { class: 'n', text: share(r.views) })))))))
+  }
+  draw()
+  const more = hidden ? h('button', { class: 'link more', text: `显示没人看过的 ${hidden} 个子栏目`, onclick: () => {
+    showEmpty = !showEmpty; draw(); more.textContent = showEmpty ? '收起没人看过的子栏目' : `显示没人看过的 ${hidden} 个子栏目`
+  } }) : null
+  return card('各栏目', { full: true, src: '按网站页头的栏目分', umami: 'pages',
+    note: '一级栏目是网站页头的六栏，加上首页、订阅与关于页、其他页面；子栏目是下拉菜单里的各项和它们的详情页。英文站是 /en/ 开头的页面，栏目划分和中文站一样。改版前的旧地址（如 /resources/、/wiki/、/library/reports）按它们现在跳转到的栏目算，所以历史数据也按新栏目分。一个访客看了同一栏目的几个子栏目，在一级栏目里只算一次。' },
+  h('div', { class: 'row' }, pick, h('span', { class: 'note', style: 'margin:0', text: siteLine })), holder, more)
 }
 const EVENT_NAMES = {
   'pdf-open': '打开 PDF', 'code-open': '打开教程代码', 'dataset-open': '打开数据集', 'github-click': '点 GitHub',
