@@ -595,14 +595,15 @@ function pageAiAgent() {
   }
   const t = ag.totals
   out.push(h('p', { class: 'note', text: `${ag.period.from} 至 ${ag.period.to}，报告文件 ${ag.file_age_minutes} 分钟前导出。问题原文只在这里给你看，不公开。` }))
-  out.push(h('div', { class: 'tiles' }, tile('独立调用者', t.callers, { na: '还没有', sub: t.callers == null ? '新版服务上线后才有' : `新来 ${t.new_callers} · 来过不止一天 ${t.returning_callers}` }),
+  const cloud = t.claude_cloud
+  out.push(h('div', { class: 'tiles' }, tile('独立调用者', t.callers, { na: '还没有', sub: t.callers == null ? '新版服务上线后才有' : `新来 ${t.new_callers} · 来过不止一天 ${t.returning_callers}` + (cloud && (cloud.calls || cloud.connects) ? ` · 另有 Claude 云端（分不出人数）` : '') }),
     tile('调用', t.calls), tile('带研究问题', t.questions), tile('没搜到', t.zero_results, { sub: `占 ${t.zero_share}%` }),
     tile('只搜到近似结果', t.near_misses), tile('出错', t.errors), tile('客户端连接', t.connections)))
   const grid = h('div', { class: 'grid' })
   const byDay = new Map((ag.callers_by_day || []).map((r) => [r.date, r.n]))
-  grid.append(card('每天的调用', { full: true, note: '独立调用者按 IP 算：同一网络后面的几个人算一个；关闭记录的调用不算。' }, lineChart(ag.calls_by_day.map((r) => r.date),
+  grid.append(card('每天的调用', { full: true, note: '独立调用者按 IP 算：同一网络后面的几个人算一个；关闭记录的调用不算；Claude 网页版的连接器都从 Claude 自己的服务器来，分不出是谁，也不算。' }, lineChart(ag.calls_by_day.map((r) => r.date),
     [{ name: '调用', values: ag.calls_by_day.map((r) => r.n) }, { name: '独立调用者', values: ag.calls_by_day.map((r) => byDay.get(r.date) || 0) }])))
-  grid.append(card('调用者', { full: true, note: '按 IP 汇总，调用多的在前。时间是北京时间。' }, callers(ag.callers)))
+  grid.append(card('调用者', { full: true, note: '按 IP 汇总，调用多的在前。时间是北京时间。Claude 网页版用户都从 Claude 自己的服务器连过来，合成一行「Claude 云端」，' + (cloud && cloud.addresses ? `这段时间用过 ${cloud.addresses} 个服务器地址，` : '') + '不算进人数。登录上线后才能分清是谁。' }, callers(ag.callers)))
   grid.append(card('用了哪些工具', {}, bars(ag.tools.map((r) => [r.tool, r.n]))))
   grid.append(card('从哪个客户端来', {}, bars((ag.connected_programs || []).map((r) => [r.client, r.n]))))
   grid.append(card('站里缺的关键词', { note: '读者问到、站里没有的词。' }, bars((ag.missing_keywords || []).map((r) => [r.keyword, r.n]))))
@@ -615,7 +616,7 @@ function pageAiAgent() {
 function callers(rows) {
   if (!rows || !rows.length) return h('p', { class: 'empty', text: '新版服务上线后才有' })
   const at = (v) => (v ? bj(v.replace(' ', 'T') + ':00Z') : '')
-  return table([{ t: 'IP', nw: true, f: (r) => r.ip + (r.new ? ' 新' : '') }, { t: '第一次', nw: true, f: (r) => at(r.first) }, { t: '最近', nw: true, f: (r) => at(r.last) },
+  return table([{ t: 'IP', nw: true, f: (r) => r.ip + (r.cloud ? '（不计人数）' : r.new ? ' 新' : '') }, { t: '第一次', nw: true, f: (r) => at(r.first) }, { t: '最近', nw: true, f: (r) => at(r.last) },
     { t: '天数', n: true, f: (r) => r.days }, { t: '调用', n: true, f: (r) => r.calls }, { t: '连接', n: true, f: (r) => r.connects }, { t: '提问', n: true, f: (r) => r.questions },
     { t: '客户端', f: (r) => r.clients }, { t: '常用工具', f: (r) => r.tools }, { t: '最近问的或搜的', f: (r) => r.last_question || '' }, { t: '语言', f: (r) => r.lang || '' }], rows)
 }

@@ -147,8 +147,31 @@ const top = (map, limit = 20, min = 1) => [...map].filter(([, n]) => n >= min).s
 const FILTERS = ['market', 'task', 'method', 'domain', 'paper_type', 'source', 'status', 'has_code', 'dataset', 'topic', 'conference', 'group_by']
 const keywordsOf = row => [...new Set([...(row.args?.keywords || []), ...(row.args?.q ? String(row.args.q).split(/\s+/) : [])].map(k => String(k).toLowerCase().trim()).filter(Boolean))]
 
+// Claude's own servers: claude.ai connectors call from these, for every Claude user alike, so an
+// address in them says nothing about who is asking. Outbound ranges from
+// platform.claude.com/docs/en/api/ip-addresses (read 2026-12-24), plus the single addresses that
+// page lists as phased out, for older lines.
+const CLAUDE_RANGES = ['160.79.104.0/21', '153.61.208.0/20',
+  '34.162.46.92/32', '34.162.102.82/32', '34.162.136.91/32', '34.162.142.92/32', '34.162.183.95/32'].map(cidr => {
+  const [base, bits] = cidr.split('/')
+  return [ipv4(base), bits === '0' ? 0 : (~0 << (32 - Number(bits))) >>> 0]
+})
+function ipv4(text) {
+  const parts = String(text).split('.')
+  if (parts.length !== 4 || parts.some(p => !/^\d{1,3}$/.test(p) || Number(p) > 255)) return null
+  return parts.reduce((n, p) => (n * 256) + Number(p), 0) >>> 0
+}
+/** True for an address inside Claude's outbound ranges (IPv4, or IPv4 mapped into IPv6). */
+export function isClaudeCloud(ip) {
+  const n = ipv4(String(ip || '').replace(/^::ffff:/i, ''))
+  return n !== null && CLAUDE_RANGES.some(([base, mask]) => ((n & mask) >>> 0) === ((base & mask) >>> 0))
+}
+export const CLAUDE_CLOUD = 'Claude 云端'
+
 /** One caller is one address. Several people behind one network count once; rows written before addresses were kept count as none. */
 export const callerKey = row => row.ip
+/** A row that tells one caller from another: an address of its own, not one of Claude's shared servers. */
+const countable = row => !row.private && row.ip && !isClaudeCloud(row.ip)
 
 /** Counts only: what is left of a day after its raw lines are deleted. */
 export function summarize(date, rows) {
@@ -156,7 +179,7 @@ export function summarize(date, rows) {
   let zero = 0, errors = 0, hidden = 0, connections = 0
   const callers = new Set()
   for (const row of rows) {
-    if (!row.private && row.ip) callers.add(callerKey(row))
+    if (countable(row)) callers.add(callerKey(row))
     if (row.tool === CONNECT) { connections += 1; if (!row.private) bump(clients, row.client || 'unknown'); continue }
     bump(tools, row.tool); bump(via, row.via)
     if (row.private) { hidden += 1; continue }
@@ -242,11 +265,17 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
   for (const row of rows) bump(byDay, row.ts.slice(0, 10))
 
   // Callers: one per address, connections included (a client that only says hello still came).
-  const seenBefore = new Set(all.filter(r => r.ts.slice(0, 10) < from && !r.private && r.ip).map(callerKey))
+  // Claude's servers are one row of their own and are not counted as callers: every claude.ai
+  // user comes from the same few addresses.
+  const seenBefore = new Set(all.filter(r => r.ts.slice(0, 10) < from && countable(r)).map(callerKey))
   const people = new Map()
+  const cloudAddresses = new Set()
   for (const row of inPeriod) {
     if (row.private || !row.ip) continue
-    const p = people.get(callerKey(row)) || { ip: row.ip, first: row.ts, last: row.ts, days: new Set(), calls: 0, connects: 0,
+    const cloud = isClaudeCloud(row.ip)
+    if (cloud) cloudAddresses.add(row.ip)
+    const key = cloud ? CLAUDE_CLOUD : callerKey(row)
+    const p = people.get(key) || { ip: cloud ? CLAUDE_CLOUD : row.ip, cloud, first: row.ts, last: row.ts, days: new Set(), calls: 0, connects: 0,
       clients: new Set(), tools: new Map(), questions: 0, zero: 0, last_question: null, lang: null, ua: null, ref: null }
     p.last = row.ts; p.days.add(row.ts.slice(0, 10))
     if (row.tool === CONNECT) { p.connects += 1; p.clients.add(row.hello?.name ? [row.hello.name, row.hello.version].filter(Boolean).join('/') : row.client || 'unknown') }
@@ -257,10 +286,12 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
       if (row.args?.question || row.args?.q) p.last_question = row.args.question || row.args.q
     }
     p.lang ||= row.lang || null; p.ua = row.ua || p.ua; p.ref ||= row.ref || null
-    people.set(callerKey(row), p)
+    people.set(key, p)
   }
+  const cloud = people.get(CLAUDE_CLOUD)
+  const callersOnly = [...people.values()].filter(p => !p.cloud)
   const callersByDay = new Map()
-  for (const row of inPeriod) if (!row.private && row.ip) callersByDay.set(row.ts.slice(0, 10), (callersByDay.get(row.ts.slice(0, 10)) || new Set()).add(callerKey(row)))
+  for (const row of inPeriod) if (countable(row)) callersByDay.set(row.ts.slice(0, 10), (callersByDay.get(row.ts.slice(0, 10)) || new Set()).add(callerKey(row)))
   const question = r => ({ at: r.ts.slice(0, 16).replace('T', ' '), question: r.args.question, keywords: r.args.keywords || [],
     filters: Object.fromEntries(FILTERS.filter(k => r.args[k] !== undefined).map(k => [k, r.args[k]])), results: r.n, client: r.client, task: r.task || null })
   // Asked more than once, or asked and not answered: candidates for a topic page.
@@ -275,16 +306,17 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
   return {
     period: { from, to, days }, generated_at: now.toISOString(),
     totals: { calls: rows.length, connections: connections.length,
-      callers: people.size, new_callers: [...people.keys()].filter(k => !seenBefore.has(k)).length,
-      returning_callers: [...people.values()].filter(p => p.days.size > 1).length, logging_off: rows.length - open.length, questions: asked.length, tasks: tasks.size,
+      callers: callersOnly.length, new_callers: callersOnly.filter(p => !seenBefore.has(p.ip)).length,
+      returning_callers: callersOnly.filter(p => p.days.size > 1).length,
+      claude_cloud: { addresses: cloudAddresses.size, calls: cloud?.calls || 0, connects: cloud?.connects || 0 }, logging_off: rows.length - open.length, questions: asked.length, tasks: tasks.size,
       zero_results: open.filter(r => r.zero).length, zero_share: share(open.filter(r => r.zero).length, open.length),
       near_misses: open.filter(r => !r.zero && r.relaxed).length,
       errors: open.filter(r => !r.ok).length, median_ms: open.length ? open.map(r => r.ms).sort((a, b) => a - b)[Math.floor(open.length / 2)] : null },
     calls_by_day: [...byDay].sort().map(([date, n]) => ({ date, n })),
     callers_by_day: [...callersByDay].sort().map(([date, set]) => ({ date, n: set.size })),
     callers: [...people.values()].sort((a, b) => b.calls - a.calls || b.connects - a.connects || b.last.localeCompare(a.last)).slice(0, 200).map(p => ({
-      ip: p.ip, first: p.first.slice(0, 16).replace('T', ' '), last: p.last.slice(0, 16).replace('T', ' '), days: p.days.size,
-      calls: p.calls, connects: p.connects, questions: p.questions, zero: p.zero, new: !seenBefore.has(p.ip),
+      ip: p.ip, cloud: p.cloud, first: p.first.slice(0, 16).replace('T', ' '), last: p.last.slice(0, 16).replace('T', ' '), days: p.days.size,
+      calls: p.calls, connects: p.connects, questions: p.questions, zero: p.zero, new: !p.cloud && !seenBefore.has(p.ip),
       clients: [...p.clients].join('、'), tools: top(p.tools, 4).map(([t, n]) => t + ' ' + n).join(', '),
       last_question: p.last_question, lang: p.lang, ua: p.ua, ref: p.ref })),
     tools: top(count(rows, r => r.tool), 30).map(([tool, n]) => ({ tool, n })),
@@ -309,7 +341,7 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
 const SECTIONS = [
   ['calls_by_day', '每天调用次数', ['date', 'n'], ['日期', '次数']],
   ['callers_by_day', '每天的独立调用者（按 IP）', ['date', 'n'], ['日期', '人数']],
-  ['callers', '调用者（按 IP，调用多的在前）', ['ip', 'first', 'last', 'days', 'calls', 'connects', 'questions', 'clients', 'tools', 'last_question', 'lang'],
+  ['callers', '调用者（按 IP，调用多的在前；经 Claude 网页版连接器来的合成一行「Claude 云端」，不算人数）', ['ip', 'first', 'last', 'days', 'calls', 'connects', 'questions', 'clients', 'tools', 'last_question', 'lang'],
     ['IP', '第一次 (UTC)', '最近 (UTC)', '来了几天', '调用', '连接', '提问', '客户端', '常用工具', '最近的问题', '语言']],
   ['tools', '各工具调用次数', ['tool', 'n'], ['工具', '次数']],
   ['via', '入口', ['via', 'n'], ['入口', '次数']],
@@ -335,6 +367,7 @@ function tables(data) {
   return {
     title: '研究需求分析：' + data.period.from + ' 至 ' + data.period.to,
     lead: '独立调用者 ' + t.callers + ' 个（按 IP，其中新来的 ' + t.new_callers + ' 个、来过不止一天的 ' + t.returning_callers + ' 个），共 ' + t.calls + ' 次调用，其中 ' + t.questions + ' 次带研究问题，' + t.tasks + ' 个研究任务；零结果 ' + t.zero_results + ' 次（' + t.zero_share + '%），只查到近似结果 ' + t.near_misses + ' 次，出错 ' + t.errors + ' 次；MCP 客户端连接 ' + t.connections + ' 次（不算调用）；'
+      + (t.claude_cloud && (t.claude_cloud.calls || t.claude_cloud.connects) ? '经 Claude 云端来的调用 ' + t.claude_cloud.calls + ' 次、连接 ' + t.claude_cloud.connects + ' 次，来自 ' + t.claude_cloud.addresses + ' 个 Claude 服务器地址，分不出是几个人，不算进调用者；' : '')
       + '关闭记录的调用 ' + t.logging_off + ' 次（只计次数）。' + (t.median_ms == null ? '' : '耗时中位数 ' + t.median_ms + ' 毫秒。'),
     note: '内部资料，不公开。问题原文已自动遮蔽邮箱、手机号、密钥。IP 只在原始记录里，原始记录保留 ' + KEEP_DAYS + ' 天，之后只留人数。',
     list,
