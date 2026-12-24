@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs'
-import { redact, redactArgs, clientName, entry, createUsageLog, compact, report, toMarkdown, toHtml, KEEP_DAYS } from '../usage.mjs'
+import { redact, redactArgs, clientName, entry, createUsageLog, compact, report, toMarkdown, toHtml, KEEP_DAYS, summarize, isClaudeCloud } from '../usage.mjs'
 
 const dir = () => mkdtempSync(join(tmpdir(), 'radar-usage-'))
 const lines = file => readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
@@ -116,6 +116,29 @@ test('after 180 days a day is folded into counts and its raw lines are deleted',
   assert.deepEqual(await compact(at, { now: new Date('2026-12-17T00:00:00Z') }), [], 'nothing left to fold')
 })
 
+test('Claude\'s own servers are one row of their own and are not counted as callers', async () => {
+  const at = dir()
+  const now = new Date('2026-12-17T12:00:00Z')
+  const rows = [
+    { ts: '2026-12-16T08:00:00.000Z', tool: '(connect)', ip: '160.79.104.10', client: 'claude-ai/0.1.0' },
+    { ts: '2026-12-16T08:00:01.000Z', tool: '(connect)', ip: '160.79.106.200', client: 'claude-ai/0.1.0' },
+    { ts: '2026-12-16T08:00:02.000Z', tool: 'search_papers', ip: '153.61.216.4', client: 'claude-ai/0.1.0', args: { q: 'momentum' } },
+    { ts: '2026-12-16T08:00:03.000Z', tool: 'search_papers', ip: '::ffff:34.162.46.92', client: 'claude-ai/0.1.0', args: { q: 'reversal' } },
+    { ts: '2026-12-16T09:00:00.000Z', tool: 'search_papers', ip: '160.79.112.1', client: 'trae/1.0', args: { q: 'basis' } },
+  ]
+  writeFileSync(join(at, 'usage-2026-12-16.jsonl'), rows.map(r => JSON.stringify({ via: 'mcp', n: 1, zero: false, ms: 5, ok: true, ids: [], ...r })).join('\n') + '\n')
+  const data = await report(at, { days: 7, now })
+  assert.deepEqual([data.totals.callers, data.totals.new_callers], [1, 1], 'only the address just outside 160.79.104.0/21 is a caller')
+  assert.deepEqual(data.totals.claude_cloud, { addresses: 4, calls: 2, connects: 2 })
+  assert.deepEqual(data.callers.map(c => [c.ip, c.cloud, c.calls, c.connects, c.new]),
+    [['Claude 云端', true, 2, 2, false], ['160.79.112.1', false, 1, 0, true]])
+  assert.deepEqual(data.callers_by_day, [{ date: '2026-12-16', n: 1 }])
+  assert.equal(summarize('2026-12-16', rows).callers, 1)
+  assert.match(toMarkdown(data), /经 Claude 云端来的调用 2 次、连接 2 次，来自 4 个 Claude 服务器地址/)
+  assert.deepEqual(['160.79.104.0', '160.79.111.255', '153.61.223.9', '160.79.103.255', '153.61.224.0', 'not an address', ''].map(isClaudeCloud),
+    [true, true, true, false, false, false, false])
+})
+
 test('the administrator report shows questions, zero results, rising terms, co-read papers and clients', async () => {
   const at = dir()
   const now = new Date('2026-12-17T12:00:00Z')
@@ -132,7 +155,7 @@ test('the administrator report shows questions, zero results, rising terms, co-r
   ])
   const data = await report(at, { days: 7, now })
   assert.deepEqual(data.period, { from: '2026-12-11', to: '2026-12-17', days: 7 })
-  assert.deepEqual(data.totals, { calls: 6, connections: 1, callers: 2, new_callers: 1, returning_callers: 1, logging_off: 1, questions: 3, tasks: 2, zero_results: 1, zero_share: 20, near_misses: 0, errors: 0, median_ms: 10 })
+  assert.deepEqual(data.totals, { calls: 6, connections: 1, callers: 2, new_callers: 1, returning_callers: 1, claude_cloud: { addresses: 0, calls: 0, connects: 0 }, logging_off: 1, questions: 3, tasks: 2, zero_results: 1, zero_share: 20, near_misses: 0, errors: 0, median_ms: 10 })
   assert.deepEqual(data.callers.map(c => [c.ip, c.calls, c.connects, c.days, c.new, c.clients, c.lang]),
     [['198.51.100.1', 2, 1, 2, false, 'claude-code/2.1.0', 'zh-CN'], ['203.0.113.9', 1, 0, 1, true, 'openai-mcp/1.0.0', null]])
   assert.deepEqual(data.callers_by_day, [{ date: '2026-12-15', n: 1 }, { date: '2026-12-16', n: 2 }])
