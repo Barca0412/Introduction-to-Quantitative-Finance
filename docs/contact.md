@@ -22,6 +22,8 @@ description: 这个站点由湖南大学金融科技协会 Quant Group 开源维
 
 想改进网页、修复脚本或补充论文来源？无需成为协作者。先 [Fork 仓库](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/fork)，在自己的分支上修改，再向原仓库的 `main` 提交 PR。[开发者共创指南](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#开发者共创)列出了本地预览、测试和提交流程。
 
+多人开发同一项功能时，优先按模块分别提 PR。改动难以拆分时，可以由一人汇总，在 PR 中按[贡献与署名规范](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md)写明共同作者和分工。
+
 ## 推荐一个开源资源
 
 - 用 issue 里的"推荐一个资源"模板填写，维护者整理后加入资料库的「开源项目」。
@@ -32,7 +34,7 @@ description: 这个站点由湖南大学金融科技协会 Quant Group 开源维
 
 - 小的修正可以直接提 [Pull Request](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/pulls)。
 - 想写一讲新教程：先在 [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions) 说一下想法，再按仓库 `.github/templates/tutorial/` 的模板写。一讲是一项完整的小研究，代码要能从头跑通。
-- 投稿规则见仓库的 [CONTRIBUTING.md](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md)。
+- [多人共创的教程](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#多人共创的教程)由负责人汇总全文，和参与者核对署名与分工后统一提交一个 PR。即使你独立写了一章，也请把章节交给负责人，无需注册 GitHub 账号。
 
 ## 给论文雷达提建议
 

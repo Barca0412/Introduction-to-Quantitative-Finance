@@ -11,6 +11,7 @@
   <a href="https://quant.hfthnu.com/en/tutorials/"><strong>Tutorials</strong></a> ·
   <a href="https://quant.hfthnu.com/en/arxiv/"><strong>Paper Radar</strong></a> ·
   <a href="https://quant.hfthnu.com/en/library/"><strong>Reports &amp; papers</strong></a> ·
+  <a href="#contributing"><strong>Contributing</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>Discussions</strong></a>
 </p>
 
@@ -222,7 +223,15 @@ Attribution, licensing and how to cite are on the [about page](https://quant.hft
 
 ## Contributing
 
-Fixes, new material and better lectures are all welcome. How to write a new lecture and what the resource list accepts are described in [CONTRIBUTING.md](../CONTRIBUTING.md) (Chinese). For ideas, start a thread in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions); English is fine.
+We welcome fixes, new resources, code and tutorials. **Credit follows the work each person did.** Each person can choose a name, nickname or GitHub username for the credits, or opt out of public credit. See the [contribution and credit guidelines](../CONTRIBUTING.md) (in Chinese).
+
+- **Individual work.** Open your own pull request (PR) and explain what you changed and why.
+- **Team projects.** Each contributor should submit their own module when practical. For changes that are hard to split, one person can open a single PR and describe each co-author's work.
+- **Co-authored tutorials.** Send your chapter to the tutorial lead. The lead confirms the credits with all contributors and submits the complete tutorial in one PR. Contributors can take part without a GitHub account.
+
+Share ideas in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions) in English or Chinese, or see the [developer guide](../CONTRIBUTING.md#开发者共创), [tutorial template](../templates/tutorial/) and [resource guidelines](../CONTRIBUTING.md#往资源清单里加项目).
+
+The list below reflects commit counts. Each tutorial records its own authors and their contributions. Project roles such as core maintainer reflect ongoing responsibilities.
 
 <!-- CORE_CONTRIBUTORS:START -->
 ### Core contributors

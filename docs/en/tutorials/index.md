@@ -36,7 +36,7 @@ All lectures and code are public. You can use them to study on your own, or in a
 We’d also welcome help improving these tutorials:
 
 - **Improve a lecture**: if you find a mistake or want to add an example or exercise, open an issue or a pull request. See [CONTRIBUTING.md](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md) for details.
-- **Contribute a new project**: if you have a good small quant research project, write it up with the lecture template and submit it.
+- **Submit a tutorial.** Use the [lecture template](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/tree/main/.github/templates/tutorial) to turn a small quant research project into a tutorial. For [co-authored tutorials](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#多人共创的教程), the lead confirms everyone's credits and submits the whole tutorial in one PR.
 - **Course and research collaboration**: if you teach at a university, run a student club, or do quant research at an institution, and would like to work with us on courses, data or research, get in touch using the details on the [about page](/en/about#collaboration-and-contact).
 
 This project is for education and research. Nothing here is investment advice.

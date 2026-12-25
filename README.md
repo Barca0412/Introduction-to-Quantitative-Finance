@@ -11,6 +11,7 @@
   <a href="https://quant.hfthnu.com/tutorials/"><strong>教程</strong></a> ·
   <a href="https://quant.hfthnu.com/arxiv/"><strong>论文雷达</strong></a> ·
   <a href="https://quant.hfthnu.com/library/"><strong>资料库</strong></a> ·
+  <a href="#contributing"><strong>参与贡献</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>参与讨论</strong></a>
 </p>
 
@@ -215,7 +216,15 @@
 
 ## 参与贡献
 
-欢迎修正错误、补充资料、改进讲义。怎么写一讲新讲义、资源清单收录什么样的项目，见 [CONTRIBUTING.md](./.github/CONTRIBUTING.md)。有想法可以先在 [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions) 交流。
+欢迎修正错误、补充资料、改进代码和讲义。**署名按实际分工确定**，每位参与者可以选择公开姓名、昵称、GitHub 用户名，或不公开署名。详见[贡献与署名规范](./.github/CONTRIBUTING.md)。
+
+- **个人贡献**由本人提交，在 PR 中说明改动和目的。
+- **合作开发**优先按模块分别提 PR。难以拆分时，可由一人汇总，在 PR 中注明共同作者和分工。
+- **共创教程**由负责人汇总全文、核对署名，统一提一个 PR。参与者把章节交给负责人即可，无需注册 GitHub 账号。
+
+可以先在 [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions) 交流想法，或直接查看[开发者共创指南](./.github/CONTRIBUTING.md#开发者共创)、[讲义模板](./.github/templates/tutorial/)和[资源推荐要求](./.github/CONTRIBUTING.md#往资源清单里加项目)。
+
+下方的“核心贡献者”名单按提交次数生成。教程作者和分工以正文署名为准，核心维护者等项目角色按实际承担的职责确定。
 
 <!-- CORE_CONTRIBUTORS:START -->
 ### 核心贡献者
