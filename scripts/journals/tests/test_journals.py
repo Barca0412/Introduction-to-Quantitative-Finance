@@ -3,6 +3,7 @@
 import json
 import os
 import unittest
+from unittest import mock
 from datetime import date
 
 from scripts.journals import collect, describe, site_data
@@ -323,12 +324,22 @@ class SiteData(unittest.TestCase):
         self.assertEqual(data["sources"][0]["group"], "overseas")
         self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS], date(2026, 12, 13), everything=True)["items"]], ["E", "D", "A"])
 
-    def test_a_journal_with_its_own_start_day_is_kept_from_that_day_on(self):
+    def test_a_stored_paper_crossref_no_longer_returns_is_kept(self):
+        store = {"items": [{"id": "doi:10.1/old", "src": "rfs", "title": "Old", "url": "u", "date": "2025-06-01", "keep": True}]}
+        new = {"id": "doi:10.1/new", "src": "rfs", "title": "New", "url": "u2", "date": "2026-12-01"}
+        with mock.patch.dict(collect.FETCHERS, {"crossref": lambda journal, since, http: [dict(new)]}):
+            log = collect.collect_journal(OVERSEAS, store, date(2025, 12, 13))
+        self.assertEqual([it["id"] for it in store["items"]], ["doi:10.1/old", "doi:10.1/new"], "out of the window, still stored")
+        self.assertEqual(log["new"], 1)
+        self.assertNotIn("dropped", log)
+
+    def test_every_stored_paper_is_shown_however_old(self):
         mine = dict(OVERSEAS, id="jryj", since=date(2023, 10, 1))
         store = {"items": [{"id": "old", "src": "jryj", "title": "Old", "url": "u", "date": "2023-10-25", "keep": True},
                            {"id": "older", "src": "jryj", "title": "Older", "url": "u", "date": "2023-09-25", "keep": True},
                            {"id": "x", "src": "rfs", "title": "X", "url": "u", "date": "2023-10-25", "keep": True}]}
-        self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS, mine], date(2026, 12, 13))["items"]], ["Old"])
+        self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS, mine], date(2026, 12, 13))["items"]], ["X", "Old", "Older"],
+                         "no window on the page: a paper once stored stays listed")
         window = date(2025, 12, 13)
         self.assertEqual(collect.window_start(mine, window), date(2023, 10, 1))
         self.assertEqual(collect.window_start(dict(mine, since="2023-10-01"), window), date(2023, 10, 1), "written as text")

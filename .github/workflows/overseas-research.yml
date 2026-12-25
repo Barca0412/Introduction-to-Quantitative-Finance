@@ -5,7 +5,7 @@ name: Overseas research and journal papers
 # Chinese and English) -> page data -> keep it in the GitHub Release `overseas-data` -> rebuild
 # the site (deploy-site.yml). Weekly: these sites publish a few pieces a week.
 # The same run collects 研报库 → 学术论文 → 顶刊新论文 (scripts/journals/): the papers top finance
-# journals published in the last year, with a Chinese title and summary, kept in `journals-data`.
+# journals publish (new ones from the last year; stored ones are never removed), with a Chinese title and summary, kept in `journals-data`.
 #
 # Overseas research: only titles, publish dates, the sites' own short descriptions and links are
 # kept; article bodies are never stored. Journal papers also keep the abstract, shown on each
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       days:
-        description: 'Keep articles published in the last N days'
+        description: 'Look back N days for new articles (stored ones are always kept)'
         type: string
         default: '365'
       deploy:
@@ -70,7 +70,7 @@ jobs:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.overseas.describe --limit 400 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the page data
-        run: python -m scripts.overseas.site_data --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -m scripts.overseas.site_data | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Restore collected journal papers
         run: python -m scripts.journals.release restore
       - name: Collect journal papers
@@ -102,7 +102,7 @@ jobs:
           python -m scripts.journals.abstracts --english | tee -a "$GITHUB_STEP_SUMMARY"
           python -m scripts.journals.abstracts --translate --limit 200 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the journal page data
-        run: python -m scripts.journals.site_data --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python -m scripts.journals.site_data | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the journal data in the journals-data release
         env:
           GH_TOKEN: ${{ github.token }}
