@@ -3,8 +3,8 @@
 
 Runs on the web server, which is inside China (two of the journal sites do not answer from abroad):
 
-    python3 server_journal_sync.py scan      [--only sj,cie,erj] [--issues N] [--rescan] [--dry-run]
-    python3 server_journal_sync.py download  [--only sj,cie,erj] [--limit N] [--dry-run]
+    python3 server_journal_sync.py scan      [--only sj,cie,erj,jryj,kjyj] [--issues N] [--rescan] [--dry-run]
+    python3 server_journal_sync.py download  [--only sj,cie,erj,jryj,kjyj] [--limit N] [--dry-run]
     python3 server_journal_sync.py status
 
 scan      reads each journal's issue pages and article pages and writes WORKDIR/catalog.json:
@@ -19,17 +19,22 @@ Journals:
   sj   世界经济        every issue from 2023 no. 10, the first with replication packages
   cie  中国工业经济    every issue its site lists (2024 on)
   erj  经济研究        every issue from 2025 no. 1, the first with 扩展资料
+  jryj 金融研究        every issue from 2025 no. 1: appendix PDFs (补充材料) appear during that year. The
+                       papers themselves are not fetched here (its site limits full texts per day)
+  kjyj 会计研究        every issue from 2024 no. 8, the first with 附件下载. Its issue page cuts long
+                       titles short; the name of the attached file has the whole title
 
 The site is polite to the journals: one request at a time, PAGE_DELAY seconds between pages,
 FILE_DELAY between files, downloads no faster than RATE_MB megabytes a second. There is no cap on
 file size or on the total; the one limit protects the web site, which shares the disk: when less
-than MIN_FREE_GB would be left, download stops and says so (exit code 3).
+than MIN_FREE_GB would be left, download stops and says so (exit code 3). A site that answers with
+a page instead of a file is refusing: that journal is left alone for the rest of the run.
 
 Settings (environment variables):
   JOURNAL_WORKDIR   default ~/iqf-library-sync/journals
-  JOURNAL_STORE     default WORKDIR/files (move to WEBROOT/files/journals once the daily library
-                    sync leaves that folder alone)
-Needs Python 3.8+ and requests. Downloaded archives are never unpacked: a zip is only listed.
+  JOURNAL_STORE     default WORKDIR/files; on the server /var/www/quant/files/journals, which the
+                    web site serves and the daily library sync leaves alone
+Needs Python 3.8+ and requests. Downloaded archives are never unpacked: a zip or rar is only listed.
 """
 
 from __future__ import annotations
@@ -43,12 +48,14 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+from urllib.parse import unquote
 
 WORKDIR = Path(os.environ.get("JOURNAL_WORKDIR", str(Path.home() / "iqf-library-sync" / "journals")))
 STORE = Path(os.environ.get("JOURNAL_STORE", str(WORKDIR / "files")))
@@ -59,8 +66,9 @@ UA = "FinPaperRadar-journals/0.1 (+https://quant.hfthnu.com)"
 PAGE_DELAY = 2.0
 FILE_DELAY = 5.0
 RATE_MB = 4.0
-MIN_FREE_GB = 10.0
+MIN_FREE_GB = 5.0
 CHUNK = 256 * 1024
+CHECK_EVERY = 16 * 1024 ** 2
 NEWEST_ISSUES = 0  # scan --issues N: only the N newest issues of each journal (0: all)
 
 SJ = "https://sjjj.magtech.com.cn"
@@ -72,7 +80,14 @@ ERJ_SITE = "https://erj.ajcass.com"
 ERJ_ID = 201803050001
 ERJ_FIRST = (2025, 1)
 
-NAMES = {"sj": "世界经济", "cie": "中国工业经济", "erj": "经济研究"}
+JRYJ = "http://www.jryj.org.cn"
+JRYJ_FIRST = (2025, 1)
+ASC = "https://www.asc.net.cn"
+KJYJ_FIRST = (2024, 8)
+
+NAMES = {"sj": "世界经济", "cie": "中国工业经济", "erj": "经济研究", "jryj": "金融研究", "kjyj": "会计研究"}
+# How many answers in a row that are a web page, not a file, end a journal's downloads.
+PAGES_IN_A_ROW = {"jryj": 1}
 
 
 def now() -> str:
@@ -349,6 +364,120 @@ def scan_erj(http: Http, catalog: Dict[str, Any], rescan: bool, dry: bool) -> No
 
 
 # --------------------------------------------------------------------------
+# 金融研究 (Magtech, old template): the 补充材料 tab of each article page
+# --------------------------------------------------------------------------
+
+def jryj_issue(page: str) -> Optional[Tuple[int, int]]:
+    m = re.search(r"(20\d\d)\s*年\s*[,，]?\s*第\s*(\d+)\s*期", plain(page))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def jryj_files(page: str) -> List[Dict[str, str]]:
+    start = page.find('id="MaterialTab"')
+    if start < 0:
+        return []
+    out = []
+    for row in re.findall(r"<tr\b.*?</tr>", page[start:page.find('id="RelatedCitationTab"', start)], re.S | re.I):
+        m = re.search(r'href="[^"]*?(/fileup/[^"]+)"', row, re.I)
+        if not m:
+            continue
+        cells = [plain(c) for c in re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S | re.I)]
+        label = cells[1] if len(cells) > 1 else ""
+        out.append({"url": JRYJ + m.group(1), "label": label, "kind": "digest" if "精粹" in label else "appendix", "ext": ext_of(m.group(1))})
+    return out
+
+
+def jryj_article(page: str, url: str) -> Dict[str, Any]:
+    first, last = meta(page, "citation_firstpage"), meta(page, "citation_lastpage")
+    return {
+        "title": meta(page, "citation_title"),
+        "authors": people(meta(page, "citation_authors")),
+        "date": meta(page, "citation_publication_date", "DC.Date")[:10],
+        "pages": f"{first}-{last}" if first and last else first,
+        "abstract": "",
+        "keywords": [],
+        "url": url,
+        "files": jryj_files(page),
+    }
+
+
+def scan_jryj(http: Http, catalog: Dict[str, Any], rescan: bool, dry: bool) -> None:
+    page = http.text(f"{JRYJ}/CN/1002-7246/current.shtml")
+    before = [int(x) for x in re.findall(r"volumn/volumn_(\d+)\.shtml", page)]
+    if not before:
+        raise RuntimeError("no issue link on the current issue page")
+    # The numbers in the addresses have gaps and do not follow the issues exactly: three issues
+    # older than the first one wanted end the walk.
+    number, position, older = max(before), 0, 0
+    while older < 3 and number > 0 and not (NEWEST_ISSUES and position >= NEWEST_ISSUES):
+        issue = jryj_issue(page) if page else None
+        if issue and issue < JRYJ_FIRST:
+            older += 1
+        elif issue:
+            older = 0
+            paths = sorted(set(re.findall(r"/CN/abstract/abstract\d+\.shtml", page)))
+            if dry:
+                log(f"  {issue[0]} 年第 {issue[1]} 期: {len(paths)} 篇（空跑，不读文章页）")
+            elif paths and not skip_issue(catalog, "jryj", *issue, position, rescan):
+                papers = []
+                for path in paths:
+                    try:
+                        papers.append((re.search(r"abstract(\d+)\.", path).group(1), jryj_article(http.text(JRYJ + path), JRYJ + path)))
+                    except IOError as exc:  # an issue page can link a paper that was taken down
+                        log(f"  {path}: {exc}")
+                if papers:  # 2025 no. 4 has a second issue page whose papers are all gone
+                    store_issue(catalog, "jryj", *issue, papers)
+            position += 1
+        try:
+            page = http.text(f"{JRYJ}/CN/volumn/volumn_{number}.shtml")
+        except IOError:
+            page = ""
+        number -= 1
+
+
+# --------------------------------------------------------------------------
+# 会计研究 (中国会计学会): the list of an issue, one 附件下载 link a paper
+# --------------------------------------------------------------------------
+
+def kjyj_papers(page: str, year: int, issue: int) -> List[Tuple[str, Dict[str, Any]]]:
+    url = f"{ASC}/AccountingResearch/NewestArticleListCS.aspx?year={year}&issue={issue}"
+    out = []
+    for block in page.split('<div class="yjqk-01-cemter-left">')[1:]:
+        m = re.search(r"BrowseDetail\.aspx\?k=([0-9A-Fa-f-]{30,})[^>]*>(.*?)</a>", block, re.S)
+        if not m:
+            continue
+        title, names = plain(m.group(2)), re.search(r'<div class="yjqk-01-cemter-center">(.*?)</div>', block, re.S)
+        authors = plain(names.group(1)) if names else ""
+        record = {
+            "title": title.rstrip(".…").strip(),
+            "authors": people(authors.rstrip(".…").rstrip("，, ")),
+            "date": "", "pages": "", "abstract": "", "keywords": [], "url": url,
+            "files": [{"url": f"{ASC}/file/download?fileID={f}", "label": "", "kind": "attachment", "ext": ""}
+                      for f in dict.fromkeys(re.findall(r"downLoadFile\('([0-9A-Fa-f-]{30,})'\)", block))],
+        }
+        if title.endswith(("...", "…")) or authors.endswith(("...", "…")):
+            record["cut"] = True  # the page shows only the beginning of the title or of the names
+        out.append((m.group(1), record))
+    return out
+
+
+def scan_kjyj(http: Http, catalog: Dict[str, Any], rescan: bool, dry: bool) -> None:
+    today, position = datetime.now(timezone.utc), 0
+    year, issue = today.year, today.month
+    while (year, issue) >= KJYJ_FIRST and not (NEWEST_ISSUES and position >= NEWEST_ISSUES):
+        if not skip_issue(catalog, "kjyj", year, issue, position, rescan):
+            papers = kjyj_papers(http.text(f"{ASC}/AccountingResearch/NewestArticleListCS.aspx?year={year}&issue={issue}"), year, issue)
+            if papers and dry:
+                log(f"  {year} 年第 {issue} 期: {len(papers)} 篇，有附件 {sum(1 for _, r in papers if r['files'])} 篇")
+            elif papers:
+                store_issue(catalog, "kjyj", year, issue, papers)
+            position += bool(papers)  # an issue that is not out yet lists nothing
+        else:
+            position += 1
+        year, issue = (year, issue - 1) if issue > 1 else (year - 1, 12)
+
+
+# --------------------------------------------------------------------------
 # Catalog
 # --------------------------------------------------------------------------
 
@@ -371,7 +500,8 @@ def issue_key(journal: str, year: int, issue: int) -> str:
 
 def skip_issue(catalog: Dict[str, Any], journal: str, year: int, issue: int, position: int, rescan: bool) -> bool:
     """An issue read before is not read again, except the two newest: files are added for a while."""
-    return not rescan and position >= 2 and issue_key(journal, year, issue) in catalog["issues"]
+    seen = catalog["issues"].get(issue_key(journal, year, issue)) or {}
+    return not rescan and position >= 2 and bool(seen.get("papers"))
 
 
 def store_issue(catalog: Dict[str, Any], journal: str, year: int, issue: int, papers: Iterable[Tuple[str, Dict[str, Any]]]) -> None:
@@ -386,7 +516,8 @@ def store_issue(catalog: Dict[str, Any], journal: str, year: int, issue: int, pa
     log(f"  {NAMES[journal]} {year} 年第 {issue} 期: {len(papers)} 篇，有附件 {with_files} 篇")
 
 
-SCANNERS: Dict[str, Callable[[Http, Dict[str, Any], bool, bool], None]] = {"sj": scan_sj, "cie": scan_cie, "erj": scan_erj}
+SCANNERS: Dict[str, Callable[[Http, Dict[str, Any], bool, bool], None]] = {"sj": scan_sj, "cie": scan_cie, "erj": scan_erj,
+                                                                                   "jryj": scan_jryj, "kjyj": scan_kjyj}
 
 
 # --------------------------------------------------------------------------
@@ -413,10 +544,12 @@ def fetch_file(session, url: str, dest: Path) -> Dict[str, Any]:
     """Stream url to dest (through a .part file), no faster than RATE_MB. Returns size and SHA-256."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(f".{dest.name}.part")
-    digest, size, started = hashlib.sha256(), 0, time.monotonic()
+    digest, size, started, low = hashlib.sha256(), 0, time.monotonic(), False
     with session.get(url, stream=True, timeout=(20, 120)) as r:
         if r.status_code != 200:
             raise IOError(f"HTTP {r.status_code}")
+        if (r.headers.get("content-type") or "").lower().startswith("text/html"):
+            raise NotAFile("the answer is a web page, not a file")
         expected = int(r.headers.get("content-length") or 0)
         if expected and free_gb(dest.parent) - expected / 1024 ** 3 < MIN_FREE_GB:
             raise DiskLow(f"{expected / 1024 ** 2:.0f} MB would leave less than {MIN_FREE_GB:.0f} GB free")
@@ -425,9 +558,16 @@ def fetch_file(session, url: str, dest: Path) -> Dict[str, Any]:
                 f.write(chunk)
                 digest.update(chunk)
                 size += len(chunk)
+                # A site that does not say how big the file is: look at the disk on the way.
+                if not expected and size // CHECK_EVERY != (size - len(chunk)) // CHECK_EVERY and free_gb(dest.parent) < MIN_FREE_GB:
+                    low = True
+                    break
                 ahead = size / (RATE_MB * 1024 ** 2) - (time.monotonic() - started)
                 if ahead > 0:
                     time.sleep(min(ahead, 5))
+    if low:
+        tmp.unlink(missing_ok=True)
+        raise DiskLow(f"stopped after {size / 1024 ** 2:.0f} MB: less than {MIN_FREE_GB:.0f} GB free")
     if expected and size != expected:
         tmp.unlink(missing_ok=True)
         raise IOError(f"got {size} bytes, the server said {expected}")
@@ -437,22 +577,165 @@ def fetch_file(session, url: str, dest: Path) -> Dict[str, Any]:
     os.chmod(tmp, 0o644)
     os.replace(tmp, dest)
     out: Dict[str, Any] = {"size": size, "sha256": digest.hexdigest()}
-    if dest.suffix.lower() == ".zip":
-        try:
-            with zipfile.ZipFile(dest) as z:  # listed only, never unpacked
-                out["entries"] = len(z.namelist())
-        except zipfile.BadZipFile:
-            out["bad_zip"] = True
+    out.update(contents(dest))
     return out
+
+
+CODE = {"do", "ado", "py", "ipynb", "r", "rmd", "m", "mod", "jl", "sas", "prg", "iml"}
+DATA = {"dta", "csv", "xlsx", "xls", "mat", "rds", "rdata", "sav", "wf1", "parquet", "shp", "dat", "npy"}
+ARCHIVES = (".zip", ".rar")
+PACKAGE = re.compile(r"复现|复制|代码|程序|数据|replication|code|data", re.I)  # the name of an archive inside the archive
+
+
+def zip_name(info: zipfile.ZipInfo) -> str:
+    """Archives made on Chinese Windows hold their names in GBK without saying so."""
+    if not info.flag_bits & 0x800:
+        try:
+            return info.filename.encode("cp437").decode("gbk")
+        except UnicodeError:
+            pass
+    return info.filename
+
+
+def contents(path: Path) -> Dict[str, Any]:
+    """What an archive's own list of files says: how many, and whether data and code are among them.
+    Nothing is unpacked. An archive inside the archive counts as "package" when its name says so
+    (附件2：复现材料.zip); "has" is left out when the list cannot tell."""
+    if path.suffix.lower() not in ARCHIVES:
+        return {}
+    try:
+        if path.suffix.lower() == ".zip":
+            with zipfile.ZipFile(path) as z:
+                names = [zip_name(info) for info in z.infolist() if not info.is_dir()]
+        else:
+            names = rar_names(path)
+        if not names:
+            return {"bad_zip": True}  # 世界经济 2026 no. 5 has two that were damaged on the journal's own site
+    except Exception:  # noqa: BLE001 - whatever is wrong with the archive, the file is kept as the journal serves it
+        return {"bad_zip": True}
+    names = [n for n in names if "__MACOSX" not in n and not n.endswith(".DS_Store")]
+    kinds = {n.rsplit(".", 1)[-1].lower() for n in names if "." in n}
+    has = [word for word, wanted in (("data", DATA), ("code", CODE)) if kinds & wanted]
+    inner = [n.rsplit("/", 1)[-1] for n in names if n.lower().endswith((".zip", ".rar", ".7z"))]
+    if not has and any(PACKAGE.search(n) for n in inner):
+        has = ["package"]
+    return {"entries": len(names), **({"has": has} if has or not inner else {})}
+
+
+def rar_names(path: Path) -> List[str]:
+    """The file names in a RAR archive (formats 4 and 5), read from its headers."""
+    names: List[str] = []
+    end = path.stat().st_size
+    with path.open("rb") as f:
+        magic = f.read(8)
+        if magic == b"Rar!\x1a\x07\x01\x00":
+            def vint(buf: bytes, at: int) -> Tuple[int, int]:
+                value = shift = 0
+                while True:
+                    byte = buf[at]
+                    value |= (byte & 0x7F) << shift
+                    at, shift = at + 1, shift + 7
+                    if not byte & 0x80:
+                        return value, at
+            here = 8
+            while here < end:
+                f.seek(here)
+                size, at = vint(f.read(16), 4)
+                f.seek(here + at)
+                head = f.read(size)
+                kind, i = vint(head, 0)
+                flags, i = vint(head, i)
+                data = 0
+                if flags & 1:
+                    _, i = vint(head, i)
+                if flags & 2:
+                    data, i = vint(head, i)
+                if kind == 4:
+                    raise ValueError("encrypted headers")
+                if kind == 5:
+                    break
+                if kind == 2:
+                    about, i = vint(head, i)
+                    _, i = vint(head, i)
+                    _, i = vint(head, i)
+                    i += 4 * bool(about & 2) + 4 * bool(about & 4)
+                    _, i = vint(head, i)
+                    _, i = vint(head, i)
+                    length, i = vint(head, i)
+                    if not about & 1:
+                        names.append(head[i:i + length].decode("utf-8", "replace"))
+                here += at + size + data
+        elif magic[:7] == b"Rar!\x1a\x07\x00":
+            here = 7
+            while here + 7 <= end:
+                f.seek(here)
+                head = f.read(4096)
+                kind, flags, size = head[2], int.from_bytes(head[3:5], "little"), int.from_bytes(head[5:7], "little")
+                if size < 7 or (kind == 0x73 and flags & 0x80):
+                    raise ValueError("not a header")
+                data = int.from_bytes(head[7:11], "little") if kind == 0x74 or flags & 0x8000 else 0
+                if kind == 0x7B:
+                    break
+                if kind == 0x74:
+                    length, i = int.from_bytes(head[26:28], "little"), 32
+                    if flags & 0x100:
+                        data += int.from_bytes(head[32:36], "little") << 32
+                        i += 8
+                    if flags & 0xE0 != 0xE0:
+                        names.append(head[i:i + length].split(b"\0")[0].decode("gbk", "replace"))
+                here += size + data
+        else:
+            raise ValueError("not a RAR archive")
+    return names
 
 
 class DiskLow(Exception):
     pass
 
 
+class NotAFile(IOError):
+    pass
+
+
+def name_file(session, item: Dict[str, str]) -> None:
+    """会计研究 names a file only when it is asked for: fill in item["label"] and item["ext"]."""
+    with session.head(item["url"], timeout=(20, 60), allow_redirects=True) as r:
+        if r.status_code != 200:
+            raise IOError(f"HTTP {r.status_code}")
+        m = re.search(r"filename\*?=(?:UTF-8\'\')?\"?([^\";]+)", r.headers.get("content-disposition") or "", re.I)
+    if not m:
+        raise NotAFile("the site names no file")
+    name = unquote(m.group(1)).strip()
+    item["ext"] = ext_of(name)
+    item["label"] = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name)[:200]
+
+
 def public_paper(record: Dict[str, Any]) -> Dict[str, Any]:
-    keep = ("journal", "year", "issue", "key", "title", "title_en", "authors", "pages", "date", "url")
+    keep = ("journal", "year", "issue", "key", "title", "title_en", "authors", "pages", "date", "url", "cut")
     return {k: record[k] for k in keep if record.get(k)}
+
+
+def pdf_text(path: Path) -> str:
+    try:
+        return subprocess.run(["pdftotext", str(path), "-"], capture_output=True, timeout=60).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def tell_digest(entry: Dict[str, Any], taken: Iterable[str]) -> None:
+    """金融研究 leaves most of its labels empty or writes only an author's name (2025 no. 5 - 2026 no. 1),
+    and some of those files are the printed digest of the paper, not an appendix. Read which it is."""
+    label = entry.get("label", "")
+    if not entry["path"].startswith("jryj/") or entry["kind"] != "appendix" or "附录" in label or entry.get("read"):
+        return
+    text = re.sub(r"\s", "", pdf_text(STORE / entry["path"]))
+    if not text:
+        return
+    entry["read"] = True
+    renamed = entry["path"].replace("-appendix", "-digest")
+    if "附录" not in text and renamed not in taken:
+        (STORE / entry["path"]).rename(STORE / renamed)
+        entry.update(kind="digest", path=renamed)
 
 
 def download(catalog: Dict[str, Any], only: List[str], limit: int, dry: bool) -> int:
@@ -466,16 +749,28 @@ def download(catalog: Dict[str, Any], only: List[str], limit: int, dry: bool) ->
         for pid, rec, item in todo[: limit or 40]:
             log(f"  会下载 {pid} {item['kind']}.{item['ext']} {rec['title'][:30]}")
         return 0
+    for entry in index["files"].values():  # fetched before the lists of archives were read
+        if entry["path"].endswith(ARCHIVES) and "has" not in entry and not entry.get("listed") and (STORE / entry["path"]).exists():
+            entry.pop("bad_zip", None)
+            entry.update(contents(STORE / entry["path"]), listed=True)
+        elif (STORE / entry["path"]).exists():
+            tell_digest(entry, taken)
+    save_json(STORE / INDEX_NAME, index)
     session, done, total = _session(), 0, 0
+    pages = {journal: 0 for journal in only}
     for pid, rec, item in todo:
         if limit and done >= limit:
             break
         if free_gb(STORE) < MIN_FREE_GB:
             log(f"停止：磁盘剩余 {free_gb(STORE):.1f} GB，低于 {MIN_FREE_GB:.0f} GB 的底线")
             return 3
-        rel = target_path(rec, item, taken)
+        if pages[rec["journal"]] >= PAGES_IN_A_ROW.get(rec["journal"], 3):
+            continue
         time.sleep(FILE_DELAY)
         try:
+            if not item["ext"]:
+                name_file(session, item)
+            rel = target_path(rec, item, taken)
             result = fetch_file(session, item["url"], STORE / rel)
         except DiskLow as exc:
             log(f"停止：{pid} {exc}")
@@ -484,11 +779,17 @@ def download(catalog: Dict[str, Any], only: List[str], limit: int, dry: bool) ->
             index["failed"][item["url"]] = {"paper": pid, "error": f"{type(exc).__name__}: {exc}"[:200], "at": now()}
             save_json(STORE / INDEX_NAME, index)
             log(f"  失败 {pid}: {exc}")
+            if isinstance(exc, NotAFile):
+                pages[rec["journal"]] += 1
+                if pages[rec["journal"]] == PAGES_IN_A_ROW.get(rec["journal"], 3):
+                    log(f"{NAMES[rec['journal']]} 返回的是网页不是文件，这次不再下这本刊")
             continue
+        pages[rec["journal"]] = 0
         taken.add(rel)
         index["failed"].pop(item["url"], None)
         index["files"][item["url"]] = {"paper": pid, "path": rel, "label": item["label"], "kind": item["kind"],
                                        "source": item["url"], "fetched": now(), **result}
+        tell_digest(index["files"][item["url"]], taken)
         index["papers"][pid] = public_paper(rec)
         index["updated"] = now()
         save_json(STORE / INDEX_NAME, index)
@@ -514,7 +815,7 @@ def status(catalog: Dict[str, Any]) -> None:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["scan", "download", "status"])
-    parser.add_argument("--only", default="sj,cie,erj")
+    parser.add_argument("--only", default=",".join(NAMES))
     parser.add_argument("--rescan", action="store_true", help="read issues again even when the catalog has them")
     parser.add_argument("--issues", type=int, default=0, help="scan only the N newest issues of each journal")
     parser.add_argument("--limit", type=int, default=0, help="download at most this many files")

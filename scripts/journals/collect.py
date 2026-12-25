@@ -71,7 +71,7 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
             raise SystemExit(f"sources.yaml {j['id']}: crossref needs issn")
         if j["kind"] == "relay" and not (j.get("config") or {}).get("url"):
             raise SystemExit(f"sources.yaml {j['id']}: relay needs config.url")
-        if j["kind"] not in ("crossref", "relay") and not (j.get("config") or {}).get("base"):
+        if j["kind"] not in ("crossref", "relay", "stored") and not (j.get("config") or {}).get("base"):
             raise SystemExit(f"sources.yaml {j['id']}: needs config.base")
         j.setdefault("home", f"https://portal.issn.org/resource/ISSN/{j.get('issn', '')}")
     return out
@@ -571,7 +571,7 @@ def fetch_relay(journal: Dict[str, Any], since: date, http: Callable = _get) -> 
 
 
 FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech, "magtech2": fetch_magtech2,
-                                 "ajcass": fetch_ajcass, "relay": fetch_relay}
+                                 "ajcass": fetch_ajcass, "relay": fetch_relay, "stored": lambda *a, **k: []}
 # These read the journal's own site page by page: the papers already stored are not read again.
 PAGE_BY_PAGE = ("magtech", "magtech2", "ajcass")
 

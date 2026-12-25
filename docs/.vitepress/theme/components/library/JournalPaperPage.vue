@@ -21,6 +21,7 @@ const paper = computed(() => params.value?.journalPaper || null)
 const date = computed(() => {
   const d = paper.value?.date || ''
   if (!d) return ''
+  if (d.length === 7) return fmt.month(d)
   return isZh.value ? `${d.slice(0, 4)} 年 ${Number(d.slice(5, 7))} 月 ${Number(d.slice(8, 10))} 日` : fmt.date(d)
 })
 const list = computed(() => link('/library/papers'))
@@ -32,6 +33,13 @@ const colon = computed(() => (isZh.value ? '：' : ': '))
 const full = computed(() => paper.value?.data || null)
 const abstract = computed(() => paper.value?.abstract || null)
 const study = computed(() => paper.value?.study || null)
+const files = computed(() => paper.value?.files || null)
+const filesTitle = computed(() => t({ code: 'resources.jpFiles', appendix: 'resources.jpFilesAppendix', files: 'resources.jpFilesOther' }[files.value?.heading || 'files']))
+// What a file is, in one line: format, size and, for an archive, how many files and whether data and code are among them.
+const fileLine = (file) => [file.ext, file.size, file.entries && file.ext !== 'PDF' ? t(file.entries === 1 ? 'resources.jpFileEntry' : 'resources.jpFileEntries', { n: file.entries }) : ''].filter(Boolean).join(isZh.value ? '，' : ', ')
+  + (file.has.length ? t('resources.jpFileWith', { list: file.has.map((x) => t(`resources.jpFileHas_${x}`)).join(isZh.value ? '和' : ' and ') }) : '')
+// A link that does not lead to the paper's own page says so.
+const PLACES = { issue: 'resources.jpOpenIssue', home: 'resources.jpOpenHome' }
 // What stands over each part of the abstract: nothing over an abstract shown alone in its own language.
 const partLabel = (part) => (abstract.value.length > 1 || part.kind !== 'original' || part.lang !== code.value
   ? t(part.kind === 'translation' ? 'resources.jpAbstractZh' : part.kind === 'journal' ? 'resources.jpAbstractJournal' : part.lang === 'zh' ? 'resources.jpAbstractCn' : 'resources.jpAbstractEn')
@@ -52,6 +60,7 @@ const toc = computed(() => {
   if (!p) return []
   const items = [{ id: 'pp-summary-h', label: t('resources.jpSummary') }]
   if (abstract.value) items.push({ id: 'pp-abstract-h', label: t('resources.jpAbstract') })
+  if (files.value) items.push({ id: 'pp-files-h', label: filesTitle.value })
   items.push({ id: 'pp-class-h', label: p.tagged ? t('resources.jpAngle') : t('resources.jpInfo') })
   const s = study.value
   if (s) {
@@ -142,10 +151,11 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
     </section>
 
     <p class="pp-actions">
-      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }}</a>
+      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t(PLACES[paper.place] || 'resources.jpOpenOriginal') }}</a>
       <a :href="`${list}#paper=${encodeURIComponent(paper.slug)}`">{{ t('resources.jpOpenInList') }}</a>
     </p>
     <p v-if="paper.gone" class="pp-gone">{{ t('resources.jpGone', { cite: paper.cite }) }}</p>
+    <p v-else-if="paper.place" class="pp-gone">{{ t('resources.jpFind', { cite: paper.cite }) }}</p>
 
     <section v-if="abstract" class="pp-section pp-abstract" aria-labelledby="pp-abstract-h">
       <h2 id="pp-abstract-h">{{ t('resources.jpAbstract') }}</h2>
@@ -156,6 +166,18 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
         </div>
       </div>
       <p v-if="abstract.some((part) => part.kind === 'translation')" class="pp-gen">{{ t('resources.jpAbstractNote') }}</p>
+    </section>
+
+    <section v-if="files" class="pp-section pp-files" aria-labelledby="pp-files-h">
+      <h2 id="pp-files-h">{{ filesTitle }}</h2>
+      <ul>
+        <li v-for="file in files.items" :key="file.name">
+          <span class="pp-file-name"><strong>{{ t(`resources.jpFile_${file.kind}`) }}</strong><small>{{ fileLine(file) }}</small></span>
+          <a v-if="file.url" :href="file.url" :download="file.name" :aria-label="`${t('resources.jpFileGet')} ${t(`resources.jpFile_${file.kind}`)} ${file.ext} ${file.size}`">{{ t('resources.jpFileGet') }}</a>
+          <span v-else class="pp-file-bad">{{ t('resources.jpFileBroken') }}</span>
+        </li>
+      </ul>
+      <p v-if="files.items.some((file) => file.url)" class="pp-gen">{{ t('resources.jpFilesNote', { journal: paper.journal }) }}</p>
     </section>
 
     <section class="pp-section" aria-labelledby="pp-class-h">
@@ -265,6 +287,15 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
 .pp-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 28px; margin-block-start: 14px !important; }
 .pp-people li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 15px; line-height: 24px; }
 .pp-people small { color: var(--muted); font-size: 13.5px; line-height: 22px; }
+/* The files published with the paper: a line to a file, its download at the end of the line. */
+.pp-files ul { border-block-start: 1px solid var(--rule); }
+.pp-files li { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; padding-block: 9px; border-block-end: 1px solid var(--rule); }
+.pp-file-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 14.5px; line-height: 23px; }
+.pp-file-name strong { font-weight: 600; }
+.pp-file-name small { color: var(--muted); font-size: 13.5px; }
+.paper-page .pp-files li a { flex: none; padding: 3px 14px; border: 1px solid var(--control, var(--rule)); border-radius: 6px; font-size: 13.5px; line-height: 22px; text-decoration: none; }
+.paper-page .pp-files li a:hover, .paper-page .pp-files li a:focus-visible { border-color: currentColor; }
+.pp-file-bad { color: var(--muted); font-size: 13.5px; line-height: 22px; }
 /* The data description on its own line; the kinds of data follow, smaller, as links to the list. */
 .pp-data-note { display: block; }
 .pp-data-note ~ a, .pp-data-note ~ span { color: var(--muted); font-size: 13.5px; }

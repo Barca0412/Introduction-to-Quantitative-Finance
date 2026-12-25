@@ -38,7 +38,8 @@ REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quan
 # local file -> release asset name
 ASSETS = {"items.json": "journals-items.json", "site.json": "journals-site.json",
           "detail.json": "journals-detail.json", "authors.json": "journals-authors.json",
-          "authors-report.json": "journals-authors-report.json", "collect_log.jsonl": "journals-collect-log.jsonl"}
+          "authors-report.json": "journals-authors-report.json", "files.json": "journals-files.json",
+          "collect_log.jsonl": "journals-collect-log.jsonl"}
 SITE_ASSETS = ("site.json", "detail.json", "authors.json")
 LOG_KEEP = 3000
 
