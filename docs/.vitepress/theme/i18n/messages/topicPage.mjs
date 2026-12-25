@@ -60,7 +60,7 @@ export default {
   en: {
     crumb: 'Research areas',
     listTitle: 'AI-in-finance papers by research area and by question',
-    listLead: 'The AI × finance papers in FinPaperRadar, compiled into one page per research area and per question: paper counts, weekly counts, representative papers, which have code, and which broker reports and conference talks mention them. Each page is also available as Markdown and JSON for AI tools.',
+    listLead: 'The AI × finance papers in FinPaperRadar, compiled into one page per research area and per question: paper counts, weekly counts, representative papers, which have code, and which sell-side reports and conference talks mention them. Each page is also available as Markdown and JSON for AI tools.',
     domains: 'Finance domains',
     methods: 'Methods',
     questions: 'Research questions',
@@ -87,7 +87,7 @@ export default {
     latest: 'Latest papers',
     codePapers: 'Papers with code',
     code: 'Code',
-    reports: 'Broker reports that mention it',
+    reports: 'Sell-side research that mentions it',
     talks: 'Upcoming conference talks',
     matchedByName: 'Matched by name only, not checked by a person.',
     conclusions: 'Where findings differ',

@@ -1,7 +1,7 @@
 ---
 title: LLM factor mining
 seoTitle: "LLM Alpha Factor Mining: Main Approaches"
-description: "Ways to mine alpha factors with large language models: text sentiment, formula generation, reading broker reports and multi-agent factor mining."
+description: "Ways to mine alpha factors with large language models: text sentiment, formula generation, reading sell-side research and multi-agent factor mining."
 lead: "Four ways to mine quant factors (alpha factors) with large language models: text sentiment factors, generated factor formulas, factors from research reports and multi-agent factor mining, plus a related sell-side report."
 ---
 
