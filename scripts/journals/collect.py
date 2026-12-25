@@ -1,4 +1,4 @@
-"""Collect the papers top finance journals published in the last year.
+"""Collect the papers top finance journals publish: new ones within the window, stored ones kept for good.
 
     python -m scripts.journals.collect [--days 365] [--only jf,jryj]
 
@@ -588,13 +588,8 @@ def collect_journal(journal: Dict[str, Any], store: Dict[str, Any], since: date,
         log["error"] = f"{type(exc).__name__}: {exc}"[:300]
         return log
     log["found"] = len(found)
-    if journal["kind"] == "crossref":
-        # Crossref returns the whole window: a stored paper it no longer returns is outside it by
-        # the date rule (e.g. online more than a year ago, in print only now). Drop it.
-        ids = {r["id"] for r in found}
-        before = len(store["items"])
-        store["items"] = [it for it in store["items"] if it["src"] != journal["id"] or it["id"] in ids]
-        log["dropped"] = before - len(store["items"])
+    # A stored paper stays stored when it falls out of the window (or Crossref stops returning it):
+    # the window only says how far back to look for new papers, it never removes any (12-25).
     by_id = {it["id"]: it for it in store["items"]}
     for record in found:
         if record["id"] in known:

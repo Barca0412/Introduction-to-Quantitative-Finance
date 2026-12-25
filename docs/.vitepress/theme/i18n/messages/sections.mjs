@@ -11,7 +11,7 @@ export default {
 
     radarDesc: '每天从 arXiv、NBER 和计算机顶会中筛选 AI × 金融论文，逐篇撰写中文概括，并按金融领域、研究任务和 AI 方法分类，可组合筛选。',
     radarN: '{n} 篇论文',
-    journalDesc: 'JF、JFE、RFS、AER、Econometrica、《金融研究》等 {k} 本金融学与经济学期刊近一年的新论文，以及按主题整理、可在本站在线阅读的精选论文。',
+    journalDesc: 'JF、JFE、RFS、AER、Econometrica、《金融研究》等 {k} 本金融学与经济学期刊的新论文，以及按主题整理、可在本站在线阅读的精选论文。',
     journalN: '{n} 篇 · {k} 本期刊',
     conferencesDesc: 'NeurIPS、ICML、KDD、ACL 等计算机顶会和 ICAIF 中研究金融问题的论文，以及 AFA、EFA、CICF、中国金融学年会等金融学会议的历届议程与论文。',
     conferencesN: '{n} 篇',
@@ -81,7 +81,7 @@ export default {
 
     radarDesc: 'AI × finance papers selected daily from arXiv, NBER and top computer science conferences, each summarized and classified by finance domain, research task and AI method.',
     radarN: ({ n }) => `${n} papers`,
-    journalDesc: ({ k }) => `New papers from ${k} finance and economics journals, including JF, JFE, RFS, AER and Econometrica, over the past year, and selected papers by topic that you can read on this site.`,
+    journalDesc: ({ k }) => `New papers from ${k} finance and economics journals, including JF, JFE, RFS, AER and Econometrica, and selected papers by topic that you can read on this site.`,
     journalN: ({ n, k }) => `${n} papers · ${k} journals`,
     conferencesDesc: 'Finance papers at NeurIPS, ICML, KDD, ACL and other top computer science conferences and ICAIF, and programs and papers from finance conferences such as AFA, EFA, CICF and the China Finance Annual Meeting.',
     conferencesN: ({ n }) => `${n} papers`,

@@ -450,10 +450,9 @@ def summary(data: Dict[str, Any], report: Dict[str, Any]) -> List[str]:
 def main(argv: Optional[List[str]] = None) -> int:
     from . import site_data
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--days", type=int, default=365)
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
     store, journals = collect.load_store(), collect.load_sources()
-    site = site_data.build(store, journals, datetime.now(timezone.utc).date(), args.days)
+    site = site_data.build(store, journals, datetime.now(timezone.utc).date())
     print("\n".join(summary(*write(site_data.shown_papers(store, site), journals))))
     return 0
 
