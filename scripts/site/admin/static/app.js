@@ -644,17 +644,117 @@ function pageAiAgent() {
     tile('只搜到近似结果', t.near_misses), tile('出错', t.errors), tile('客户端连接', t.connections)))
   const grid = h('div', { class: 'grid' })
   const byDay = new Map((ag.callers_by_day || []).map((r) => [r.date, r.n]))
-  grid.append(card('每天的调用', { full: true, note: '独立调用者按 IP 算：同一网络后面的几个人算一个；关闭记录的调用不算；Claude 网页版的连接器都从 Claude 自己的服务器来，分不出是谁，也不算。' }, lineChart(ag.calls_by_day.map((r) => r.date),
-    [{ name: '调用', values: ag.calls_by_day.map((r) => r.n) }, { name: '独立调用者', values: ag.calls_by_day.map((r) => byDay.get(r.date) || 0) }])))
-  grid.append(card('调用者', { full: true, note: '按 IP 汇总，调用多的在前。时间是北京时间。Claude 网页版用户都从 Claude 自己的服务器连过来，合成一行「Claude 云端」，' + (cloud && cloud.addresses ? `这段时间用过 ${cloud.addresses} 个服务器地址，` : '') + '不算进人数。登录上线后才能分清是谁。' }, callers(ag.callers)))
-  grid.append(card('用了哪些工具', {}, bars(ag.tools.map((r) => [r.tool, r.n]))))
-  grid.append(card('从哪个客户端来', {}, bars((ag.connected_programs || []).map((r) => [r.client, r.n]))))
-  grid.append(card('站里缺的关键词', { note: '读者问到、站里没有的词。' }, bars((ag.missing_keywords || []).map((r) => [r.keyword, r.n]))))
-  grid.append(card('没搜到的问题', { full: true, note: '最值得看：这就是站里缺的内容。' }, questions(ag.zero_result_questions)))
-  grid.append(card('最近的问题', { full: true }, questions(ag.recent_questions)))
+  grid.append(card('各工具的质量', { full: true, note: '人数：登录的按账号，没登录的按 IP（Claude 云端不算）。耗时是服务器处理的时间，不含网络。零结果占比高的工具，先看下面「没搜到的问题」。' }, toolQuality(ag.tool_quality)))
   out.push(grid)
+  out.push(...agentAccounts(ag))
+  const grid2 = h('div', { class: 'grid' })
+  grid2.append(card('每天的调用', { full: true, note: '独立调用者按 IP 算：同一网络后面的几个人算一个；关闭记录的调用不算；Claude 网页版的连接器都从 Claude 自己的服务器来，分不出是谁，也不算。' }, lineChart(ag.calls_by_day.map((r) => r.date),
+    [{ name: '调用', values: ag.calls_by_day.map((r) => r.n) }, { name: '独立调用者', values: ag.calls_by_day.map((r) => byDay.get(r.date) || 0) }])))
+  grid2.append(card('调用者', { full: true, note: '按 IP 汇总，调用多的在前。时间是北京时间。Claude 网页版用户都从 Claude 自己的服务器连过来，合成一行「Claude 云端」，' + (cloud && cloud.addresses ? `这段时间用过 ${cloud.addresses} 个服务器地址，` : '') + '不算进人数。登录上线后才能分清是谁。' }, callers(ag.callers)))
+  grid2.append(card('用了哪些工具', {}, bars(ag.tools.map((r) => [r.tool, r.n]))))
+  grid2.append(card('从哪个客户端来', {}, bars((ag.connected_programs || []).map((r) => [r.client, r.n]))))
+  grid2.append(card('站里缺的关键词', { note: '读者问到、站里没有的词。' }, bars((ag.missing_keywords || []).map((r) => [r.keyword, r.n]))))
+  grid2.append(card('没搜到的问题', { full: true, note: '最值得看：这就是站里缺的内容。' }, questions(ag.zero_result_questions)))
+  grid2.append(card('最近的问题', { full: true }, questions(ag.recent_questions)))
+  out.push(grid2)
   out.push(...agentPageClicks())
   return out
+}
+// ---- signed-in use (sign-in service): accounts, the way in, institutions, plans
+const at16 = (v) => (v ? bj(v.replace(' ', 'T') + ':00Z') : '')
+function agentAccounts(ag) {
+  const a = ag.accounts
+  const out = [h('h2', { text: 'MCP 登录用户' })]
+  if (!a) { out.push(h('p', { class: 'empty', text: '这份报告是旧版服务导出的，还没有账号数据。' })); return out }
+  const t = a.totals
+  if (!t.accounts && !a.funnel.some((st) => st.n)) {
+    out.push(h('p', { class: 'empty', text: '还没有人登录：登录上线（Agent 开到「可选」或「必须」）以后才有。' }))
+    return out
+  }
+  out.push(h('div', { class: 'tiles' },
+    tile('登录用户', t.accounts, { sub: `新用户 ${num(t.new_accounts)} · 来过不止一天 ${num(t.returning)}` }),
+    tile('近 7 天活跃', t.weekly_active),
+    tile('登录后的调用', t.signed_calls, { sub: `占全部调用 ${t.signed_share}%` }),
+    tile('要看一下的账号', (t.bulk_accounts || 0) + (t.shared_accounts || 0), { sub: `批量取数 ${num(t.bulk_accounts || 0)} · 可能共用 ${num(t.shared_accounts || 0)}` })))
+  const grid = h('div', { class: 'grid' })
+  const steps = a.funnel.map((st, i) => ({ step: st.label, n: st.n, of_prev: i && a.funnel[i - 1].n ? Math.round((100 * st.n) / a.funnel[i - 1].n) : null }))
+  grid.append(card('登录漏斗', { note: '前两步按 IP 数（还没登录，分不出是谁），后三步按账号数，只算这段时间里新来的人；每一步都是上一步的一部分。最近几天才来的人还没满 7 天，最后一步会偏低。登录墙上线后，重点看第二步到第三步掉了多少。' }, funnel(steps)))
+  grid.append(card('每天的登录用户', { note: '一个账号一天里调多少次都算一个。' }, lineChart(a.by_day.map((r) => r.date),
+    [{ name: '登录用户', values: a.by_day.map((r) => r.n) }, { name: '新用户', values: a.by_day.map((r) => r.new) }])))
+  grid.append(card('按单位（邮箱域名）', { note: '用同一个邮箱后缀登录的人算一个单位，例如 @hnu.edu.cn。机构版的第一批潜在客户从这里找。' },
+    orgBars(ag.orgs)))
+  grid.append(card('客户端（按账号）', { src: '人数' }, bars(a.clients.map((c) => [c.name, c.accounts]))))
+  grid.append(card('方案分布', { src: '人数', note: '现在所有人都是免费；收费上线后，权益表里有记录的才算付费。' }, bars(a.plans.map((p) => [PLAN_NAMES[p.plan] || p.plan, p.n]), { share: true })))
+  grid.append(card('撞到限速的', { src: '次数', note: '每分钟调用超过上限、被要求稍后再来的。登录的按账号，没登录的按 IP。收费以后用来看谁该升档。' },
+    bars(a.rate_limited.map((r) => [accountLabel(ag, r.who), r.n]))))
+  grid.append(card('可能被多人共用的账号', { note: '同一个账号 10 分钟内从 5 个以上地址调用。经 Claude 网页版来的调用，Claude 服务器的地址只算一个。只是标出来，不会自动封号；人工看过再决定。' },
+    misuseTable(ag.misuse_shared, [{ t: '同时的地址', n: true, f: (r) => h('span', { class: 'bad-n', text: num(r.addresses) }) },
+      { t: '开始时间', nw: true, f: (r) => at16(r.at) }, { t: '这段时间共几个地址', n: true, f: (r) => num(r.all_addresses) }])))
+  grid.append(card('批量取数的账号', { note: '某天一共取走 1,000 条以上，或翻页翻过第 100 条（每次最多 20 条，相当于翻到第 6 页以后）。收费以后，翻过第 100 条的调用按批量扣点。' },
+    misuseTable(ag.misuse_bulk, [{ t: '日期', nw: true, f: (r) => r.date }, { t: '取走条数', n: true, f: (r) => h('span', { class: r.rows >= 1000 ? 'bad-n' : '', text: num(r.rows) }) },
+      { t: '翻页次数', n: true, f: (r) => num(r.paged) }, { t: '批量调用', n: true, f: (r) => num(r.bulk_calls) }])))
+  grid.append(card('登录用户明细', { full: true, note: '点表头排序。邮箱、身份、单位要接上登录服务的管理接口才有，之前是空的。时间是北京时间。' }, accountsTable(ag.accounts_list)))
+  out.push(grid)
+  return out
+}
+function orgBars(orgs) {
+  const rows = (orgs || []).map((o) => ({ label: o.name && o.name !== o.domain ? `${o.name}（${o.domain}）` : o.domain, ...o }))
+  const calls = new Map(rows.map((o) => [o.label, o.calls]))
+  return bars(rows.map((o) => [o.label, o.accounts]), { suffix: (r) => ` 人，调用 ${num(calls.get(r[0]))} 次` })
+}
+const PLAN_NAMES = { free: '免费', pro: '个人付费', lab: '机构版' }
+function accountLabel(ag, who) {
+  const row = (ag.accounts_list || []).find((r) => r.account === who)
+  return row && row.email ? row.email : who
+}
+const ACCOUNT_COLS = [
+  { t: '邮箱', k: 'email', nw: true, f: (r) => (r.email || r.account) + (r.new ? ' 新' : '') },
+  { t: '身份', k: 'role', nw: true, f: (r) => r.role || '' },
+  { t: '单位', k: 'affiliation', nw: true, f: (r) => r.affiliation || (r.affiliation_guess ? r.affiliation_guess + '（按邮箱猜）' : '') },
+  { t: '方案', k: 'plan', nw: true, f: (r) => PLAN_NAMES[r.plan] || r.plan },
+  { t: '第一次', k: 'first_seen', nw: true, f: (r) => at16(r.first_seen) },
+  { t: '最近', k: 'last', nw: true, f: (r) => at16(r.last) },
+  { t: '天数', k: 'days', n: true, f: (r) => r.days },
+  { t: '调用', k: 'calls', n: true, f: (r) => r.calls },
+  { t: '没搜到', k: 'zero', n: true, f: (r) => r.zero },
+  { t: '客户端', k: 'clients', nw: true, f: (r) => r.clients },
+  { t: '常用工具', k: 'tools', nw: true, f: (r) => String(r.tools || '').split(', ').slice(0, 2).join('，') },
+  { t: '最近问的或搜的', k: 'last_question', nw: true, f: (r) => r.last_question || '' },
+  { t: '要看一下', k: 'flags', nw: true, f: (r) => (r.flags ? h('span', { class: 'bad-n', text: r.flags }) : '') },
+]
+function misuseTable(rows, cols) {
+  if (!rows) return h('p', { class: 'empty', text: '新版服务上线后才有' })
+  if (!rows.length) return h('p', { class: 'empty', text: '没有' })
+  return table([{ t: '账号', nw: true, f: (r) => r.email || r.account }, ...cols], rows)
+}
+function accountsTable(rows) {
+  if (!rows || !rows.length) return h('p', { class: 'empty', text: '没有' })
+  let key = 'calls', desc = true
+  const wrap = h('div', {})
+  const draw = () => {
+    const sorted = [...rows].sort((x, y) => {
+      const a = x[key] ?? '', b = y[key] ?? ''
+      const c = typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'zh-CN')
+      return desc ? -c : c
+    })
+    const t = table(ACCOUNT_COLS, sorted)
+    t.querySelectorAll('th').forEach((th, i) => {
+      const col = ACCOUNT_COLS[i]
+      th.classList.add('sort')
+      if (col.k === key) th.textContent = col.t + (desc ? ' ↓' : ' ↑')
+      th.onclick = () => { if (key === col.k) desc = !desc; else { key = col.k; desc = ACCOUNT_COLS[i].n === true }; draw() }
+    })
+    wrap.replaceChildren(t)
+  }
+  draw()
+  return wrap
+}
+function toolQuality(rows) {
+  if (!rows || !rows.length) return h('p', { class: 'empty', text: '新版服务上线后才有' })
+  const warn = (v, lim) => (v != null && v >= lim ? h('span', { class: 'bad-n', text: pctText(v) }) : pctText(v))
+  return table([{ t: '工具', f: (r) => r.tool }, { t: '调用', n: true, f: (r) => num(r.calls) }, { t: '人数', n: true, f: (r) => num(r.users) },
+    { t: '耗时中位', n: true, f: (r) => (r.p50_ms == null ? '—' : r.p50_ms + ' ms') }, { t: '耗时 P95', n: true, f: (r) => (r.p95_ms == null ? '—' : r.p95_ms + ' ms') },
+    { t: '出错', n: true, f: (r) => warn(r.error_share, 5) }, { t: '零结果', n: true, f: (r) => warn(r.zero_share, 30) }], rows)
 }
 function callers(rows) {
   if (!rows || !rows.length) return h('p', { class: 'empty', text: '新版服务上线后才有' })

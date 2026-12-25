@@ -6,11 +6,20 @@ import { computed, nextTick, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { connectors, copyText, HOSTED } from './access.mjs'
+import { AUTH, authKey } from './signin.mjs'
 import { Check, Copy } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
 const props = defineProps({ stats: { type: Object, required: true } })
-const { t, fmt, isZh } = useI18n()
+const { t: plain, fmt, isZh } = useI18n()
+// Texts that change once the endpoint asks everybody to sign in (signin.mjs, AUTH.required).
+const SIGNED = new Set(['agent.eyebrow', 'agent.clientMessage', 'agent.chatMessage', 'agent.hostedOtherHow',
+  ...connectors.flatMap(c => ['agent.steps.' + c.id, 'agent.client.' + c.id])])
+const t = (key, vars) => {
+  if (!AUTH.required || !SIGNED.has(key)) return plain(key, vars)
+  const signed = plain(authKey(key), vars)
+  return signed === authKey(key) ? plain(key, vars) : signed
+}
 const picked = ref(null), way = ref('client'), copied = ref(''), panel = ref(null), snippet = ref(null), address = ref(null)
 const tool = computed(() => connectors.find(c => c.id === picked.value))
 const viaApp = computed(() => tool.value?.how === 'either' && way.value === 'client')
@@ -131,6 +140,7 @@ async function copy(key, value, element, what) {
       <p v-if="copied === 'address-manual'" class="note" role="status">{{ t('agent.manual') }}</p>
     </div>
   </section>
+
 
   <section class="asks" aria-labelledby="asks-title">
     <h2 id="asks-title">{{ t('agent.examplesTitle') }}</h2>

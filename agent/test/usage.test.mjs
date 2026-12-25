@@ -109,7 +109,7 @@ test('after 180 days a day is folded into counts and its raw lines are deleted',
   assert.deepEqual(readdirSync(at).sort(), ['summary.jsonl', 'usage-2026-12-16.jsonl'])
   const [summary] = lines(join(at, 'summary.jsonl'))
   assert.ok(!readFileSync(join(at, 'summary.jsonl'), 'utf8').includes('203.0.113.9'), 'the counts keep no address')
-  assert.deepEqual(summary, { date: '2026-01-01', calls: 4, connections: 0, logging_off: 1, zero: 1, errors: 0, callers: 2,
+  assert.deepEqual(summary, { date: '2026-01-01', calls: 4, connections: 0, logging_off: 1, zero: 1, errors: 0, callers: 2, accounts: 0,
     tools: { discover_papers: 2, get_paper: 1, search_papers: 1 }, via: { mcp: 3, api: 1 }, clients: { 'claude-code/2.1.0': 3 },
     filters: { 'market=a-share': 1 }, keywords: { llm: 2 }, opened: { '2612.00001': 1 } })
   assert.ok(!JSON.stringify(summary).includes('zhang'), 'no question text and no keyword that only one call used')

@@ -7,9 +7,15 @@
 //   ip, ua (the full User-Agent), lang, ref (Referer or Origin), proto (the MCP
 //   protocol version); a client saying hello also leaves the name, version and
 //   title it gives (hello).
-// Never written: names, accounts, the conversation, the answer the client
-// finally gave. A caller that turned logging off leaves only "this tool was
-// called once" (ts, tool, via, ok, private): no address either.
+// When the service asks callers to sign in (auth.mjs), a call also keeps the
+// account it was made under: account (the login service's ID), cred (oauth |
+// key), key (which personal key), client_id (the OAuth client, e.g. Claude Code's
+// metadata URL). A few events are logged as rows of their own, never counted as
+// calls: a client saying hello, a caller told to sign in, one slowed down for too
+// many requests, a personal key made or revoked.
+// Never written: names, the conversation, the answer the client finally gave.
+// A caller that turned logging off leaves only "this tool was called once"
+// (ts, tool, via, ok, private): no address and no account either.
 // Raw lines are kept 180 days, then folded into counts in summary.jsonl, which
 // keeps how many distinct callers there were but not who they were.
 //
@@ -60,12 +66,22 @@ export function clientName(userAgent) {
 
 /** A client saying hello. It is logged to see which programs connect; it is not a query. */
 export const CONNECT = '(connect)'
+/** A caller sent no sign-in (reason missing) or a wrong one (reason invalid) and got 401. */
+export const AUTH_REQUIRED = '(auth-required)'
+/** A caller got 429. */
+export const RATE_LIMITED = '(rate-limited)'
+/** Rows that are events, not calls. */
+export const EVENTS = new Set([CONNECT, AUTH_REQUIRED, RATE_LIMITED])
+export const isEvent = row => EVENTS.has(row.tool)
 
 const idsOf = value => (Array.isArray(value) ? value.map(item => item?.id).filter(id => typeof id === 'string') : [])
 
 /** What one finished call looked like, ready to be written. */
-export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello }) {
+export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason }) {
   if (isPrivate) return { ts: now.toISOString(), tool, via, ok: !error, private: true }
+  if (EVENTS.has(tool) && tool !== CONNECT) {
+    return { ts: now.toISOString(), tool, via, client, ok: tool !== AUTH_REQUIRED && tool !== RATE_LIMITED, ...(reason && { reason }), ...accountFields(account), ...whoFields(who) }
+  }
   const { task_id: task, ...rest } = redactArgs(args)
   // How much came back, by the shape of the result: a search says `total`, a cross-dataset search
   // has one total per dataset, a list is as long as it is, and anything else is one record.
@@ -88,13 +104,21 @@ export function entry({ tool, via, client, args = {}, result, error, ms, now = n
     // "Found something" is not "found it": when matching had to be loosened, or none of the caller's
     // keywords occurs in the collection, the call counts as a near miss in the report.
     ...((result?.relaxed || result?.warning) && { relaxed: true }),
+    ...(Number(rest.offset) >= BULK_OFFSET && { bulk: true }),
     ...(missing.length && { missing }),
     ids: idsOf(items).slice(0, 20), ...(opened.length && { opened }),
     ...((task || result?.task_id) && { task: task || result.task_id }),
     ...(meta?.length && { meta }),
+    ...accountFields(account),
     ...whoFields(who),
     ...(hello && { hello: Object.fromEntries(Object.entries(hello).filter(([, v]) => v)) }),
   }
+}
+
+/** The account a call was made under, when the caller signed in. */
+function accountFields(account) {
+  if (!account?.account) return {}
+  return Object.fromEntries(['account', 'cred', 'client_id'].filter(k => typeof account[k] === 'string' && account[k]).map(k => [k, account[k].slice(0, 200)]))
 }
 
 /** The caller fields kept as they came (address, headers), empty ones dropped. */
@@ -168,19 +192,31 @@ export function isClaudeCloud(ip) {
 }
 export const CLAUDE_CLOUD = 'Claude 云端'
 
+// Against sharing one account and against carrying the collection away (decided 12-25, with sign-in).
+// A call that pages past BULK_OFFSET rows is marked bulk: one call returns at most 20, so this is the
+// sixth page or later, and when points are charged a bulk call is charged as a batch. An account that
+// takes BULK_ROWS rows in a day, or calls from SHARED_ADDRESSES or more addresses within
+// SHARED_MINUTES, is listed for a person to look at; nothing is blocked on these alone.
+export const BULK_OFFSET = 100
+export const BULK_ROWS = 1000
+export const SHARED_ADDRESSES = 5
+export const SHARED_MINUTES = 10
+
 /** One caller is one address. Several people behind one network count once; rows written before addresses were kept count as none. */
 export const callerKey = row => row.ip
 /** A row that tells one caller from another: an address of its own, not one of Claude's shared servers. */
-const countable = row => !row.private && row.ip && !isClaudeCloud(row.ip)
+const countable = row => !row.private && row.ip && !isClaudeCloud(row.ip) && (!EVENTS.has(row.tool) || row.tool === CONNECT)
 
 /** Counts only: what is left of a day after its raw lines are deleted. */
 export function summarize(date, rows) {
   const tools = new Map(), via = new Map(), clients = new Map(), filters = new Map(), keywords = new Map(), opened = new Map()
-  let zero = 0, errors = 0, hidden = 0, connections = 0
-  const callers = new Set()
+  let zero = 0, errors = 0, hidden = 0, connections = 0, events = 0
+  const callers = new Set(), accounts = new Set()
   for (const row of rows) {
     if (countable(row)) callers.add(callerKey(row))
+    if (row.account) accounts.add(row.account)
     if (row.tool === CONNECT) { connections += 1; if (!row.private) bump(clients, row.client || 'unknown'); continue }
+    if (isEvent(row)) { events += 1; continue }
     bump(tools, row.tool); bump(via, row.via)
     if (row.private) { hidden += 1; continue }
     bump(clients, row.client || 'unknown')
@@ -191,7 +227,7 @@ export function summarize(date, rows) {
     for (const id of row.opened || []) bump(opened, id)
   }
   return {
-    date, calls: rows.length - connections, connections, logging_off: hidden, zero, errors, callers: callers.size,
+    date, calls: rows.length - connections - events, connections, logging_off: hidden, zero, errors, callers: callers.size, accounts: accounts.size,
     tools: Object.fromEntries(top(tools, 50)), via: Object.fromEntries(top(via)), clients: Object.fromEntries(top(clients, 30)),
     filters: Object.fromEntries(top(filters, 100)),
     // A keyword only one call used could still point at one person: dropped.
@@ -230,15 +266,15 @@ async function load(dir, from, to) {
 const share = (part, whole) => (whole ? Math.round(part / whole * 1000) / 10 : 0)
 
 /** Everything the research-demand page shows, as plain data. */
-export async function report(dir, { days = 7, now = new Date() } = {}) {
+export async function report(dir, { days = 7, now = new Date(), profiles = {}, entitlements = {} } = {}) {
   const to = day(now)
   const from = day(new Date(now.getTime() - (days - 1) * 86400e3))
   const before = day(new Date(now.getTime() - (2 * days - 1) * 86400e3))
   const all = await load(dir, before, to)
   const inPeriod = all.filter(r => r.ts.slice(0, 10) >= from)
   const connections = inPeriod.filter(r => r.tool === CONNECT)
-  const rows = inPeriod.filter(r => r.tool !== CONNECT)
-  const earlier = all.filter(r => r.ts.slice(0, 10) < from && r.tool !== CONNECT)
+  const rows = inPeriod.filter(r => !isEvent(r))
+  const earlier = all.filter(r => r.ts.slice(0, 10) < from && !isEvent(r))
   const open = rows.filter(r => !r.private)
   const asked = open.filter(r => r.args?.question)
 
@@ -271,7 +307,7 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
   const people = new Map()
   const cloudAddresses = new Set()
   for (const row of inPeriod) {
-    if (row.private || !row.ip) continue
+    if (row.private || !row.ip || (isEvent(row) && row.tool !== CONNECT)) continue
     const cloud = isClaudeCloud(row.ip)
     if (cloud) cloudAddresses.add(row.ip)
     const key = cloud ? CLAUDE_CLOUD : callerKey(row)
@@ -335,6 +371,169 @@ export async function report(dir, { days = 7, now = new Date() } = {}) {
     clients: [...byClient].sort((a, b) => b[1].calls - a[1].calls).slice(0, 20).map(([client, c]) => ({
       client, calls: c.calls, tasks: c.tasks.size, zero_share: share(c.zero, c.calls), tools: top(c.tools, 4).map(([t, n]) => t + ' ' + n).join(', ') })),
     topic_candidates: [...sets.values()].filter(s => s.times >= 2 || s.zero).sort((a, b) => b.times - a.times || b.zero - a.zero).slice(0, 20),
+    ...accountReport({ all, inPeriod, open, from, to, profiles, entitlements }),
+    tool_quality: toolQuality(open),
+  }
+}
+
+/**
+ * Signed-in accounts worth a look: those that took many rows in a day or paged deep (bulk), and
+ * those called from many addresses at once (shared). Claude's servers count as one address, since
+ * one person on Claude's web connector comes from many of them.
+ */
+function misuseOf(signed, profileOf) {
+  const days = new Map()
+  for (const row of signed) {
+    const key = row.account + '|' + row.ts.slice(0, 10)
+    const d = days.get(key) || { account: row.account, date: row.ts.slice(0, 10), rows: 0, paged: 0, bulk_calls: 0 }
+    d.rows += Array.isArray(row.ids) ? row.ids.length : 0
+    if (Number(row.args?.offset) > 0) d.paged += 1
+    if (row.bulk) d.bulk_calls += 1
+    days.set(key, d)
+  }
+  const bulk = [...days.values()].filter(d => d.bulk_calls || d.rows >= BULK_ROWS)
+    .sort((a, b) => b.rows - a.rows || b.bulk_calls - a.bulk_calls).slice(0, 50)
+    .map(d => ({ ...d, email: profileOf(d.account).email || null }))
+
+  const byAccount = new Map()
+  for (const row of signed) if (row.ip) (byAccount.get(row.account) || byAccount.set(row.account, []).get(row.account)).push(row)
+  const shared = []
+  for (const [account, rows] of byAccount) {
+    const at = rows.map(r => ({ t: Date.parse(r.ts), ip: isClaudeCloud(r.ip) ? CLAUDE_CLOUD : r.ip, ts: r.ts })).sort((a, b) => a.t - b.t)
+    let start = 0, most = 0, when = null
+    for (let end = 0; end < at.length; end++) {
+      while (at[end].t - at[start].t > SHARED_MINUTES * 60e3) start++
+      const n = new Set(at.slice(start, end + 1).map(r => r.ip)).size
+      if (n > most) { most = n; when = at[start].ts }
+    }
+    if (most >= SHARED_ADDRESSES) shared.push({ account, email: profileOf(account).email || null, addresses: most,
+      at: when.slice(0, 16).replace('T', ' '), all_addresses: new Set(at.map(r => r.ip)).size })
+  }
+  shared.sort((a, b) => b.addresses - a.addresses)
+  const flags = new Map()
+  const flag = (id, text) => flags.set(id, flags.has(id) && !flags.get(id).includes(text) ? flags.get(id) + '、' + text : flags.get(id) || text)
+  for (const b of bulk) flag(b.account, '批量取数')
+  for (const s of shared) flag(s.account, '多地址同时用')
+  return { bulk, shared, flags }
+}
+
+const pct = (sorted, p) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : null)
+const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10)
+const domainOf = email => (typeof email === 'string' && email.includes('@') ? email.split('@').pop().toLowerCase() : null)
+/** Who a row is, for counting people: the account when signed in, else the address (Claude's servers: nobody). */
+const personOf = row => row.account || (countable(row) ? 'ip:' + row.ip : null)
+
+/** Calls, people, time, errors and empty answers per tool. */
+function toolQuality(open) {
+  const by = new Map()
+  for (const row of open) {
+    const t = by.get(row.tool) || { calls: 0, people: new Set(), ms: [], errors: 0, zero: 0 }
+    t.calls += 1; const who = personOf(row); if (who) t.people.add(who)
+    if (typeof row.ms === 'number') t.ms.push(row.ms)
+    if (!row.ok) t.errors += 1
+    if (row.zero) t.zero += 1
+    by.set(row.tool, t)
+  }
+  return [...by].sort((a, b) => b[1].calls - a[1].calls).map(([tool, t]) => {
+    const ms = t.ms.sort((a, b) => a - b)
+    return { tool, calls: t.calls, users: t.people.size, p50_ms: pct(ms, 0.5), p95_ms: pct(ms, 0.95), error_share: share(t.errors, t.calls), zero_share: share(t.zero, t.calls) }
+  })
+}
+
+/**
+ * Signed-in use: accounts, the way from connecting to coming back, institutions by e-mail
+ * domain, clients and kinds of sign-in, plans. `profiles` and `entitlements` are the files
+ * auth.mjs keeps (profiles.json, entitlements.json); without them those columns stay empty.
+ */
+function accountReport({ all, inPeriod, open, from, to, profiles, entitlements }) {
+  const profileOf = id => profiles.accounts?.[id] || {}
+  const planOf = id => {
+    const e = entitlements.accounts?.[id]
+    return e && (!e.until || e.until >= to) ? e.plan || 'free' : 'free'
+  }
+  const signed = open.filter(r => r.account)
+  const firstSeen = new Map()
+  for (const row of all) if (row.account && !row.private && !isEvent(row) && !firstSeen.has(row.account)) firstSeen.set(row.account, row.ts)
+  for (const [id, p] of Object.entries(profiles.accounts || {})) if (p.first_seen && (!firstSeen.has(id) || p.first_seen < firstSeen.get(id))) firstSeen.set(id, p.first_seen)
+  const activeDays = new Map()
+  for (const row of all) if (row.account && !row.private && !isEvent(row)) (activeDays.get(row.account) || activeDays.set(row.account, new Set()).get(row.account)).add(row.ts.slice(0, 10))
+
+  const people = new Map()
+  for (const row of signed) {
+    const a = people.get(row.account) || { first: row.ts, last: row.ts, days: new Set(), calls: 0, tools: new Map(), clients: new Set(), zero: 0, last_question: null }
+    a.last = row.ts; a.days.add(row.ts.slice(0, 10)); a.calls += 1; bump(a.tools, row.tool)
+    a.clients.add(row.client || 'unknown'); if (row.zero) a.zero += 1
+    if (row.args?.question || row.args?.q) a.last_question = row.args.question || row.args.q
+    people.set(row.account, a)
+  }
+  const isNew = id => (firstSeen.get(id) || '').slice(0, 10) >= from
+  const byDay = new Map()
+  for (const row of signed) (byDay.get(row.ts.slice(0, 10)) || byDay.set(row.ts.slice(0, 10), new Set()).get(row.ts.slice(0, 10))).add(row.account)
+  const weekFrom = addDays(to, -6)
+  const weekly = new Set(signed.filter(r => r.ts.slice(0, 10) >= weekFrom).map(r => r.account))
+
+  // From connecting to coming back. The first two steps count addresses (nobody has an account
+  // yet): every address that connected or was asked to sign in, plus the address each new account
+  // first called from. Claude's servers are left out, as everywhere, since one address there is many
+  // people. Each later step is a part of the one before: came back on a later day, then still came
+  // 7 days or more after the first.
+  const own = r => !r.private && r.ip && !isClaudeCloud(r.ip)
+  const asked = inPeriod.filter(r => r.tool === AUTH_REQUIRED && !r.private)
+  const newcomers = [...people.keys()].filter(isNew)
+  const firstIp = new Map()
+  for (const row of signed) if (own(row) && !firstIp.has(row.account)) firstIp.set(row.account, row.ip)
+  const connected = new Set([...inPeriod.filter(r => (r.tool === CONNECT || r.tool === AUTH_REQUIRED) && own(r)).map(r => r.ip),
+    ...newcomers.map(id => firstIp.get(id)).filter(Boolean)]).size
+  const prompted = new Set(asked.filter(r => r.reason !== 'invalid' && own(r)).map(r => r.ip)).size
+  const cameBack = (id, after) => {
+    const first = (firstSeen.get(id) || '').slice(0, 10)
+    return [...(activeDays.get(id) || [])].some(d => d >= addDays(first, after))
+  }
+  const orgs = new Map()
+  for (const [id, a] of people) {
+    const domain = domainOf(profileOf(id).email) || '（邮箱未知）'
+    const o = orgs.get(domain) || { accounts: 0, calls: 0 }
+    o.accounts += 1; o.calls += a.calls
+    orgs.set(domain, o)
+  }
+  const spread = read => {
+    const map = new Map()
+    for (const row of signed) { const key = read(row); const e = map.get(key) || { accounts: new Set(), calls: 0 }; e.accounts.add(row.account); e.calls += 1; map.set(key, e) }
+    return [...map].sort((a, b) => b[1].accounts.size - a[1].accounts.size || b[1].calls - a[1].calls).map(([name, e]) => ({ name, accounts: e.accounts.size, calls: e.calls }))
+  }
+  const plans = new Map()
+  for (const id of people.keys()) bump(plans, planOf(id))
+  const misuse = misuseOf(signed, profileOf)
+  const slowed = new Map()
+  for (const row of inPeriod.filter(r => r.tool === RATE_LIMITED && !r.private)) bump(slowed, row.account || (isClaudeCloud(row.ip) ? CLAUDE_CLOUD : row.ip || '-'))
+
+  return {
+    accounts: {
+      totals: { accounts: people.size, new_accounts: newcomers.length, returning: [...people.values()].filter(a => a.days.size > 1).length,
+        weekly_active: weekly.size, signed_calls: signed.length, signed_share: share(signed.length, open.length),
+        bulk_accounts: new Set(misuse.bulk.map(b => b.account)).size, shared_accounts: misuse.shared.length },
+      funnel: [
+        { step: 'connected', label: '连上来（按 IP）', n: connected },
+        { step: 'asked_to_sign_in', label: '看到登录提示（按 IP）', n: prompted, events: asked.length },
+        { step: 'signed_in', label: '登录后第一次调用（新账号）', n: newcomers.length },
+        { step: 'came_back', label: '之后哪天又来了', n: newcomers.filter(id => cameBack(id, 1)).length },
+        { step: 'day_7', label: '7 天以后还在用', n: newcomers.filter(id => cameBack(id, 7)).length },
+      ],
+      by_day: [...byDay].sort().map(([date, set]) => ({ date, n: set.size, new: [...set].filter(id => (firstSeen.get(id) || '').slice(0, 10) === date).length })),
+      clients: spread(r => r.client || 'unknown'),
+      plans: top(plans, 10).map(([plan, n]) => ({ plan, n })),
+      rate_limited: top(slowed, 20).map(([who, n]) => ({ who, n })),
+    },
+    accounts_list: [...people].sort((a, b) => b[1].calls - a[1].calls || b[1].last.localeCompare(a[1].last)).slice(0, 500).map(([id, a]) => {
+      const p = profileOf(id)
+      return { account: id, email: p.email || null, role: p.role || null, affiliation: p.affiliation || null, plan: planOf(id),
+        first_seen: (firstSeen.get(id) || a.first).slice(0, 16).replace('T', ' '), last: a.last.slice(0, 16).replace('T', ' '), days: a.days.size,
+        calls: a.calls, zero: a.zero, new: isNew(id), flags: misuse.flags.get(id) || null, clients: [...a.clients].join('、'),
+        tools: top(a.tools, 4).map(([t, n]) => t + ' ' + n).join(', '), last_question: a.last_question }
+    }),
+    misuse_bulk: misuse.bulk,
+    misuse_shared: misuse.shared,
+    orgs: [...orgs].sort((a, b) => b[1].accounts - a[1].accounts || b[1].calls - a[1].calls).slice(0, 50).map(([domain, o]) => ({ domain, ...o })),
   }
 }
 
@@ -355,6 +554,12 @@ const SECTIONS = [
   ['connected_programs', '连接过的 MCP 客户端程序（程序自报的名称）', ['client', 'n'], ['程序', '连接次数']],
   ['clients', '各客户端的使用习惯', ['client', 'calls', 'tasks', 'zero_share', 'tools'], ['客户端', '调用', '研究任务数', '零结果占比 %', '常用工具']],
   ['topic_candidates', '值得整理成专题的问题', ['keywords', 'times', 'zero', 'example'], ['搜索词组合', '被问次数', '其中没查到', '问题示例']],
+  ['accounts_list', '登录用户（调用多的在前）', ['email', 'affiliation', 'plan', 'first_seen', 'last', 'days', 'calls', 'clients', 'tools', 'flags'],
+    ['邮箱', '单位', '方案', '首次 (UTC)', '最近 (UTC)', '来了几天', '调用', '客户端', '常用工具', '要看一下']],
+  ['misuse_bulk', '批量取数的账号（某天取走 ' + BULK_ROWS + ' 条以上，或翻页翻过第 ' + BULK_OFFSET + ' 条）', ['email', 'account', 'date', 'rows', 'paged', 'bulk_calls'], ['邮箱', '账号', '日期', '取走条数', '翻页次数', '批量调用']],
+  ['misuse_shared', '可能被多人共用的账号（' + SHARED_MINUTES + ' 分钟内从 ' + SHARED_ADDRESSES + ' 个以上地址调用）', ['email', 'account', 'addresses', 'at', 'all_addresses'], ['邮箱', '账号', '同时的地址数', '开始时间 (UTC)', '本期地址总数']],
+  ['orgs', '按邮箱域名归并的单位', ['domain', 'accounts', 'calls'], ['邮箱域名', '账号数', '调用']],
+  ['tool_quality', '各工具的质量', ['tool', 'calls', 'users', 'p50_ms', 'p95_ms', 'error_share', 'zero_share'], ['工具', '调用', '人数', '耗时中位 ms', '耗时 P95 ms', '出错 %', '零结果 %']],
 ]
 const cell = value => (Array.isArray(value) ? value.join('、') : value && typeof value === 'object'
   ? Object.entries(value).map(([k, v]) => k + '=' + [].concat(v).join('/')).join(' ') : value ?? '')
@@ -399,7 +604,7 @@ ${list.map(({ title: name, heads, rows }) => `<h2>${esc(name)}</h2>` + (rows.len
 
 async function main() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {
-    'log-dir': { type: 'string' }, days: { type: 'string', default: '7' }, format: { type: 'string', default: 'md' }, out: { type: 'string' },
+    'log-dir': { type: 'string' }, 'state-dir': { type: 'string' }, days: { type: 'string', default: '7' }, format: { type: 'string', default: 'md' }, out: { type: 'string' },
   } })
   const dir = values['log-dir'] && resolve(values['log-dir'])
   if (!dir) throw new Error('Usage: node usage.mjs (report [--days N] [--format md|html|json] [--out FILE] | compact) --log-dir DIR')
@@ -407,7 +612,10 @@ async function main() {
   if (positionals[0] !== 'report') throw new Error('Unknown command')
   const days = Number(values.days)
   if (!Number.isInteger(days) || days < 1 || days > KEEP_DAYS) throw new Error('--days must be 1 to ' + KEEP_DAYS)
-  const data = await report(dir, { days })
+  // The sign-in state (auth.mjs) sits next to the usage records unless told otherwise.
+  const state = resolve(values['state-dir'] || join(dir, '..', 'state'))
+  const readJson = async name => { try { return JSON.parse(await readFile(join(state, name), 'utf8')) } catch { return {} } }
+  const data = await report(dir, { days, profiles: await readJson('profiles.json'), entitlements: await readJson('entitlements.json') })
   const text = values.format === 'json' ? JSON.stringify(data, null, 2) : values.format === 'html' ? toHtml(data) : toMarkdown(data)
   if (!values.out) return console.log(text)
   await writeFile(resolve(values.out), text, { mode: 0o600 })

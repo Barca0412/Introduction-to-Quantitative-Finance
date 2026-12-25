@@ -7,7 +7,9 @@ export const clients = ['Codex', 'Claude Code', 'WorkBuddy']
 // HOSTED_AGENT, set once the service answers (agent/deploy/README.md). The config and
 // the generators run in plain node, where import.meta.env does not exist.
 const flag = import.meta.env?.VITE_HOSTED_AGENT ?? (typeof process === 'undefined' ? '' : process.env.VITE_HOSTED_AGENT)
-const SITE = 'https://quant.hfthnu.com'
+// A test build can point the page at a test server (VITE_PUBLIC_URL, e.g. https://x.sslip.io).
+const publicUrl = import.meta.env?.VITE_PUBLIC_URL ?? (typeof process === 'undefined' ? '' : process.env.VITE_PUBLIC_URL)
+const SITE = String(publicUrl || 'https://quant.hfthnu.com').replace(/\/$/, '')
 export const HOSTED = {
   live: flag === '1',
   mcp: SITE + '/mcp', quiet: SITE + '/mcp/private', api: SITE + '/api/v1/', openapi: SITE + '/api/v1/openapi.json',
