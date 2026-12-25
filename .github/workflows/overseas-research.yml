@@ -63,6 +63,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.overseas.describe --limit 400 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the page data
         run: python -m scripts.overseas.site_data --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -77,12 +82,22 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.journals.describe --limit 1500 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Translate the abstracts of new journal papers
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: |
           python -m scripts.journals.abstracts --english | tee -a "$GITHUB_STEP_SUMMARY"
           python -m scripts.journals.abstracts --translate --limit 200 | tee -a "$GITHUB_STEP_SUMMARY"
@@ -111,6 +126,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         # About 1500 papers in half an hour. 3000 per run gets the first round of CICF, CFRC and
         # 中国金融学年会 (12-13: about 3500 papers) done in two runs.
         run: python -m scripts.conferences.describe --limit 3000 | tee -a "$GITHUB_STEP_SUMMARY"
