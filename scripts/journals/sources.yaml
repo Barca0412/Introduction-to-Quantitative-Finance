@@ -11,6 +11,10 @@
 #             （过刊目录 → 每期目录 → 文章页）；ajcass：社科院期刊网站（每月一期的目录 → 文章页）
 #             relay：官网在海外打不开、又只留当期的期刊（管理世界）。网站服务器每周读一次当期，
 #             攒成一个 JSON 文件（scripts/site/server_mwm_relay.py），这里读这个文件
+#             stored：官网读不到论文摘要，每周不自动收；题录和摘要从国家学术搜索（search.napstic.cn）
+#             分批补进 items.json（经济研究、会计研究、数量经济技术经济研究，2026-12-25 起）。补进来的论文
+#             记 link：官网没有可直接打开的文章页时，页面链接指向哪里（issue 当期目录、home 官网首页）；
+#             month_only：题录只有年和期，没有日期，页面只显示到月
 #   finance   true：这本期刊不只发金融论文，模型只收金融、经济和会计方面的（Management Science）；
 #             strict：经济学期刊，模型只收有金融问题的论文（资产价格、银行、公司金融、家庭金融、
 #             金融市场、货币与金融稳定等）
@@ -22,8 +26,7 @@
 # 管理世界官网没有论文全文；下一期出来后，上一期的文章页会被清空，页面上就不再给官网链接，
 # 只写出处（哪年第几期、第几页）。
 #
-# 还没收的国内期刊：经济研究（官网接口不给摘要，全文入口没找到）；数量经济技术经济研究、
-# 统计研究（403）；管理科学学报（当期页面是空壳）。
+# 还没收的国内期刊：统计研究（403）；管理科学学报（当期页面是空壳）；经济学（季刊）。
 
 journals:
   - {id: jf, name: Journal of Finance, name_en: Journal of Finance, group: overseas, kind: crossref, issn: 0022-1082}
@@ -75,3 +78,27 @@ journals:
     finance: strict
     home: http://www.mwm.net.cn
     config: {url: 'https://quant.hfthnu.com/files/journals/mwm/papers.json'}
+  - id: erj
+    name: 经济研究
+    name_en: Economic Research Journal
+    group: domestic
+    kind: stored
+    since: 2025-01-01
+    finance: strict
+    home: https://erj.ajcass.com
+  - id: kjyj
+    name: 会计研究
+    name_en: Accounting Research (China)
+    group: domestic
+    kind: stored
+    since: 2024-08-01
+    finance: strict
+    home: https://www.asc.net.cn/AccountingResearch/NewestArticleListCS.aspx
+  - id: jqte
+    name: 数量经济技术经济研究
+    name_en: Journal of Quantitative & Technological Economics
+    group: domestic
+    kind: stored
+    since: 2023-03-01
+    finance: strict
+    home: http://www.jqte.net

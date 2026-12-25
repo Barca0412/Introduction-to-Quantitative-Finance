@@ -220,7 +220,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
         <header class="rc-group-head"><h2>{{ monthName(g.m) }}</h2><span class="rc-group-n num">{{ g.rows.length }}</span></header>
         <ol class="rc-list">
           <li v-for="it in g.rows" :key="it.p || it.u" class="rc-row ol-row">
-            <span class="rc-date num">{{ day(it.d) }}</span>
+            <span class="rc-date num">{{ it.dm ? '' : day(it.d) }}</span>
             <div class="rc-body">
               <span class="ol-tags"><b>{{ sname(it.s) }}</b><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
               <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)">{{ title(it) }}</a>
