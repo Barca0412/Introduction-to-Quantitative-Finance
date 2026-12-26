@@ -161,7 +161,7 @@ export const STRINGS = {
       ],
       cells: [
         { unit: 'papers', label: 'AI × finance, daily' },
-        { unit: 'reports', label: 'Chinese sell-side research' },
+        { unit: 'reports', label: 'Sell-side research' },
         { unit: 'companies', label: 'With deals on record' },
         { unit: 'papers', label: 'In the open dataset' },
       ],

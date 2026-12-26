@@ -15,7 +15,7 @@ lead: "What the platform covers, authorship and licenses, how to cite the projec
 
 The platform has six parts:
 
-- **Research**: AI × finance papers, finance and economics journal papers, finance conference papers and a scholar directory, plus sell-side reports from Chinese brokers and research from international firms.
+- **Research**: AI × finance papers, finance and economics journal papers, finance conference papers and a scholar directory, plus sell-side research and research from international firms.
 - **Capital & Industry**: funding rounds, acquisitions, listings and dedicated funds of AI × finance companies, and the institutions, research teams and applications in the field.
 - **News**: daily news, regulatory documents with a timeline, and deadlines for conferences, calls for papers and competitions.
 - **Atlas**: charts of how research lines have developed, where AI is used across financial services, and how papers relate to each other.

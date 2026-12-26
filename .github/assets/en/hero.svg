@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
 <title id="t">AI + Finance Open Platform · Introduction to Quantitative Finance</title>
-<desc id="d">for the agent era Make your agents more fluent in finance. AI × finance, daily: 1,926 papers; Chinese sell-side research: 946 reports; With deals on record: 1,142 companies; In the open dataset: 45,820 papers. Updated daily · papers through 2026-12-24.</desc>
+<desc id="d">for the agent era Make your agents more fluent in finance. AI × finance, daily: 1,926 papers; Sell-side research: 946 reports; With deals on record: 1,142 companies; In the open dataset: 45,820 papers. Updated daily · papers through 2026-12-24.</desc>
 <rect width="1200" height="360" rx="16" fill="#0d2a1c"/>
 <circle cx="60" cy="64" r="8" fill="#f6e016"/>
 <text x="78" y="70" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="20" font-weight="500" text-anchor="start">quant.hfthnu.com</text>
@@ -14,7 +14,7 @@
 <text x="702" y="144" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">AI × finance, daily</text>
 <rect x="922" y="44" width="226" height="128" rx="6" fill="#123526"/>
 <text x="944" y="106" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">946<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">reports</tspan></text>
-<text x="944" y="144" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">Chinese sell-side research</text>
+<text x="944" y="144" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">Sell-side research</text>
 <rect x="680" y="188" width="226" height="128" rx="6" fill="#123526"/>
 <text x="702" y="250" fill="#f6e016" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="600" text-anchor="start">1,142<tspan font-size="19" font-weight="500" fill="#a7b6ad" dx="6">companies</tspan></text>
 <text x="702" y="288" fill="#a7b6ad" font-family="Jost, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" font-size="17" font-weight="400" text-anchor="start">With deals on record</text>
