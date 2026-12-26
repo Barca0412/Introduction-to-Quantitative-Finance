@@ -65,10 +65,11 @@ SERIF = "Georgia,'Times New Roman','Songti SC',SimSun,serif"
 FOOT_TEXT = "资讯和论文总结由大模型整理，引用请以原文为准。"
 NOTED_TEXT = "为改进选题，本站会记录您点击了信中的哪些链接。"
 SITE_NAME = "AI+金融开放平台"
-# The site's vision, as settled with the editor on 2026-12-19 (the home page has the same words): not to be reworded.
-VISION = "致力于成为 AI × 金融领域的开放研究基础设施，让人类研究者和 AI Agent 都能够发现、理解、验证已有研究，并拓展研究前沿。"
-VISION_EN = ("We aim to be the open research infrastructure for AI × finance, where human researchers and AI agents can discover, "
-             "understand and verify existing research, and extend the research frontier.")
+# The two lines under the date: what this mail gives its reader, then who sends it, with the first half of the
+# home page's tagline (docs/.vitepress/theme/i18n/messages/home.mjs): keep that half the same. 您, never 你.
+TAGLINE = "一周一封，看懂全球 AI × 金融，从学术前沿到业界动态。\n来自 AI+金融开放平台，Agent 时代的金融数据基础设施。"
+TAGLINE_EN = ("One email a week on global AI × finance, from academic research to industry.\n"
+              "From AI + Finance Open Platform, the financial data infrastructure for the agent era.")
 SITE_NAME_EN = "AI + Finance Open Platform"
 LANGS = ("zh", "en")  # a reader chooses the language of the mail when signing up
 DOMAIN_EN = {
@@ -85,7 +86,7 @@ TASK_EN = {
 # Every word a mail says, in both languages. The Chinese mail is formal ("您"); the English one plain and polite.
 WORDS = {
     "zh": {
-        "html": "zh-CN", "title": "AI × 金融周报 第 {n} 周", "default_title": "AI × 金融周报", "vision": VISION, "site_name": SITE_NAME,
+        "html": "zh-CN", "title": "AI × 金融周报 第 {n} 周", "default_title": "AI × 金融周报", "tagline": TAGLINE, "site_name": SITE_NAME,
         "preheader": "本周要闻：", "join": "；", "list": "、", "more": " 等", "authors": "作者：",
         "site_news": "本站新内容", "top": "本周要闻", "others": "其他值得一看", "papers": "本周论文",
         "focus": "您关注的方向", "rest": "其他方向", "count": "{n} 篇",
@@ -98,7 +99,7 @@ WORDS = {
         "kind_story": "要闻", "kind_paper": "论文", "kind_button": "按钮", "kind_site": "本站新内容",
     },
     "en": {
-        "html": "en", "title": "AI × Finance Weekly · Week {n}", "default_title": "AI × Finance Weekly", "vision": VISION_EN,
+        "html": "en", "title": "AI × Finance Weekly · Week {n}", "default_title": "AI × Finance Weekly", "tagline": TAGLINE_EN,
         "site_name": SITE_NAME_EN, "preheader": "This week: ", "join": "; ", "list": ", ", "more": " et al.", "authors": "Authors: ",
         "site_news": "New on the site", "top": "Top stories", "others": "Also worth reading", "papers": "Papers this week",
         "focus": "Your topics", "rest": "Other topics", "count": "{n} papers",
@@ -110,8 +111,7 @@ WORDS = {
         "noted": "To improve our selection, we record which links in this email you click. ",
         "why": "You are receiving this email because you subscribed to AI × Finance Weekly. ",
         "change": "Change topics", "unsub": "Unsubscribe", "sep": " · ", "colon": ": ", "bracket": "[{x}]", "group": "({x})",
-        "qr": {"wechat-qr": ("WeChat", "Scan to follow us", "QR code of our WeChat account"),
-               "site-qr": ("Website", "Scan to open on your phone", "QR code of the website")},
+        "qr": {"site-qr-en": ("Website", "Scan to open on your phone", "QR code of the website")},  # no WeChat code in English
         "kind_story": "要闻", "kind_paper": "论文", "kind_button": "按钮", "kind_site": "本站新内容",
     },
 }
@@ -124,9 +124,11 @@ def lang_of(lang: Optional[str]) -> str:
 # The two QR codes at the end of a mail travel inside it (as inline parts, "cid:" in the page), so they show
 # without the reader allowing remote pictures and nothing is fetched when a mail is opened. A file that is
 # missing is simply left out: mail-assets/wechat-qr.png (the WeChat account) and mail-assets/site-qr.png.
+# English mails carry only the English site's code (site-qr-en.png): WORDS[lang]["qr"] lists the ones a language shows.
 ASSETS = Path(__file__).resolve().parent / "mail-assets"
 QR = (("wechat-qr", "wechat-qr.png", "公众号", "微信扫码关注", "公众号二维码"),
-      ("site-qr", "site-qr.png", "网站", "扫码用手机打开", "网站二维码"))
+      ("site-qr", "site-qr.png", "网站", "扫码用手机打开", "网站二维码"),
+      ("site-qr-en", "site-qr-en.png", "Website", "Scan to open on your phone", "QR code of the website"))
 QR_SIZE = 92
 
 e = html.escape
@@ -404,10 +406,11 @@ def button(url: str, text: str, bg: str = ACCENT, color: str = INK) -> str:
             f'color:{color};text-decoration:none;border-radius:999px;">{e(text)}</a></td></tr></table>')
 
 
-def load_images(folder: Optional[Path] = None) -> Dict[str, bytes]:
-    """{content id: PNG bytes} for the QR codes that exist."""
+def load_images(folder: Optional[Path] = None, lang: str = "zh") -> Dict[str, bytes]:
+    """{content id: PNG bytes} for the QR codes that exist and that a mail in `lang` shows."""
     folder = Path(folder) if folder else ASSETS
-    return {cid: (folder / name).read_bytes() for cid, name, *_ in QR if (folder / name).is_file()}
+    return {cid: (folder / name).read_bytes() for cid, name, *_ in QR
+            if cid in WORDS[lang_of(lang)]["qr"] and (folder / name).is_file()}
 
 
 def opened(mail: Mail) -> str:
@@ -429,7 +432,7 @@ def ending(mail: Mail, size: int = 12) -> str:
         f'<img src="cid:{cid}" width="{QR_SIZE}" height="{QR_SIZE}" alt="{e(alt)}" style="display:block;margin:0 auto;border:1px solid {RULE};border-radius:6px;">'
         f'<div style="padding-top:8px;font-size:13px;line-height:19px;font-weight:700;color:{INK};">{e(title)}</div>'
         f'<div style="font-size:12px;line-height:18px;color:{MUTED};">{e(hint)}</div></td>'
-        for cid, (title, hint, alt) in ((cid, mail.w["qr"][cid]) for cid, *_ in QR) if cid in mail.images)
+        for cid, (title, hint, alt) in ((cid, mail.w["qr"][cid]) for cid, *_ in QR if cid in mail.images))
     codes = (f'<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 16px;"><tr>{cells}</tr></table>'
              if cells else "")
     return (f'<div style="text-align:center;">{codes}'
@@ -541,7 +544,7 @@ def build_page(mail: Mail) -> str:
 <tr><td bgcolor="{INK}" class="px" style="background:{INK};border-radius:8px 8px 0 0;padding:24px 32px 22px;font-family:{SANS};">
   <div class="h1" style="font-size:26px;line-height:34px;font-weight:700;color:{BG};"><span style="color:{ACCENT};">●</span>&nbsp;{e(mail.title)}</div>
   <div style="font-size:14px;line-height:22px;color:#b9c3bd;padding-top:2px;">{mail.dates}</div>
-  <div style="font-size:13px;line-height:21px;color:#b9c3bd;padding-top:12px;margin-top:12px;border-top:1px solid #2c4a3b;">{e(mail.w["vision"])}</div>
+  <div style="font-size:13px;line-height:21px;color:#b9c3bd;padding-top:12px;margin-top:12px;border-top:1px solid #2c4a3b;">{e(mail.w["tagline"]).replace(chr(10), "<br>")}</div>
 </td></tr>
 <tr><td bgcolor="{PAPER}" style="background:{PAPER};border-radius:0 0 8px 8px;padding:0 0 8px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -562,7 +565,7 @@ def build_text(mail: Mail) -> str:
     view, w = mail.view, mail.w
     b = lambda x: w["bracket"].format(x=x)  # noqa: E731
     head = f"{mail.title} ({mail.dates})" if mail.lang == "en" else f"{mail.title}（{mail.dates}）"
-    lines = [head, w["vision"], "", mail.summary, ""]
+    lines = [head, w["tagline"], "", mail.summary, ""]
     if mail.site_news:
         lines.append(b(w["site_news"]))
         for x in mail.site_news:
@@ -595,7 +598,7 @@ def render(data: Dict, picks: Optional[List[str]], site: str, assets: Optional[P
     """{"subject", "text", "html", "images", "focus", "papers"} for one set of interests; links are still
     placeholders. `images` are the QR codes the page shows ({content id: PNG bytes}), to send along with it.
     With `sign` the page's links note who follows them (see Mail.go). `lang`: "zh" or "en", the reader's choice."""
-    images = load_images(assets)
+    images = load_images(assets, lang)
     mail = Mail(data, select(data, picks, lang), site, images, sign, lang)
     return {"subject": mail.subject, "text": build_text(mail), "html": build_page(mail), "images": images,
             "focus": len(mail.view["focus"]), "papers": len(mail.papers)}

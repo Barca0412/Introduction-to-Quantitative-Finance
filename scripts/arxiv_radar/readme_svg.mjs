@@ -101,7 +101,7 @@ export const STRINGS = {
       head: [
         { text: 'AI+金融开放平台', y: 150, size: 52, weight: 700, spacing: -1 },
         { text: 'Agent 时代的金融数据基础设施', y: 204, size: 29, weight: 600 },
-        { text: '让你的 Agent 更懂金融', y: 246, size: 21 },
+        { text: '让你和你的 Agent 都更懂金融', y: 246, size: 21 },
       ],
       cells: [
         { unit: '篇', label: 'AI × 金融论文，每日更新' },
@@ -157,7 +157,7 @@ export const STRINGS = {
         { text: 'AI + Finance Open Platform', y: 146, size: 42, weight: 700, spacing: -1 },
         { text: 'The financial data infrastructure', y: 198, size: 27, weight: 600 },
         { text: 'for the agent era', y: 232, size: 27, weight: 600 },
-        { text: 'Make your agents more fluent in finance', y: 272, size: 21 },
+        { text: 'Get you and your agents fluent in finance', y: 272, size: 21 },
       ],
       cells: [
         { unit: 'papers', label: 'AI × finance, daily' },

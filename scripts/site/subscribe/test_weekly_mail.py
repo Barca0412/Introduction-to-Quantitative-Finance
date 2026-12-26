@@ -200,10 +200,10 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(names["https://site.test/arxiv/paper/p0/?utm_source=weekly-mail&utm_medium=email&utm_campaign=2026-w50"], ("论文", "Paper 0"))
         self.assertEqual(sorted(n for k, n in names.values() if k == "按钮"), ["更多论文", "更多论文（英文）", "看完整一期", "看完整一期（英文）"])
 
-    def test_the_vision_heads_every_mail(self):
+    def test_the_tagline_heads_every_mail(self):
         mail = wm.render(issue(), [], "https://site.test")
-        self.assertIn(wm.VISION, mail["html"])
-        self.assertIn(wm.VISION, mail["text"].splitlines()[1])
+        self.assertIn(wm.TAGLINE.replace("\n", "<br>"), mail["html"])
+        self.assertEqual(mail["text"].splitlines()[1:3], wm.TAGLINE.splitlines())
 
     def test_site_news_sits_between_the_summary_and_the_top_stories_and_is_noted_when_followed(self):
         site = [{"date": "2026-12-08", "title": f"新内容 {i}", "text": f"第 {i} 条说明。", "url": f"/page-{i}/"} for i in range(5)]
@@ -240,12 +240,19 @@ class RenderTest(unittest.TestCase):
             self.assertNotIn("每周同步", two["html"])
             self.assertNotIn("cid:", wm.standalone(two))
             self.assertEqual(wm.standalone(two).count("data:image/png;base64,"), 2)
+            # English mails show and carry the English site's code only
+            (folder / "site-qr-en.png").write_bytes(b"\x89PNG site en")
+            english = wm.render(issue(), [], "https://site.test", assets=folder, lang="en")
+            self.assertEqual(english["images"], {"site-qr-en": b"\x89PNG site en"})
+            self.assertEqual(re.findall(r'<img src="([^"]+)"', english["html"]), ["cid:site-qr-en"])
+            self.assertNotIn("WeChat", english["html"] + english["text"])
         for mail in (none, two):
             self.assertRegex(mail["html"], r">AI\+金融开放平台</div>\s*<div[^>]*><a href=\"https://site.test/\"[^>]*>site.test</a>")
             self.assertIn("\nAI+金融开放平台\nhttps://site.test/\n", mail["text"])
             self.assertNotIn("协会", mail["text"])
             self.assertNotIn("Quant Group", mail["html"] + mail["text"])
-        self.assertEqual(set(wm.load_images()), {"wechat-qr", "site-qr"})  # the two pictures kept in mail-assets/
+        self.assertEqual(set(wm.load_images()), {"wechat-qr", "site-qr"})  # the pictures kept in mail-assets/
+        self.assertEqual(set(wm.load_images(lang="en")), {"site-qr-en"})
 
     def test_no_interests_one_plain_list_without_a_line_about_it(self):
         mail = wm.render(issue(), [], "https://site.test")
@@ -417,7 +424,7 @@ class SendTest(unittest.TestCase):
                          [("<wechat-qr>", "inline"), ("<site-qr>", "inline")])
         for cid in ("wechat-qr", "site-qr"):
             self.assertIn(f'src="cid:{cid}"', mail.get_body(("html",)).get_content())
-        self.assertEqual(mail.get_body(("plain",)).get_content().count("AI+金融开放平台"), 1)
+        self.assertEqual(mail.get_body(("plain",)).get_content().count("AI+金融开放平台"), 2)  # under the date and in the sign-off
         self.assertEqual(mail["Subject"], "[测试] AI × 金融周报 第 50 周｜第 1 条要闻")
         self.assertIn("unsubscribe?t=sample-", mail["List-Unsubscribe"])
         self.assertEqual(self.store.sends(WEEK), {})
