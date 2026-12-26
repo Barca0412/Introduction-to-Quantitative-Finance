@@ -31,7 +31,7 @@
 | You want to | Start here |
 | --- | --- |
 | Catch up on AI × finance in a few minutes a day | [Today's news](https://quant.hfthnu.com/en/news/) and the [Paper Radar](https://quant.hfthnu.com/en/arxiv/), with short paper summaries |
-| Find a research report, and code that reproduces it | [Library](https://quant.hfthnu.com/en/library/): Chinese broker research, research from international firms, journal and conference papers, open-source projects |
+| Find a research report, and code that reproduces it | [Library](https://quant.hfthnu.com/en/library/): sell-side research from Chinese brokers, research from international firms, journal and conference papers, open-source projects |
 | See who raised money and what regulators decided | [Deals](https://quant.hfthnu.com/en/capital/) and [Regulation](https://quant.hfthnu.com/en/regulation/), with sources |
 | Work through a full quant study from scratch | [Tutorials](https://quant.hfthnu.com/en/tutorials/): one complete project per lecture, with code and exercises (lectures are in Chinese for now) |
 | Let Claude, ChatGPT or Codex query papers, reports and news | [Connect your agent](https://quant.hfthnu.com/en/agent/), or read the [tool reference](../../agent/README.md) |
