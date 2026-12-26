@@ -127,8 +127,44 @@ class ValidateTest(unittest.TestCase):
         self.assertTrue(kept["backtest_notes"]["costs"]["stated"])
         self.assertEqual(kept["equations_from"], "html")
 
+    def test_benchmark_lists_every_model_score(self):
+        bench = dict(META, paper_type="benchmark")
+        def answer(rows, **extra):
+            a = copy.deepcopy(ANSWER)
+            a["parts"] = [{"kind": "scale", "name_zh": "规模", "name_en": "Scale", "body_zh": "沪深 300 成分股。", "body_en": "CSI 300 stocks."}]
+            a["results"] = []
+            a["scores"] = [dict({"table": "Table 2", "dataset": "CSI 300", "metric": "RankIC", "better": "higher", "rows": rows}, **extra)]
+            return a
+        rows = [{"model": "LSTM", "value": "0.041"}, {"model": "GRU", "value": "0.050"}, {"model": "AlphaNet", "value": "0.058"}]
+        kept = study.validate(answer(rows), bench, doc())
+        self.assertEqual([r["model"] for r in kept["scores"][0]["rows"]], ["LSTM", "GRU", "AlphaNet"])
+        self.assertNotIn("results", kept)
+        self.assertEqual(study.version(kept["type"]), 3)
+        with self.assertRaises(study.StudyError) as caught:
+            study.validate(answer([{"model": "LSTM", "value": "0.044"}, {"model": "GRU", "value": "0.050"}]), bench, doc())
+        self.assertIn("0.044 is not in Table 2", str(caught.exception))
+        dashed = rows + [{"model": "Sharpe", "value": "–"}]   # a model the table gives no number is left out
+        self.assertEqual(len(study.validate(answer(dashed), bench, doc())["scores"][0]["rows"]), 3)
+        with self.assertRaises(study.StudyError) as caught:
+            study.validate(answer(rows[:1]), bench, doc())
+        self.assertIn("at least 2", str(caught.exception))
+        with self.assertRaises(study.StudyError) as caught:
+            study.validate(answer([]) | {"scores": []}, bench, doc())
+        self.assertIn("scores is empty", str(caught.exception))
+        # The instructions ask a benchmark for scores, not for ours against a baseline.
+        self.assertIn('"scores"', study.instructions("benchmark", "html"))
+        self.assertNotIn('"scores"', study.instructions("method", "html"))
+
     def test_title_must_match(self):
         self.rejects(lambda a: a.update(title="Another paper"), "title")
+
+    def test_retitled_paper_and_no_data_without_experiments(self):
+        # The radar kept an older title; the title printed in the full text is accepted too.
+        older = dict(META, title="AlphaNet: an Older Title")
+        self.assertEqual(study.validate(copy.deepcopy(ANSWER), older, doc())["type"], "method")
+        # A framework paper with no experiment may list no data; one with results may not.
+        self.assertEqual(self.check(lambda a: a.update(data=[], results=[]))["data"], [])
+        self.rejects(lambda a: a.update(data=[]), "data is empty")
 
     def test_number_not_in_paper(self):
         self.rejects(lambda a: a["data"][0].update(split_zh="2018 至 2020 年训练"), "numbers not written")
@@ -158,6 +194,55 @@ class ValidateTest(unittest.TestCase):
             a["parts"][1]["body_zh"] = "损失：\n\n$$\\mathcal{L} = \\sum_i p_i^2$$"
             a["parts"][1]["body_en"] = "Loss:\n\n$$\\mathcal{L} = \\sum_i p_i^2$$"
         self.rejects(change, "not one of the paper's")
+
+    def test_market_may_be_empty_and_long_lists_are_cut(self):
+        def change(a):
+            a["data"][0]["market_zh"] = a["data"][0]["market_en"] = ""
+            a["limitations"] = [{"zh": "样本有限", "en": "A small sample"}] * 12
+        kept = self.check(change)
+        self.assertNotIn("market_zh", kept["data"][0])
+        self.assertEqual(len(kept["limitations"]), 8)
+
+        def too_many(a):
+            a["baselines"] = ["LSTM", "GRU"] * 31
+        with self.assertRaises(study.StudyError):
+            self.check(too_many)
+
+    def test_a_later_retry_wins_whatever_its_file_name(self):
+        import json, os, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "html").mkdir()
+            (d / "html" / "2601.00001.html").write_text(HTML, encoding="utf-8")
+            fulltext.parse_all(d)
+            bad = copy.deepcopy(ANSWER)
+            bad["baselines"] = ["NoSuchNet"]
+            (d / "answer_w01_001.json").write_text(json.dumps({"answers": [bad]}), encoding="utf-8")
+            (d / "answer_r1_001.json").write_text(json.dumps({"answers": [ANSWER]}), encoding="utf-8")
+            os.utime(d / "answer_w01_001.json", (1000, 1000))     # the first attempt, written earlier
+            meta = {"2601.00001": META}
+            self.assertEqual(study.import_answers(meta, d, "test")["kept"], 1)
+            self.assertIn("2601.00001", json.loads((d / "study.json").read_text()))
+            self.assertEqual(json.loads((d / "rejected.json").read_text()), {})
+
+    def test_math_names_match_their_latex(self):
+        self.assertEqual(study._letters("Ψ"), study._letters("$\\Psi$"))
+        self.assertEqual(study._letters("NLL_act"), study._letters("$\\text{NLL}_{\\text{act}}$"))
+        self.assertEqual(study._letters("Sharpe ratio"), "sharperatio")
+        self.assertEqual(study._letters("\\item list"), "itemlist")
+
+    def test_every_problem_is_reported_at_once(self):
+        def change(a):
+            a["baselines"] = ["LSTM", "GRU", "NoSuchNet"]
+            a["data"][0]["name"] = "a data set of my own naming"
+            a["backtest"] = "maybe"
+        with self.assertRaises(study.StudyError) as caught:
+            self.check(change)
+        text = str(caught.exception)
+        self.assertTrue(text.startswith("3 problems"))
+        for part in ("NoSuchNet", "data[0].name", "backtest must be"):
+            self.assertIn(part, text)
 
     def test_data_sentence_must_be_copied(self):
         self.rejects(lambda a: a["data"][0].update(written="The authors gather stock prices for the biggest Chinese firms over several years"),
@@ -257,6 +342,28 @@ class StrongestTest(unittest.TestCase):
         self.assertEqual(study._value("0.208 $\\pm$ 0.059"), 0.208)
         self.assertEqual(study._value("71.40 (+26.5)"), 71.4)
         self.assertIsNone(study._value("(17/20,"))
+
+    def test_leading_dot_panels_stacked_tables_and_settings(self):
+        doc = {"text": "Results on ECL. The horizon is 192 steps.", "sections": [], "tables": [
+            {"label": "Table 3", "rows": [["Model", "AUC"], ["Logistic", ".749"], ["Ours", ".769"], ["Teacher", ".801"]]},
+            {"label": "Table 4", "rows": [["Model", "Ret"], ["Ours", "56.1"], ["MacroHFT", "50.2"],
+                                          ["Ours", "60.3"], ["MacroHFT", "59.1"], ["DQN", "58.0"]]}]}
+        paper = study.Paper(doc)
+        self.assertEqual(study._tokens(".769"), ["0.769"])
+        self.assertEqual(study._value("$-$ .052"), -0.052)
+        self.assertIn("0.769", paper.table_numbers("Table 3"))
+        self.assertEqual(paper.table_key("Table 3, Panel A"), "table 3")
+        self.assertEqual(paper.table_key("Table 3 (k=25)"), "table 3")
+        self.assertIsNone(paper.table_key("Table 9"))
+        self.assertEqual(study.stronger_rows(paper, "Table 3", ".769", ".749", "higher", ["Logistic", "Teacher"], "Logistic"),
+                         "Teacher .801")
+        # two stacked sub-tables: MacroHFT twice in one column, not compared
+        self.assertEqual(study.stronger_rows(paper, "Table 4", "56.1", "50.2", "higher", ["MacroHFT", "DQN"], "MacroHFT"), "")
+        self.assertEqual(study._setting_name("ECL, h=192", "x", paper), "ECL, h=192")
+        with self.assertRaises(study.StudyError):
+            study._setting_name("ECL, h=720", "x", paper)
+        with self.assertRaises(study.StudyError):
+            study._setting_name("ECL, long horizon", "x", paper)
 
     def test_grouped_rows_and_names(self):
         # The ticker names a group only on its first row; GOOG's PPO is another data set.

@@ -22,8 +22,11 @@ const facts = (d) => [
   ['use', d.uses.map((u) => label('uses', u)).join(isZh.value ? '、' : ', ')],
 ].filter(([, v]) => v)
 const availability = (d) => (d.public === true ? t('paperStudy.public') : d.public === false ? t('paperStudy.private') : t('paperStudy.publicUnknown'))
-const head = ['table', 'dataset', 'metric', 'ours', 'baseline', 'value'].map((key) => t(`paperStudy.resultHead.${key}`))
-const hasExperiments = s.baselines.length || s.metrics.length || s.results.length || s.ablations.length || s.setup
+// An empirical paper compares a result of interest with another estimate or group, not a method with baselines.
+const headGroup = s.kind === 'empirical' || s.kind === 'benchmark' ? 'resultHeadEmpirical' : 'resultHead'
+const head = ['table', 'dataset', 'metric', 'ours', 'baseline', 'value'].map((key) => t(`paperStudy.${headGroup}.${key}`))
+const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.length || s.metrics.length || s.results.length
+  || s.ablations.length || s.setup
 </script>
 
 <template>
@@ -67,8 +70,24 @@ const hasExperiments = s.baselines.length || s.metrics.length || s.results.lengt
 
   <section v-if="hasExperiments" class="rs" aria-labelledby="rs-exp-h">
     <h2 id="rs-exp-h">{{ t('paperStudy.experimentTitle') }}</h2>
-    <template v-if="s.results.length">
-      <h3>{{ t('paperStudy.results') }}</h3>
+    <template v-if="s.findings.length">
+      <h3>{{ t('paperStudy.findings') }}</h3>
+      <ul class="rs-items"><li v-for="(item, index) in s.findings" :key="index"><strong v-html="item.name" /><Rich :blocks="item.body" /></li></ul>
+    </template>
+    <template v-if="s.scoreTables.length">
+      <h3>{{ t('paperStudy.scores') }}</h3>
+      <div v-for="table in s.scoreTables" :key="table.table" class="rs-score">
+        <p class="rs-score-label">{{ table.table }}</p>
+        <div class="rs-table-wrap">
+          <table class="rs-table">
+            <thead><tr><th scope="col">{{ t('paperStudy.model') }}</th><th v-for="(c, k) in table.columns" :key="k" scope="col"><span lang="en" v-html="c.dataset" /><span class="rs-better"><span lang="en" v-html="c.metric" /><template v-if="c.better">{{ isZh ? '，' : ', ' }}{{ t(`paperStudy.better.${c.better}`) }}</template></span></th></tr></thead>
+            <tbody><tr v-for="row in table.rows" :key="row.key"><td lang="en" v-html="row.model" /><td v-for="(cell, k) in row.cells" :key="k" class="rs-num" :class="{ 'rs-win': cell.best }" v-html="cell.html" /></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </template>
+    <template v-else-if="s.results.length">
+      <h3>{{ t(s.kind === 'empirical' ? 'paperStudy.keyNumbers' : 'paperStudy.results') }}</h3>
       <div class="rs-table-wrap">
         <table class="rs-table">
           <thead><tr><th v-for="name in head" :key="name" scope="col">{{ name }}</th></tr></thead>
@@ -77,7 +96,7 @@ const hasExperiments = s.baselines.length || s.metrics.length || s.results.lengt
       </div>
     </template>
     <template v-if="s.baselines.length">
-      <h3>{{ t('paperStudy.baselines') }}</h3>
+      <h3>{{ t(s.kind === 'benchmark' ? 'paperStudy.evaluated' : s.kind === 'empirical' ? 'paperStudy.resultHeadEmpirical.baseline' : 'paperStudy.baselines') }}</h3>
       <p class="rs-inline" lang="en" v-html="s.baselines.join(' · ')" />
     </template>
     <template v-if="s.metrics.length">
@@ -163,6 +182,9 @@ const hasExperiments = s.baselines.length || s.metrics.length || s.results.lengt
 .rs-wrap { overflow-wrap: anywhere; }
 .rs-better { display: block; color: var(--muted); font-size: 12.5px; line-height: 18px; }
 .rs-win { font-weight: 600; }
+.rs-score + .rs-score { margin-block-start: 14px; }
+.rs-score-label { margin-block-end: 6px !important; color: var(--muted); font-size: 13px; line-height: 20px; }
+.rs-table th .rs-better { font-weight: 400; }
 .rs-lose { color: var(--muted); }
 .rs-note { margin-block-start: 16px !important; padding-block-start: 12px; border-block-start: 1px solid var(--rule); color: var(--muted); font-size: 13px; line-height: 21px; }
 @media (min-width: 960px) {

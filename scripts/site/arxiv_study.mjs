@@ -21,7 +21,8 @@ const PART_ORDER = ['module', 'objective', 'architecture', 'deployment', 'evalua
 export const BACKTEST_ORDER = ['period', 'time_split', 'costs', 'slippage', 'rebalance', 'survivorship', 'constraints', 'benchmark']
 
 /**
- * { question, task: { input, output, horizon }, data: [...], groups: [{ kind, items: [{ name, body }] }],
+ * { kind, findings: [{ name, body }] (empirical papers), scoreTables: [{ table, columns, rows }] (benchmarks),
+ *   question, task: { input, output, horizon }, data: [...], groups: [{ kind, items: [{ name, body }] }],
  *   baselines, metrics: [{ name, how }], results, ablations, setup, contributions, limitations,
  *   code, llm, backtest: [{ key, stated, text, where }] | null, fromPdf } — or null without an entry.
  * Labels (kinds, frequencies, uses) are left as ids for the page to name in its language. The texts the
@@ -59,6 +60,31 @@ function resultView(r, inline) {
     ours: valueHtml(r.ours, inline), baseline: inline(r.baseline), value: valueHtml(r.baseline_value, inline), win }
 }
 
+// A benchmark's scores (study.py "scores"), one table per paper table: models as rows, its data set and metric
+// pairs as columns, the best value of each column marked.
+function scoreTables(scores, inline) {
+  const tables = []
+  for (const group of scores || []) {
+    let table = tables.find((t) => t.table === group.table)
+    if (!table) tables.push(table = { table: group.table, columns: [], rows: [] })
+    const column = table.columns.length
+    table.columns.push({ dataset: inline(group.dataset), metric: inline(group.metric), better: group.better || '' })
+    const values = (group.rows || []).map((r) => resultNumber(r.value))
+    const known = values.filter((v) => v !== null)
+    const best = known.length > 1 && (group.better === 'higher' || group.better === 'lower')
+      ? (group.better === 'higher' ? Math.max(...known) : Math.min(...known)) : null
+    ;(group.rows || []).forEach((r, k) => {
+      let row = table.rows.find((x) => x.key === r.model)
+      if (!row) table.rows.push(row = { key: r.model, model: inline(r.model), cells: [] })
+      row.cells[column] = { html: valueHtml(r.value, inline), best: best !== null && values[k] === best }
+    })
+  }
+  for (const table of tables) {
+    for (const row of table.rows) row.cells = table.columns.map((_, k) => row.cells[k] || { html: '', best: false })
+  }
+  return tables
+}
+
 export function studyView(entry, code = 'zh', tex = null) {
   if (!entry) return null
   const zh = code === 'zh'
@@ -73,6 +99,9 @@ export function studyView(entry, code = 'zh', tex = null) {
     group.items.push({ name: pick(part, 'name'), body: richBlocks(String((zh ? part.body_zh : part.body_en) || ''), tex) })
   }
   groups.sort((a, b) => PART_ORDER.indexOf(a.kind) - PART_ORDER.indexOf(b.kind))
+  // An empirical paper's findings head its experiments (main findings), not its method.
+  const findingAt = entry.type === 'empirical' ? groups.findIndex((g) => g.kind === 'finding') : -1
+  const findings = findingAt >= 0 ? groups.splice(findingAt, 1)[0].items : []
   const notes = entry.backtest && entry.backtest_notes
     ? BACKTEST_ORDER.map((key) => {
       const note = entry.backtest_notes[key] || {}
@@ -80,6 +109,9 @@ export function studyView(entry, code = 'zh', tex = null) {
     })
     : null
   return {
+    kind: entry.type || 'method',
+    findings,
+    scoreTables: scoreTables(entry.scores, inline),
     question: pick(entry, 'question'),
     task: { input: pick(entry.task, 'input'), output: pick(entry.task, 'output'), horizon: pick(entry.task, 'horizon') },
     data: (entry.data || []).map((d) => ({

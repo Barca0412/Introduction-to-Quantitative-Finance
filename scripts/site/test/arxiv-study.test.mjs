@@ -55,3 +55,27 @@ test('results: the better number of the two is marked, whichever way the metric 
   ] }, 'zh', tex)
   assert.deepEqual(view.results.map((r) => r.win), ['base', 'ours'])
 })
+
+test('benchmarks: one score table per paper table, the best of each column marked', () => {
+  const view = studyView({ ...ENTRY, type: 'benchmark', results: [], scores: [
+    { table: 'Table 2', dataset: 'FinQA', metric: 'Accuracy', better: 'higher', rows: [{ model: 'GPT-5', value: '71.2' }, { model: 'Human', value: '88.0' }] },
+    { table: 'Table 2', dataset: 'TAT-QA', metric: 'Accuracy', better: 'higher', rows: [{ model: 'Human', value: '90.1' }, { model: 'GPT-5', value: '93.4' }] },
+    { table: 'Table 3', dataset: 'FinQA', metric: 'Cost', better: 'lower', rows: [{ model: 'GPT-5', value: '1.2' }, { model: 'Small', value: '0.3' }] },
+  ] }, 'zh', tex)
+  assert.equal(view.kind, 'benchmark')
+  assert.deepEqual(view.scoreTables.map((t) => t.table), ['Table 2', 'Table 3'])
+  const [first, second] = view.scoreTables
+  assert.deepEqual(first.rows.map((r) => r.key), ['GPT-5', 'Human'])
+  assert.deepEqual(first.rows.map((r) => r.cells.map((c) => c.best)), [[false, true], [true, false]])
+  assert.deepEqual(second.rows.map((r) => r.cells[0].best), [false, true])
+})
+
+test('empirical papers: their findings move from the method to the experiments', () => {
+  const view = studyView({ ...ENTRY, type: 'empirical', parts: [
+    { kind: 'procedure', name_zh: '步骤', name_en: 'Steps', body_zh: '回归', body_en: 'Regress' },
+    { kind: 'finding', name_zh: '发现', name_en: 'Finding', body_zh: '新闻解释三成', body_en: 'News explains a third' },
+  ] }, 'zh', tex)
+  assert.deepEqual(view.groups.map((g) => g.kind), ['procedure'])
+  assert.equal(view.findings[0].name, '发现')
+  assert.equal(studyView(ENTRY, 'zh', tex).findings.length, 0)
+})
