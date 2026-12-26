@@ -228,6 +228,7 @@ def validate(raw: Any, item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]
     if invented:
         raise EnrichError(f"summary_zh has numbers not in the title or summary: {', '.join(invented)}")
     summary_en = re.sub(r"\s+", " ", str(raw.get("summary_en") or "")).strip()
+    summary_en = store.outlet_names(summary_en, item.get("source_name"), item.get("title"), item.get("summary"), summary)
     if relevance >= 2 and not summary_en:
         raise EnrichError("summary_en is required when relevance >= 2")
     if len(summary_en) > SUMMARY_EN_MAX:
