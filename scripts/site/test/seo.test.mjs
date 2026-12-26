@@ -71,7 +71,7 @@ test('llms.txt opens with FinPaperRadar in one sentence, with the manifest numbe
   assert.match(quote[0], /^> FinPaperRadar is a free, daily-updated index of AI-in-finance research papers .*: 471 papers as of 2026-11-30, each with a structured summary in Chinese \(English for 300 so far\)\.$/)
   assert.match(quote[1], /^> FinPaperRadar（AI × 金融论文雷达）每天更新.*截至 2026-11-30 共 471 篇，每篇附中文（已有 300 篇附英文）结构化总结。$/)
   assert.equal(quote.length, 2)
-  assert.ok(llms.indexOf('> FinPaperRadar is') < llms.indexOf('The site also has'))
+  assert.ok(llms.indexOf('> FinPaperRadar is') < llms.indexOf('The site also covers'))
   assert.match(llmsText('https://quant.hfthnu.com', { facts: { ...facts, english: 471 } }), /each with a structured summary in English and Chinese\./)
   assert.ok(llms.includes('(https://huggingface.co/datasets/org/data)'))
   assert.doesNotMatch(llmsText('https://quant.hfthnu.com'), /截至|as of|huggingface/)

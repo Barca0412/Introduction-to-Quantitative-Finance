@@ -37,4 +37,4 @@ A survey of factor mining with genetic programming is in progress (by the Hunan 
 ## Factor mining with neural networks
 
 - [Neural networks for factor mining: theory](https://hnufintech.feishu.cn/wiki/AVbfw2uOjiMXCkklmnRcyFlInYc) (by the Hunan University FinTech Association, Feishu document, in Chinese)
-- [Mining factors with neural networks](https://hnufintech.feishu.cn/wiki/PkCdw7MpKixStVkyIHwcTVhKngh): a collection of broker research reports on neural-network factor mining (by the Hunan University FinTech Association, Feishu document, in Chinese)
+- [Mining factors with neural networks](https://hnufintech.feishu.cn/wiki/PkCdw7MpKixStVkyIHwcTVhKngh): a collection of sell-side research reports on neural-network factor mining (by the Hunan University FinTech Association, Feishu document, in Chinese)

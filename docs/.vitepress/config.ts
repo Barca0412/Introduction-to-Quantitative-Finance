@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { loadRegistry, publishedPages } from '../../scripts/site/registry.mjs'
 import { parse as parseYaml } from 'yaml'
 import { siteBase, siteOrigin, writeSeoFiles } from '../../scripts/site/seo.mjs'
+import { breadcrumbOf } from '../../scripts/site/breadcrumbs.mjs'
 import { methodNav } from '../../scripts/site/routes.mjs'
 import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, localizeRelativePath, splitLocale } from './locales.mjs'
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
@@ -55,7 +56,6 @@ const TEXT: Record<string, Record<string, any>> = {
     description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
     ogAlt: 'AI+金融与量化研究资源站：量化研究资源与 AI × 金融论文雷达',
     org: '湖南大学金融科技协会 Quant Group',
-    sections: { tutorials: '教程', wiki: '知识库', library: '资料库', arxiv: '论文雷达', resources: '研究方法', contact: '投稿与联系', about: '关于', careers: '求职' },
     all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '资料库', radar: 'FinPaperRadar 论文雷达', aboutCite: '关于与引用',
     reports: '卖方投研报告', papers: '金融经济期刊与工作论文', overseas: '海外机构研究', conferences: '会议论文', scholars: '学者名录', opensource: '开源项目', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     credits: '致谢与来源',
@@ -72,9 +72,8 @@ const TEXT: Record<string, Record<string, any>> = {
     description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
     ogAlt: 'AI + Finance & Quant Research Resources: quant research resources and the AI × finance paper radar',
     org: 'Hunan University FinTech Association, Quant Group',
-    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Research methods', contact: 'Contribute and contact', about: 'About', careers: 'Careers' },
     all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', aboutCite: 'About & citation',
-    reports: 'Chinese broker reports', papers: 'Finance & economics journals', overseas: 'International research', conferences: 'Conference papers', scholars: 'Scholar directory', opensource: 'Open-source projects', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
+    reports: 'Sell-side research reports', papers: 'Finance & economics journals', overseas: 'International research', conferences: 'Conference papers', scholars: 'Scholar directory', opensource: 'Open-source projects', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     credits: 'Credits & sources',
     search: { button: 'Search', details: 'Show details', reset: 'Clear', back: 'Close', none: 'No results for', select: 'to select', navigate: 'to navigate', close: 'to close' },
     labels: { sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top', darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light mode', darkModeSwitchTitle: 'Switch to dark mode', langMenuLabel: 'Language' },
@@ -158,7 +157,6 @@ const weekOf = (inside: string) => WEEKS.get(String(inside).match(/^\/?arxiv\/we
 const pagePath = (relativePath: string) =>
   relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
 
-// Breadcrumb labels for the top-level sections.
 // Lectures for the /tutorials/ sidebar, read from each lecture's frontmatter
 // (same rule as tutorials.data.js: a `tutorial:` block and not draft).
 const TUTORIALS_DIR = join(dirname(new URL(import.meta.url).pathname), '..', 'tutorials')
@@ -436,7 +434,7 @@ export default defineConfig({
     writeSnapshot(join(outDir, 'data/v1'), publicDatasets(BUILT_AT, ORIGIN), publicExtras())
     // Each direction and question page again as Markdown and JSON, next to the page.
     writeTopicFiles(outDir, LOCALE_CODES, ORIGIN)
-    writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })
+    writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS, lectures: LECTURES.map((l) => ({ title: l.title, titleEn: l.t.title_en || '' })) })
     if (PAGE_DATES.size) writeFileSync(join(outDir, PAGE_DATES_FILE), pageDatesJson(PAGE_DATES, BUILT_AT))
     // RSS of the newest papers, one per language (links to the main site's paper pages).
     for (const l of LOCALES) {
@@ -652,16 +650,14 @@ export default defineConfig({
         publisher: { '@id': `${SITE}#org` }
       }
     ]
-    // Breadcrumb: home > section > page (section pages stop at the section).
-    const section = inside.split('/')[0]
-    if (!isHome && x.sections[section]) {
-      // /resources/ is a redirect now: its section (研究方法) starts at the first method note.
-      const sectionUrl = section === 'resources' ? `${home}resources/method-framework` : `${home}${section}${section === 'about' ? '' : '/'}`
-      const crumbs = [{ name: x.siteName, url: home }, { name: x.sections[section], url: sectionUrl }]
-      if (inside !== section && inside !== `${section}/`) crumbs.push({ name: pageData.title || title, url })
+    // Breadcrumb: home › section › section page › this page, as the header and section bar group the site
+    // (scripts/site/breadcrumbs.mjs; section pages and overviews stop at themselves).
+    // The page's own name: its heading (`title`) when the front matter gives a separate seoTitle.
+    const crumbs = breadcrumbOf(inside, locale.code, (pageData.frontmatter.seoTitle && pageData.frontmatter.title) || pageData.title || title)
+    if (crumbs.length > 1) {
       graph.push({
         '@type': 'BreadcrumbList',
-        itemListElement: crumbs.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, item: c.url }))
+        itemListElement: crumbs.map((c, k) => ({ '@type': 'ListItem', position: k + 1, name: c.name, item: `${ORIGIN}${c.path}` }))
       })
     }
     // Knowledge-base concept pages with a `wiki:` block are TechArticles too.

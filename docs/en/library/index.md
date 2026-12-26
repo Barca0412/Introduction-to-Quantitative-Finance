@@ -2,8 +2,8 @@
 layout: page
 sidebar: false
 title: Library
-seoTitle: "Chinese Broker Quant Research Reports: Factors, Timing, AI"
-description: "Quant research reports in Chinese from Huatai, Haitong and other brokers on factors, market timing and AI. Filter by broker or date; some come with code."
+seoTitle: "China Sell-Side Quant Research: Factors, Market Timing & AI"
+description: "Sell-side quant research in Chinese from Huatai, Haitong and other brokers on factors, market timing and AI. Filter by broker or date; some include code."
 ---
 
 <ReportCatalog />
