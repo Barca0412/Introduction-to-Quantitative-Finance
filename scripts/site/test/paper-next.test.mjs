@@ -137,7 +137,7 @@ test('reader tracking: load bands, marks once each, abandon and exit', async () 
 
   let clock = 0
   const sent = []
-  const r = createReadTracker({ file: '2612.16415.pdf', from: 'arxiv', track: (n, d) => sent.push([n, d]), now: () => clock })
+  const r = createReadTracker({ file: '2612.16415.pdf', from: 'arxiv', track: (n, d) => { if (n !== 'reader-pages') sent.push([n, d]) }, now: () => clock })
   r.page(5) // before the PDF is on screen: ignored
   clock = 3200
   r.ready(11)
@@ -181,4 +181,38 @@ test('reader tracking: the source can change once the site copy fails', async ()
   r.ready(10)
   assert.equal(sent[0][0], 'reader-ready')
   assert.equal(sent[0][1].from, 'arxiv')
+})
+
+test('reader tracking: every page turned to, in order, with the seconds on it', async () => {
+  const { createReadTracker } = await import('../../../docs/.vitepress/theme/components/library/readerTracking.mjs')
+  const make = (file) => {
+    const sent = []
+    const r = createReadTracker({ file, from: 'arxiv', view: 'abc', track: (n, d) => { if (n === 'reader-pages') sent.push(d) }, now: () => 0 })
+    const stay = (page, s) => { r.page(page); for (let i = 0; i < s; i++) r.tick(1) }
+    return { r, sent, stay }
+  }
+  const a = make('a.pdf')
+  a.r.ready(20)
+  a.stay(1, 10); a.stay(2, 0); a.stay(3, 20); a.stay(2, 5) // page 2 passed at once, then turned back to
+  a.r.flush() // to the background, in the middle of page 2
+  a.r.flush() // nothing new: nothing sent
+  a.stay(2, 1); a.stay(4, 3)
+  a.r.exit('back')
+  assert.deepEqual(a.sent.map(({ view, seq, trail, secs }) => [view, seq, trail, secs]), [
+    ['abc', 1, '1:10 2:0 3:20 2:5', 35],
+    ['abc', 2, '2:1 4:3', 4],
+  ])
+  const long = make('b.pdf')
+  long.r.ready(300)
+  for (let p = 1; p <= 300; p++) long.stay(p, p % 3)
+  long.r.leave()
+  assert.ok(long.sent.every((d) => d.trail.length <= 500))
+  // a page that was in view when a line was sent goes on in the next one
+  const order = long.sent.map((d) => d.trail).join(' ').split(' ').map((s) => Number(s.split(':')[0]))
+  assert.deepEqual(order.filter((p, i) => p !== order[i - 1]), Array.from({ length: 300 }, (_, i) => i + 1))
+  assert.equal(long.sent.reduce((n, d) => n + d.secs, 0), 300)
+  const none = make('c.pdf')
+  none.r.ready(9)
+  none.r.leave()
+  assert.deepEqual(none.sent, [])
 })
