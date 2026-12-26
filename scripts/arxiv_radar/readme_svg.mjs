@@ -97,17 +97,16 @@ function easternTime(isoDateTime) {
 export const STRINGS = {
   zh: {
     hero: {
-      title: 'AI+金融与量化研究资源站 · Introduction to Quantitative Finance',
+      title: 'AI+金融开放平台 · Introduction to Quantitative Finance',
       head: [
-        { text: 'AI+金融与量化研究资源站', y: 156, size: 46, weight: 700, spacing: -1 },
-        { text: 'Introduction to Quantitative Finance', y: 196, size: 21, muted: true },
-        { text: '量化课程讲义、资料库，', y: 248, size: 21 },
-        { text: '和每天更新的 AI × 金融论文雷达', y: 280, size: 21 },
+        { text: 'AI+金融开放平台', y: 150, size: 52, weight: 700, spacing: -1 },
+        { text: 'Agent 时代的金融数据基础设施', y: 204, size: 29, weight: 600 },
+        { text: '让你的 Agent 更懂金融', y: 246, size: 21 },
       ],
       cells: [
-        { unit: '讲', label: '讲义，每讲一个完整项目' },
-        { unit: '份', label: '卖方金工研报' },
-        { unit: '篇', label: '雷达收录 AI × 金融论文' },
+        { unit: '篇', label: 'AI × 金融论文，每日更新' },
+        { unit: '份', label: '卖方投研报告' },
+        { unit: '家', label: '有投融资记录的公司' },
         { unit: '篇', label: '开放数据集论文' },
       ],
       fresh: (latest) => `每天自动更新 · 论文数据截至 ${latest}`,
@@ -153,17 +152,17 @@ export const STRINGS = {
   },
   en: {
     hero: {
-      title: 'Introduction to Quantitative Finance · AI+金融与量化研究资源站',
+      title: 'AI + Finance Open Platform · Introduction to Quantitative Finance',
       head: [
-        { text: 'Introduction to', y: 128, size: 50, weight: 700, spacing: -1 },
-        { text: 'Quantitative Finance', y: 182, size: 50, weight: 700, spacing: -1 },
-        { text: 'Quant course lectures, a report and paper index,', y: 240, size: 21 },
-        { text: 'and a daily AI × finance paper radar', y: 272, size: 21 },
+        { text: 'AI + Finance Open Platform', y: 146, size: 42, weight: 700, spacing: -1 },
+        { text: 'The financial data infrastructure', y: 198, size: 27, weight: 600 },
+        { text: 'for the agent era', y: 232, size: 27, weight: 600 },
+        { text: 'Make your agents more fluent in finance', y: 272, size: 21 },
       ],
       cells: [
-        { unit: 'lectures', label: 'Hands-on projects' },
-        { unit: 'reports', label: 'Sell-side quant research' },
-        { unit: 'papers', label: 'AI × finance, on the site' },
+        { unit: 'papers', label: 'AI × finance, daily' },
+        { unit: 'reports', label: 'Chinese broker research' },
+        { unit: 'companies', label: 'With deals on record' },
         { unit: 'papers', label: 'In the open dataset' },
       ],
       fresh: (latest) => `Updated daily · papers through ${latest}`,
@@ -216,10 +215,10 @@ function splitSkipped(schedule) {
 }
 
 /** Top banner: name and what is here on the left, four numbers in 2x2 tiles on the right.
- * `facts`: { lectures, reports, sitePapers, datasetPapers, latest }. */
+ * `facts`: { sitePapers, reports, companies, datasetPapers, latest }. */
 export function heroSvg(facts, lang = 'zh') {
   const S = strings(lang).hero
-  const values = [facts.lectures, facts.reports, facts.sitePapers, facts.datasetPapers].map(fmt)
+  const values = [facts.sitePapers, facts.reports, facts.companies, facts.datasetPapers].map(fmt)
   const fresh = S.fresh(facts.latest || '—')
   const intro = S.head.slice(2).map((h) => h.text).join(' ').replace(/， /, '，')
   const desc = S.sentence([intro.replace(/[。.]$/, ''), S.cells.map((c, i) => S.fact(c, values[i])).join(S.join), fresh])

@@ -36,6 +36,11 @@ def sess(sid, created_days_ago=0, **kw):
 
 
 class PageNames(unittest.TestCase):
+    def test_the_site_name_is_cut_from_page_titles_old_and_new(self):
+        for name in ("AI+金融开放平台", "AI+金融与量化研究资源站"):  # renamed 2026-12-25; older views keep the old name
+            self.assertEqual(c.SITE_SUFFIX.sub("", f"关于与引用 | {name}"), "关于与引用")
+        self.assertEqual(c.SITE_SUFFIX.sub("", "AI+金融开放平台 · AI × 金融论文"), "AI+金融开放平台 · AI × 金融论文")
+
     def test_sections(self):
         self.assertEqual(c.section_of("/"), "首页")
         self.assertEqual(c.section_of("/en/"), "首页")

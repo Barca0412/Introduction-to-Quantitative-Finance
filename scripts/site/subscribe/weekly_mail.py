@@ -64,12 +64,12 @@ SANS = "-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Micro
 SERIF = "Georgia,'Times New Roman','Songti SC',SimSun,serif"
 FOOT_TEXT = "资讯和论文总结由大模型整理，引用请以原文为准。"
 NOTED_TEXT = "为改进选题，本站会记录您点击了信中的哪些链接。"
-SITE_NAME = "AI+金融与量化研究资源站"
+SITE_NAME = "AI+金融开放平台"
 # The site's vision, as settled with the editor on 2026-12-19 (the home page has the same words): not to be reworded.
 VISION = "致力于成为 AI × 金融领域的开放研究基础设施，让人类研究者和 AI Agent 都能够发现、理解、验证已有研究，并拓展研究前沿。"
 VISION_EN = ("We aim to be the open research infrastructure for AI × finance, where human researchers and AI agents can discover, "
              "understand and verify existing research, and extend the research frontier.")
-SITE_NAME_EN = "AI + Finance & Quant Research Resources"
+SITE_NAME_EN = "AI + Finance Open Platform"
 LANGS = ("zh", "en")  # a reader chooses the language of the mail when signing up
 DOMAIN_EN = {
     "asset-pricing": "Asset Pricing", "trading": "Trading", "portfolio-risk": "Portfolio & Risk", "derivatives": "Derivatives",

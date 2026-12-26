@@ -48,12 +48,12 @@ const DOCS_DIR = join(dirname(new URL(import.meta.url).pathname), '..')
 // A language added to locales.mjs needs an entry here too.
 const TEXT: Record<string, Record<string, any>> = {
   zh: {
-    siteName: 'AI+金融与量化研究资源站',
-    // Names the site went by before (renamed 2026-12-12): alternateName in the structured data,
+    siteName: 'AI+金融开放平台',
+    // Names the site went by before (renamed 2026-12-12 and 2026-12-25): alternateName in the structured data,
     // so search engines and AI assistants that know the old name find the same site.
-    formerNames: ['量化研究入门与AI+金融资源站', '量化研究入门与AI+金融', '量化研究入门'],
-    description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
-    ogAlt: 'AI+金融与量化研究资源站：量化研究资源与 AI × 金融论文雷达',
+    formerNames: ['AI+金融与量化研究资源站', '量化研究入门与AI+金融资源站', '量化研究入门与AI+金融', '量化研究入门'],
+    description: 'Agent 时代的金融数据基础设施。汇集全球 AI × 金融领域从学术前沿到业界动态的论文、研报、资讯、投融资与监管信息，论文与资讯每日更新。接入 Claude、ChatGPT，就能直接查论文、研报和资讯，每条附原文链接。',
+    ogAlt: 'AI+金融开放平台：论文、研报、资讯、融资、监管与开源项目',
     org: '湖南大学金融科技协会 Quant Group',
     sections: { tutorials: '教程', wiki: '知识库', library: '资料库', arxiv: '论文雷达', resources: '研究方法', contact: '投稿与联系', about: '关于', careers: '求职' },
     all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '资料库', radar: 'FinPaperRadar 论文雷达', aboutCite: '关于与引用',
@@ -65,12 +65,12 @@ const TEXT: Record<string, Record<string, any>> = {
     notFound: { title: '页面不存在', quote: '这个地址没有对应的页面，可能已经改名或删除。', linkText: '回到首页', linkLabel: '回到首页' }
   },
   en: {
-    siteName: 'AI + Finance & Quant Research Resources',
-    // The English name until 2026-12-19, and still the name of the GitHub repository: alternateName
+    siteName: 'AI + Finance Open Platform',
+    // The English names until 2026-12-25 and until 2026-12-19; the second is still the name of the GitHub repository: alternateName
     // in the structured data, as for the Chinese former names above.
-    formerNames: ['Introduction to Quantitative Finance'],
-    description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
-    ogAlt: 'AI + Finance & Quant Research Resources: quant research resources and the AI × finance paper radar',
+    formerNames: ['AI + Finance & Quant Research Resources', 'Introduction to Quantitative Finance'],
+    description: 'The financial data infrastructure for the agent era: global AI × finance papers, reports, news, deals and regulation, open to Claude and ChatGPT.',
+    ogAlt: 'AI + Finance Open Platform: papers, research reports, news, deals, regulation and open-source projects',
     org: 'Hunan University FinTech Association, Quant Group',
     sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Research methods', contact: 'Contribute and contact', about: 'About', careers: 'Careers' },
     all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', aboutCite: 'About & citation',

@@ -5,20 +5,21 @@ const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`
 
 export default {
   zh: {
-    // The vision: the sentence under the title on both covers. Wording fixed by the owner on 2026-12-19.
-    // "|" marks where a line may end on a wide desktop cover (HomePage.vue splits on it and the bars are
-    // not shown), so that the three lines there end between phrases. On phones and narrow windows the
-    // sentence wraps like any paragraph; the no-break spaces keep "AI × 金融" and "AI Agent" whole.
-    vision: '致力于成为 |AI\u00a0×\u00a0金融领域的|开放研究基础设施，|让人类研究者和 |AI\u00a0Agent |都能够|发现、理解、验证已有研究，|并拓展研究前沿。',
+    // The tagline under the title on both covers, then what it does for the reader.
+    // (The owner's vision sentence of 2026-12-19 is on the about page, word for word.)
+    tagline: 'Agent 时代的金融数据基础设施',
+    taglineSub: '让你的 Agent 更懂金融',
     // The covers (the phone's, and the desktop's intro)
     coverKicker: 'AI × 金融 · 每日更新',
     // Cover title lines; coverAccent is set in yellow. An empty line is left out.
     coverLine1: '',
     coverAccent: 'AI+金融',
-    coverLine3: '与量化研究',
-    coverLine4: '资源站',
-    // What is here today: a small line after the vision.
-    coverLead: '全网 AI × 金融论文和要闻每天更新；研报、开源工具和教程也都在这里。',
+    coverLine3: '',
+    coverLine4: '开放平台',
+    // What is here today, and how an agent gets it. "|" marks where the line ends on the desktop cover (not shown).
+    coverLead: '全球 AI × 金融，从学术前沿到业界动态：|论文和要闻每天更新，还有研报、融资与监管。',
+    // Names only what the MCP can query today; widen it when deals and regulation are added there.
+    coverAgent: '接入 Claude、ChatGPT，直接查论文、研报和资讯，每条附原文链接。',
     coverTop: '今日头条',
     coverRead: ({ n }) => `读今天的 ${n} 条要闻`,
     coverReadNone: '看 AI × 金融资讯',
@@ -93,16 +94,17 @@ export default {
     liveSince: '（自 2026 年 11 月 17 日起）',
   },
   en: {
-    // No-break spaces keep "AI × finance" on one line.
-    vision: 'We aim to be the open research infrastructure for AI\u00a0×\u00a0finance, where human researchers and AI agents can discover, understand and verify existing research, and extend the research frontier.',
+    tagline: 'The financial data infrastructure for the agent era',
+    taglineSub: 'Make your agents more fluent in finance',
     coverKicker: 'AI × finance · updated daily',
-    // The title, as in Chinese: the accent, the rest of the name, then "Resources". The no-break spaces
-    // leave one place to break inside the first two parts: before "&".
+    // The title, as in Chinese: the accent, then the rest of the name. The no-break spaces keep each part
+    // whole, so the title can only break between the two.
     coverLine1: '',
     coverAccent: 'AI\u00a0+\u00a0Finance',
-    coverLine3: ' &\u00a0Quant\u00a0Research',
-    coverLine4: 'Resources',
-    coverLead: 'AI × finance papers and news from around the world, updated daily; plus research reports, open-source tools and tutorials.',
+    coverLine3: '',
+    coverLine4: 'Open\u00a0Platform',
+    coverLead: 'Global AI × finance, from academic research to industry: papers and news updated daily, plus research reports, deals and regulation.',
+    coverAgent: 'Connect Claude or ChatGPT to query papers, reports and news, with a link to every source.',
     coverTop: 'Top story',
     coverRead: ({ n }) => `Read today's ${n} stories`,
     coverReadNone: 'AI × finance news',

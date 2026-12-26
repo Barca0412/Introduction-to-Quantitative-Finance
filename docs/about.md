@@ -2,12 +2,27 @@
 layout: page
 sidebar: false
 title: 关于与引用
-description: AI+金融与量化研究资源站由湖南大学金融科技协会 Quant Group 维护。这里说明内容署名、授权、如何引用本项目和 FinPaperRadar 数据集，以及合作与联系方式。
+description: 平台的定位与内容范围、内容署名与授权方式、本项目及 FinPaperRadar 数据集的引用格式，以及合作与联系方式。
 ---
 
 <SiteArticle>
 
-**AI+金融与量化研究资源站**（原名「量化研究入门与AI+金融」，2026 年 12 月更名）是一个开源的量化研究资源站，由湖南大学金融科技协会 Quant Group 维护。它包括量化研究教程、研究方法笔记、资料库（研报、论文和开源项目），以及每天更新的 FinPaperRadar（AI × 金融论文雷达）。
+**AI+金融开放平台**是 Agent 时代的金融数据基础设施，面向人工智能与金融的交叉领域，覆盖全球学术界与业界，持续收录并整理该领域的学术成果、行业研究、市场动态与监管政策，供从业者、研究人员、学生和 AI Agent 检索、阅读与调用。
+
+**愿景**：致力于成为 AI × 金融领域的开放研究基础设施，让人类研究者和 AI Agent 都能够发现、理解、验证已有研究，并拓展研究前沿。
+
+平台内容分为六个部分：
+
+- **研究**：AI × 金融论文、金融学与经济学期刊论文、金融学会议论文和学者名录，以及国内卖方投研报告和海外机构研究。
+- **资本与产业**：AI × 金融公司的融资、并购、上市与专项基金，以及该领域的机构、研究团队和应用。
+- **资讯**：每日要闻、监管原文与时间线，以及会议征稿和竞赛的截止日期。
+- **全景图**：以图表呈现研究路线的演进、人工智能在金融业务中的分布，以及论文之间的关系。
+- **开源与数据**：开源项目、教程与方法笔记，以及可下载的 FinPaperRadar 论文数据集。
+- **Agent 接入**：通过 MCP 接入一次，Claude、ChatGPT 等 AI 工具即可直接查询论文、卖方投研报告目录、资讯与会议报告，每条附原文链接。
+
+论文与资讯每日更新。论文的分类与概括、资讯的摘要由大语言模型生成，并附原文链接，引用时请以原文为准。
+
+本站曾用名「AI+金融与量化研究资源站」「量化研究入门与AI+金融」，2026 年 12 月改用现名。
 
 ## 内容署名
 
@@ -16,7 +31,7 @@ description: AI+金融与量化研究资源站由湖南大学金融科技协会 
 ## 授权
 
 - 代码：[MIT](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/LICENSE)。
-- 知识库页面和资源点评（本项目自己撰写的文字）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。转载、改编、用于课程或商业用途都可以，注明来自"AI+金融与量化研究资源站"并附上原页面链接即可。
+- 知识库页面和资源点评（本项目自己撰写的文字）：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans)。转载、改编、用于课程或商业用途都可以，注明来自"AI+金融开放平台"并附上原页面链接即可。
 - 讲义：每一讲在开头注明授权方式。
 - FinPaperRadar 数据集：我们生成的标签、中文摘要、评分和向量按 CC BY 4.0 授权；arXiv 元数据本身是 CC0。
 - 研报和论文：版权归原作者和原机构所有，本项目只做学习研究用的索引。
@@ -27,7 +42,7 @@ description: AI+金融与量化研究资源站由湖南大学金融科技协会 
 
 ```bibtex
 @misc{introduction_to_quantitative_finance,
-  title        = {AI+金融与量化研究资源站 (Introduction to Quantitative Finance)},
+  title        = {AI+金融开放平台 (Introduction to Quantitative Finance)},
   author       = {{湖南大学金融科技协会 Quant Group}},
   howpublished = {\url{https://github.com/Barca0412/Introduction-to-Quantitative-Finance}},
   note         = {GitHub repository}

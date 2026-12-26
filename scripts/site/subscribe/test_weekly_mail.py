@@ -241,8 +241,8 @@ class RenderTest(unittest.TestCase):
             self.assertNotIn("cid:", wm.standalone(two))
             self.assertEqual(wm.standalone(two).count("data:image/png;base64,"), 2)
         for mail in (none, two):
-            self.assertRegex(mail["html"], r">AI\+金融与量化研究资源站</div>\s*<div[^>]*><a href=\"https://site.test/\"[^>]*>site.test</a>")
-            self.assertIn("\nAI+金融与量化研究资源站\nhttps://site.test/\n", mail["text"])
+            self.assertRegex(mail["html"], r">AI\+金融开放平台</div>\s*<div[^>]*><a href=\"https://site.test/\"[^>]*>site.test</a>")
+            self.assertIn("\nAI+金融开放平台\nhttps://site.test/\n", mail["text"])
             self.assertNotIn("协会", mail["text"])
             self.assertNotIn("Quant Group", mail["html"] + mail["text"])
         self.assertEqual(set(wm.load_images()), {"wechat-qr", "site-qr"})  # the two pictures kept in mail-assets/
@@ -417,7 +417,7 @@ class SendTest(unittest.TestCase):
                          [("<wechat-qr>", "inline"), ("<site-qr>", "inline")])
         for cid in ("wechat-qr", "site-qr"):
             self.assertIn(f'src="cid:{cid}"', mail.get_body(("html",)).get_content())
-        self.assertEqual(mail.get_body(("plain",)).get_content().count("AI+金融与量化研究资源站"), 1)
+        self.assertEqual(mail.get_body(("plain",)).get_content().count("AI+金融开放平台"), 1)
         self.assertEqual(mail["Subject"], "[测试] AI × 金融周报 第 50 周｜第 1 条要闻")
         self.assertIn("unsubscribe?t=sample-", mail["List-Unsubscribe"])
         self.assertEqual(self.store.sends(WEEK), {})

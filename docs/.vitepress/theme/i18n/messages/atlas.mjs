@@ -79,7 +79,7 @@ export default {
 
     useTitle: '引用与转载',
     useLead: '本页图表与数据采用 CC BY 4.0 许可，可用于论文、课件与研究报告，请注明出处：',
-    citeText: 'AI+金融与量化研究资源站. AI × 金融全景图（{version}）. https://quant.hfthnu.com/atlas/',
+    citeText: 'AI+金融开放平台. AI × 金融全景图（{version}）. https://quant.hfthnu.com/atlas/',
     versions: '全景图每半年发布一版并标注版本号，历史版本予以保留；星标数与被引次数等指标的更新频率更高。',
     criteria4: '综述：系统梳理某一方向的综述或专著，且满足上述影响力或被采用条件。',
     criteria5: '业界实践：由金融机构或金融科技企业正式发布，并有官方公告、技术报告或竞赛页面可查的系统、模型、数据或公开竞赛，包括已投入业务使用的系统与行业大模型，以及以真实业务问题和数据命题的公开竞赛。此类工作的影响难以用论文被引次数衡量。',
@@ -201,7 +201,7 @@ export default {
 
     useTitle: 'Citation and reuse',
     useLead: 'The figures and data on this page are licensed under CC BY 4.0 and may be used in papers, teaching materials and reports with attribution:',
-    citeText: 'AI + Finance & Quant Research Resources. AI × Finance Atlas ({version}). https://quant.hfthnu.com/en/atlas/',
+    citeText: 'AI + Finance Open Platform. AI × Finance Atlas ({version}). https://quant.hfthnu.com/en/atlas/',
     versions: 'A new edition is released every six months with a version number, and earlier editions are retained; stars and citation counts are refreshed more frequently.',
     criteria4: 'Survey: a survey or monograph that systematically reviews a line of research and meets the impact or adoption condition above.',
     criteria5: 'Industry practice: a system, model, dataset or public competition formally released by a financial institution or fintech company and documented by an official announcement, technical report or competition page, including systems and industry language models in business use, and public competitions set on real business problems and data. The influence of such work is poorly captured by citation counts.',

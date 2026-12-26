@@ -113,6 +113,10 @@ ss = _site_stats()
 EXA_PATTERN = getattr(ss, "EXA_PATTERN", EXA_FALLBACK)
 
 
+# The site name at the end of a page title. Views from before 2026-12-25 carry the old name.
+SITE_SUFFIX = re.compile(r"\s*\|\s*AI\+金融(?:开放平台|与量化研究资源站).*$")
+
+
 # ---------------------------------------------------------------- small helpers
 
 
@@ -876,7 +880,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             page_views[p] += 1
             page_visitors[p].add(e["session_id"])
             if e.get("page_title") and p not in titles:
-                titles[p] = re.sub(r"\s*\|\s*AI\+金融与量化研究资源站.*$", "", e["page_title"])
+                titles[p] = SITE_SUFFIX.sub("", e["page_title"])
             lang[site] += 1
             if sec == "研报阅读页":
                 f = query_value(e.get("url_query"), "f")

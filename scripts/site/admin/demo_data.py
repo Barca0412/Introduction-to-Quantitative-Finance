@@ -41,7 +41,7 @@ CREATE TABLE event_data (event_data_id uuid PRIMARY KEY, website_id uuid NOT NUL
 
 WEBSITE = "ed0af5b9-1111-4553-a42e-54cc0ddaeeca"
 PAGES = [
-    ("/", "AI+金融与量化研究资源站", 30),
+    ("/", "AI+金融开放平台", 30),
     ("/research/", "研究", 4),
     ("/arxiv/", "AI × 金融论文雷达", 18),
     ("/arxiv/papers", "全部论文 | 论文雷达", 8),
@@ -72,7 +72,7 @@ PAGES = [
     ("/resources/", "学习资源", 1),  # an old address: counts with 开源项目
     ("/agent/", "Agent 接入", 2),
     ("/about", "关于", 2),
-    ("/en/", "AI + Finance & Quant Research Resources", 5),
+    ("/en/", "AI + Finance Open Platform", 5),
     ("/en/arxiv/", "FinPaperRadar", 4),
     ("/en/arxiv/paper/2412.01234", "A new way to mine factors with LLMs", 2),
     ("/en/library/papers", "Finance & economics journals", 2),
