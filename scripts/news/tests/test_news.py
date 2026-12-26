@@ -393,6 +393,50 @@ class SiteDataTest(unittest.TestCase):
         self.assertFalse(data["weeks"][1]["current"])
         self.assertEqual(data["weeks"][0]["issue"], 2)
 
+    def test_links_put_the_official_release_then_the_earliest_report_first(self):
+        items = [scored(1, "a", "2026-12-02"),
+                 scored(2, "a", "2026-12-01", source_id="bloomberg-markets", published="2026-12-01T09:00:00Z"),
+                 scored(3, "b", "2026-12-02"),
+                 scored(4, "b", "2026-12-03", group="regulator", source_id="fed-press", date_kind="first_seen")]
+        data = site_data.build(items, {}, date(2026, 12, 4), use_llm=False)
+        a = next(e for e in data["events"] if e["key"] == "a")
+        self.assertEqual([l["name_en"] for l in a["links"]], ["Bloomberg", "CNBC"])
+        self.assertEqual((a["origin"], a["links"][0]["published"]), ("earliest", "2026-12-01T09:00:00Z"))
+        b = next(e for e in data["events"] if e["key"] == "b")
+        self.assertEqual((b["origin"], b["links"][0]["name_en"], b["links"][0]["approx"]), ("official", "Federal Reserve", True))
+        self.assertNotIn("approx", b["links"][1])
+        self.assertNotIn("_items", b)
+
+    def test_page_ids_are_kept_across_runs_and_merges(self):
+        ids = {}
+        items = [scored(1, "fed-ai", "2026-12-02"), scored(2, "fed-speech", "2026-12-01"), scored(3, "Bank AI!", "2026-12-03")]
+        data = site_data.build(items, {}, date(2026, 12, 3), use_llm=False, ids=ids)
+        self.assertEqual(sorted(e["id"] for e in data["events"]),
+                         ["2026-12-01-fed-speech", "2026-12-02-fed-ai", "2026-12-03-bank-ai"])
+        self.assertEqual(data["redirects"], {})
+        # the next day both Fed stories are one event (a report merged them) and an earlier report joins
+        merged = [dict(i, event_key="fed-ai") if i["id"] in ("n1", "n2") else i for i in items] + [scored(4, "fed-ai", "2026-11-30")]
+        data = site_data.build(merged, {}, date(2026, 12, 4), use_llm=False, ids=ids)
+        fed = next(e for e in data["events"] if e["key"] == "fed-ai")
+        self.assertEqual(fed["day"], "2026-11-30")
+        # both old ids were first given on 12-03; the alphabetically first one is kept, the other redirects
+        self.assertEqual(fed["id"], "2026-12-01-fed-speech")
+        self.assertEqual(data["redirects"], {"2026-12-02-fed-ai": "2026-12-01-fed-speech"})
+        # split again: the part without a free id gets its old id back from the redirect list
+        data = site_data.build(items, {}, date(2026, 12, 5), use_llm=False, ids=ids)
+        self.assertEqual(sorted(e["id"] for e in data["events"]),
+                         ["2026-12-01-fed-speech", "2026-12-02-fed-ai", "2026-12-03-bank-ai"])
+        self.assertEqual(data["redirects"], {})
+
+    def test_page_ids_never_collide(self):
+        # the same event key in two weeks, and a new id that is already taken by another page
+        items = [scored(1, "openai-ipo", "2026-12-01"), scored(2, "openai-ipo", "2026-12-08")]
+        ids = {"ids": {"2026-12-08-openai-ipo": "2026-12-08"}, "items": {}}
+        data = site_data.build(items, {}, date(2026, 12, 9), use_llm=False, ids=ids)
+        self.assertEqual(sorted(e["id"] for e in data["events"]), ["2026-12-01-openai-ipo", "2026-12-08-openai-ipo-2"])
+        self.assertEqual(site_data.page_id("2026-12-01", "x" * 80), "2026-12-01-" + "x" * 60)
+        self.assertEqual(site_data.page_id("2026-12-01", "--"), "2026-12-01-story")
+
     def test_old_items_without_kind(self):
         self.assertEqual(site_data.kind_of({"section": "regulation"}), "regulation")
         self.assertEqual(site_data.kind_of({"section": "industry"}), "institution")

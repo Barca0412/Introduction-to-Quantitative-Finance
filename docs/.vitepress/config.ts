@@ -28,7 +28,7 @@ import { authorIdOfPath, authorSitePath } from './theme/components/library/journ
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
 import { weekTitle, weekDescription } from './theme/components/radar/weekText.mjs'
 // The news pages (docs/<lang>/news/), from data/news/site.json; on trial until NEWS_LIVE.
-import { newsFeedXml, newsPageContents } from '../../scripts/site/news_pages.mjs'
+import { newsFeedXml, newsPageContents, newsRedirectPaths } from '../../scripts/site/news_pages.mjs'
 import { newsFeedPath, newsIndexed, newsWeekDescription } from './theme/components/news/newsText.mjs'
 import { weeklyDescription } from '../../scripts/site/weekly_digest.mjs'
 // 会议、征稿与竞赛的 .ics 日历（每种语言一份），从 data/events/events.json 生成。
@@ -152,6 +152,9 @@ const ARCHIVE_MONTHS = new Set(archiveSummaries().map((m) => m.id))
 const isArchiveMonth = (inside: string) => ARCHIVE_MONTHS.has(String(inside).match(/^\/?arxiv\/archive\/([^/]+)\/$/)?.[1] || '')
 // News pages (/news/, /news/<week>/) inside a language: indexed only after the trial run.
 const isNewsPage = (inside: string) => /^\/?news(\/|$)/.test(String(inside))
+// Story ids merged into another story (scripts/news/site_data.py): their pages forward to it,
+// carry its canonical address, are noindex and stay out of the sitemap. Site path -> story path.
+const NEWS_REDIRECTS = new Set([...newsRedirectPaths(LOCALE_CODES).keys()].map((p) => p.replace(/\/$/, '')))
 const weekOf = (inside: string) => WEEKS.get(String(inside).match(/^\/?arxiv\/weekly\/([^/]+)\/?(?:index(?:\.md)?)?$/)?.[1] || '') || null
 
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
@@ -469,6 +472,7 @@ export default defineConfig({
       if (journalPageOf(rest) && !journalIndexedIn(locale.code, rest)) return false
       if (weekOf(rest) && !weekOf(rest)!.indexable) return false
       if (isNewsPage(rest) && !newsIndexed(locale.code)) return false
+      if (NEWS_REDIRECTS.has(`/${item.url.replace(/^\//, '')}`.replace(/(\.html)?\/?$/, ''))) return false
       return !SITEMAP_SKIP.some((re) => re.test(rest))
     }).map((item) => {
       const url = item.url.replace(/^\//, '')
@@ -505,6 +509,23 @@ export default defineConfig({
     // The English home and radar-about pages: the five points, with this build's numbers.
     if (FACTS && pageData.relativePath === 'en/index.md') pageData.description = homeMeta(FACTS)
     if (FACTS && pageData.relativePath === 'en/arxiv/about.md') pageData.description = aboutMeta(FACTS)
+    // One news story (/news/item/<id>/): the title is our summary, cut where a search result cuts it.
+    const story = pageData.params?.newsItem
+    if (story) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      const max = code === 'zh' ? 40 : 90
+      const short = story.text.length > max ? `${story.text.slice(0, max - 1).trimEnd()}…` : story.text.replace(/[。.]$/, '')
+      pageData.title = code === 'zh' ? `${short} | AI × 金融资讯` : `${short} | AI in Finance News`
+      pageData.description = pageData.params!.description
+      pageData.titleTemplate = false
+      return
+    }
+    if (pageData.params?.newsRedirect) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = code === 'zh' ? 'AI × 金融资讯' : 'AI in Finance News'
+      pageData.titleTemplate = false
+      return
+    }
     const issue = pageData.params?.news
     if (issue) {
       const code = splitLocale(pageData.relativePath).locale.code
@@ -573,6 +594,12 @@ export default defineConfig({
   },
   transformHead: ({ pageData, title, description }) => {
     if (pageData.isNotFound) return []
+    // A merged-away story id: forward to the story it joined, which is the canonical page.
+    const moved = pageData.params?.newsRedirect
+    if (moved) {
+      const target = `${SITE}${moved.path.replace(/^\//, '')}`
+      return [['link', { rel: 'canonical', href: target }], ['meta', { name: 'robots', content: 'noindex, follow' }], ['meta', { 'http-equiv': 'refresh', content: `0; url=${target}` }]]
+    }
     const path = pagePath(pageData.relativePath)
     const url = `${SITE}${path}`
     const { locale, rest } = splitLocale(pageData.relativePath)
@@ -818,6 +845,28 @@ export default defineConfig({
           ...(journalPaper.doi ? { identifier: `doi:${journalPaper.doi}` } : {}),
           isPartOf: { '@type': 'Periodical', name: journalPaper.journalEn || journalPaper.journal },
         },
+      })
+    }
+    // A news story page is our one-line summary of a story, not the story: a WebPage by this site
+    // about a NewsArticle, the most original report we link (isBasedOn), with the other reports.
+    const story = pageData.params?.newsItem
+    if (story && newsPage) {
+      const report = (r: { url: string, title: string, name: string, published: string }) => ({
+        '@type': 'NewsArticle', '@id': r.url, url: r.url, headline: r.title.length > 110 ? `${r.title.slice(0, 109)}…` : r.title,
+        publisher: { '@type': 'Organization', name: r.name }, ...(r.published ? { datePublished: r.published } : {}),
+      })
+      graph.push({
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: locale.lang,
+        datePublished: story.day,
+        isPartOf: { '@id': `${home}#website` },
+        publisher: { '@id': `${SITE}#org` },
+        isBasedOn: report(story.origin),
+        ...(story.reports.length ? { citation: story.reports.map(report) } : {}),
       })
     }
     // An author's page: a profile page about a person, with the institutions the papers name.
