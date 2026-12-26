@@ -22,6 +22,7 @@
     "registry:stats": "node scripts/site/refresh_stats.mjs",
     "registry:urls": "node scripts/site/gen_resources.mjs --urls",
     "test:site": "node --test scripts/site/test/*.test.mjs",
+    "check": "node scripts/check.mjs",
     "docs:build:dual": "node scripts/site/build_dual.mjs",
     "test:build": "node scripts/site/check_build.mjs"
   },
