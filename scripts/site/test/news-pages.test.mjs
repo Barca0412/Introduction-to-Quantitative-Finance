@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadNews, newsWeekRoutes, newsIndex, newsFeedXml, newsPageContents, readHidden } from '../news_pages.mjs'
+import { eventId, loadNews, newsWeekRoutes, newsIndex, newsFeedXml, newsItemRoutes, newsPageContents, newsRedirectPaths, readHidden } from '../news_pages.mjs'
 import { NEWS_LIVE, newsIndexed, newsRange, newsWeekTitle, newsWeekDescription, newsDay } from '../../../docs/.vitepress/theme/components/news/newsText.mjs'
 import { llmsText } from '../seo.mjs'
 
@@ -15,7 +15,7 @@ const event = (key, day, week, kind, extra = {}) => ({
   domains: [], sources: 1, links: [link('来源', `https://example.com/${key}`)], ...extra,
 })
 
-function fixture(hidden = '') {
+function fixture(hidden = '', extra = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'news-pages-'))
   const site = {
     generated_at: '2026-12-08T03:00:00Z', today: '2026-12-08', since: '2026-11-30',
@@ -31,7 +31,7 @@ function fixture(hidden = '') {
     ],
   }
   const file = join(dir, 'site.json')
-  writeFileSync(file, JSON.stringify(site))
+  writeFileSync(file, JSON.stringify({ ...site, ...extra }))
   const hiddenFile = join(dir, 'hidden.yaml')
   writeFileSync(hiddenFile, hidden)
   return { file, hiddenFile }
@@ -81,12 +81,12 @@ test('the /news/ page: the last 7 days by day, newest first, and every issue', (
   assert.deepEqual(newsIndex('zh', join(tmpdir(), 'missing.json'), hiddenFile).days, [])
 })
 
-test('RSS: one item per story, newest first, linking to the original report', () => {
+test('RSS: one item per story, newest first, linking to the story page', () => {
   const { file, hiddenFile } = fixture()
   const feed = newsFeedXml('en', 'https://quant.hfthnu.com', { file, hiddenFile })
   assert.match(feed, /<atom:link href="https:\/\/quant.hfthnu.com\/en\/news\/feed.xml"/)
   assert.equal((feed.match(/<item>/g) || []).length, 3)
-  assert.match(feed, /<link>https:\/\/cna.example\/bank<\/link>/)
+  assert.match(feed, /<link>https:\/\/quant.hfthnu.com\/en\/news\/item\/2026-12-08-bank\/<\/link>/)
   assert.ok(feed.indexOf('bank in English') < feed.indexOf('pboc in English'))
   // No news data yet: still a valid feed (the pages link to it), just without items.
   const empty = newsFeedXml('zh', 'https://x', { file: join(tmpdir(), 'missing.json'), hiddenFile })
@@ -99,7 +99,48 @@ test('RSS: one item per story, newest first, linking to the original report', ()
 test('page dates cover every news page in both languages', () => {
   const { file, hiddenFile } = fixture()
   const paths = [...newsPageContents(['zh', 'en'], file, hiddenFile).keys()]
-  assert.deepEqual(paths.sort(), ['/en/news/', '/en/news/2026-w49/', '/en/news/2026-w50/', '/news/', '/news/2026-w49/', '/news/2026-w50/'])
+  assert.deepEqual(paths.sort(), ['/en/news/', '/en/news/2026-w49/', '/en/news/2026-w50/',
+    '/en/news/item/2026-12-03-gone/', '/en/news/item/2026-12-04-pboc/', '/en/news/item/2026-12-08-bank/',
+    '/news/', '/news/2026-w49/', '/news/2026-w50/',
+    '/news/item/2026-12-01-zh-only/', '/news/item/2026-12-03-gone/', '/news/item/2026-12-04-pboc/', '/news/item/2026-12-08-bank/'])
+})
+
+test('story pages: one per story and language, the first link as the original, the rest by time', () => {
+  const pboc = ['a', 'b', 'c', 'd'].map((x, i) => ({ ...link(`源${x}`, `https://example.com/pboc-${x}`), published: `2026-12-04T0${i}:30:00Z` }))
+  pboc[0].official = true
+  const { file, hiddenFile } = fixture('urls:\n  - https://example.com/pboc-c\n', {
+    events: [
+      event('pboc', '2026-12-04', '2026-w49', 'regulation', { id: '2026-12-04-pboc', origin: 'official', sources: 4, domains: ['macro-policy'], links: pboc }),
+      event('gone', '2026-12-03', '2026-w49', 'capital', { id: '2026-12-02-gone' }),
+      event('zh-only', '2026-12-01', '2026-w49', 'research', { en: '' }),
+    ],
+    redirects: { '2026-12-03-old': '2026-12-04-pboc', '2026-12-01-x': 'missing' },
+  })
+  const zh = newsItemRoutes('zh', file, hiddenFile, join(tmpdir(), 'no-related.json'))
+  assert.deepEqual(zh.map((r) => r.params.id), ['2026-12-04-pboc', '2026-12-02-gone', '2026-12-01-zh-only', '2026-12-03-old'])
+  const item = zh[0].params.newsItem
+  assert.equal(item.origin.type, 'official')
+  assert.equal(item.origin.name, '源a')
+  assert.equal(item.origin.time, '2026-12-04 08:30')                      // Beijing time
+  assert.deepEqual(item.reports.map((r) => r.name), ['源b', '源d'])        // the taken-down link is left out
+  assert.equal(item.other, 'pboc in English.')
+  assert.deepEqual([item.newer, item.older?.id], [null, '2026-12-02-gone'])
+  assert.match(zh[0].params.description, /^pboc 的中文概括。来源：源a等 4 家，附原文链接。$/)
+  assert.deepEqual(zh[3].params.newsRedirect, { to: '2026-12-04-pboc', path: '/news/item/2026-12-04-pboc/' })
+  // English: no page for a story without English, and the forwarding page in English
+  const en = newsItemRoutes('en', file, hiddenFile, join(tmpdir(), 'no-related.json'))
+  assert.deepEqual(en.map((r) => r.params.id), ['2026-12-04-pboc', '2026-12-02-gone', '2026-12-03-old'])
+  assert.equal(en[0].params.newsItem.other, '')
+  assert.deepEqual([...newsRedirectPaths(['zh', 'en'], file, hiddenFile)], [['/news/item/2026-12-03-old/', '/news/item/2026-12-04-pboc/'], ['/en/news/item/2026-12-03-old/', '/en/news/item/2026-12-04-pboc/']])
+  // the first link taken down: the next one is only the earliest report, not the official release
+  const { file: f2, hiddenFile: h2 } = fixture('urls:\n  - https://example.com/pboc-a\n', { events: [event('pboc', '2026-12-04', '2026-w49', 'regulation', { origin: 'official', links: pboc })] })
+  assert.equal(newsItemRoutes('zh', f2, h2)[0].params.newsItem.origin.type, 'earliest')
+})
+
+test('story ids for site data written before ids existed', () => {
+  assert.equal(eventId({ key: 'Fed AI!', day: '2026-12-01' }), '2026-12-01-fed-ai')
+  assert.equal(eventId({ key: 'x', day: '2026-12-01', id: '2026-11-30-x' }), '2026-11-30-x')
+  assert.equal(eventId({ key: '--', day: '2026-12-01' }), '2026-12-01-story')
 })
 
 test('issue titles and descriptions', () => {
@@ -110,4 +151,22 @@ test('issue titles and descriptions', () => {
   assert.match(newsWeekDescription('en', w), /^Week 53: 1 AI-in-finance story so far from 500 news items in 30 sources/)
   assert.match(newsWeekDescription('zh', w), /^第 53 周：本周到目前为止从 30 个信源收集 500 篇报道，收录与 AI × 金融相关的 1 个事件/)
   assert.equal(newsDay('en', '2026-12-08'), 'Tue, Dec 8')
+})
+
+test('related stories: close in meaning and time, same kind or finance area; papers only for non-market stories in a shared area', async () => {
+  const { relate } = await import('../news_related.mjs')
+  const v = (...xs) => { const n = Math.hypot(...xs); return Float32Array.from(xs, (x) => x / n) }
+  const events = [
+    { id: 'a', day: '2026-12-10', kind: 'regulation', domains: ['macro-policy'] },
+    { id: 'b', day: '2026-12-12', kind: 'research', domains: ['macro-policy'] },  // shares the area
+    { id: 'c', day: '2026-12-11', kind: 'capital', domains: ['trading'] },        // neither kind nor area
+    { id: 'd', day: '2026-10-01', kind: 'regulation', domains: [] },              // too long ago
+    { id: 'e', day: '2026-12-10', kind: 'capital', domains: ['macro-policy'] },
+  ]
+  const vectors = [v(1, 0.1), v(1, 0.2), v(1, 0.1), v(1, 0), v(1, 0.1)]
+  const papers = [{ id: 'p1', domains: ['macro-policy'], vector: v(1, 0.1) }, { id: 'p2', domains: ['trading'], vector: v(1, 0.1) }, { id: 'p3', domains: ['macro-policy'], vector: v(0, 1) }]
+  const out = relate(events, vectors, papers)
+  assert.deepEqual(out.news.a, ['e', 'b'])
+  assert.deepEqual(out.papers.a, ['p1'])      // p2: no shared area; p3: not similar
+  assert.deepEqual(out.papers.e, [])          // market stories get no papers
 })

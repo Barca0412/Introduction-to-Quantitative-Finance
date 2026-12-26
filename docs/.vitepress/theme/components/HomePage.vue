@@ -83,7 +83,7 @@ watch(code, async c => {
 <p class="mc-tag">{{ t('home.tagline') }}</p>
 <p class="mc-tag-sub">{{ t('home.taglineSub') }}</p>
 <p class="mc-lead">{{ lead.join('') }}<br>{{ t('home.coverAgent') }}</p>
-<a v-if="cover" class="mc-top" :href="link('/news/')"><span class="mc-top-l"><i aria-hidden="true"></i>{{ t('home.coverTop') }}<template v-if="cover.top.kind"> · {{ cover.top.kind }}</template></span><span class="mc-top-t">{{ cover.top.text }}</span></a>
+<a v-if="cover" class="mc-top" :href="cover.top.id ? link(`/news/item/${cover.top.id}/`) : link('/news/')"><span class="mc-top-l"><i aria-hidden="true"></i>{{ t('home.coverTop') }}<template v-if="cover.top.kind"> · {{ cover.top.kind }}</template></span><span class="mc-top-t">{{ cover.top.text }}</span></a>
 <a class="mc-btn" :href="link('/news/')">{{ cover ? t('home.coverRead', { n: cover.count }) : t('home.coverReadNone') }}</a>
 <a class="mc-more" :href="link('/arxiv/')">{{ t('home.coverRadar') }} →</a>
 <p v-if="subscriberCount" class="mc-now mc-subscribers num">{{ subscriberCount }}</p>
@@ -102,7 +102,7 @@ watch(code, async c => {
 </div>
 <section v-if="news" class="d-news" aria-labelledby="h-news">
 <h2 id="h-news"><span>{{ t('home.dashNewsTitle') }}</span><span class="d-news-n num">{{ news.label }} · {{ t('home.dashNewsCount', { n: news.count }) }}</span></h2>
-<ol><li v-for="(e,i) in news.list" :key="i"><a :href="link('/news/')"><span class="d-news-k"><i aria-hidden="true"></i>{{ e.kind }}<template v-if="e.sources > 1"> · {{ t('home.dashSources', { n: e.sources }) }}</template></span><span class="d-news-t">{{ e.text }}</span></a></li></ol>
+<ol><li v-for="(e,i) in news.list" :key="i"><a :href="e.id ? link(`/news/item/${e.id}/`) : link('/news/')"><span class="d-news-k"><i aria-hidden="true"></i>{{ e.kind }}<template v-if="e.sources > 1"> · {{ t('home.dashSources', { n: e.sources }) }}</template></span><span class="d-news-t">{{ e.text }}</span></a></li></ol>
 </section>
 </div>
 <div class="d-ribbon"><div class="d-ribbon-in page">

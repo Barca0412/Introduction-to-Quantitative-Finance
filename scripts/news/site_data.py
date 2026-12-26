@@ -8,6 +8,11 @@ event: the day, the kind of news, the checked one-sentence summaries in Chinese 
 English, and the links to every source (official ones first). The site build
 (scripts/site/news_pages.mjs) turns this file into pages; it writes no text itself.
 
+Every event has a page of its own (/news/item/<id>/). Its id is "<day>-<event key>", fixed the
+first time the event is published and kept in data/news/ids.json (by the ids of its reports), so a
+later merge or a new lead report does not change the address; an id merged away into another
+event is listed under "redirects" and its page forwards to the event it joined.
+
 Each week is one issue. First, reports of the same event that got different keys are merged
 (dedup.py); then 本周要闻 (1-5 events) is picked by the LLM from the best-scored events
 (picks.py). Both are kept as they were once a week has ended (data/news/merges.json,
@@ -18,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -27,11 +33,12 @@ from . import dedup, store, weekly
 SITE_FILE = store.NEWS_DIR / "site.json"
 PICKS_FILE = store.NEWS_DIR / "picks.json"
 MERGES_FILE = store.NEWS_DIR / "merges.json"
+IDS_FILE = store.NEWS_DIR / "ids.json"
 # The takedown list, in git (not with the collected data): keep_apart splits wrong merges here.
 HIDDEN_FILE = store.ROOT / "data" / "news" / "hidden.yaml"
 # Issue 1 is the week of this Monday; earlier weeks are not published.
 NEWS_SINCE = "2026-11-30"
-MAX_LINKS = 5
+MAX_LINKS = 8
 KINDS = ("regulation", "institution", "product", "capital", "research")
 
 
@@ -70,6 +77,11 @@ def source_info() -> Dict[str, Dict[str, Any]]:
 
 
 def event_record(event: Dict[str, Any], week: str, sources: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """One event of the site data. Its links are ordered for the event page: the organisation's own
+    release first, then by the time each report was published, so links[0] is the most original
+    report we have: `origin` says whether it is the organisation's own release ("official") or only
+    the earliest report we collected ("earliest"). Each link keeps its publication time; `approx`
+    marks a time that is only when we first saw it (the source gave none)."""
     lead = event["lead"]
     sources = sources or {}
     links, seen = [], set()
@@ -78,13 +90,18 @@ def event_record(event: Dict[str, Any], week: str, sources: Optional[Dict[str, D
             continue
         seen.add(report["url"])
         info = sources.get(report.get("source_id")) or {}
-        links.append({"name": report["source_name"], "name_en": info.get("name_en", report["source_name"]),
-                      "url": report["url"], "title": report["title"],
-                      "lang": report.get("lang", "en"), "official": info.get("official", report.get("group") in OFFICIAL_GROUPS),
-                      "paywall": info.get("paywall", False)})
+        link = {"name": report["source_name"], "name_en": info.get("name_en", report["source_name"]),
+                "url": report["url"], "title": report["title"],
+                "lang": report.get("lang", "en"), "official": info.get("official", report.get("group") in OFFICIAL_GROUPS),
+                "paywall": info.get("paywall", False), "published": report.get("published", "")}
+        if report.get("date_kind") not in (None, "published"):
+            link["approx"] = True
+        links.append(link)
+    links.sort(key=lambda link: (not link["official"], link["published"]))
     sources = len({r["source_name"] for r in event["reports"]})
     return {
         "key": event["key"],
+        "_items": [r["id"] for r in event["reports"]],
         "week": week_id(week),
         "day": min(weekly.local_day(r) for r in event["reports"]),
         "kind": kind_of(lead),
@@ -98,7 +115,63 @@ def event_record(event: Dict[str, Any], week: str, sources: Optional[Dict[str, D
         "domains": event["domains"],
         "sources": sources,
         "links": links[:MAX_LINKS],
+        "origin": "official" if links and links[0]["official"] else "earliest",
     }
+
+
+def page_id(day: str, key: str) -> str:
+    """The address of a new event page: '2026-12-16-bank-of-canada-ai-financing-vulnerabilities'."""
+    slug = re.sub(r"[^a-z0-9]+", "-", str(key).lower()).strip("-")[:60].strip("-") or "story"
+    return f"{day}-{slug}"
+
+
+def assign_ids(records: List[Dict[str, Any]], registry: Dict[str, Any], today: str) -> Dict[str, str]:
+    """Give every event its page id (record["id"]) and return the redirects {old id: id}.
+
+    `registry` (data/news/ids.json, updated in place) remembers which page each report belongs
+    to ("items": report id -> page id; "first": the first page id each report had) and the day
+    each page id was first given ("ids"). An event keeps the oldest id among its reports'; ids of
+    events merged into it become redirects. When an event is split, the part left without a free
+    id takes back the first id of its reports, or else a new one. A new id that is already taken
+    gets "-2", "-3"... Ids are never given to another event."""
+    items = registry.setdefault("items", {})
+    first = registry.setdefault("first", {})
+    born = registry.setdefault("ids", {})
+    moved = registry.setdefault("moved", {})
+    claimed: Dict[str, Dict[str, Any]] = {}
+    for record in sorted(records, key=lambda r: (r["day"], r["key"])):
+        own = record.pop("_items", [])
+        known = sorted({items[i] for i in own if i in items}, key=lambda p: (born.get(p, "9999-99-99"), p))
+        free = [p for p in known if p not in claimed]
+        earlier = sorted({first[i] for i in own if i in first} - set(claimed), key=lambda p: (born.get(p, "9999-99-99"), p))
+        if free:
+            pid = free[0]
+        elif earlier:
+            pid = earlier[0]
+        else:
+            base = pid = page_id(record["day"], record["key"])
+            n = 2
+            while pid in born or pid in claimed:
+                pid, n = f"{base}-{n}", n + 1
+        born.setdefault(pid, today)
+        claimed[pid] = record
+        record["id"] = pid
+        for item in own:
+            items[item] = pid
+            first.setdefault(item, pid)
+        for other in free[1:]:
+            moved[other] = pid
+    for old in [p for p in moved if p in claimed]:
+        del moved[old]
+
+    def final(pid: str) -> str:
+        seen = set()
+        while pid in moved and pid not in seen:
+            seen.add(pid)
+            pid = moved[pid]
+        return pid
+
+    return {old: final(old) for old in sorted(moved) if final(old) in claimed}
 
 
 def load_picks(path: Path = None) -> Dict[str, Any]:
@@ -108,6 +181,11 @@ def load_picks(path: Path = None) -> Dict[str, Any]:
 
 def load_merges(path: Path = None) -> Dict[str, Any]:
     path = path or MERGES_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def load_ids(path: Path = None) -> Dict[str, Any]:
+    path = path or IDS_FILE
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
@@ -148,11 +226,14 @@ def pick(evts: List[Dict[str, Any]], use_llm: bool) -> Dict[str, Any]:
 
 def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_llm: bool = True,
           n_sources: int = 0, merges: Optional[Dict[str, Any]] = None,
-          keep: Optional[List[List[str]]] = None, reuse: bool = False) -> Dict[str, Any]:
+          keep: Optional[List[List[str]]] = None, reuse: bool = False,
+          ids: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """(site data). `picks` and `merges` are updated in place: the current week's are worked out
     again, a finished week's only once (after it ended). With `reuse` (a rebuild after the
-    takedown list changed) every stored merge and pick is used as it is and nothing is asked."""
+    takedown list changed) every stored merge and pick is used as it is and nothing is asked.
+    `ids` (the page-id registry, data/news/ids.json) is updated in place too."""
     merges = {} if merges is None else merges
+    ids = {} if ids is None else ids
     weeks_out, events_out = [], []
     sources = source_info()
     start = date.fromisoformat(NEWS_SINCE)
@@ -184,6 +265,7 @@ def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_l
             "picks": list(dict.fromkeys(m for m in (merged.get(k, k) for k in stored.get("ids", [])) if m in keys)),
         })
         mon += timedelta(days=7)
+    redirects = assign_ids(events_out, ids, today.isoformat())
     weeks_out.reverse()
     events_out.sort(key=lambda e: (e["day"], e["score"]), reverse=True)
     return {
@@ -192,6 +274,7 @@ def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_l
         "since": NEWS_SINCE,
         "weeks": weeks_out,
         "events": events_out,
+        "redirects": redirects,
     }
 
 
@@ -208,14 +291,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--reuse", action="store_true",
                         help="rebuild only: use the stored merges and picks as they are (after the takedown list changed)")
     args = parser.parse_args(argv)
-    picks, merges, keep = load_picks(), load_merges(), load_keep_apart()
+    picks, merges, keep, ids = load_picks(), load_merges(), load_keep_apart(), load_ids()
     data = build(store.load_items(), picks, datetime.now(weekly.CST).date(), not args.no_llm and not args.reuse,
-                 len(store.load_sources()), merges, keep, args.reuse)
+                 len(store.load_sources()), merges, keep, args.reuse, ids)
     if keep:
         print(f"keep_apart: {len(keep)} entries from {HIDDEN_FILE.name}")
     write_json(SITE_FILE, data)
     write_json(PICKS_FILE, picks)
     write_json(MERGES_FILE, merges)
+    write_json(IDS_FILE, ids)
     for wid, merge in merges.items():
         if not merge.get("final"):
             print(f"{wid}: {merge.get('how', '')}")

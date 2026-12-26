@@ -23,7 +23,7 @@ const ROOT_PAGES = [
   ['FinPaperRadar 论文按月份', '/arxiv/archive/', '全部论文按月份分页列出，每篇附一句话总结和单独页面的链接'],
   ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
   // The news page is listed once its trial run is over (newsText.mjs).
-  ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期']] : []),
+  ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期；每个事件另有一页（/news/item/<编号>/），列出最原始的来源和其他报道']] : []),
   ['会议、征稿与竞赛', '/events/', '金融学、计算机和 AI × 金融方向的学术会议、专题研讨会与竞赛的截稿、报名和会期，取自主办方官网并写明核对日期，截稿时刻换算成北京时间，可订阅 .ics 日历'],
   ['监管原文与时间线', '/regulation/', '各地金融监管机构关于人工智能的原文（法律、规章、指引、通函、征求意见稿、报告），按议题串成时间线，标出约束力、生效日和征求意见截止日，附机构原文链接和核对日期'],
   ['资本：AI × 金融的融资与交易', '/capital/', 'AI 投研、量化与资管、银行与信贷、风控与合规、支付、保险六个方向的 AI 公司的股权融资、并购、上市、战略投资和 AI 专项基金，按季度、方向和地区统计，每笔附公告原文链接和核对日期'],
@@ -53,7 +53,7 @@ export const LLMS_SECTIONS = {
       ['About FinPaperRadar and its dataset', '/arxiv/about', 'Selection criteria, data sources, download and citation'],
       ['FinPaperRadar FAQ', '/arxiv/faq', 'Is there a daily digest of AI-in-finance papers, how papers are selected, update frequency, RSS and data, citation'],
       ['FinPaperRadar weekly digests', '/arxiv/weekly/', "One page per week with that week's core papers and their English summaries"],
-      ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week']] : []),
+      ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week, and a page per story (/en/news/item/<id>/) with its most original source']] : []),
       ['Conferences, calls & competitions', '/events/', 'Paper deadlines, registration and event dates of conferences, workshops and competitions in finance, computer science and AI × finance, from the organizers’ websites with the date checked; deadlines also in Beijing time; .ics calendar'],
       ['Regulatory sources & timeline', '/regulation/', 'Financial regulators’ original documents on AI (laws, rules, guidance, circulars, consultations, reports), linked into timelines by topic, with how binding each is, effective dates, comment deadlines, the official link and the date checked'],
       ['Capital: AI × finance funding and deals', '/capital/', 'Equity rounds, acquisitions, IPOs, strategic investments and AI funds of AI companies in research, quant and asset management, banking, risk and compliance, payments and insurance, by quarter, area and region, each linked to the announcement and dated when checked'],

@@ -134,7 +134,7 @@ test('the data file loads, needs rates for foreign amounts and links only to new
   writeFileSync(newsFile, JSON.stringify({ weeks: [{ id: '2026-w23' }], events: [{ key: 'acme-raises', week: '2026-w23', day: '2026-06-01', zh: '甲公司融资', en: '', links: [{ name: '甲', url: 'https://example.org/n' }] }] }))
   writeFileSync(file, JSON.stringify(fixture([deal({ news: { key: 'acme-raises', week: '2026-w23', day: '2026-06-01' } })])))
   const out = loadCapital(file, newsFile, fxFile)
-  assert.deepEqual(out.newsLinks.zh['acme-a'], { week: '2026-w23', day: '2026-06-01', key: 'acme-raises' })
+  assert.deepEqual(out.newsLinks.zh['acme-a'], { week: '2026-w23', day: '2026-06-01', key: 'acme-raises', id: '2026-06-01-acme-raises' })
   assert.equal(out.newsLinks.en['acme-a'], undefined) // 英文没有正文
   writeFileSync(file, JSON.stringify(fixture([deal({ currency: 'EUR', date: '2026-08-01' })])))
   assert.throws(() => loadCapital(file, newsFile, fxFile), /no EUR rate for 2026-08/)

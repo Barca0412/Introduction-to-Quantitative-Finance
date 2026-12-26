@@ -42,6 +42,8 @@ const orgLine = (p) => (p.orgs.length ? p.orgs.join('、') + (p.moreOrgs ? ' 等
   : p.authors.length ? `作者：${p.authors.join('、')}${p.moreAuthors ? ' 等' : ''}` : '')
 const paperHref = (p) => withBase(paperSitePath(p.id, 'zh'))
 const issueHref = (id) => link(`/weekly/${id}/`)
+// A story's own page (/news/item/<id>/): its original and every other report.
+const storyHref = (s) => link(`/news/item/${s.id}/`)
 const summary = computed(() => {
   const w = d.value
   if (!w) return ''
@@ -94,7 +96,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
           <h2>本周要闻 <b>{{ d.top.length }}</b></h2>
           <ol class="wk-a-top">
             <li v-for="s in d.top" :key="s.key">
-              <p class="wk-one">{{ s.text }}</p>
+              <p class="wk-one"><a class="wk-story" :href="storyHref(s)">{{ s.text }}</a></p>
               <p class="wk-meta">
                 <span v-if="s.domains.length">{{ s.domains.join(' · ') }}</span>
                 <span class="wk-links"><a v-for="l in s.links.slice(0, 2)" :key="l.url" :href="l.url" target="_blank" rel="noopener">{{ l.name }}</a></span>
@@ -106,7 +108,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
         <section v-if="d.others.length" class="wk-a-sec">
           <h2>其他值得一看</h2>
           <ul class="wk-a-more">
-            <li v-for="s in d.others" :key="s.key">{{ s.text }} <a class="wk-src" :href="s.links[0].url" target="_blank" rel="noopener">{{ s.links[0].name }}</a></li>
+            <li v-for="s in d.others" :key="s.key"><a class="wk-story" :href="storyHref(s)">{{ s.text }}</a> <a class="wk-src" :href="s.links[0].url" target="_blank" rel="noopener">{{ s.links[0].name }}</a></li>
           </ul>
         </section>
 
@@ -138,7 +140,7 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
 
         <section v-if="d.top[0]" class="wk-b-lead">
           <p class="wk-tag">头条 · {{ d.top[0].kindName }}<template v-if="d.top[0].domains.length"> · {{ d.top[0].domains.join(' · ') }}</template></p>
-          <h2>{{ d.top[0].text }}</h2>
+          <h2><a class="wk-story" :href="storyHref(d.top[0])">{{ d.top[0].text }}</a></h2>
           <p v-if="d.top[0].en" class="wk-b-en" lang="en">{{ d.top[0].en }}</p>
           <p class="wk-meta">来源：<span class="wk-links"><a v-for="l in d.top[0].links" :key="l.url" :href="l.url" target="_blank" rel="noopener">{{ l.name }}</a></span></p>
         </section>
@@ -146,14 +148,14 @@ const papersTitle = computed(() => (d.value?.onlyCore === false ? '本周论文�
         <section v-if="d.top.length > 1" class="wk-b-stories">
           <article v-for="s in d.top.slice(1)" :key="s.key">
             <p class="wk-tag">{{ s.kindName }}</p>
-            <h3>{{ s.text }}</h3>
+            <h3><a class="wk-story" :href="storyHref(s)">{{ s.text }}</a></h3>
             <p class="wk-meta"><span class="wk-links"><a v-for="l in s.links.slice(0, 2)" :key="l.url" :href="l.url" target="_blank" rel="noopener">{{ l.name }}</a></span></p>
           </article>
         </section>
 
         <section v-if="d.others.length" class="wk-b-brief">
           <h2 class="wk-tag">简　讯</h2>
-          <p v-for="s in d.others" :key="s.key"><b>{{ shortDay(s.day) }} {{ weekday(s.day) }}</b>{{ s.text }}</p>
+          <p v-for="s in d.others" :key="s.key"><b>{{ shortDay(s.day) }} {{ weekday(s.day) }}</b><a class="wk-story" :href="storyHref(s)">{{ s.text }}</a></p>
         </section>
 
         <section v-if="d.papers.length" class="wk-b-read">
