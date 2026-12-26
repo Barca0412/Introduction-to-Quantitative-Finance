@@ -4,9 +4,10 @@
 // /files/arxiv/ through scripts/site/server_library_sync.py. Papers under arXiv's own default
 // license are never copied: the reader loads them from arXiv itself.
 //
-// Who reads the copy: readers of the Chinese pages, on the main site (which serves /files/). On the
-// English pages, and on the GitHub Pages build, the reader keeps loading from arXiv, which is faster
-// outside China. If the copy cannot be loaded, the reader falls back to arXiv.
+// Who reads the copy: readers of either language on the main site (which serves /files/); the GitHub
+// Pages build has arXiv only. The language says little about where someone is: people in China on a
+// VPN get the English pages. The reader starts arXiv alongside the copy and uses whichever answers first
+// (theme/components/library/pdfSource.mjs).
 // Runs in the browser too (the reader page): no Node modules here; the list is read by
 // docs/.vitepress/theme/arxivCopies.data.js.
 
@@ -36,11 +37,11 @@ export function copiesById(data) {
 /**
  * Where the reader loads an arXiv paper from: { url, from: 'site' | 'arxiv', license }.
  * `copy` is the paper's entry in the copies list (or undefined); `hosting` whether this build serves
- * /files/; `zh` whether the page is the Chinese one; `filesUrl(path)` builds a /files/ address.
+ * /files/; `filesUrl(path)` builds a /files/ address.
  */
-export function readerSource({ id, copy, hosting, zh, filesUrl }) {
+export function readerSource({ id, copy, hosting, filesUrl }) {
   const arxiv = { url: `https://arxiv.org/pdf/${id}`, from: 'arxiv', license: null }
-  if (!copy || !hosting || !zh) return arxiv
+  if (!copy || !hosting) return arxiv
   const license = licenseOf(copy.l)
   if (!license) return arxiv
   return { url: filesUrl(`${COPY_DIR}/${id}.pdf`), from: 'site', license, version: copy.v }

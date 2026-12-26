@@ -73,7 +73,7 @@ We are happy to talk about the lectures, using the dataset, course partnerships 
 
 ## Visitor statistics
 
-To learn which content is useful to readers, this site records visits with [Umami](https://umami.is/), an open-source analytics tool that we host ourselves. It records things like page views, referring sites, time on page, and actions such as opening a PDF or clicking a link to code. In the on-site PDF reader it also records how long the PDF took to load, whether you reached a quarter, half, three quarters or the last page, and whether reading time passed 30 seconds, 2, 5 or 10 minutes. Each mark is recorded once; page-by-page reading is not.
+To learn which content is useful to readers, this site records visits with [Umami](https://umami.is/), an open-source analytics tool that we host ourselves. It records things like page views, referring sites, time on page, and actions such as opening a PDF or clicking a link to code. In the on-site PDF reader it also records how long the PDF took to load, whether you reached a quarter, half, three quarters or the last page, and whether reading time passed 30 seconds, 2, 5 or 10 minutes. Each mark is recorded once.
 
 - No cookies and no cross-site tracking.
 - No personal information such as your name or email is collected.

@@ -210,3 +210,19 @@ table.tree tr.sec td { font-weight: 600; }
 table.tree tr.sub td:first-child { padding-left: 26px; color: var(--ink-2); }
 table.tree tr.sub td { padding-top: 6px; padding-bottom: 6px; }
 table.tree tr.zero td { color: var(--muted); }
+
+/* 阅读 tab: one reader's openings of PDFs, page by page */
+.trail { margin: 10px 0 0 2px; padding: 12px; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.trail-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.trail-head b { font-size: 13px; font-weight: 500; }
+.trail .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+.trail-line { display: block; width: 100%; height: 64px; margin: 10px 0; }
+.trail-line path { stroke: var(--ink); stroke-width: 1.5; }
+.trail-pages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; align-content: flex-start; }
+.trail-pages li { display: inline-flex; gap: 6px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.trail-pages li.pass { color: var(--muted); }
+.trail-pages li.back { border-color: var(--s2); }
+.trail-sections { display: grid; gap: 8px; }
+.trail-section { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 4px 16px; padding-top: 8px; border-top: 1px solid var(--line); }
+.trail-section .name { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .trail-section { grid-template-columns: minmax(0, 1fr); } }

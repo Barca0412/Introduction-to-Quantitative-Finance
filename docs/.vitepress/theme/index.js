@@ -16,6 +16,7 @@ import WikiBacklinks from './components/WikiBacklinks.vue'
 import WikiMeta from './components/WikiMeta.vue'
 import TutorialList from './components/TutorialList.vue'
 import { installAnalytics } from './analytics.js'
+import { warmReaderOnIntent } from './components/library/pdfEngine.js'
 import { installNavigation } from './navigation.mjs'
 import { loaders, pending, ReportCatalog, view } from './navigationViews.js'
 import SubscribeCard from './components/SubscribeCard.vue'
@@ -25,7 +26,8 @@ import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
 const TutorialIndex = view('/tutorials/')
 const HomePage = view('/')
-const PdfReader = defineAsyncComponent(() => import('./components/library/PdfReader.vue'))
+const loadPdfReader = () => import('./components/library/PdfReader.vue')
+const PdfReader = defineAsyncComponent(loadPdfReader)
 const CodeViewer = defineAsyncComponent(() => import('./components/library/CodeViewer.vue'))
 const ConferenceSession = defineAsyncComponent(() => import('./components/library/ConferenceSession.vue'))
 const SiteArticle = view('/contact')
@@ -76,6 +78,7 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
  if(typeof window!=='undefined') {
   installAnalytics(router)
+  warmReaderOnIntent(loadPdfReader)
   installNavigation(router, siteData.value.base, loaders, loading => { pending.value = loading })
  }
  if(typeof window!=='undefined') installSubscribeTimer()
