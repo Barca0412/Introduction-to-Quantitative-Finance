@@ -265,6 +265,7 @@ SECTIONS: List[Tuple[str, str]] = [
     ("/subscribe", "订阅页面"),
     ("/about", "关于"),
     ("/contact", "投稿与联系"),
+    ("/changelog", "更新日志"),
 ]
 # Old addresses whose whole page moved to another part than their prefix says (exact matches, checked
 # first): /resources/ and /wiki/ were the open-source list before it joined the library (routes.mjs).

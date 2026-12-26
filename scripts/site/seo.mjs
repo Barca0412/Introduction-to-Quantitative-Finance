@@ -30,6 +30,7 @@ const ROOT_PAGES = [
   ['产业专题', '/industry/', '做金融 AI 的科技企业与金融机构、实验室与行业人物、金融 AI 应用（标出依据是研究论文、供应商案例还是使用机构披露）、智能体商务与支付协议对照和样本指标，每条附原始出处和核对日期'],
   ['投稿与联系', '/contact', '推荐资源、投稿和合作的方式'],
   ['关于与引用', '/about', '谁在维护、内容授权、如何引用本项目和数据集'],
+  ['更新日志', '/changelog', '网站自 2026 年 11 月上线以来的主要功能更新，按版本记录'],
 ]
 export const LLMS_SECTIONS = {
   en: {
@@ -59,6 +60,7 @@ export const LLMS_SECTIONS = {
       ['Industry', '/industry/', 'Companies and financial institutions working on AI in finance, labs and people, financial AI applications marked by the kind of evidence (research, vendor case study or user disclosure), agentic commerce and payment protocols compared, and sample indicators, each with its source and the date checked'],
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
       ['About and citation', '/about', 'Who maintains the site, licenses, and how to cite the project and the dataset'],
+      ['Changelog', '/changelog', 'Major updates to the site by version since its launch in November 2026'],
     ],
   },
 }
