@@ -62,7 +62,7 @@ test('optional: no token still works; a good token is kept under its account; a 
   for (const token of [await sign({}, { exp: '-5m' }), await sign({}, { aud: 'https://other.example/mcp' }), await sign({}, { key: forged.privateKey }), await sign({}, { iss: 'https://evil.example/oidc' }), 'not-a-jwt']) {
     const bad = await call(PAPERS, { token })
     assert.equal(bad.status, 401, 'refused: ' + token.slice(0, 20))
-    assert.match(bad.headers.get('www-authenticate'), /^Bearer resource_metadata="https:\/\/quant\.hfthnu\.com\/\.well-known\/oauth-protected-resource\/api\/v1", error="invalid_token"/)
+    assert.match(bad.headers.get('www-authenticate'), /^Bearer resource_metadata="https:\/\/quant\.hfthnu\.com\/\.well-known\/oauth-protected-resource\/api\/v1", scope="openid offline_access", error="invalid_token"/)
   }
   const rows = await logged()
   const signed = rows.filter(r => r.account)
@@ -78,7 +78,7 @@ test('required: no token gets 401 with the metadata link and a note in both lang
   const { call, logged } = await start(t, 'required')
   const none = await call(PAPERS)
   assert.equal(none.status, 401)
-  assert.equal(none.headers.get('www-authenticate'), 'Bearer resource_metadata="https://quant.hfthnu.com/.well-known/oauth-protected-resource/api/v1"')
+  assert.equal(none.headers.get('www-authenticate'), 'Bearer resource_metadata="https://quant.hfthnu.com/.well-known/oauth-protected-resource/api/v1", scope="openid offline_access"')
   assert.match(none.body.message, /sign in/i)
   assert.match(none.body.message_zh, /登录/)
   // the index and the OpenAPI description stay open so a program can learn how to sign in
@@ -90,6 +90,8 @@ test('required: no token gets 401 with the metadata link and a note in both lang
   assert.equal(meta.status, 200)
   assert.deepEqual(meta.body.authorization_servers, [ISSUER])
   assert.equal(meta.body.resource, 'https://quant.hfthnu.com/mcp')
+  // without the scope list Codex asks for every scope the sign-in service lists and is refused
+  assert.deepEqual(meta.body.scopes_supported, ['openid', 'offline_access'])
   assert.equal((await call('/.well-known/oauth-protected-resource')).body.resource, 'https://quant.hfthnu.com/mcp')
   assert.equal((await call(PAPERS, { token: await sign() })).status, 200)
   const asked = (await logged()).filter(r => r.tool === AUTH_REQUIRED)

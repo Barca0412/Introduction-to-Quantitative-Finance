@@ -56,6 +56,13 @@ export function resourceOf(pathname) {
   return SITE + (hit || '/mcp')
 }
 
+/**
+ * The scopes a client should ask for. Without this list Codex asks for every
+ * scope the sign-in service advertises (phone, address, personal access
+ * tokens...) and the sign-in service refuses with invalid_scope.
+ */
+export const SCOPES = ['openid', 'offline_access']
+
 /** RFC 9728 metadata: where to sign in for this resource. */
 export function protectedResource(config, pathname) {
   const suffix = pathname.slice('/.well-known/oauth-protected-resource'.length) || '/mcp'
@@ -63,6 +70,7 @@ export function protectedResource(config, pathname) {
     resource: resourceOf(suffix),
     authorization_servers: [config.issuer],
     bearer_methods_supported: ['header'],
+    scopes_supported: SCOPES,
     resource_name: 'AI + Finance research data (quant.hfthnu.com)',
     resource_documentation: SITE + '/agent/',
   }
@@ -186,7 +194,7 @@ const clip = value => (typeof value === 'string' && value.trim() ? value.trim().
 
 /** The WWW-Authenticate header for a 401 (RFC 6750 and the MCP authorization spec). */
 export function challenge(pathname, error) {
-  return 'Bearer resource_metadata="' + metadataUrl(pathname) + '"'
+  return 'Bearer resource_metadata="' + metadataUrl(pathname) + '", scope="' + SCOPES.join(' ') + '"'
     + (error?.error ? ', error="' + error.error + '"' : '')
     + (error?.description ? ', error_description="' + error.description + '"' : '')
 }
