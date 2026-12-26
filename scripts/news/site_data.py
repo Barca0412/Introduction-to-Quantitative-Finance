@@ -92,7 +92,9 @@ def event_record(event: Dict[str, Any], week: str, sources: Optional[Dict[str, D
         "relevance": event["relevance"],
         "score": weekly.score(event),
         "zh": lead.get("summary_zh", "").strip(),
-        "en": lead.get("summary_en", "").strip(),
+        # stored summaries from before the rule in enrich.py are put right here
+        "en": store.outlet_names(lead.get("summary_en", "").strip(), lead.get("source_name"), lead.get("title"),
+                                 lead.get("summary"), lead.get("summary_zh")),
         "domains": event["domains"],
         "sources": sources,
         "links": links[:MAX_LINKS],

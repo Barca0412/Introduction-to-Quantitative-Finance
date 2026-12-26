@@ -470,6 +470,16 @@ class AttributionTest(unittest.TestCase):
     GHANA = {"id": "g", "title": "加纳央行因\"智能体集群\"攻击下调全国取现限额", "summary": "当局认为攻击由\"智能体集群\"发起。",
              "source_name": "未央网", "published": "2026-12-03T02:00:00Z"}
 
+    def test_cailian_press_is_not_caixin(self):
+        cls = {"id": "c", "title": "财联社：OpenAI接洽多家银行", "summary": "", "source_name": "财联社", "published": "2026-12-16T02:00:00Z"}
+        zh = "据财联社报道，OpenAI接洽多家银行寻求扩大信贷额度。"
+        for wrong in ("Caixin", "Caixin Global", "Cailianshe"):
+            result, _ = enrich.validate(answer(summary_zh=zh, summary_en=f"OpenAI has approached banks, {wrong} reports."), cls)
+            self.assertEqual(result["summary_en"], "OpenAI has approached banks, Cailian Press reports.")
+        # a story from 财新, or one that names both, keeps Caixin
+        for source in ("据财新报道，某银行上线智能体。", "据财联社援引财新报道，某银行上线智能体。"):
+            self.assertEqual(store.outlet_names("A bank launched an agent, Caixin reports.", source), "A bank launched an agent, Caixin reports.")
+
     def test_reported_claims_stay_attributed(self):
         bad = answer(summary_zh="加纳央行因AI智能体集群攻击下调全国取现限额。",
                      summary_en="Authorities believe an AI agent swarm was behind the attack.")
@@ -514,6 +524,14 @@ class DedupTest(unittest.TestCase):
         lead = next(e for e in evts if e["key"] == "nvidia-10q-delay")
         self.assertEqual(len(lead["reports"]), 2)
         self.assertEqual(self.items[1]["event_key"], "nvidia-delays-quarterly-filing")         # stored items untouched
+
+    def test_page_data_puts_stored_outlet_names_right(self):
+        with mock.patch.object(site_data, "source_info", return_value={}):
+            self.items[0].update(summary_zh="据财联社报道，英伟达推迟提交季报。", summary_en="Nvidia delayed its filing, Caixin reports.")
+            data = site_data.build(self.items, {}, date(2026, 12, 5), use_llm=False, merges={})
+        english = [e["en"] for e in data["events"]]
+        self.assertIn("Nvidia delayed its filing, Cailian Press reports.", english)
+        self.assertFalse([en for en in english if "Caixin" in en])
 
     def test_site_data_merges_and_freezes_a_finished_week(self):
         with mock.patch.object(site_data, "source_info", return_value={}):
