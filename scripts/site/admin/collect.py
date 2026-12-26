@@ -208,7 +208,7 @@ SITE_SECTIONS: List[Tuple[str, List[str]]] = [
     ("全景图", ["全景图"]),
     ("开源与数据", ["开源与数据总览", "开源项目", "复现代码页", "教程与方法笔记"]),
     ("Agent 接入", ["Agent 接入页"]),
-    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系"]),
+    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系", "更新日志"]),
     ("其他页面", ["其他页面"]),
 ]
 TOP_OF: Dict[str, str] = {sub: top for top, subs in SITE_SECTIONS for sub in subs}
