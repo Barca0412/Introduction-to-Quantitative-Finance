@@ -299,6 +299,49 @@ class Umami(unittest.TestCase):
         reader_step = next(st for v in out["recent_visits"] for st in v["steps"] if st["kind"] == "page" and "read" in st["what"] and "id=" in st["what"])
         self.assertIn("id=2612.16415", reader_step["what"])
 
+    def test_reader_trails_page_by_page(self):
+        events, data = [], []
+
+        def rd(sid, vid, minutes_ago, name, **props):
+            eid = f"t{len(events)}"
+            events.append(ev(sid, vid, minutes_ago, "/arxiv/read", et=2, name=name, eid=eid))
+            data.extend({"event_id": eid, "data_key": k, "value": str(v)} for k, v in props.items())
+        A = {"file": "2612.16415.pdf", "from": "arxiv"}
+        events.append(ev("s1", "v1", 90, "/arxiv/paper/2612.16415/", title="Multi-Scale Learning | FinPaperRadar"))
+        rd("s1", "v1", 60, "reader-ready", pages="11.0000", view="aa", **A)
+        rd("s1", "v1", 50, "reader-pages", view="aa", seq="2.0000", trail="2:5 4:3", secs=8, **A)  # arrived first
+        rd("s1", "v1", 49, "reader-pages", view="aa", seq="1.0000", trail="1:10 2:0 3:20 2:5", secs=35, **A)
+        rd("s1", "v2", 30, "reader-ready", pages=11, view="bb", **A)  # the same paper again
+        rd("s1", "v2", 29, "reader-pages", view="bb", seq=1, trail="1:7 x:y", secs=7, **A)
+        rd("s2", "v3", 20, "reader-ready", pages=20, file="华泰-因子.pdf", **{"from": "site"})  # before page records
+        rd("s2", "v3", 15, "reader-progress", pct="75.0000", file="华泰-因子.pdf", **{"from": "site"})
+        rd("s2", "v3", 14, "reader-time", t="2m", file="华泰-因子.pdf", **{"from": "site"})
+        rd("s3", "v4", 10, "reader-ready", pages=9, view="cc", **A)  # opened, nothing read
+        rows = c.analyse_umami(events, [sess("s1"), sess("s2"), sess("s3")], data, NOW, days=90)["reader_trails"]
+        self.assertEqual(len(rows), 2)
+        old, new = rows  # newest reader first
+        self.assertEqual((old["views"][0]["trail"], old["views"][0]["pct"], old["views"][0]["at_least"]), ([], 75, 120))
+        self.assertEqual((new["files"], len(new["views"])), (1, 2))
+        first = new["views"][0]
+        self.assertEqual(first["trail"], [[1, 10], [2, 0], [3, 20], [2, 10], [4, 3]])
+        self.assertEqual((first["seconds"], first["furthest"], first["back"], first["pages"]), (43, 4, 1, 11))
+        self.assertEqual(first["title"], "Multi-Scale Learning")
+        self.assertEqual(new["views"][1]["trail"], [[1, 7]])
+        self.assertNotIn("s1", new["id"])
+
+    def test_trails_joined_to_what_is_on_the_pages(self):
+        view = {"t": "2026-12-27T00:00:00Z", "file": "a.pdf", "title": "A", "from": "site", "pages": 3, "pct": 0, "at_least": 0,
+                "trail": [[1, 5], [2, 30], [1, 10], [9, 4]], "seconds": 49, "furthest": 9, "back": 1}
+        old = dict(view, file="b.pdf", trail=[], seconds=None, at_least=120, pct=50)
+        result = {"reader_trails": [{"id": "r1", "place": "", "device": "", "last": "", "views": [view, old]}]}
+        content = {"a.pdf": {"topics": ["多因子"], "pages": [{"s": "", "h": ["1 引言"]}, {"s": "1 引言", "h": ["2 方法"], "f": ["图 1：结构"]}, {"s": "2 方法"}]},
+                   "b.pdf": {"topics": ["多因子"]}}
+        out = c.with_content(result, content)
+        self.assertEqual(out["reading_topics"], [{"topic": "多因子", "seconds": 169, "readers": 1, "files": 2}])
+        self.assertEqual([(x["section"], x["seconds"]) for x in out["reading_sections"]], [("1 引言", 45)])
+        self.assertEqual((view["section_names"], view["sections"], view["figures"]), (["1 引言", ""], [0, 0, 0, 1], {"2": ["图 1：结构"]}))
+        self.assertEqual(c.with_content({"reader_trails": []}, {})["reading_sections"], [])
+
     def test_returning_means_another_day_and_places_do_not_repeat(self):
         events = [ev("s1", "v1", 3 * 1440, "/"), ev("s1", "v9", 10, "/arxiv/"), ev("s2", "v2", 10, "/")]
         sessions = [sess("s1", country="KR", region="KR-11", city="Seoul"), sess("s2")]

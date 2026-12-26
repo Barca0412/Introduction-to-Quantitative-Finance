@@ -176,7 +176,14 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                         rev("reader-abandon", rt + timedelta(seconds=20), waited=rng.choice(["5-15s", "15-60s", ">60s"]))
                     else:
                         load = rng.choice(["5-15s", "15-60s", ">60s"]) if slow else rng.choice(["<2s", "<2s", "2-5s"])
-                        rev("reader-ready", rt + timedelta(seconds=8), pages=rng.choice([11, 18, 24, 32, 45]), load=load)
+                        n_pages, tag = rng.choice([11, 18, 24, 32, 45]), "%06x" % rng.randrange(1 << 24)
+                        rev("reader-ready", rt + timedelta(seconds=8), pages=n_pages, load=load, view=tag)
+                        at, steps = 1, []
+                        for _ in range(rng.randint(2, 30)):
+                            steps.append(f"{at}:{rng.choice([0, 1, 6, 14, 25, 48, 90])}")
+                            at = min(n_pages, max(1, at + rng.choice([1, 1, 1, 1, 2, -1, -3])))
+                        rev("reader-pages", rt + timedelta(seconds=280), view=tag, seq=1, trail=" ".join(steps),
+                            secs=sum(int(s.split(":")[1]) for s in steps))
                         for k, mark in enumerate((25, 50, 75, 100)):
                             if rng.random() > 0.62:
                                 break

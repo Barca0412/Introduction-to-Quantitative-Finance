@@ -602,7 +602,7 @@ const EVENT_NAMES = {
   'agent-open': '接入页：点打开', 'agent-local': '接入页：本地安装选项', 'agent-section': '接入页：展开一栏',
   'agent-try': '接入页：试搜', 'agent-tab': '接入页：切换结果', 'agent-result': '接入页：点开试搜结果',
   'reader-ready': '阅读器：PDF 显示出来', 'reader-error': '阅读器：PDF 打不开', 'reader-abandon': '阅读器：没加载完就走了',
-  'reader-progress': '阅读器：读到某处', 'reader-time': '阅读器：读满某个时长', 'reader-exit': '阅读器：离开',
+  'reader-progress': '阅读器：读到某处', 'reader-time': '阅读器：读满某个时长', 'reader-exit': '阅读器：离开', 'reader-pages': '阅读器：逐页停留',
 }
 const eventName = (n) => EVENT_NAMES[n] || n
 const propName = (p) => ({ file: '文件', host: '去了哪个网站', target: '目标', lecture: '哪一讲', page: '页面',
@@ -765,6 +765,68 @@ const TIME_NAMES = { '30s': '满 30 秒', '2m': '满 2 分钟', '5m': '满 5 分
 const PCT_NAMES = { 25: '读到四分之一', 50: '读到一半', 75: '读到四分之三', 100: '读到最后一页' }
 const EXIT_NAMES = { back: '点「论文页 / 研报库」回到站内', source: '点「在 arXiv 打开」' }
 
+// One opening of a PDF as a line: time across, page downwards, so a turn back goes up.
+function trailLine(x) {
+  const W = 600, H = 64, total = Math.max(1, x.seconds), last = Math.max(2, x.furthest) // the pages reached, not the whole file: small turns stay visible
+  const y = (p) => (4 + ((p - 1) / (last - 1)) * (H - 8)).toFixed(1)
+  let at = 0
+  let d = ''
+  for (const [p, s] of x.trail) {
+    const from = ((at / total) * W).toFixed(1)
+    at += s
+    d += `${d ? 'L' : 'M'}${from} ${y(p)}L${((at / total) * W).toFixed(1)} ${y(p)}`
+  }
+  const el = svg('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', class: 'trail-line', role: 'img', 'aria-label': '翻页过程：横向是时间，纵向是页码' })
+  el.append(svg('path', { d, fill: 'none', 'vector-effect': 'non-scaling-stroke' }))
+  return el
+}
+function trailView(x) {
+  const facts = x.trail.length
+    ? [`共 ${dur(x.seconds)}`, `最远第 ${x.furthest} 页${x.pages ? `，全文 ${x.pages} 页` : ''}`, x.back ? `往回翻 ${x.back} 次` : '没有往回翻']
+    : [x.pct ? `读到 ${x.pct}%` : null, x.at_least ? `至少读了 ${dur(x.at_least)}` : null, '没有逐页记录']
+  return h('div', { class: 'trail' },
+    h('div', { class: 'trail-head' }, h('span', { class: 't', text: bj(x.t) }), h('b', { text: x.title }), h('span', { class: 't', text: facts.filter(Boolean).join('　') })),
+    x.topics && x.topics.length ? h('p', { class: 'note', text: `主题：${x.topics.join('、')}` }) : null,
+    ...(x.trail.length ? [trailLine(x), ...trailSteps(x)] : []))
+}
+// The page turns, grouped by the section they fall in, in the order read; then the pages stayed on
+// longest, with the figures and tables on them.
+function trailSteps(x) {
+  const chip = ([p, s], i) => h('li', { class: [s < 2 ? 'pass' : '', i && p < x.trail[i - 1][0] ? 'back' : ''].join(' ').trim() || null, title: ((x.figures || {})[p] || []).join('\n') || null },
+    h('span', { text: `第 ${p} 页` }), h('span', { class: 't', text: s ? dur(s) : '划过' }))
+  if (!x.sections || !x.sections.length) return [h('ol', { class: 'trail-pages' }, ...x.trail.map(chip)), h('p', { class: 'note', text: '这份 PDF 的章节还没提取。' })]
+  const groups = []
+  x.trail.forEach((step, i) => {
+    const name = x.section_names[x.sections[i]] || '未识别到章节'
+    const g = groups[groups.length - 1]
+    if (g && g.name === name) { g.secs += step[1]; g.steps.push([step, i]) } else groups.push({ name, secs: step[1], steps: [[step, i]] })
+  })
+  const stays = {}
+  for (const [p, s] of x.trail) stays[p] = (stays[p] || 0) + s
+  const longest = Object.entries(stays).filter(([p, s]) => s >= 15 && (x.figures || {})[p]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  return [h('div', { class: 'trail-sections' }, ...groups.map((g) => h('div', { class: 'trail-section' },
+    h('div', { class: 'name' }, h('span', { text: g.name }), h('span', { class: 't', text: g.secs ? dur(g.secs) : '划过' })),
+    h('ol', { class: 'trail-pages' }, ...g.steps.map(([step, i]) => chip(step, i)))))),
+  ...(longest.length ? [h('p', { class: 'note', text: '停得最久的图表页：' + longest.map(([p, s]) => `第 ${p} 页（${dur(s)}）${x.figures[p].slice(0, 2).join('；')}`).join('。') })] : [])]
+}
+function readerTrails(rows) {
+  const box = h('div', { class: 'card' })
+  const row = (r) => h('details', { class: 'visit' },
+    h('summary', {}, h('span', { class: 't', text: bj(r.last) }), h('span', { text: `读者 ${r.id}` }), h('span', { text: r.place || '地区不明' }),
+      h('span', { text: [r.device, r.os, r.browser].filter(Boolean).join(' / ') }),
+      h('span', { class: 't', text: `${r.files} 篇，打开 ${r.views.length} 次` })),
+    ...r.views.map(trailView))
+  const all = rows || []
+  box.append(...(all.length ? all.slice(0, 10).map(row) : [h('p', { class: 'empty', text: '还没有' })]))
+  if (all.length > 10) {
+    const more = h('button', { class: 'link', type: 'button', text: `显示全部 ${all.length} 人`, onclick: () => more.replaceWith(...all.slice(10).map(row)) })
+    box.append(more)
+  }
+  return [h('h2', { text: '每个读者的阅读轨迹' }),
+    h('p', { class: 'note', text: '点开一个读者，按时间看读过的每一篇：读的是哪一章、每一页停了多久、按什么顺序翻。线往下是往后翻，往上是往回翻，往回翻到的页边框更深；时长只算页面在前台的时间。读者用编号区分，换设备、换浏览器或到了下个月会变成新编号。这里最多列最近 100 人，更早的记录仍然保存着，可以导出。' }),
+    box]
+}
+
 function pageReading() {
   const t = T()
   if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
@@ -785,9 +847,17 @@ function pageReading() {
     tile('读到最后一页', prog['100'], { sub: share(prog['100'] || 0) }),
     tile('读满 2 分钟', times['2m'], { sub: share(times['2m'] || 0) }),
     tile('页数中位数', r.median_pages)))
+  out.push(...readerTrails(V().reader_trails))
+  out.push(h('h2', { text: '读者把时间花在哪些内容上' }))
+  out.push(h('div', { class: 'grid' },
+    card('主题', { full: true, src: '按阅读时间排，近 90 天', note: '论文用论文雷达的分类，研报按标题里的研究主题归类。一篇有几个主题时，每个主题都算上这段时间。没有逐页记录的旧阅读按下限算。' },
+      table([{ t: '主题', f: (x) => x.topic }, { t: '阅读时间', n: true, f: (x) => dur(x.seconds) }, { t: '人数', n: true, f: (x) => num(x.readers) }, { t: '篇数', n: true, f: (x) => num(x.files) }], V().reading_topics, { empty: '还没有' })),
+    card('章节', { full: true, src: '按阅读时间排，近 90 天', note: '一页上有几个章节时，算在这一页开头所在的章节里。封面、目录和参考文献不排。' },
+      table([{ t: '论文 / 研报', f: (x) => x.title }, { t: '章节', f: (x) => x.section }, { t: '阅读时间', n: true, f: (x) => dur(x.seconds) }, { t: '人数', n: true, f: (x) => num(x.readers) }], V().reading_sections, { empty: '还没有。逐页记录上线后才会有。' }))))
+  out.push(h('h2', { text: '加载、进度和时长' }))
   const grid = h('div', { class: 'grid' })
   for (const [src, s] of Object.entries(r.sources)) {
-    grid.append(card(`加载用时：${SOURCE_NAMES[src] || src}`, { src: `显示出来的 ${num(s.ready)} 次`, note: src === 'arxiv' ? 'PDF 由读者的浏览器直接从 arXiv 下载，要整份下完才显示。慢的多半是国内读者。' : null },
+    grid.append(card(`加载用时：${SOURCE_NAMES[src] || src}`, { src: `显示出来的 ${num(s.ready)} 次`, note: src === 'arxiv' ? 'PDF 由读者的浏览器直接从 arXiv 下载。慢的多半是国内读者。' : null },
       bars(s.load.map(([b, n]) => [LOAD_NAMES[b] || b, n]), { share: true, limit: 5 })))
     grid.append(card(`没加载完就走了：${SOURCE_NAMES[src] || src}`, { src: s.abandon_rate == null ? '' : `${num(s.abandon)} 次，占打开的 ${s.abandon_rate}%`, note: '走之前等了多久。' },
       bars(s.waited.filter(([, n]) => n).map(([b, n]) => [LOAD_NAMES[b] || b, n]), { empty: '没有人等不及就走' })))
