@@ -58,7 +58,7 @@ test('esc and zhDay', () => {
 test('hero shows the four numbers and the tagline', () => {
   const svg = heroSvg({ sitePapers: 471, reports: 946, companies: 1142, datasetPapers: 34461, latest: '2026-11-25' })
   wellFormed(svg)
-  for (const s of ['>471<', '>946<', '>1,142<', '>34,461<', 'Agent 时代的金融数据基础设施', '让你的 Agent 更懂金融', '论文数据截至 2026-11-25']) {
+  for (const s of ['>471<', '>946<', '>1,142<', '>34,461<', 'Agent 时代的金融数据基础设施', '让你和你的 Agent 都更懂金融', '论文数据截至 2026-11-25']) {
     assert.ok(svg.includes(s), s)
   }
 })

@@ -8,7 +8,7 @@ export default {
     // The tagline under the title on both covers, then what it does for the reader.
     // (The owner's vision sentence of 2026-12-19 is on the about page, word for word.)
     tagline: 'Agent 时代的金融数据基础设施',
-    taglineSub: '让你的 Agent 更懂金融',
+    taglineSub: '让你和你的 Agent 都更懂金融',
     // The covers (the phone's, and the desktop's intro)
     coverKicker: 'AI × 金融 · 每日更新',
     // Cover title lines; coverAccent is set in yellow. An empty line is left out.
@@ -95,7 +95,7 @@ export default {
   },
   en: {
     tagline: 'The financial data infrastructure for the agent era',
-    taglineSub: 'Make your agents more fluent in finance',
+    taglineSub: 'Get you and your agents fluent in finance',
     coverKicker: 'AI × finance · updated daily',
     // The title, as in Chinese: the accent, then the rest of the name. The no-break spaces keep each part
     // whole, so the title can only break between the two.

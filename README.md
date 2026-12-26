@@ -3,7 +3,7 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融开放平台：Agent 时代的金融数据基础设施，让你的 Agent 更懂金融"></a>
+  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融开放平台：Agent 时代的金融数据基础设施，让你和你的 Agent 都更懂金融"></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-**AI+金融开放平台是 Agent 时代的金融数据基础设施，让你的 Agent 更懂金融。** 收录全球 AI × 金融从学术前沿到业界动态的内容：论文和要闻每天更新，还有研报、融资与监管，每条附原文链接。
+**AI+金融开放平台是 Agent 时代的金融数据基础设施，让你和你的 Agent 都更懂金融。** 收录全球 AI × 金融从学术前沿到业界动态的内容：论文和要闻每天更新，还有研报、融资与监管，每条附原文链接。
 
 ## 你可以用它做什么
 

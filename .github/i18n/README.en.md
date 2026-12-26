@@ -3,7 +3,7 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="AI + Finance Open Platform: the financial data infrastructure for the agent era. Make your agents more fluent in finance"></a>
+  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="AI + Finance Open Platform: the financial data infrastructure for the agent era. Get you and your agents fluent in finance"></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-**AI + Finance Open Platform is the financial data infrastructure for the agent era. It makes your agents more fluent in finance.** It covers global AI × finance from academic research to industry: papers and news updated daily, plus research reports, deals and regulation, with a link to every source.
+**AI + Finance Open Platform is the financial data infrastructure for the agent era. It gets you and your agents fluent in finance.** It covers global AI × finance from academic research to industry: papers and news updated daily, plus research reports, deals and regulation, with a link to every source.
 
 ## What you can do with it
 
