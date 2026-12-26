@@ -43,6 +43,41 @@ function send(res, status, body, headers = {}) {
   res.end(text)
 }
 
+const UTF8 = new TextDecoder('utf-8', { fatal: true })
+const GB18030 = new TextDecoder('gb18030')
+/** Text from bytes. UTF-8 as it should be; bytes that are not UTF-8 are read as GBK (GB18030),
+ * which is what a Chinese Windows program sends: %D4%F1%CA%B1 is 择时, not two question marks. */
+export function decodeText(bytes) {
+  try { return UTF8.decode(bytes) } catch { return GB18030.decode(bytes) }
+}
+
+/** %XX escapes and + as bytes; any other character as itself (a raw byte for those under 256,
+ * which is how a byte the client did not escape arrives, else its UTF-8). */
+function rawBytes(text) {
+  const out = []
+  const s = text.replace(/\+/g, ' ')
+  for (let i = 0; i < s.length; i += 1) {
+    if (s[i] === '%' && /^[0-9a-f]{2}$/i.test(s.slice(i + 1, i + 3))) { out.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; continue }
+    const code = s.codePointAt(i)
+    if (code < 256) out.push(code)
+    else { out.push(...Buffer.from(String.fromCodePoint(code), 'utf8')); if (code > 0xffff) i += 1 }
+  }
+  return Buffer.from(out)
+}
+
+/** The query string of a request target, each name and value decoded by decodeText. */
+export function queryOf(target) {
+  const at = String(target).indexOf('?')
+  const params = new URLSearchParams()
+  if (at < 0) return params
+  for (const part of String(target).slice(at + 1).split('#')[0].split('&')) {
+    if (!part) continue
+    const eq = part.indexOf('=')
+    params.append(decodeText(rawBytes(eq < 0 ? part : part.slice(0, eq))), decodeText(rawBytes(eq < 0 ? '' : part.slice(eq + 1))))
+  }
+  return params
+}
+
 async function readBody(req) {
   const chunks = []
   let size = 0
@@ -52,7 +87,7 @@ async function readBody(req) {
     chunks.push(chunk)
   }
   if (!size) return undefined
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new HttpError(400, 'The request body is not valid JSON') }
+  try { return JSON.parse(decodeText(Buffer.concat(chunks))) } catch { throw new HttpError(400, 'The request body is not valid JSON') }
 }
 
 /** Query-string values in the types the tool's schema asks for. */
@@ -195,7 +230,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     if (name === '' && req.method === 'GET') return send(res, 200, index(), { 'Cache-Control': 'public, max-age=300' })
     if (name === 'openapi.json' && req.method === 'GET') return send(res, 200, openapi(), { 'Cache-Control': 'public, max-age=300' })
     if (!Object.hasOwn(tools, name)) throw new HttpError(404, 'Unknown tool. See ' + SITE + '/api/v1/ for the list.')
-    const params = url.searchParams
+    const params = queryOf(req.url)
     const isPrivate = params.get('log') === 'off' || String(req.headers['x-usage-log']).toLowerCase() === 'off'
     params.delete('log')
     let args

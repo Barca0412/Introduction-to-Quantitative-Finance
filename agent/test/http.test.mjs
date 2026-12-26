@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, existsSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { createApp } from '../http.mjs'
+import { createApp, queryOf, decodeText } from '../http.mjs'
 import { createUsageLog } from '../usage.mjs'
 import { query } from '../queries.mjs'
 import { P, fixture } from './fixture.mjs'
@@ -82,6 +82,22 @@ test('the index and the OpenAPI description list every tool and say what is reco
   assert.deepEqual(discover.get.parameters.find(p => p.name === 'keywords').explode, false)
   assert.equal(discover.post.requestBody.content['application/json'].schema.properties.question.maxLength, 4000)
   assert.match(api.info.description, /log=off/)
+})
+
+test('Chinese sent as GBK by a Windows program is read as Chinese, not question marks', async t => {
+  const { json, logged } = await start(t)
+  const zeshi = Buffer.from('d4f1cab1', 'hex') // 择时 in GBK
+  await json('/api/v1/search_papers?q=%D4%F1%CA%B1')
+  await json('/api/v1/discover_papers', { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: Buffer.concat([Buffer.from('{"question":"'), zeshi, Buffer.from('","keywords":["'), zeshi, Buffer.from('"]}')]) })
+  const rows = await logged()
+  assert.deepEqual([rows[0].args.q, rows[1].args.question, rows[1].args.keywords], ['择时', '择时', ['择时']])
+  // UTF-8, escaped or not, is left alone; + is a space; a byte the client did not escape is still read.
+  assert.equal(queryOf('/x?q=%E6%8B%A9%E6%97%B6+%E5%9B%A0%E5%AD%90').get('q'), '择时 因子')
+  assert.equal(queryOf('/x?q=' + zeshi.toString('latin1')).get('q'), '择时')
+  assert.equal(queryOf('/x?q=' + Buffer.from('择时').toString('latin1')).get('q'), '择时')
+  assert.deepEqual([...queryOf('/x?a=1&&b&c=%ZZ')], [['a', '1'], ['b', ''], ['c', '%ZZ']])
+  assert.equal(decodeText(Buffer.from('momentum')), 'momentum')
 })
 
 test('a call is logged with the question, the address and the client headers; log=off keeps the count only', async t => {
