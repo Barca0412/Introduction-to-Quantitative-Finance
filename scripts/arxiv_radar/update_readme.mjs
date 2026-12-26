@@ -19,7 +19,6 @@ const __dirname = path.dirname(__filename)
 const BASE_DIR = process.env.README_BASE_DIR || path.resolve(__dirname, '..', '..')
 
 const STATS_FILE = path.join(BASE_DIR, 'data', 'stats.json')
-const TUTORIALS_DIR = path.join(BASE_DIR, 'docs', 'tutorials')
 const REPORTS_DIR = path.join(BASE_DIR, '资料', '卖方金工研报')
 
 // Paths are relative to the repository root. The first entry is the default README.
@@ -102,9 +101,8 @@ export function replaceBlock(text, [start, end], replacement) {
   return pattern.test(text) ? text.replace(pattern, () => replacement) : null
 }
 
-async function countLectures() {
-  const entries = await fs.readdir(TUTORIALS_DIR, { withFileTypes: true }).catch(() => [])
-  return entries.filter((e) => e.isDirectory() && /^\d+-/.test(e.name)).length
+async function readJson(file) {
+  return JSON.parse(await fs.readFile(path.join(BASE_DIR, file), 'utf8'))
 }
 
 // Same rule as scripts/site/gen_library.mjs: every PDF under 资料/卖方金工研报.
@@ -118,13 +116,19 @@ async function countReports(dir = REPORTS_DIR) {
   return n
 }
 
+// Report PDFs served from the site, kept out of git (data/library/external.json).
+async function countExternalReports() {
+  const { files } = await readJson('data/library/external.json')
+  return files.filter((f) => f.path.startsWith('资料/卖方金工研报/') && f.path.toLowerCase().endsWith('.pdf')).length
+}
+
 export async function readmeFacts(stats) {
   const site = stats.site_summary || {}
   const summary = stats.summary || {}
   return {
-    lectures: await countLectures(),
-    reports: await countReports(),
     sitePapers: site.papers ?? 0,
+    reports: (await countReports()) + (await countExternalReports()),
+    companies: (await readJson('data/capital/capital.json')).companies.length,
     datasetPapers: summary.total_papers ?? 0,
     latest: site.latest || summary.latest_published_date || '',
   }

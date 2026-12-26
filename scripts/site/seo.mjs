@@ -113,13 +113,13 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,
     `- [Source code](${repo}): 网站和流水线的源码 / site and pipeline source`,
   ]
-  return `# AI+金融与量化研究资源站 · AI + Finance & Quant Research Resources
+  return `# AI+金融开放平台 · AI + Finance Open Platform
 
-原名「量化研究入门与AI+金融」，2026 年 12 月更名。Formerly named 量化研究入门 (Introduction to Quantitative Finance); the GitHub repository keeps that name.
+曾用名「AI+金融与量化研究资源站」「量化研究入门与AI+金融」，2026 年 12 月改用现名。Formerly named AI + Finance & Quant Research Resources, and before that 量化研究入门 (Introduction to Quantitative Finance); the GitHub repository keeps the last name.
 
 ${radarLine(facts).map((line) => `> ${line}`).join('\n')}
 
-The site also has a library of research reports, papers and open-source quant projects, notes on research methods, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报库，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
+The site also has daily AI × finance news, a library of research reports, papers and open-source projects, notes on research methods, and hands-on quant lectures. 网站还有 AI × 金融要闻、资料库（研报、论文和开源项目），以及和 AI 一起学的量化教程。
 ${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
 FinPaperRadar 每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。Each FinPaperRadar paper has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources), listed in sitemap.xml once its English summary is written.
 

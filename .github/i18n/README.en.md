@@ -3,14 +3,16 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="Introduction to Quantitative Finance (AI+金融与量化研究资源站): quant course lectures, a report and paper index, and a daily AI × finance paper radar"></a>
+  <a href="https://quant.hfthnu.com/en/"><img src="../assets/en/hero.svg" width="100%" alt="AI + Finance Open Platform: the financial data infrastructure for the agent era. Make your agents more fluent in finance"></a>
 </p>
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/en/"><strong>Site quant.hfthnu.com</strong></a> ·
-  <a href="https://quant.hfthnu.com/en/tutorials/"><strong>Tutorials</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/"><strong>Website</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/news/"><strong>Today's news</strong></a> ·
   <a href="https://quant.hfthnu.com/en/arxiv/"><strong>Paper Radar</strong></a> ·
-  <a href="https://quant.hfthnu.com/en/library/"><strong>Reports &amp; papers</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/library/"><strong>Library</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/tutorials/"><strong>Tutorials</strong></a> ·
+  <a href="https://quant.hfthnu.com/en/agent/"><strong>Connect your agent</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>Discussions</strong></a>
 </p>
 
@@ -22,28 +24,20 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-> The site has an English version at [quant.hfthnu.com/en](https://quant.hfthnu.com/en/). The lectures are still in Chinese; their English translation is on the way.
+**AI + Finance Open Platform is the financial data infrastructure for the agent era. It makes your agents more fluent in finance.** It covers global AI × finance from academic research to industry: papers and news updated daily, plus research reports, deals and regulation, with a link to every source.
 
-## What's here
+## What you can do with it
 
-There is a lot of quant material online, but most of it is either concepts or link lists, and beginners struggle to put "data, factors, backtests, portfolios" together end to end. This project is built around tutorials: each lecture finishes one concrete research task and explains how to read the results and where people usually go wrong.
-
-| Section | What you get |
+| You want to | Start here |
 | --- | --- |
-| [Tutorials](https://quant.hfthnu.com/en/tutorials/) | Each lecture is a complete small project, with code, sample data and exercises |
-| [Knowledge base](https://quant.hfthnu.com/en/resources/) | Concept pages on the multi-factor framework, data sources, factors, backtesting and portfolio optimisation |
-| [Library](https://quant.hfthnu.com/en/library/) | Quant research reports from Chinese brokers (filter by series, broker and date), overseas quant research sources and academic papers, all readable online |
-| [Paper Radar](https://quant.hfthnu.com/en/arxiv/) | New arXiv papers every day, tagged and summarised, with semantic search |
-| [Resources](https://quant.hfthnu.com/en/resources/) | Hand-picked open-source projects, data APIs, forums and courses |
+| Catch up on AI × finance in a few minutes a day | [Today's news](https://quant.hfthnu.com/en/news/) and the [Paper Radar](https://quant.hfthnu.com/en/arxiv/), with short paper summaries |
+| Find a research report, and code that reproduces it | [Library](https://quant.hfthnu.com/en/library/): sell-side research, research from international firms, journal and conference papers, open-source projects |
+| See who raised money and what regulators decided | [Deals](https://quant.hfthnu.com/en/capital/) and [Regulation](https://quant.hfthnu.com/en/regulation/), with sources |
+| Work through a full quant study from scratch | [Tutorials](https://quant.hfthnu.com/en/tutorials/): one complete project per lecture, with code and exercises (lectures are in Chinese for now) |
+| Let Claude, ChatGPT or Codex query papers, reports and news | [Connect your agent](https://quant.hfthnu.com/en/agent/), or read the [tool reference](../../agent/README.md) |
+| Download all the paper data | [Hugging Face dataset](https://huggingface.co/datasets/Barca21412/FinPaperRadar) and the [public data catalog](https://quant.hfthnu.com/data/v1/catalog.json) |
 
-### Where to start
-
-1. Work through [Lecture 1: CAPM beta for Chinese A-share stocks and industries](https://quant.hfthnu.com/tutorials/01-capm-beta/), from getting the data to reading the betas, in one sitting (in Chinese; the data comes from CSMAR, which needs a university or institutional account).
-2. Open the [Paper Radar](https://quant.hfthnu.com/en/arxiv/) to see this week's new AI × finance papers, each with a short summary.
-3. To analyse the papers yourself, download the full data from the [Hugging Face dataset](https://huggingface.co/datasets/Barca21412/FinPaperRadar).
-4. To search reports, news, papers and meeting programs with Codex, Claude Code or WorkBuddy, [copy a question](https://quant.hfthnu.com/en/agent/) or connect the [read-only MCP server](../../agent/README.md). Scripts can read the [public data catalog](https://quant.hfthnu.com/data/v1/catalog.json) directly.
-
-If this project helps you, a Star ⭐ helps other quant learners find it.
+New content lands every day. Star ⭐ the repo to find it again the next time you need a paper, a report or code.
 
 ## Lectures
 

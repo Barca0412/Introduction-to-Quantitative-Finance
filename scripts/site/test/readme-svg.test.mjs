@@ -56,9 +56,9 @@ test('esc and zhDay', () => {
 })
 
 test('hero shows the four numbers and the tagline', () => {
-  const svg = heroSvg({ lectures: 2, reports: 194, sitePapers: 471, datasetPapers: 34461, latest: '2026-11-25' })
+  const svg = heroSvg({ sitePapers: 471, reports: 946, companies: 1142, datasetPapers: 34461, latest: '2026-11-25' })
   wellFormed(svg)
-  for (const s of ['>2<', '>194<', '>471<', '>34,461<', '量化课程讲义、资料库，', '和每天更新的 AI × 金融论文雷达', '论文数据截至 2026-11-25']) {
+  for (const s of ['>471<', '>946<', '>1,142<', '>34,461<', 'Agent 时代的金融数据基础设施', '让你的 Agent 更懂金融', '论文数据截至 2026-11-25']) {
     assert.ok(svg.includes(s), s)
   }
 })
@@ -107,9 +107,9 @@ test('status block: card, Chinese summary with the arXiv link', () => {
 
 test('English: images, status block and summary', () => {
   assert.equal(enDay('2026-11-26'), 'Thu 26 Nov')
-  const hero = heroSvg({ lectures: 2, reports: 194, sitePapers: 471, datasetPapers: 34461, latest: '2026-11-25' }, 'en')
+  const hero = heroSvg({ sitePapers: 471, reports: 946, companies: 1142, datasetPapers: 34461, latest: '2026-11-25' }, 'en')
   wellFormed(hero)
-  for (const s of ['Quantitative Finance', '>34,461<', 'lectures', 'papers through 2026-11-25']) assert.ok(hero.includes(s), s)
+  for (const s of ['AI + Finance Open Platform', '>34,461<', 'companies', 'papers through 2026-11-25']) assert.ok(hero.includes(s), s)
   assert.ok(!/[一-鿿]/.test(hero.replace(/<title[\s\S]*?<\/title>/, '')), 'no Chinese outside the title')
   assert.equal(pauseLine(HOLIDAY, 'en'), 'arXiv paused: Thu 26 Nov (US Thanksgiving), and it never announces on Fri–Sat. Next announcement: Sun 29 Nov, 20:00 US Eastern.')
   assert.equal(pauseLine(WEEKEND, 'en'), 'arXiv does not announce on Fridays or Saturdays. Next announcement: Sun 22 Nov, 20:00 US Eastern.')
@@ -148,7 +148,7 @@ test('updateAll fills every README and writes each language\'s images', async ()
     }
     const { files, facts } = await updateAll(stats(HOLIDAY), { baseDir: dir })
     assert.deepEqual(files, README_LANGS.map((l) => l.file))
-    assert.ok(facts.lectures >= 2 && facts.reports >= 100)
+    assert.ok(facts.companies >= 1000 && facts.reports >= 900)
     for (const l of README_LANGS) {
       const text = readFileSync(join(dir, l.file), 'utf8')
       assert.ok(text.includes(`<strong>${l.label}</strong>`) && text.includes('radar-snapshot.svg'))

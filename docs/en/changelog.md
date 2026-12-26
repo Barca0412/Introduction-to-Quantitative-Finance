@@ -2,8 +2,8 @@
 layout: page
 sidebar: false
 title: Changelog
-seoTitle: "Changelog | AI + Finance & Quant Research Resources"
-description: "Major updates to AI + Finance & Quant Research Resources since the site launched in November 2026: new sections, data and services, by version."
+seoTitle: "Changelog | AI + Finance Open Platform"
+description: "Major updates to AI + Finance Open Platform since the site launched in November 2026: new sections, data and services, by version."
 lead: "Major updates since the site launched. Minor fixes are not listed."
 ---
 

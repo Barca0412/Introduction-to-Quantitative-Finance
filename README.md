@@ -3,14 +3,16 @@
 <!-- LANG_SWITCH:END -->
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融与量化研究资源站 · Introduction to Quantitative Finance：量化课程讲义、资料库，和每天更新的 AI × 金融论文雷达"></a>
+  <a href="https://quant.hfthnu.com/"><img src="./.github/assets/hero.svg" width="100%" alt="AI+金融开放平台：Agent 时代的金融数据基础设施，让你的 Agent 更懂金融"></a>
 </p>
 
 <p align="center">
-  <a href="https://quant.hfthnu.com/"><strong>网站 quant.hfthnu.com</strong></a> ·
-  <a href="https://quant.hfthnu.com/tutorials/"><strong>教程</strong></a> ·
+  <a href="https://quant.hfthnu.com/"><strong>网站</strong></a> ·
+  <a href="https://quant.hfthnu.com/news/"><strong>今日要闻</strong></a> ·
   <a href="https://quant.hfthnu.com/arxiv/"><strong>论文雷达</strong></a> ·
   <a href="https://quant.hfthnu.com/library/"><strong>资料库</strong></a> ·
+  <a href="https://quant.hfthnu.com/tutorials/"><strong>教程</strong></a> ·
+  <a href="https://quant.hfthnu.com/agent/"><strong>Agent 接入</strong></a> ·
   <a href="https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions"><strong>参与讨论</strong></a>
 </p>
 
@@ -22,25 +24,20 @@
   <a href="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance"><img src="https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance/star/new_badge.svg" height="20" alt="AtomGit G-Star"></a>
 </p>
 
-## 这里有什么
+**AI+金融开放平台是 Agent 时代的金融数据基础设施，让你的 Agent 更懂金融。** 收录全球 AI × 金融从学术前沿到业界动态的内容：论文和要闻每天更新，还有研报、融资与监管，每条附原文链接。
 
-网上的量化资料很多，但大多只给概念或只给清单，初学者很难把"数据、因子、回测、组合"真正串起来做一遍。这个项目的核心是教程：每一讲完成一个具体的研究任务，并说明结果怎么读、哪里容易出错。
+## 你可以用它做什么
 
-| 栏目 | 内容 |
+| 你想做的事 | 从这里开始 |
 | --- | --- |
-| [教程](https://quant.hfthnu.com/tutorials/) | 每一讲是一个完整小项目，附代码、样例数据和练习 |
-| [知识库](https://quant.hfthnu.com/wiki/) | 多因子框架、数据源、因子、回测、组合优化的概念页 |
-| [资料库](https://quant.hfthnu.com/library/) | 国内券商金工研报（可按系列、券商、时间筛选）、海外机构量化研究、学术论文、金融学会议论文，以及精选开源项目 |
-| [论文雷达](https://quant.hfthnu.com/arxiv/) | 每天抓取 arXiv 新论文，打标签、写中文摘要，支持语义检索 |
+| 每天花几分钟，知道 AI × 金融有什么新进展 | [今日要闻](https://quant.hfthnu.com/news/)、[论文雷达](https://quant.hfthnu.com/arxiv/)，论文附中文摘要 |
+| 找一份研报，看看有没有复现代码 | [资料库](https://quant.hfthnu.com/library/)：卖方投研报告、海外机构研究、期刊和会议论文、开源项目 |
+| 看哪些公司拿了融资，各国监管出了什么规定 | [融资](https://quant.hfthnu.com/capital/)、[监管](https://quant.hfthnu.com/regulation/)，每条附来源 |
+| 从零做完一个量化研究 | [教程](https://quant.hfthnu.com/tutorials/)：每讲一个完整项目，附代码和练习 |
+| 让 Claude、ChatGPT、Codex 直接查论文、研报和资讯 | [Agent 接入](https://quant.hfthnu.com/agent/)，或看[工具说明](./agent/README.md) |
+| 下载全部论文数据自己分析 | [Hugging Face 数据集](https://huggingface.co/datasets/Barca21412/FinPaperRadar)、[公开数据目录](https://quant.hfthnu.com/data/v1/catalog.json) |
 
-### 从哪里开始
-
-1. 先做[实战一：计算 A 股个股与行业的 CAPM Beta](https://quant.hfthnu.com/tutorials/01-capm-beta/)，从取数据到读懂 Beta，一讲做完（数据来自 CSMAR，需要高校或机构账号）。
-2. 打开[论文雷达](https://quant.hfthnu.com/arxiv/)，看最近 AI × 金融有哪些新论文，每篇都有中文摘要。
-3. 想自己分析这些论文，就到 [Hugging Face 数据集](https://huggingface.co/datasets/Barca21412/FinPaperRadar)下载完整数据。
-4. 想在 Codex、Claude Code 或 WorkBuddy 里查论文、核对原文和统计来源，到 [Agent 接入页](https://quant.hfthnu.com/agent/) 复制提问指令，或者配置[只读 MCP 工具](./agent/README.md)。[公开数据目录](https://quant.hfthnu.com/data/v1/catalog.json) 支持查询券商研报、金融资讯、雷达论文与会议议程。
-
-如果这个项目对你有帮助，欢迎点一个 Star ⭐，让更多量化学习者看到它。
+内容每天都在更新，点一个 Star ⭐ 收藏，下次找论文、研报和代码时能马上翻到。
 
 ## 讲义
 
