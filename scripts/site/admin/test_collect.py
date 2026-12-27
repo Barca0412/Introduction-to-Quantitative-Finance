@@ -299,6 +299,32 @@ class Umami(unittest.TestCase):
         reader_step = next(st for v in out["recent_visits"] for st in v["steps"] if st["kind"] == "page" and "read" in st["what"] and "id=" in st["what"])
         self.assertIn("id=2612.16415", reader_step["what"])
 
+    def test_umami_decimal_progress_in_all_windows(self):
+        events, data, sessions = [], [], []
+        for i, value in enumerate(("25.0000", "50.0000", "75.0", "100.0000", "50", "50.0100", "100%", "nan")):
+            sid, vid, eid = f"s{i}", f"v{i}", f"mark{i}"
+            sessions.append(sess(sid))
+            events.extend([ev(sid, vid, 9, "/arxiv/"), ev(sid, vid, 8, "/arxiv/paper/2612.16415/"),
+                           ev(sid, vid, 7, "/arxiv/read", et=2, name="pdf-open"),
+                           ev(sid, vid, 6, "/arxiv/read", et=2, name="reader-progress", eid=eid)])
+            data.extend([{"event_id": eid, "data_key": "pct", "value": value},
+                         {"event_id": eid, "data_key": "file", "value": "2612.16415.pdf"}])
+        for analyse in (c.analyse_umami, c.analyse_real):
+            out = analyse(events, sessions, data, NOW, 90)
+            for window in ("7", "30", "90"):
+                table = out["tables"][window]
+                reading = table["reading"]
+                self.assertEqual(dict(reading["progress"]), {"25": 1, "50": 2, "75": 1, "100": 1})
+                file = reading["files"][0]
+                self.assertEqual((file["p50"], file["p100"]), (2, 1))
+                funnel = next(f for f in table["funnels"] if f["name"] == "论文雷达")
+                self.assertEqual([step["n"] for step in funnel["steps"]], [8, 8, 8, 4])
+            self.assertEqual(sorted(v["pct"] for t in out["reader_trails"] for v in t["views"]),
+                             [25, 50, 50, 75, 100])
+        self.assertEqual(c._read_mark(50), "50")
+        for bad in (None, "", "25.5", "50e0", 99, "inf", "50.000000000000001"):
+            self.assertEqual(c._read_mark(bad), "")
+
     def test_reader_trails_page_by_page(self):
         events, data = [], []
 
