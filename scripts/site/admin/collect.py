@@ -674,6 +674,12 @@ def _num(text: str) -> Optional[float]:
         return None
 
 
+def _read_mark(value: Any) -> str:
+    """Umami stores numeric milestones as e.g. 50.0000. Reject fractional or unknown marks."""
+    match = re.fullmatch(r"(25|50|75|100)(?:[.]0+)?", str(value).strip())
+    return match[1] if match else ""
+
+
 def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, str]]],
                   titles: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """The site's PDF reader (PdfReader.vue, readerTracking.mjs): how PDFs loaded and how far people read.
@@ -717,7 +723,9 @@ def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, s
             elif kind == "abandon":
                 sr["waited"][props.get("waited") or "?"] += 1
         elif kind == "progress":
-            mark = props.get("pct") or ""
+            mark = _read_mark(props.get("pct"))
+            if not mark:
+                continue
             marks[mark] += 1
             if mark == "50":
                 fr["p50"] += 1
@@ -812,7 +820,7 @@ def reader_trails(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, s
         if name == "reader-ready":
             view["pages"] = int(_num(props.get("pages", "")) or 0) or None
         elif name == "reader-progress":
-            view["pct"] = max(view["pct"], int(_num(props.get("pct", "")) or 0))
+            view["pct"] = max(view["pct"], int(_read_mark(props.get("pct")) or 0))
         elif name == "reader-time":
             view["at_least"] = max(view["at_least"], TRAIL_SECONDS.get(props.get("t") or "", 0))
         else:
@@ -1114,7 +1122,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("雷达论文页", lambda e: _is_page(e, "雷达论文页")),
                 ("去看原文", lambda e: e.get("event_name") in ("outbound", "pdf-open")),
                 ("在站内读到一半", lambda e: e.get("event_name") == "reader-progress"
-                 and any(k == "pct" and v in ("50", "75", "100") for k, v in data_by_event.get(e["event_id"], []))),
+                 and any(k == "pct" and _read_mark(v) in ("50", "75", "100") for k, v in data_by_event.get(e["event_id"], []))),
             ])},
         ]
 
