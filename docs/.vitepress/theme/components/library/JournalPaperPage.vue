@@ -13,6 +13,7 @@ import 'katex/dist/katex.min.css'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { journalSitePath } from './journalPaper.mjs'
+import { unpackTags } from './mathTags.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 
 const { params } = useData()
@@ -49,7 +50,7 @@ const coined = computed(() => Boolean(full.value && [...full.value.groups.flatMa
 const OPEN = ['dependent', 'explanatory']
 
 // A text of paragraphs and equations, typeset at build time (journalPaper.mjs, richBlocks).
-const Rich = (props) => props.blocks.map((block) => h(block.math ? 'div' : 'p', { class: block.math ? 'pp-math' : 'pp-par', innerHTML: block.math || block.html }))
+const Rich = (props) => props.blocks.map((block) => h(block.math ? 'div' : 'p', { class: block.math ? 'pp-math' : 'pp-par', innerHTML: unpackTags(block.math || block.html) }))
 Rich.props = ['blocks']
 
 // The page's own contents, beside the text on a wide screen: every section, and under the one being
