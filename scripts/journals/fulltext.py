@@ -56,6 +56,7 @@ from . import collect, tag
 VERSION = 2             # of what item["data_full"] holds; papers read under an older one are read again
 BODY_MAX = 40000        # characters of a paper given to the model; longer ones are cut at the end
 HEAD = 1500             # of the first page, where the abstract names the sample
+LATE = 0.4              # a "design" heading beyond this share of the paper is a later section (an in-sample test, say): the data came before it
 INTRO_MAX = 2500        # and of the introduction's sentences about the data
 TEXT_MAX = 1500         # no field is cut short on purpose; this only stops a runaway answer
 LIST_MAX = 60           # likewise for the number of variables, controls, sources, filters
@@ -114,6 +115,20 @@ def tidy(page: str) -> str:
     return re.sub(r"(?<=[0-9A-Za-z_.,%*-])\n(?=[0-9A-Za-z_.,%)*-])", "", "\n".join(lines))
 
 
+def spaced_numbers(page: str) -> str:
+    """管理科学学报 sets a gap after the decimal point ("0. 05") and between groups of three digits ("2 250",
+    "0. 018 5"), and some of its spaces come out as U+FFFD: numbers are written the plain way, so that an answer
+    can be checked against them. Only digits on one line are joined."""
+    page = page.replace("\ufffd", " ")
+    page = re.sub(r"(?<![\d.])(\d{1,3}(?: \d{3})*)\. ?(\d+)", r"\1.\2", page)
+    page = re.sub(r"(?<![\d.])(\d+\.\d{3}) (\d{1,3})(?![\d.])", r"\1\2", page)
+    return collect.joined_thousands(page)
+
+
+# What a journal's own typesetting needs beyond clean() and tidy(), applied when its text is saved.
+TEXT_FIXES: Dict[str, Callable[[str], str]] = {"jmsc": spaced_numbers}
+
+
 def read_pages(path: Path) -> List[str]:
     return [tidy(clean(page)) for page in path.read_text(encoding="utf-8").split("\f")]
 
@@ -127,6 +142,12 @@ def _design_start(text: str) -> Optional[int]:
     for words in HEADING_WORDS:
         hit = next((m for m in HEADING.finditer(text) if words.search(m.group(1)) and m.start() > 600), None)
         if hit:  # from the numbered section this heading is in: the model often comes before the data
+            part = re.match(r"\s*(\d+)\.\d", hit.group(0))
+            if part:  # "2.3 数据说明" belongs to "2 研究设计": from there, or from 2.1 when that line is not found
+                first = re.search(rf"^[ \t]*{part.group(1)}\. ?1[ \t]+(?![节式表图])[^\n,.，。;；]{{1,30}}$", text[600:hit.end()], re.M)
+                start = 600 + first.start() if first else hit.start()
+                names = [m.start() for m in re.finditer(rf"^[ \t]*{part.group(1)}[ \t]+[\u4e00-\u9fff][^\n,.，。;；]{{0,30}}$", text[:start], re.M)]
+                return names[-1] if names and names[-1] > 600 and start - names[-1] < 2500 else start
             tops = [m.start() for m in TOP_HEADING.finditer(text) if 600 < m.start() <= hit.start()]
             return tops[-1] if tops and hit.start() - tops[-1] < 6000 else hit.start()
     return None
@@ -143,12 +164,14 @@ def design_text(pages: List[str]) -> str:
     """What the model reads, with page marks: the top of the first page (the abstract), what the
     introduction says about the data, then the paper from the section that holds its research design to its conclusion. Variables used for
     mechanisms and further analysis are defined after the design, so nothing in between is left
-    out. Without a recognisable design heading, the whole paper up to its conclusion."""
+    out. Without a recognisable design heading, or with one that comes late, the whole paper up to its conclusion."""
     text = _marked(pages)
     mark = PAGE_MARK.split("{")[0]
     start = _design_start(text)
     head = text[:HEAD].strip()
-    if start is None or start < HEAD:
+    stop = next((m.start() for m in ENDING.finditer(text) if m.start() > 3000), len(text))
+    late = start is not None and (start > LATE * len(text) or start > 0.3 * len(text) and stop <= BODY_MAX)
+    if start is None or start < HEAD or late:
         start, head = 0, ""
     else:  # what the introduction says about the data (the period is sometimes only stated there)
         said, last = [], HEAD
@@ -521,7 +544,7 @@ def fetch(items: List[Dict[str, Any]], journals: Dict[str, Dict[str, Any]], dire
             if not body.startswith(b"%PDF"):
                 raise ValueError("not a PDF")
             pdf.write_bytes(body)
-            pages = to_pages(pdf)
+            pages = [TEXT_FIXES.get(it["src"], str)(page) for page in to_pages(pdf)]
             if sum(len(p) for p in pages) < 2000:
                 raise ValueError("no text in the PDF (scanned?)")
         except Exception as exc:  # one paper failing does not stop the rest
