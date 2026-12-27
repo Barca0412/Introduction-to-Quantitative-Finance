@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
+import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalPaths, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
+import { packTags, unpackTags } from '../../../docs/.vitepress/theme/components/library/mathTags.mjs'
 import { abstractOf, authorsOf, fileSize, filesOf, fullData, journalSitePath, journalSlugOfPath, journalView, relatedPapers, richBlocks, studyOf } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
@@ -243,6 +244,7 @@ test('what a paper studies, its theory and its methods: read from the full text,
   const [plain, read] = journalRoutes('zh', file, library).map((r) => r.params.journalPaper)
   assert.equal(plain.study, null)
   assert.equal(read.study.steps.length, 3)
+  assert.equal(journalPaths('zh', file, library).length, 2)
 })
 
 test('a text with paragraphs and equations: a block to a paragraph, an equation on a line of its own', () => {
@@ -319,4 +321,17 @@ test('a paper of which only the month is known, and whose link leads to the jour
   assert.deepEqual([view.date, view.place, view.gone, view.hasFiles], ['2025-03', 'home', false, 2])
   assert.deepEqual([journalView({ ...item, u: '' }, { sources, items: [item] }, 'zh').place, journalView(ITEMS[0], { sources: SOURCES, items: ITEMS, tags: TAGS }, 'zh').place], ['', ''])
   for (const code of ['zh', 'en']) assert.match(MESSAGES[code]['resources.jpFind']({ cite: 'X' }), /X/)
+})
+
+test('a page carries its typeset equations packed, and gets back the very same HTML', () => {
+  const html = `权重 ${tex('w_{i,t} = \\frac{\\hat{\\sigma}_i^2}{\\sum_{j=1}^{N} \\hat{\\sigma}_j^2}', true)} 其中 ${tex('\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', false)}`
+  const packed = packTags(html)
+  assert.equal(unpackTags(packed), html)
+  assert.ok(packed.length < html.length / 3, `${packed.length} of ${html.length}`)
+  assert.equal(unpackTags(packTags('私用字符 \uf101 <b>x</b>')), '私用字符 &#xf101; <b>x</b>')
+  // Every paper there is, when the data has been restored.
+  const texts = (study) => [study.model, ...study.theories.map((t) => t.use), ...study.steps.flatMap((g) => g.items.map((m) => m.how))].flat().map((b) => b.math || b.html)
+  const plain = existsSync(DETAIL_FILE) ? journalRoutes('zh') : []
+  const paths = plain.length ? journalPaths('zh') : []
+  plain.forEach(({ params }, i) => { if (params.journalPaper.study) assert.deepEqual(texts(paths[i].params.journalPaper.study).map(unpackTags), texts(params.journalPaper.study)) })
 })

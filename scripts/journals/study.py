@@ -43,7 +43,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from . import collect, fulltext, tag
 
 VERSION = 2             # of what item["study_full"] holds; 2: paragraphs and LaTeX equations in use, model and how
-TEXT_MAX_CHARS = 48000  # characters of a paper given to the model; longer ones are cut at the end
+TEXT_MAX_CHARS = 80000  # characters of a paper given to the model; longer ones are cut at the end
 LIMITS = {"theories": 8, "hypotheses": 14, "contributions": 6, "methods": 24}
 COPIED, GROUNDED = 0.8, 0.6
 # The parts of an empirical paper's analysis, in the order a page shows them.
