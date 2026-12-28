@@ -344,18 +344,30 @@ def fetch_html(source: Dict[str, Any], since: datetime, http: Callable = get) ->
 def fetch_browser(source: Dict[str, Any], since: datetime, http: Callable = get) -> List[Dict[str, Any]]:
     from playwright.sync_api import sync_playwright
 
+    from playwright.sync_api import TimeoutError as PlaywrightTimeout
+
     config = source["config"]
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
-            page = browser.new_page(user_agent=USER_AGENT)
-            # The page never fires "load" (ads, polling): wait for the article links instead.
-            page.goto(config["url"], timeout=60_000, wait_until="domcontentloaded")
-            page.wait_for_selector('a[href*="/detail/"]', timeout=45_000)
-            page.wait_for_timeout(2_000)
-            links = page.evaluate(
-                """() => [...document.querySelectorAll('a[href*="/detail/"]')]
-                       .map(a => ({href: a.getAttribute('href'), text: a.innerText.trim()}))""")
+            # From GitHub's runners the page is slow to arrive (2 timeouts in 7 days, 2026-12): wait for the
+            # first bytes only, then for the article links, and try a second time before giving up.
+            for attempt in (1, 2):
+                page = browser.new_page(user_agent=USER_AGENT)
+                try:
+                    # The page never fires "load" (ads, polling): wait for the article links instead.
+                    page.goto(config["url"], timeout=90_000, wait_until="commit")
+                    page.wait_for_selector('a[href*="/detail/"]', timeout=90_000)
+                    page.wait_for_timeout(2_000)
+                    links = page.evaluate(
+                        """() => [...document.querySelectorAll('a[href*="/detail/"]')]
+                               .map(a => ({href: a.getAttribute('href'), text: a.innerText.trim()}))""")
+                    break
+                except PlaywrightTimeout:
+                    if attempt == 2:
+                        raise
+                finally:
+                    page.close()
         finally:
             browser.close()
     return browser_items(source, links)

@@ -136,6 +136,12 @@ jobs:
         if: env.REBUILD_ONLY != 'true'
         run: python -m scripts.news.release report >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Sources on trial (internal, never shown on the site)
+        # What each source on trial (sources.yaml, trial) would add; after a week, keep it or drop it.
+        if: env.REBUILD_ONLY != 'true'
+        continue-on-error: true
+        run: python -m scripts.news.trial >> "$GITHUB_STEP_SUMMARY"
+
       - name: Compare with LLMQuant (internal check, never shown on the site)
         # Which of LLMQuant's recent posts we have covered and which outlets they use that we
         # do not collect (scripts/news/benchmark.py). A failure here does not stop the run.

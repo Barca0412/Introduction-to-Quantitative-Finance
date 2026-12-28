@@ -227,7 +227,7 @@ def pick(evts: List[Dict[str, Any]], use_llm: bool) -> Dict[str, Any]:
 def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_llm: bool = True,
           n_sources: int = 0, merges: Optional[Dict[str, Any]] = None,
           keep: Optional[List[List[str]]] = None, reuse: bool = False,
-          ids: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+          ids: Optional[Dict[str, Any]] = None, source_list: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     """(site data). `picks` and `merges` are updated in place: the current week's are worked out
     again, a finished week's only once (after it ended). With `reuse` (a rebuild after the
     takedown list changed) every stored merge and pick is used as it is and nothing is asked.
@@ -236,6 +236,8 @@ def build(items: List[Dict[str, Any]], picks: Dict[str, Any], today: date, use_l
     ids = {} if ids is None else ids
     weeks_out, events_out = [], []
     sources = source_info()
+    # Sources on trial are collected and scored, never shown (sources.yaml, trial; report: trial.py).
+    items = store.visible_items(items, store.load_sources() if source_list is None else source_list, weekly.local_day)
     start = date.fromisoformat(NEWS_SINCE)
     current = date.fromisoformat(monday(today.isoformat()))
     mon = start
@@ -293,7 +295,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     picks, merges, keep, ids = load_picks(), load_merges(), load_keep_apart(), load_ids()
     data = build(store.load_items(), picks, datetime.now(weekly.CST).date(), not args.no_llm and not args.reuse,
-                 len(store.load_sources()), merges, keep, args.reuse, ids)
+                 len(store.shown_sources(store.load_sources())), merges, keep, args.reuse, ids)
     if keep:
         print(f"keep_apart: {len(keep)} entries from {HIDDEN_FILE.name}")
     write_json(SITE_FILE, data)
