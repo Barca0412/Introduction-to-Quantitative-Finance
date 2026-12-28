@@ -52,7 +52,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The build of both site paths took 13–28 minutes on 2026-12-28 (runner speed varies),
+    # and one run hit the old 30-minute limit while uploading. 60 leaves room to grow.
+    timeout-minutes: 60
     outputs:
       source_ref: ${{ steps.source.outputs.ref }}
       artifact_name: ${{ steps.source.outputs.artifact }}
@@ -106,6 +108,10 @@ jobs:
         # data/research/*.json from the research-data release (checked against its manifest). Without it
         # 资料库 → 学者名录 and 会议论文 → 计算机会议 say the data is missing.
         run: python3 -m scripts.research.release restore --site-only || echo "::warning title=Research::scholar and CS conference data not restored; those pages will say the data is missing"
+      - name: Restore radar full-text readings
+        # data/arxiv_study/ from the arxiv-study-data release (scripts/arxiv_radar/study_release.py). Without it the
+        # paper pages show the abstract's points instead of what was read from the full text.
+        run: python3 -m scripts.arxiv_radar.study_release restore || echo "::warning title=Radar study::full-text readings not restored; paper pages show the abstract's points"
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:

@@ -117,6 +117,9 @@ def aea_session(text: str, url: str, src: str, year: int) -> List[Dict[str, Any]
     time = _span(_text((re.search(rf"<span class={Q}time{Q}>(?:\s*<span[^>]*>\s*</span>)?(.*?)</span>", text, re.S) or [None, ""])[1]))
     out = []
     for block in re.split(rf"<article class={Q}paper{Q}", text)[1:]:
+        # A paper ends at its </article>: the last one would otherwise run on into the session's
+        # discussants below it and list them as its authors (653 AFA papers did before 12-28).
+        block = block.split("</article>", 1)[0]
         title = _text((re.search(rf"class={Q}paper-title{Q}>(.*?)</h3>", block, re.S) or [None, ""])[1])
         if not title:
             continue
@@ -624,8 +627,269 @@ def fetch_cfam_pdf(conf: Dict[str, Any], year: int, http: Callable = _get) -> Li
     return found
 
 
+# --------------------------------------------------------------------------
+# 中国金融学年会 2015: the host's book, saved by the web archive. A narrow left column gives each session
+# (分会场一 / name / date / time / room); the right one its chairs and papers, each a title, "Presented
+# by: name, institution" and "Discussant: …". Authors are not listed.
+# --------------------------------------------------------------------------
+
+def pdf_strip(data: bytes, x: float, width: float, first: int = 1) -> str:
+    """pdftotext -layout of one vertical strip of every page from `first` on."""
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "program.pdf"
+        path.write_bytes(data)
+        info = subprocess.run(["pdfinfo", str(path)], capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+        pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
+        h = float(re.search(r"Page size:\s+[\d.]+ x ([\d.]+)", info).group(1))
+        return "\n".join(subprocess.run(["pdftotext", "-layout", "-f", str(p), "-l", str(p), "-x", str(int(x)), "-y", "0",
+                                         "-W", str(int(width)), "-H", str(int(h) + 1), str(path), "-"],
+                                        capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+                         for p in range(first, pages + 1))
+
+
+def _en_person(text: str) -> Optional[Dict[str, str]]:
+    """'Bo Liu, University of Electronic Science and Technology of China' / '王亚男, 复旦大学'."""
+    text = re.sub(r"\s+", " ", text).strip(" ,，")
+    if "," not in text:  # 'Feng He Tianjin University; …'
+        m = re.match(r"^([A-Z][a-z]+(?: [A-Z][a-z-]+)?) (\S.*(?:Universit|Institute|College|School|Academy).*)$", text)
+        if m:
+            return {"name": m.group(1), "org": m.group(2)}
+    name, _, org = text.partition(",")
+    return {"name": name.strip(), "org": org.strip(" ,")} if name.strip() else None
+
+
+def _cjk_spaces(text: str) -> str:
+    """Drop the spaces Word left inside Chinese titles: '效率 吗？ ——来自' -> '效率吗？——来自'."""
+    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"(?<=[\u4e00-\u9fa5？，：；、。—“”])\s+(?=[\u4e00-\u9fa5？，：；、。—“”])", "", text)
+
+
+def cfam_book_2015(left: str, right: str, src: str, year: int, url: str) -> List[Dict[str, Any]]:
+    heads = []  # (number, name, date, time) in the order the sessions appear
+    starts = [m.start() for m in re.finditer(r"(?m)^\s*分会场[零一二三四五六七八九十]+\s*$", left)]
+    for a, b in zip(starts, starts[1:] + [len(left)]):
+        lines = [l.strip() for l in left[a:b].splitlines() if l.strip()]
+        num = _cn_number(lines[0].replace("分会场", "").strip())
+        rest = lines[1:]
+        day = next((l for l in rest if re.fullmatch(r"\d{1,2}-\d{1,2}", l)), "")
+        span = next((l for l in rest if re.fullmatch(r"\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}", l)), "")
+        name = "".join(l for l in rest[:rest.index(day)] if day) if day in rest else (rest[0] if rest else "")
+        name = re.sub(r"(?<=[\u4e00-\u9fa5])\s*(\d+)$", r" \1", name)
+        m, d = (int(x) for x in day.split("-")) if day else (11, 1)
+        heads.append((num, name, f"{year}-{m:02d}-{d:02d}", _span(span)))
+    blocks = re.split(r"主持人（Session Chairs）", right)[1:]
+    if len(blocks) != len(heads):
+        raise RuntimeError(f"{len(heads)} sessions in the left column, {len(blocks)} chairs lines")
+    out, info = [], {}
+    for (num, name, day, span), block in zip(heads, blocks):
+        sid = str(num)
+        lines = [l.strip() for l in block.splitlines() if l.strip() and not re.fullmatch(r"\d{1,3}", l.strip())]
+        chair = [_en_person(c) for c in re.split(r"\s{2,}(?=\d+\.\s)", lines[0]) if c.strip()] if lines else []
+        chair = [p for p in (_en_person(re.sub(r"^\d+\.\s*", "", c["name"] + ("," + c["org"] if c["org"] else ""))) for c in chair if c) if p]
+        title, presenter, k = [], None, 0
+        for line in lines[1:]:
+            m = re.match(r"^(Presented by|Discussant)\s*[:：]\s*(.*)$", line, re.I)
+            if not m:
+                title.append(line)
+                continue
+            if m.group(1).lower().startswith("presented"):
+                presenter = _en_person(m.group(2))
+                continue
+            text = ""
+            for piece in title:
+                text += (" " if text and re.search(r"[A-Za-z:,)]$", text) and re.match(r"[A-Za-z(]", piece) else "") + piece
+            if text and presenter:
+                k += 1
+                out.append({"id": f"{src}:{year}:{sid}-{k}", "src": src, "year": year, "date": day, "session": name,
+                            "session_id": sid, "title": _cjk_spaces(text), "authors": [], "url": url,
+                            "abstract": "", "presenter": presenter, "discussants": [p for p in [_en_person(m.group(2))] if p],
+                            "discussant_level": "paper"})
+            title, presenter = [], None
+        info[sid] = {"chair": chair, "time": span}
+    return session_info(out, info)
+
+
+def fetch_cfam_book_2015(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Dict[str, Any]]:
+    import time
+    edition = edition_of(conf, year)
+    time.sleep(DELAY)
+    data = http(edition["url"], BROWSER_UA).content
+    split, first = float(edition.get("split", 160)), int(edition.get("first", 3))
+    found = cfam_book_2015(pdf_strip(data, 0, split, first), pdf_strip(data, split, 596 - split, first),
+                           conf["id"], year, edition.get("link") or edition["url"])
+    if not found:
+        raise RuntimeError("no papers in the program book")
+    return found
+
+
+# --------------------------------------------------------------------------
+# 中国金融学年会 2020–2022: no program book survives; 学说 (51xueshuo.com) streamed every session and
+# each stream's description is that session's program: chair, titles, authors, discussants.
+# --------------------------------------------------------------------------
+
+XUESHUO_API = "https://rtc-serve.51xueshuo.com/app/special/getSpecialDetailHome?specialCode={code}&liveOrder=time"
+XUESHUO_LIVE = "https://www.51xueshuo.com/#/viewLive?planCode={code}"
+_CN_DIGITS = {c: i for i, c in enumerate("零一二三四五六七八九")}
+_PERSON_LABEL = re.compile(r"^(主持人|宣讲人|报告人|评论人|点评人|Chair|Presenter|Discussant)\s*[:：]\s*(.*)$", re.I)
+
+
+def _cn_number(text: str) -> Optional[int]:
+    """'65' / '六十五' / '十二' / '七' -> the number."""
+    if text.isdigit():
+        return int(text)
+    if not text or any(c not in _CN_DIGITS and c != "十" for c in text):
+        return None
+    if "十" not in text:
+        return _CN_DIGITS[text] if len(text) == 1 else None
+    tens, _, ones = text.partition("十")
+    return (_CN_DIGITS.get(tens, 1) if tens else 1) * 10 + (_CN_DIGITS.get(ones, 0) if ones else 0)
+
+
+def _xs_person(text: str) -> Optional[Dict[str, str]]:
+    """'吴桐桐（华南理工大学）' / '郭润东 首都经济贸易大学' / 'Tong Zhou, ShanghaiTech University'."""
+    text = re.sub(r"\s+", " ", text).strip(" ,，")
+    if not text:
+        return None
+    m = re.match(r"^(.+?)\s*[（(](.+)[）)]$", text)
+    if m:
+        return {"name": m.group(1).strip(), "org": m.group(2).strip()}
+    if re.match(r"[A-Za-z]", text) and "," in text:
+        name, _, org = text.partition(",")
+        return {"name": name.strip(), "org": org.strip()}
+    latin = re.match(r"^([A-Za-z][A-Za-z .\-']*?)\s*([\u4e00-\u9fa5].*)$", text)  # 'Hui Ding 中央财经大学'
+    if latin:
+        return {"name": latin.group(1).strip(), "org": latin.group(2).strip()}
+    return _cn_person(text)
+
+
+def _xs_names(line: str) -> List[Dict[str, str]]:
+    """'田歌然 王晓文 吴卫星' / 'Xin Cheng, Evgeny Lyandres' / '宫迪 Tao Jiang,Zhao Li' -> authors."""
+    out = []
+    for piece in re.split(r"[,，、;；]|\s+and\s+|(?<=[a-z])\.\s+(?=[A-Z])", line):
+        piece = piece.strip(" 。.")
+        words = piece.split()
+        if len(words) >= 5 and all(re.fullmatch(r"[A-Za-z][A-Za-z.\-']*", w) for w in words):
+            # 'Jian Chen Guohao Tang Jiaquan Yao': given name, any initials ('M.'), surname, and again.
+            while words:
+                k = 1
+                while k < len(words) - 1 and re.fullmatch(r"[A-Z]\.?", words[k]):
+                    k += 1
+                out.append(" ".join(words[:k + 1]))
+                words = words[k + 1:]
+            continue
+        while piece:
+            m = re.match(r"([\u4e00-\u9fa5·]{2,6})(?:\s+|$)", piece)
+            if m:  # a Chinese name, then whatever follows
+                out.append(m.group(1))
+                piece = piece[m.end():].strip()
+                continue
+            nxt = re.search(r"\s[\u4e00-\u9fa5]", piece)
+            out.append(piece[:nxt.start()].strip() if nxt else piece)
+            piece = piece[nxt.start():].strip() if nxt else ""
+    return [{"name": n, "org": ""} for n in out if n][:30]
+
+
+def _xs_title(lines: List[str], numbered: bool) -> str:
+    title = ""
+    for line in lines:
+        title += (" " if title and re.match(r"[A-Za-z(]", line) and re.search(r"[A-Za-z:,)]$", title) else "") + line
+    # Some 2022 sessions number each paper by its submission ("185 住房公积金制度…", "246“乘风而起”…").
+    m = re.match(r"^(\d{1,4})\s*", title)
+    return title[m.end():].strip() if numbered and m and not 1900 <= int(m.group(1)) <= 2035 else title.strip()
+
+
+def xueshuo_program(plans: List[Dict[str, Any]], src: str, year: int) -> List[Dict[str, Any]]:
+    """Papers of one meeting from 学说's list of session streams (data.specialPlan). In a session the
+    papers follow one another as: title line(s), an author line, 宣讲人/Presenter (2022 only), then
+    评论人/点评人/Discussant, which ends the paper. Authors come without institutions: when no presenter
+    is named (2020, 2021), an author who discusses another paper of the same session has that
+    discussant line's institution."""
+    out, info = [], {}
+    for plan in plans:
+        text = re.sub(r"</p>|<br\s*/?>", "\n", plan.get("remark") or "")
+        lines = []
+        for raw in text.split("\n"):
+            line = re.sub(r"\s+", " ", re.sub(r"[\ufeff\u200b-\u200d]", "", html.unescape(re.sub(r"<[^>]+>", "", raw)))).strip()
+            # A few 2022 lines run a discussant's institution into the next paper's number and title:
+            # "点评人：胡金帅 厦门大学246“乘风而起”…": split before the number.
+            glued = re.match(r"^((?:点评人|评论人|宣讲人)\s*[:：].*?[\u4e00-\u9fa5A-Za-z）)])(\d{1,4}\s*\S.*)$", line)
+            parts = [glued.group(1), glued.group(2)] if glued else [line]
+            # …and an author line into its presenter: "Jiatao Liu宣讲人：Jiatao Liu, …".
+            parts = [q for part in parts for q in re.split(r"(?<=\S)\s*(?=(?:宣讲人|点评人|评论人)\s*[:：])", part)]
+            lines += [q.strip() for q in parts if q.strip()]
+        if not any(re.match(r"^(评论人|点评人|Discussant)\s*[:：]", l, re.I) for l in lines):
+            continue  # the opening, keynotes and editors' forums
+        name = plan.get("planName") or ""
+        topic = re.split(r"[:：]", name, maxsplit=1)[-1].strip()
+        num = re.search(r"分会场\s*([0-9零一二三四五六七八九十]+)", name)
+        sid = str(_cn_number(num.group(1)) if num and _cn_number(num.group(1)) is not None else plan.get("planCode"))
+        start = str(plan.get("startTime") or "")
+        chair, span, papers, buf, presenter = [], "", [], [], None
+        for line in lines:
+            if re.match(r"^议\s*题\s*[:：]", line) or line == topic or "直播专题页" in line or line.startswith("http") \
+                    or re.fullmatch(r"\d{1,2}\s*月\s*\d{1,2}\s*日", line):
+                continue
+            when = re.fullmatch(r"(?:\d{1,2}\s*月\s*\d{1,2}\s*日\s*)?(\d{1,2}:\d{2}\s*[-–—~至]\s*\d{1,2}:\d{2})", line)
+            if when:
+                span = _span(when.group(1))
+                continue
+            m = _PERSON_LABEL.match(line)
+            if not m:
+                buf.append(line)
+                continue
+            label, person = m.group(1).lower(), _xs_person(m.group(2))
+            if label in ("主持人", "chair"):
+                chair += [person] if person else []
+            elif label in ("宣讲人", "报告人", "presenter"):
+                presenter = person
+            elif len(buf) >= 2 and person:
+                papers.append({"title": buf[:-1], "authors": _xs_names(buf[-1]),
+                               "presenter": presenter, "discussants": [person]})
+                buf, presenter = [], None
+            else:
+                buf, presenter = [], None  # a discussant line with no paper before it: skip, never guess
+        numbered = sum(bool(re.match(r"\d{1,4}\s*\S", p["title"][0])) for p in papers) > len(papers) / 2
+        known = {d["name"]: d["org"] for p in papers for d in p["discussants"] if d["org"]}
+        for k, p in enumerate(papers, 1):
+            if not p["presenter"]:
+                p["authors"] = [{"name": a["name"], "org": known.get(a["name"], "")} for a in p["authors"]]
+            out.append({"id": f"{src}:{year}:{sid}-{k}", "src": src, "year": year, "date": start[:10],
+                        "session": topic, "session_id": sid, "authors": p["authors"],
+                        "title": _xs_title(p["title"], numbered),
+                        "url": XUESHUO_LIVE.format(code=plan.get("planCode")), "abstract": "",
+                        "discussants": p["discussants"], "discussant_level": "paper",
+                        **({"presenter": p["presenter"]} if p["presenter"] else {})})
+        info[sid] = {"chair": chair, "time": span or start[11:16]}
+    return session_info([it for it in out if it["title"] and it["authors"]], info)
+
+
+def _xueshuo_get(url: str) -> Any:
+    """学说's API answers anonymous requests that carry the web client's headers."""
+    import requests
+    r = requests.get(url, timeout=40, headers={"User-Agent": BROWSER_UA, "token": "", "source": "1", "deviceBrand": "web",
+                                               "deviceMod": "web", "Origin": "https://www.51xueshuo.com",
+                                               "Referer": "https://www.51xueshuo.com/"})
+    r.raise_for_status()
+    return r.json()
+
+
+def fetch_xueshuo(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Dict[str, Any]]:
+    import time
+    edition = edition_of(conf, year)
+    time.sleep(DELAY)
+    body = _xueshuo_get(XUESHUO_API.format(code=edition["special"]))
+    found = xueshuo_program((body.get("data") or {}).get("specialPlan") or [], conf["id"], year)
+    if not found:
+        raise RuntimeError("no papers in the session streams")
+    return found
+
+
 FETCHERS: Dict[str, Callable] = {"aea": fetch_aea, "conftool": fetch_conftool, "editorialexpress": fetch_editorialexpress,
-                                 "cfrc_html": fetch_cfrc_html, "cfam_pdf": fetch_cfam_pdf}
+                                 "cfrc_html": fetch_cfrc_html, "cfam_pdf": fetch_cfam_pdf, "xueshuo": fetch_xueshuo,
+                                 "cfam_book_2015": fetch_cfam_book_2015}
 
 
 def edition_of(conf: Dict[str, Any], year: int) -> Dict[str, Any]:

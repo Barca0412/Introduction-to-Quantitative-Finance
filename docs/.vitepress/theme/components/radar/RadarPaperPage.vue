@@ -41,6 +41,9 @@ watch([() => paper.value?.id, code, signedIn], async ([id, language, active], _,
     if (!controller.signal.aborted) console.warn('Local study unavailable', error)
   }
 }, { immediate: true })
+// 已发布的原文拆解（#171）跟着页面数据走，人人能在 HTML 里读到；没登录时和下面各节一样被登录框盖住。
+// 本机预览拿到的在做版本优先。
+const shownStudy = computed(() => study.value || paper.value?.study || null)
 const date = computed(() => (paper.value?.date ? zhDate(paper.value.date, true, code.value) : ''))
 const listHref = computed(() => paper.value ? `${link('/arxiv/papers')}?range=all#paper=${encodeURIComponent(paper.value.id)}` : link('/arxiv/papers'))
 const sourceName = computed(() => (paper.value?.isArxiv ? t('paperPage.sourceArxiv') : t('paperPage.sourcePage')))
@@ -98,8 +101,8 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       <h2 id="pp-abstract-h">{{ t('paperPage.abstractTitle') }}</h2>
       <blockquote class="pp-abstract" lang="en" :cite="paper.abs">{{ paper.abstract }}</blockquote>
     </section>
-    <RadarStudy v-if="study && signedIn" :key="paper.id + code" :study="study" />
-    <section v-else-if="paper.points.length" :inert="locked" class="pp-section iqf-locked" aria-labelledby="pp-points-h">
+    <div v-if="shownStudy" class="pp-study iqf-locked" :inert="locked"><RadarStudy :key="paper.id + code" :study="shownStudy" /></div>
+    <section v-if="paper.points.length" :inert="locked" class="pp-section iqf-locked" aria-labelledby="pp-points-h">
       <h2 id="pp-points-h">{{ t('paperPage.pointsTitle') }}</h2>
       <dl class="pp-points"><div v-for="[key, value] in paper.points" :key="key"><dt>{{ t(`papers.point.${key}`) }}</dt><dd>{{ value }}</dd></div></dl>
     </section>
@@ -147,6 +150,7 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
 </template>
 
 <style scoped>
+.pp-study { display: contents; }
 .paper-page { max-inline-size: 1160px; padding-block: 40px 64px; color: var(--ink); }
 .paper-page :where(p, h1, h2, h3, dl, dd, ul) { margin: 0; }
 .paper-page ul { list-style: none; padding: 0; }

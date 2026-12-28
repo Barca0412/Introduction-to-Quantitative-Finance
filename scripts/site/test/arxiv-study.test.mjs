@@ -89,3 +89,23 @@ test('loadStudy: several files make one map; DOI papers are filed under a key', 
   assert.equal(map.size, 2)
   assert.ok(map.get('doi_10.1609_aaai.v40i30.39730'))
 })
+
+test('paperPaths: study equations are packed and come back the same', async () => {
+  const { packAll, unpackAll } = await import('../../../docs/.vitepress/theme/components/library/mathTags.mjs')
+  const study = { methods: [{ body: [{ math: '<span class="katex"><span class="mpunct">,</span></span>' }] }], note: 'plain text \uf100 kept', n: 3 }
+  const packed = packAll(study)
+  assert.ok(JSON.stringify(packed).length < JSON.stringify(study).length)
+  assert.deepEqual(unpackAll(packed).methods, study.methods)
+  assert.equal(unpackAll(packed).n, 3)
+})
+
+test('webLink: links written without https are made openable', async () => {
+  const { webLink } = await import('../arxiv_study.mjs')
+  assert.equal(webLink('marcusGH/edain_paper'), 'https://github.com/marcusGH/edain_paper')
+  assert.equal(webLink('10.5281/zenodo.22022068'), 'https://doi.org/10.5281/zenodo.22022068')
+  assert.equal(webLink('github.com/idsia-papers/2026-ecaf'), 'https://github.com/idsia-papers/2026-ecaf')
+  assert.equal(webLink('anonymous.4open.science/r/LiMT-F039'), 'https://anonymous.4open.science/r/LiMT-F039')
+  assert.equal(webLink('https://x.org/a'), 'https://x.org/a')
+  assert.equal(webLink('doi:10.5281/zenodo.24271672'), 'https://doi.org/10.5281/zenodo.24271672')
+  assert.equal(webLink('available on request'), '')
+})

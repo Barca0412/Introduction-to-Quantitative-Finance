@@ -45,7 +45,7 @@ npm run docs:build:dual
 
 ## 自动运行
 
-`daily-arxiv.yml` 每天由两路触发：GitHub 定时（03:17 UTC）和服务器 cron（03:10 UTC，带 `auto=true`），第一个 job `guard` 保证同一批 arXiv 论文只处理一次。原因和服务器上的安装步骤见 `scripts/site/trigger/README.md`。
+`daily-arxiv.yml` 每天由两路触发：GitHub 定时（01:47 UTC，北京时间 9:47）和服务器 cron（01:40 UTC，北京时间 9:40，带 `auto=true`），第一个 job `guard` 保证同一批 arXiv 论文只处理一次。原因和服务器上的安装步骤见 `scripts/site/trigger/README.md`。
 
 `daily-arxiv.yml` 完成采集和数据发布后调用 `deploy-site.yml`。每次只恢复和生成一次数据，产出两站；两个部署 job 仅依赖公共构建，互不依赖。Pages 专属步骤全部在 Pages job 中。
 
