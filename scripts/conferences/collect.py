@@ -628,6 +628,104 @@ def fetch_cfam_pdf(conf: Dict[str, Any], year: int, http: Callable = _get) -> Li
 
 
 # --------------------------------------------------------------------------
+# 中国金融学年会 2015: the host's book, saved by the web archive. A narrow left column gives each session
+# (分会场一 / name / date / time / room); the right one its chairs and papers, each a title, "Presented
+# by: name, institution" and "Discussant: …". Authors are not listed.
+# --------------------------------------------------------------------------
+
+def pdf_strip(data: bytes, x: float, width: float, first: int = 1) -> str:
+    """pdftotext -layout of one vertical strip of every page from `first` on."""
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "program.pdf"
+        path.write_bytes(data)
+        info = subprocess.run(["pdfinfo", str(path)], capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+        pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
+        h = float(re.search(r"Page size:\s+[\d.]+ x ([\d.]+)", info).group(1))
+        return "\n".join(subprocess.run(["pdftotext", "-layout", "-f", str(p), "-l", str(p), "-x", str(int(x)), "-y", "0",
+                                         "-W", str(int(width)), "-H", str(int(h) + 1), str(path), "-"],
+                                        capture_output=True, check=True).stdout.decode("utf-8", "ignore")
+                         for p in range(first, pages + 1))
+
+
+def _en_person(text: str) -> Optional[Dict[str, str]]:
+    """'Bo Liu, University of Electronic Science and Technology of China' / '王亚男, 复旦大学'."""
+    text = re.sub(r"\s+", " ", text).strip(" ,，")
+    if "," not in text:  # 'Feng He Tianjin University; …'
+        m = re.match(r"^([A-Z][a-z]+(?: [A-Z][a-z-]+)?) (\S.*(?:Universit|Institute|College|School|Academy).*)$", text)
+        if m:
+            return {"name": m.group(1), "org": m.group(2)}
+    name, _, org = text.partition(",")
+    return {"name": name.strip(), "org": org.strip(" ,")} if name.strip() else None
+
+
+def _cjk_spaces(text: str) -> str:
+    """Drop the spaces Word left inside Chinese titles: '效率 吗？ ——来自' -> '效率吗？——来自'."""
+    text = re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"(?<=[\u4e00-\u9fa5？，：；、。—“”])\s+(?=[\u4e00-\u9fa5？，：；、。—“”])", "", text)
+
+
+def cfam_book_2015(left: str, right: str, src: str, year: int, url: str) -> List[Dict[str, Any]]:
+    heads = []  # (number, name, date, time) in the order the sessions appear
+    starts = [m.start() for m in re.finditer(r"(?m)^\s*分会场[零一二三四五六七八九十]+\s*$", left)]
+    for a, b in zip(starts, starts[1:] + [len(left)]):
+        lines = [l.strip() for l in left[a:b].splitlines() if l.strip()]
+        num = _cn_number(lines[0].replace("分会场", "").strip())
+        rest = lines[1:]
+        day = next((l for l in rest if re.fullmatch(r"\d{1,2}-\d{1,2}", l)), "")
+        span = next((l for l in rest if re.fullmatch(r"\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}", l)), "")
+        name = "".join(l for l in rest[:rest.index(day)] if day) if day in rest else (rest[0] if rest else "")
+        name = re.sub(r"(?<=[\u4e00-\u9fa5])\s*(\d+)$", r" \1", name)
+        m, d = (int(x) for x in day.split("-")) if day else (11, 1)
+        heads.append((num, name, f"{year}-{m:02d}-{d:02d}", _span(span)))
+    blocks = re.split(r"主持人（Session Chairs）", right)[1:]
+    if len(blocks) != len(heads):
+        raise RuntimeError(f"{len(heads)} sessions in the left column, {len(blocks)} chairs lines")
+    out, info = [], {}
+    for (num, name, day, span), block in zip(heads, blocks):
+        sid = str(num)
+        lines = [l.strip() for l in block.splitlines() if l.strip() and not re.fullmatch(r"\d{1,3}", l.strip())]
+        chair = [_en_person(c) for c in re.split(r"\s{2,}(?=\d+\.\s)", lines[0]) if c.strip()] if lines else []
+        chair = [p for p in (_en_person(re.sub(r"^\d+\.\s*", "", c["name"] + ("," + c["org"] if c["org"] else ""))) for c in chair if c) if p]
+        title, presenter, k = [], None, 0
+        for line in lines[1:]:
+            m = re.match(r"^(Presented by|Discussant)\s*[:：]\s*(.*)$", line, re.I)
+            if not m:
+                title.append(line)
+                continue
+            if m.group(1).lower().startswith("presented"):
+                presenter = _en_person(m.group(2))
+                continue
+            text = ""
+            for piece in title:
+                text += (" " if text and re.search(r"[A-Za-z:,)]$", text) and re.match(r"[A-Za-z(]", piece) else "") + piece
+            if text and presenter:
+                k += 1
+                out.append({"id": f"{src}:{year}:{sid}-{k}", "src": src, "year": year, "date": day, "session": name,
+                            "session_id": sid, "title": _cjk_spaces(text), "authors": [], "url": url,
+                            "abstract": "", "presenter": presenter, "discussants": [p for p in [_en_person(m.group(2))] if p],
+                            "discussant_level": "paper"})
+            title, presenter = [], None
+        info[sid] = {"chair": chair, "time": span}
+    return session_info(out, info)
+
+
+def fetch_cfam_book_2015(conf: Dict[str, Any], year: int, http: Callable = _get) -> List[Dict[str, Any]]:
+    import time
+    edition = edition_of(conf, year)
+    time.sleep(DELAY)
+    data = http(edition["url"], BROWSER_UA).content
+    split, first = float(edition.get("split", 160)), int(edition.get("first", 3))
+    found = cfam_book_2015(pdf_strip(data, 0, split, first), pdf_strip(data, split, 596 - split, first),
+                           conf["id"], year, edition.get("link") or edition["url"])
+    if not found:
+        raise RuntimeError("no papers in the program book")
+    return found
+
+
+# --------------------------------------------------------------------------
 # 中国金融学年会 2020–2022: no program book survives; 学说 (51xueshuo.com) streamed every session and
 # each stream's description is that session's program: chair, titles, authors, discussants.
 # --------------------------------------------------------------------------
@@ -790,7 +888,8 @@ def fetch_xueshuo(conf: Dict[str, Any], year: int, http: Callable = _get) -> Lis
 
 
 FETCHERS: Dict[str, Callable] = {"aea": fetch_aea, "conftool": fetch_conftool, "editorialexpress": fetch_editorialexpress,
-                                 "cfrc_html": fetch_cfrc_html, "cfam_pdf": fetch_cfam_pdf, "xueshuo": fetch_xueshuo}
+                                 "cfrc_html": fetch_cfrc_html, "cfam_pdf": fetch_cfam_pdf, "xueshuo": fetch_xueshuo,
+                                 "cfam_book_2015": fetch_cfam_book_2015}
 
 
 def edition_of(conf: Dict[str, Any], year: int) -> Dict[str, Any]:

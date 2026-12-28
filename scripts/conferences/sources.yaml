@@ -18,7 +18,8 @@
 # 12-13 核实：CICF 2020 年没有议程；CFRC 2019 年只有 PDF 议程、2020 年页面里没有论文；
 # 12-28 再查中国金融学年会：2020–2022 年承办学校的议程已下线，但学说平台（51xueshuo.com）给每个分会场
 # 做过直播，直播介绍就是本场议程（kind xueshuo，special 是学说的专题编号）；2016–2019、2023 年仍找不到；
-# 2015 年网页存档里有议程 PDF，暂未收录。
+# 2015 年（中南财经政法大学承办）的会议手册只在网页存档（web.archive.org）里留了一份，kind cfam_book_2015：
+# 只有报告人和点评人，没有作者名单。
 #
 # WFA 的议程只对会员开放，不收。
 
@@ -73,6 +74,7 @@ conferences:
     home: https://nankai.kechuangfu.com/cfam2026
     kind: cfam_pdf
     editions:
+      - {year: 2015, kind: cfam_book_2015, url: 'https://web.archive.org/web/20160518232523id_/http://www.cfam.top:80/upcoming/schedule/201505/P020151025355149213284.pdf', link: 'https://web.archive.org/web/20160518232523/http://www.cfam.top/upcoming/schedule/201505/P020151025355149213284.pdf', host: 中南财经政法大学}
       - {year: 2020, kind: xueshuo, special: liveSpec2, host: 首都经济贸易大学}
       - {year: 2021, kind: xueshuo, special: '1446316320885968896', host: 厦门大学}
       - {year: 2022, kind: xueshuo, special: '1581885048662134784', host: 上海交通大学}
