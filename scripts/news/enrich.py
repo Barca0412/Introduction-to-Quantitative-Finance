@@ -364,7 +364,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1 if errors else 0
 
     since = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    todo = [i for i in items if i["published"] >= since and needs_enrich(i)][: args.limit]
+    # Sources on trial are scored too (the trial report needs it), after the others if the limit is reached.
+    trial = store.trial_ids(store.load_sources())
+    todo = [i for i in items if i["published"] >= since and needs_enrich(i)]
+    todo = sorted(todo, key=lambda i: i.get("source_id") in trial)[: args.limit]
     done = asyncio.run(enrich_with_llm(todo)) if todo else 0
     store.save_items(items)
     print(f"{done}/{len(todo)} items enriched")

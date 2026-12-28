@@ -195,10 +195,10 @@ export function dayBars(from, events, code, today = '') {
   })
 }
 
-/** The source list by group (scripts/news/sources.yaml): [{ group, name, count, names }]. */
+/** The source list by group (scripts/news/sources.yaml): [{ group, name, count, names }]. Sources on trial are left out. */
 export function sourceGroups(code, file = SOURCES_FILE) {
   if (!existsSync(file)) return []
-  const sources = (parseYaml(readFileSync(file, 'utf8')) || {}).sources || []
+  const sources = ((parseYaml(readFileSync(file, 'utf8')) || {}).sources || []).filter((s) => !s.trial)
   return NEWS_GROUPS.map((group) => {
     const own = sources.filter((s) => s.group === group)
     const names = [...new Set(own.map((s) => (code === 'zh' ? s.name : s.name_en || s.name)))]

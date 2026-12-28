@@ -229,7 +229,9 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     week = args.week or default_week()
     papers, note = papers_markdown(week, not args.no_llm, args.papers_from)
-    text = build(store.load_items(), week, papers, [note], len(store.load_sources()), not args.no_llm)
+    sources = store.load_sources()
+    text = build(store.visible_items(store.load_items(), sources, local_day), week, papers, [note],
+                 len(store.shown_sources(sources)), not args.no_llm)
     year, number, _ = date.fromisoformat(week).isocalendar()
     path = DRAFTS_DIR / f"{year}-W{number:02d}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
