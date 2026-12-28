@@ -64,6 +64,8 @@ class Program(unittest.TestCase):
                 "<div class=\"organization\">Federal Reserve Board</div></div></section>")
         [p] = collect.aea_session(page, "https://www.aeaweb.org/conference/2019/preliminary/943", "afa", 2019)
         self.assertEqual(p["discussants"], [{"name": "Wenxin Du", "org": "Federal Reserve Board"}])
+        # The last paper's authors stop at its </article>: the session's discussants are not its authors.
+        self.assertEqual(p["authors"], [{"name": "Ann Lee", "org": "Yale University"}])
         self.assertEqual(p["discussant_level"], "session")
         self.assertEqual((p["chair"], p["time"]), ([{"name": "Howard Kung", "org": "London Business School"}], "1:00 PM–3:00 PM"))
 
