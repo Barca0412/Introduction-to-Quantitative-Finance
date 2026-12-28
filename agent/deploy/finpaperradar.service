@@ -13,7 +13,10 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/var/lib/finpaperradar/usage
+# Sign-in (off unless /etc/finpaperradar/auth.env sets FPR_AUTH_MODE; see agent/auth.mjs).
+Environment=FPR_STATE_DIR=/var/lib/finpaperradar/state
+EnvironmentFile=-/etc/finpaperradar/auth.env
+ReadWritePaths=/var/lib/finpaperradar/usage /var/lib/finpaperradar/state
 MemoryMax=512M
 
 [Install]

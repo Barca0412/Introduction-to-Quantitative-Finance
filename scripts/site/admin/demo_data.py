@@ -6,7 +6,9 @@ Writes into one folder:
                   visits, to load into a throwaway PostgreSQL;
 - subscribers.db  a subscription database with made-up readers (example addresses);
 - access.log      nginx lines from AI agents, search engines and people;
-- sync.log, site-stats.json, config.env  for the operations page.
+- sync.log, site-stats.json, config.env  for the operations page;
+- agent-usage/, agent-state/, agent-report.json  made-up MCP calls under made-up accounts, turned
+                  into the Agent report by agent/usage.mjs (needs node), for the Agent page.
 
     python3 demo_data.py /tmp/admin-demo --psql "psql -h /tmp -p 55432 -U postgres -d umami --csv -v ON_ERROR_STOP=1"
 
@@ -18,7 +20,9 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import shutil
 import sqlite3
+import subprocess
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -301,6 +305,96 @@ def access_log(path: Path, rng: random.Random, now: datetime) -> None:
     path.write_text("".join(l for _t, l in lines))
 
 
+AGENT_TOOLS = [("search_papers", 30), ("discover_papers", 25), ("search_research", 15), ("get_paper", 12), ("whats_new", 8), ("list_topics", 4)]
+AGENT_CLIENTS = [("claude-code/2.1.4", "https://claude.ai/oauth/claude-code-client-metadata", 40), ("codex/0.98.0", "https://chatgpt.com/oauth/codex/client.json", 25),
+                 ("Cursor/2.3", "cursor-demo", 12), ("claude-ai", "claude-ai-demo", 8)]
+AGENT_DOMAINS = [("hnu.edu.cn", "湖南大学", 30), ("stu.hnu.edu.cn", "湖南大学", 15), ("pku.edu.cn", "北京大学", 6), ("sjtu.edu.cn", "上海交通大学", 6),
+                 ("u.nus.edu", "新加坡国立大学", 5), ("example-securities.com", "某券商研究所（虚构）", 4), ("gmail.com", None, 14), ("qq.com", None, 12)]
+AGENT_QUESTIONS = ["LLM 因子挖掘", "大模型 舆情 A 股", "强化学习 做市", "图神经网络 供应链 风险", "alpha mining transformer", "ESG 文本 情绪",
+                   "高频 订单簿 深度学习", "可转债 定价 机器学习", "量化 研报 生成", "crypto 链上 数据 预测"]
+
+
+def agent_demo(out: Path, rng: random.Random, now: datetime) -> bool:
+    """Made-up MCP calls for 30 days: some callers sign in through OAuth, some do not."""
+    logs, state = out / "agent-usage", out / "agent-state"
+    for d in (logs, state):
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+    accounts = {}
+    for i in range(140):
+        domain, school, _ = pick(rng, AGENT_DOMAINS)
+        accounts[f"u_demo{i:03d}"] = {"email": f"demo{i:03d}@{domain}", "school": school,
+                                      "role": rng.choice(["学生", "学生", "教师", "研究员", "从业者", None]),
+                                      "start": rng.randint(0, 29), "keen": rng.random(),
+                                      "ip": f"198.51.{rng.randint(0, 99)}.{rng.randint(1, 250)}", "client": pick(rng, AGENT_CLIENTS)}
+    days: dict = {}
+    def put(ts: datetime, row: dict) -> None:
+        days.setdefault(ts.strftime("%Y-%m-%d"), []).append({"ts": ts.strftime("%Y-%m-%dT%H:%M:%S.000Z"), **row})
+    for back in range(29, -1, -1):
+        day = (now - timedelta(days=back)).replace(hour=0, minute=0, second=0, microsecond=0)
+        # people who connect and are asked to sign in but never do; and callers who never sign in
+        def knock(ip: str, client: str, ts: datetime) -> None:
+            put(ts, {"tool": "(connect)", "via": "mcp", "client": client, "args": {}, "n": 0, "zero": False, "ms": 1, "ok": True, "ids": [], "ip": ip})
+            put(ts + timedelta(seconds=1), {"tool": "(auth-required)", "via": "mcp", "client": client, "ok": False, "reason": "missing", "ip": ip})
+        for _ in range(rng.randint(2, 6)):
+            knock(f"203.0.113.{rng.randint(1, 250)}", pick(rng, AGENT_CLIENTS)[0], day + timedelta(minutes=rng.randint(0, 1439)))
+        for _ in range(rng.randint(5, 25)):
+            put(day + timedelta(minutes=rng.randint(0, 1439)), {"tool": "search_papers", "via": "api", "client": "python-httpx/0.28", "args": {"q": rng.choice(AGENT_QUESTIONS)},
+                "n": rng.randint(0, 20), "zero": False, "ms": int(rng.lognormvariate(3.2, 0.6)), "ok": True, "ids": [], "ip": f"192.0.2.{rng.randint(1, 40)}"})
+        for acc, a in accounts.items():
+            age = 29 - back - a["start"]
+            if age < 0 or rng.random() > (1 if age == 0 else a["keen"] * 0.5):
+                continue
+            client, client_id, _ = a["client"]
+            cred = "oauth"
+            ip = a["ip"]
+            if age == 0:
+                knock(ip, client, day + timedelta(minutes=1))
+            for _ in range(rng.randint(1, 12)):
+                ts = day + timedelta(minutes=rng.randint(0, 1439))
+                tool = pick(rng, AGENT_TOOLS)[0]
+                q = rng.choice(AGENT_QUESTIONS)
+                zero = rng.random() < (0.35 if "crypto" in q or "可转债" in q else 0.08)
+                ms = int(rng.lognormvariate(3.2 if tool != "search_research" else 4.0, 0.6))
+                ts = max(ts, day + timedelta(minutes=10)) if age == 0 else ts
+                put(ts, {"tool": tool, "via": "mcp", "client": client, "args": {"q": q} if tool != "get_paper" else {"id": "2612.00001"},
+                         "n": 0 if zero else rng.randint(1, 20), "zero": zero, "ms": ms, "ok": rng.random() > 0.01, "ids": [],
+                         "account": acc, "cred": cred, "client_id": client_id, "ip": ip})
+            if a["keen"] > 0.93 and rng.random() < 0.3:
+                put(day + timedelta(hours=12), {"tool": "(rate-limited)", "via": "mcp", "client": client, "ok": False, "account": acc, "cred": cred, "ip": ip})
+    # two accounts worth a look: one pages through a whole collection in an afternoon, one account is
+    # used from six addresses within a few minutes
+    if accounts:
+        ids = [f"2612.{i:05d}" for i in range(20)]
+        names = list(accounts)
+        bulk_acc, shared_acc = names[1], names[2 % len(names)]
+        day = (now - timedelta(days=3)).replace(hour=6, minute=0, second=0, microsecond=0)
+        for i in range(70):
+            put(day + timedelta(minutes=i), {"tool": "search_papers", "via": "mcp", "client": "Cursor/2.3", "args": {"q": "factor", "offset": i * 20},
+                     "n": 1600, "zero": False, "ms": 30, "ok": True, "ids": ids, **({"bulk": True} if i * 20 >= 100 else {}),
+                     "account": bulk_acc, "cred": "oauth", "ip": accounts[bulk_acc]["ip"]})
+        day = (now - timedelta(days=1)).replace(hour=2, minute=0, second=0, microsecond=0)
+        for i in range(6):
+            put(day + timedelta(minutes=i), {"tool": "discover_papers", "via": "mcp", "client": "codex/0.98.0", "args": {"q": "LLM"}, "n": 8, "zero": False,
+                     "ms": 40, "ok": True, "ids": [], "account": shared_acc, "cred": "oauth", "ip": f"203.0.113.{60 + i * 7}"})
+    for date, rows in days.items():
+        rows.sort(key=lambda r: r["ts"])
+        (logs / f"usage-{date}.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+    (state / "profiles.json").write_text(json.dumps({"accounts": {acc: {"email": a["email"], "role": a["role"], "affiliation": a["school"],
+        "first_seen": (now - timedelta(days=29 - a["start"])).strftime("%Y-%m-%dT08:00:00.000Z")} for acc, a in accounts.items()}}, ensure_ascii=False))
+    until = (now + timedelta(days=200)).strftime("%Y-%m-%d")
+    (state / "entitlements.json").write_text(json.dumps({"accounts": {acc: {"plan": "lab" if a["email"].endswith("hnu.edu.cn") and i % 3 == 0 else "pro", "until": until}
+        for i, (acc, a) in enumerate(accounts.items()) if i % 9 == 0}}))
+    node = shutil.which("node")
+    usage = Path(__file__).resolve().parents[3] / "agent" / "usage.mjs"
+    if not node or not usage.exists():
+        print("node or agent/usage.mjs not found: the Agent page stays empty")
+        return False
+    subprocess.run([node, str(usage), "report", "--log-dir", str(logs), "--state-dir", str(state), "--days", "30",
+                    "--format", "json", "--out", str(out / "agent-report.json")], check=True)
+    return True
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("out")
@@ -314,6 +408,7 @@ def main() -> None:
     (out / "umami.sql").write_text(umami_sql(rng, now))
     subscribers_db(out / "subscribers.db", rng, now)
     access_log(out / "access.log", rng, now)
+    has_agent = agent_demo(out, rng, now)
     (out / "sync.log").write_text("$ git reset --hard origin/main\nHEAD is now at 1634601 Merge pull request #95\n"
                                   "1705 library files: 0 copied, 1705 unchanged, 0 removed -> /var/www/quant/files\n")
     (out / "site-stats.json").write_text(json.dumps({"total": {"visitors": 3633, "agent_requests": 21277},
@@ -323,6 +418,7 @@ def main() -> None:
         f"SUBSCRIBE_DB={out / 'subscribers.db'}", f"SUBSCRIBE_DIR={Path(__file__).resolve().parent.parent / 'subscribe'}",
         f"WEEKLY_DIR={out / 'weekly-mail'}", f"SITE_STATS_JSON={out / 'site-stats.json'}", f"SYNC_LOG={out / 'sync.log'}",
         "SUBSCRIBE_HEALTH=http://127.0.0.1:9/none", "AGENT_HEALTH=http://127.0.0.1:9/none", "SUBSCRIBE_UNIT=iqf-subscribe-demo",
+        *([f"AGENT_REPORT={out / 'agent-report.json'}"] if has_agent else []),
         "DEMO=1", ""]))
     print(f"wrote {out}; load umami.sql with: psql ... -f {out / 'umami.sql'}")
 

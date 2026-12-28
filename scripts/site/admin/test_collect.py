@@ -581,6 +581,29 @@ class Subscriptions(unittest.TestCase):
         self.assertEqual(self.db.stat().st_mtime_ns, before)
 
 
+class AgentReport(unittest.TestCase):
+    def test_signed_in_accounts_get_institution_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            report = {"totals": {"calls": 3}, "period": {"days": 7},
+                      "accounts": {"totals": {"accounts": 2}, "funnel": []},
+                      "orgs": [{"domain": "stu.sufe.edu.cn", "accounts": 1, "calls": 2}, {"domain": "qq.com", "accounts": 1, "calls": 1},
+                               {"domain": "（邮箱未知）", "accounts": 1, "calls": 1}],
+                      "accounts_list": [{"account": "u1", "email": "a@u.nus.edu", "affiliation": None},
+                                        {"account": "u2", "email": "b@qq.com", "affiliation": None},
+                                        {"account": "u3", "email": "c@u.nus.edu", "affiliation": "NUS 金融系"}]}
+            Path(d, "r.json").write_text(json.dumps(report, ensure_ascii=False))
+            out = c.collect_agent({"AGENT_REPORT": str(Path(d, "r.json"))}, NOW)
+            self.assertEqual([o["name"] for o in out["orgs"]], ["上海财经大学", "个人邮箱", "（邮箱未知）"])
+            self.assertEqual([r.get("affiliation_guess") for r in out["accounts_list"]], ["新加坡国立大学", None, None])
+            self.assertEqual(out["accounts"]["totals"]["accounts"], 2)
+
+    def test_an_older_report_without_accounts_still_loads(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "r.json").write_text(json.dumps({"totals": {"calls": 1}}))
+            out = c.collect_agent({"AGENT_REPORT": str(Path(d, "r.json"))}, NOW)
+            self.assertNotIn("accounts", out)
+
+
 class Run(unittest.TestCase):
     def test_a_missing_source_is_reported_not_zero(self):
         with tempfile.TemporaryDirectory() as d:

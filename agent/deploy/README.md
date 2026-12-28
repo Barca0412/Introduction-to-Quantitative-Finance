@@ -68,3 +68,184 @@ sudo -u finpaperradar "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/sys
 
 - `systemctl status finpaperradar`、`journalctl -u finpaperradar -n 50`
 - `curl -s http://127.0.0.1:8732/healthz`：`ok` 是 `false` 说明还没读到网站数据；`usage_log_failures` 不是 0 说明记录写不进去。
+
+## 让只会自动注册的客户端也能登录（只在登录服务那台服务器上装）
+
+Codex、Claude Code 登录时用一个网址说明自己是谁，登录服务（Logto）认这种方式。DeepSeek Harness 这类客户端只会先向登录服务「注册」一个客户端再登录，Logto 没有注册接口，它们在打开登录页之前就放弃了。`agent/register.mjs` 补上这个接口：客户端来注册时，它在 Logto 里建一个不带密钥的公开应用，把应用编号回给客户端。
+
+MCP 规范在 2026 年 7 月的版本里已经把这种注册方式标为过渡方案，至少保留一年。所以这里只做了最小的一版：注册、重复注册时回同一个应用、限速、总数上限。没有自动清理。
+
+它是单独的一个服务，不放进 8732 那个在线服务里，因为它要拿 Logto 的管理密钥，而 Logto 1.47 的管理密钥只有「全部权限」一档。安装脚本不装它，手工做这几步：
+
+**1. 在 Logto 控制台建一个机器对机器的应用**，给它「Logto Management API access」角色。记下应用编号和密钥。
+
+**2. 写配置文件** `/etc/finpaperradar/register.env`，属主 root、权限 600：
+
+```sh
+FPR_AUTH_ISSUER=https://auth.hfthnu.com/oidc
+FPR_LOGTO_M2M_ID=应用编号
+FPR_LOGTO_M2M_SECRET=密钥
+```
+
+注册服务通过公开域名访问 Logto，不要改成 `127.0.0.1:3001`：Logto 按请求的地址生成说明，走本机地址得到的是一份写着本机地址的说明，注册服务会拒绝转发。其余设置都有默认值，见 `agent/register.mjs` 开头。
+
+**3. 装系统服务**：
+
+```sh
+sudo sed "s#@NODE@#$(command -v node)#" /opt/finpaperradar/current/agent/deploy/finpaperradar-register.service | sudo tee /etc/systemd/system/finpaperradar-register.service > /dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable --now finpaperradar-register
+curl -s http://127.0.0.1:8733/healthz
+```
+
+**4. 在登录服务的域名上接两条转发**（Caddy 的写法，放在 `reverse_proxy 127.0.0.1:3001` 之前）：
+
+```
+@register path /.well-known/oauth-authorization-server/oidc /connect/register
+handle @register {
+	reverse_proxy 127.0.0.1:8733 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+```
+
+第一个地址是客户端最先去找的登录服务说明，Logto 自己在这个地址上回 404；注册服务在这里回 Logto 的说明原文，只多一行注册地址。Logto 原有的地址都不动。
+
+**检查**：
+
+```sh
+curl -s https://auth.hfthnu.com/.well-known/oauth-authorization-server/oidc | grep -o '"registration_endpoint":"[^"]*"'
+sudo journalctl -u finpaperradar-register -n 20
+```
+
+每次注册在日志里记一行：时间、应用名、回调地址的主机、来源地址、是新建还是复用。已注册的应用列表在 `/var/lib/finpaperradar-register/clients.json`，在 Logto 控制台里它们的名字后面带「(self-registered)」。
+
+回调地址只接受三种：本机地址（`127.0.0.1`、`localhost`、`[::1]`）、应用自己的协议（如 `cursor://`）、名单里的 https 主机（默认 `claude.ai`、`claude.com`、`chatgpt.com`）。其他 https 地址一律拒绝，否则任何人都能冒用别家的名字注册，把用户的登录结果收到自己的网站上。
+
+**撤下来**：删掉 Caddy 里那一段并重新加载，`sudo systemctl disable --now finpaperradar-register`。已经注册的应用留在 Logto 里，可以在控制台按名字后缀筛出来删。
+
+## 积分
+
+登录打开后（`FPR_AUTH_MODE` 是 optional 或 required），已登录的账号调用工具要扣积分：
+
+- 每个账号第一次出现时送 1000 点。想改这个数，在 `/etc/finpaperradar/auth.env` 里写 `FPR_POINTS_GRANT=…`。
+- 调用成功才扣，出错不扣。每种工具扣几点写在 `agent/points.mjs` 的 `COSTS` 里（现在是 1 到 3 点，等有真实用量后再调）。
+- 余额不够时，工具不执行，调用方收到一句说明（网页接口是 402）。现在还不能充值。
+- 没登录的调用不扣点。要让所有调用都扣点，把登录设成 required。
+- 查余额：AI 工具里问 `get_points`，或带着令牌请求 `/api/v1/account`。两者都不扣点。
+
+账本在 `/var/lib/finpaperradar/points.json`，每个账号一条：余额、送过多少、花了多少、调用次数。给某个账号加点：直接改这个文件里的 `balance`，服务两秒内会读到，不用重启。改之前先复制一份。
+
+每次扣点也记在调用记录里（`points` 是这次扣的，`points_left` 是扣完剩的）。
+
+这个账本是一个整体重写的文件，几千个账号以内没有问题。账号再多，或者开始收费以后，要换成数据库。
+
+## 网站自己的登录（只在登录服务那台服务器上装）
+
+读者在网站页面里的表单填邮箱和验证码就能登录，不用跳到登录服务的页面。`agent/account.mjs` 负责这件事：让登录服务发验证码、核对验证码、按邮箱找到或新建账号，然后给浏览器一个登录凭证（cookie）。账号和 AI 工具授权时用的是同一个。
+
+它和上面的注册服务一样要用登录服务的管理密钥，所以装在同一台服务器上，读同一个 `/etc/finpaperradar/register.env`。
+
+**1. 写配置文件** `/etc/finpaperradar/account.env`（这里面没有密钥）：
+
+```
+FPR_ACCOUNT_URL=https://网站的地址/account
+```
+
+网站和这个服务不在同一个域名下时再加两行：`FPR_ACCOUNT_ORIGINS=https://网站的地址` 和 `FPR_ACCOUNT_COOKIE_DOMAIN=hfthnu.com`。
+
+**2. 装系统服务**：
+
+```bash
+sudo sed "s|@NODE@|$(command -v node)|" /opt/finpaperradar/current/agent/deploy/finpaperradar-account.service | sudo tee /etc/systemd/system/finpaperradar-account.service >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable --now finpaperradar-account
+curl -s http://127.0.0.1:8734/healthz
+```
+
+应该回 `"sign_in":true`。第一次启动会在 `/var/lib/finpaperradar-account/` 里生成给登录凭证签名的钥匙，不要删：删了以后所有人都要重新登录。
+
+**3. 接转发**（Caddy 的写法，放在网站那一段里）：
+
+```
+@account path /account/api/*
+handle @account {
+	reverse_proxy 127.0.0.1:8734 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+```
+
+**4. 让 MCP 服务认这个登录凭证**（读者在网站上看自己的积分余额要用）。在 MCP 服务的 `/etc/finpaperradar/auth.env` 里加两行，然后重启 `finpaperradar`：
+
+```
+FPR_SESSION_JWKS=http://127.0.0.1:8734/account/api/keys
+FPR_SESSION_ISSUER=https://网站的地址/account
+```
+
+MCP 服务和这个服务不在同一台机器上时，`FPR_SESSION_JWKS` 写公开地址 `https://网站的地址/account/api/keys`。
+
+**限制**（都在内存里计数，重启清零）：一个邮箱一分钟一封验证码、一小时五封；一个网络一小时二十封；全站一天 300 封（`FPR_ACCOUNT_MAILS_PER_DAY`）；一个邮箱一刻钟内最多试八次验证码。日志里不记邮箱，只记账号编号和邮箱的域名。
+
+## 让网页服务器按登录状态放行文件
+
+要登录才能拿的文件（完整 PDF、期刊附件、复现代码），由网页服务器在放行前先问 MCP 服务一句：这位读者在网站上登录了吗。入口是 `http://127.0.0.1:8732/check`：
+
+- 已登录：回 204，带两个响应头，`X-Account-Id`（账号编号）和 `X-Account-Email`（邮箱，凭证里没有就不带）；
+- 没登录、凭证过期或是伪造的：回 401。
+
+它只认网站的登录凭证（cookie），不认 AI 工具的令牌，也不需要任何密钥：用上一节第 4 步配的公钥就能验。所以 `FPR_SESSION_JWKS` 和 `FPR_SESSION_ISSUER` 要先配好；没配时一律回 401。
+
+nginx 的写法（需要 `auth_request` 模块，`nginx -V` 里有 `--with-http_auth_request_module` 才行）：
+
+```nginx
+location = /_account/check {
+    internal;
+    proxy_pass http://127.0.0.1:8732/check;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Cookie $http_cookie;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 3s;
+}
+
+# 要登录才能拿的文件
+location ^~ /files/ {
+    auth_request /_account/check;
+    # …原来的内容不变
+}
+
+# 需要知道是谁的接口：把账号编号和邮箱转给后面的服务（这里是周报订阅，GET 读、POST 改）
+location = /api/subscribe/account {
+    auth_request /_account/check;
+    auth_request_set $acct_id $upstream_http_x_account_id;
+    auth_request_set $acct_email $upstream_http_x_account_email;
+    proxy_pass http://127.0.0.1:8731;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Account-Id $acct_id;
+    proxy_set_header X-Account-Email $acct_email;
+}
+```
+
+现有的 `location ^~ /api/subscribe/` 里再加两行，把读者自己带来的同名头清掉：
+
+```nginx
+proxy_set_header X-Account-Id "";
+proxy_set_header X-Account-Email "";
+```
+
+这样后面的服务可以相信这两个头，前提是它只听 127.0.0.1。订阅服务要在自己的配置里设 `ACCOUNT_ENDPOINT=1` 才认它们。
+
+邮箱是登录那一刻写进凭证的，最长 30 天不变；读者换了邮箱，重新登录一次就更新。
+
+广州那台完整的 nginx 配置（哪些文件要登录、没登录时跳到哪里、检查服务挂了怎么办）写在 `scripts/site/account/nginx-account.conf`。
+
+Caddy 的写法（测试站用）：
+
+```
+forward_auth 127.0.0.1:8732 {
+	uri /check
+	copy_headers X-Account-Id X-Account-Email
+}
+```

@@ -1649,6 +1649,14 @@ def collect_agent(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
     p = Path(path)
     data = json.loads(p.read_text(encoding="utf-8"))
     data["file_age_minutes"] = round((now.timestamp() - p.stat().st_mtime) / 60)
+    # signed-in accounts (newer Agent): name the institution behind each e-mail domain, the same
+    # way the subscription page does; an affiliation the user typed in wins over the guess
+    for org in data.get("orgs") or []:
+        org["name"] = school_of("x@" + org["domain"]) if "@" not in org["domain"] and not org["domain"].startswith("（") else org["domain"]
+    for row in data.get("accounts_list") or []:
+        if not row.get("affiliation") and row.get("email"):
+            guess = school_of(row["email"])
+            row["affiliation_guess"] = None if guess == "个人邮箱" or "." in guess else guess
     return data
 
 
