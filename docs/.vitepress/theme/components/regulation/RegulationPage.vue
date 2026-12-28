@@ -91,6 +91,8 @@ function meta(r, c) {
 }
 // 原文链接的文字带上原文语言（中文页一律写「英文原文」等；英文页只在原文不是英文时注明）
 const sourceText = (r) => t('regulation.sourceLink', { lang: code.value === 'zh' || r.lang !== 'en' ? name(langs[r.lang]) : '' })
+// 标题进站内单篇页（12-28），机构原文链接仍在每份文件下面
+const docHref = (id) => link(`/regulation/${id}/`)
 const newsOf = (r) => data.newsLinks?.[code.value]?.[r.id] || null
 // The story's own page; data built before story pages existed: its anchor on the issue page.
 const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.week}/`) + `#story-${n.key}`)
@@ -134,7 +136,7 @@ const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.we
               <div class="rg-ahead-date"><b>{{ fullDate(x.date) }}</b><span>{{ x.left === 0 ? t('regulation.today') : t('regulation.daysLeft', { n: x.left }) }}</span></div>
               <div>
                 <p class="rg-ahead-kind"><span class="rg-moment" :class="x.kind">{{ name(moments[x.kind]) }}</span>{{ name(regions[x.r.region]) }} · {{ name(x.r.issuerName) }}</p>
-                <h3><a :href="x.r.source" target="_blank" rel="noopener">{{ name(x.r.title) }}</a></h3>
+                <h3><a :href="docHref(x.r.id)">{{ name(x.r.title) }}</a></h3>
                 <p v-if="x.note" class="rg-ahead-note">{{ name(x.note) }}</p>
               </div>
             </li>
@@ -152,7 +154,7 @@ const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.we
               <ol class="rg-steps" :class="{ single: c.docs.length === 1 }">
                 <li v-for="(r, i) in c.docs" :key="r.id" :class="{ dim: dim(r), last: i === c.docs.length - 1 }">
                   <p class="rg-doc-head"><time :datetime="r.date">{{ fullDate(r.date) }}</time><span class="rg-type" :class="r.binding">{{ name(types[r.type]) }}</span><span class="rg-state">{{ stateText(r) }}</span></p>
-                  <h5><a :href="r.source" target="_blank" rel="noopener">{{ name(r.title) }}</a></h5>
+                  <h5><a :href="docHref(r.id)">{{ name(r.title) }}</a></h5>
                   <p class="rg-doc-sum">{{ name(r.summary) }}</p>
                   <p v-if="r.note" class="rg-doc-meta">{{ name(r.note) }}</p>
                   <ul v-if="r.milestones" class="rg-miles" :aria-label="name(moments.milestone)">

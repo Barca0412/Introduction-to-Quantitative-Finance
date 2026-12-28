@@ -624,6 +624,15 @@ export default defineConfig({
       pageData.titleTemplate = false
       return
     }
+    // One regulatory document (/regulation/<id>/): its title, then the section name.
+    const regDoc = pageData.params?.regDoc
+    if (regDoc) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = code === 'zh' ? `${regDoc.title} | 金融业 AI 监管原文` : `${regDoc.title} | AI in Finance Regulation`
+      pageData.description = pageData.params!.description
+      pageData.titleTemplate = false
+      return
+    }
     if (pageData.params?.newsRedirect) {
       const code = splitLocale(pageData.relativePath).locale.code
       pageData.title = code === 'zh' ? 'AI × 金融资讯' : 'AI in Finance News'
