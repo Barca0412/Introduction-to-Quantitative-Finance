@@ -1,0 +1,1549 @@
+{
+ "seed": 20261229,
+ "trial": [
+  {
+   "id": "2303.17564",
+   "title": "BloombergGPT: A Large Language Model for Finance",
+   "abstract": "The use of NLP in the realm of financial technology is broad and complex, with applications ranging from sentiment analysis and named entity recognition to question answering. Large Language Models (LLMs) have been shown to be effective on a variety of tasks; however, no LLM specialized for the financial domain has been reported in literature. In this work, we present BloombergGPT, a 50 billion parameter language model that is trained on a wide range of financial data. We construct a 363 billion token dataset based on Bloomberg's extensive data sources, perhaps the largest domain-specific dataset yet, augmented with 345 billion tokens from general purpose datasets. We validate BloombergGPT on standard LLM benchmarks, open financial benchmarks, and a suite of internal benchmarks that most accurately reflect our intended usage. Our mixed dataset training leads to a model that outperforms existing models on financial tasks by significant margins without sacrificing performance on general LLM benchmarks. Additionally, we explain our modeling choices, training process, and evaluation methodology. We release Training Chronicles (Appendix C) detailing our experience in training BloombergGPT.",
+   "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.CL",
+    "q-fin.GN"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "Updated to include Training Chronicles (Appendix C)",
+   "journal_ref": "",
+   "published_date": "2023-03-30",
+   "relevance_before": null
+  },
+  {
+   "id": "2306.06031",
+   "title": "FinGPT: Open-Source Financial Large Language Models",
+   "abstract": "Large language models (LLMs) have shown the potential of revolutionizing natural language processing tasks in diverse domains, sparking great interest in finance. Accessing high-quality financial data is the first challenge for financial LLMs (FinLLMs). While proprietary models like BloombergGPT have taken advantage of their unique data accumulation, such privileged access calls for an open-source alternative to democratize Internet-scale financial data.   In this paper, we present an open-source large language model, FinGPT, for the finance sector. Unlike proprietary models, FinGPT takes a data-centric approach, providing researchers and practitioners with accessible and transparent resources to develop their FinLLMs. We highlight the importance of an automatic data curation pipeline and the lightweight low-rank adaptation technique in building FinGPT. Furthermore, we showcase several potential applications as stepping stones for users, such as robo-advising, algorithmic trading, and low-code development. Through collaborative efforts within the open-source AI4Finance community, FinGPT aims to stimulate innovation, democratize FinLLMs, and unlock new opportunities in open finance. Two associated code repos are https://github.com/AI4Finance-Foundation/FinGPT and https://github.com/AI4Finance-Foundation/FinNLP",
+   "categories": [
+    "q-fin.ST",
+    "cs.CL",
+    "cs.LG",
+    "q-fin.TR"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "Accepted by the FinLLM Symposium at IJCAI 2023. Recipient of the Best Presentation Award (Hongyang Yang). Workshop link: https://finllm.github.io/workshop. This is the first official FinGPT paper; please cite this work when referencing FinGPT",
+   "journal_ref": "",
+   "published_date": "2023-06-09",
+   "relevance_before": null
+  },
+  {
+   "id": "1908.10063",
+   "title": "FinBERT: Financial Sentiment Analysis with Pre-trained Language Models",
+   "abstract": "Financial sentiment analysis is a challenging task due to the specialized language and lack of labeled data in that domain. General-purpose models are not effective enough because of the specialized language used in a financial context. We hypothesize that pre-trained language models can help with this problem because they require fewer labeled examples and they can be further trained on domain-specific corpora. We introduce FinBERT, a language model based on BERT, to tackle NLP tasks in the financial domain. Our results show improvement in every measured metric on current state-of-the-art results for two financial sentiment analysis datasets. We find that even with a smaller training set and fine-tuning only a part of the model, FinBERT outperforms state-of-the-art machine learning methods.",
+   "categories": [
+    "cs.CL",
+    "cs.LG"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "This thesis is submitted in partial fulfillment for the degree of Master of Science in Information Studies: Data Science, University of Amsterdam. June 25, 2019",
+   "journal_ref": "",
+   "published_date": "2019-08-27",
+   "relevance_before": null
+  },
+  {
+   "id": "2412.20138",
+   "title": "TradingAgents: Multi-Agents LLM Financial Trading Framework",
+   "abstract": "Significant progress has been made in automated problem-solving using societies of agents powered by large language models (LLMs). In finance, efforts have largely focused on single-agent systems handling specific tasks or multi-agent frameworks independently gathering data. However, the multi-agent systems' potential to replicate real-world trading firms' collaborative dynamics remains underexplored. TradingAgents proposes a novel stock trading framework inspired by trading firms, featuring LLM-powered agents in specialized roles such as fundamental analysts, sentiment analysts, technical analysts, and traders with varied risk profiles. The framework includes Bull and Bear researcher agents assessing market conditions, a risk management team monitoring exposure, and traders synthesizing insights from debates and historical data to make informed decisions. By simulating a dynamic, collaborative trading environment, this framework aims to improve trading performance. Detailed architecture and extensive experiments reveal its superiority over baseline models, with notable improvements in cumulative returns, Sharpe ratio, and maximum drawdown, highlighting the potential of multi-agent LLM frameworks in financial trading. TradingAgents is available at https://github.com/TauricResearch/TradingAgents.",
+   "categories": [
+    "q-fin.TR",
+    "cs.AI",
+    "cs.CE",
+    "cs.LG"
+   ],
+   "primary_category": "q-fin.TR",
+   "comment": "Tauric Research @ https://github.com/TauricResearch; Oral @ Multi-Agent AI in the Real World",
+   "journal_ref": "",
+   "published_date": "2024-12-28",
+   "relevance_before": null
+  },
+  {
+   "id": "2011.09607",
+   "title": "FinRL: A Deep Reinforcement Learning Library for Automated Stock Trading in Quantitative Finance",
+   "abstract": "As deep reinforcement learning (DRL) has been recognized as an effective approach in quantitative finance, getting hands-on experiences is attractive to beginners. However, to train a practical DRL trading agent that decides where to trade, at what price, and what quantity involves error-prone and arduous development and debugging. In this paper, we introduce a DRL library FinRL that facilitates beginners to expose themselves to quantitative finance and to develop their own stock trading strategies. Along with easily-reproducible tutorials, FinRL library allows users to streamline their own developments and to compare with existing schemes easily. Within FinRL, virtual environments are configured with stock market datasets, trading agents are trained with neural networks, and extensive backtesting is analyzed via trading performance. Moreover, it incorporates important trading constraints such as transaction cost, market liquidity and the investor's degree of risk-aversion. FinRL is featured with completeness, hands-on tutorial and reproducibility that favors beginners: (i) at multiple levels of time granularity, FinRL simulates trading environments across various stock markets, including NASDAQ-100, DJIA, S&P 500, HSI, SSE 50, and CSI 300; (ii) organized in a layered architecture with modular structure, FinRL provides fine-tuned state-of-the-art DRL algorithms (DQN, DDPG, PPO, SAC, A2C, TD3, etc.), commonly-used reward functions and standard evaluation baselines to alleviate the debugging workloads and promote the reproducibility, and (iii) being highly extendable, FinRL reserves a complete set of user-import interfaces. Furthermore, we incorporated three application demonstrations, namely single stock trading, multiple stock trading, and portfolio allocation. The FinRL library will be available on Github at link https://github.com/AI4Finance-LLC/FinRL-Library.",
+   "categories": [
+    "q-fin.TR",
+    "cs.LG"
+   ],
+   "primary_category": "q-fin.TR",
+   "comment": "Deep Reinforcement Learning Workshop, 34th Conference on Neural Information Processing Systems (NeurIPS2020), Vancouver, Canada",
+   "journal_ref": "",
+   "published_date": "2020-11-19",
+   "relevance_before": null
+  },
+  {
+   "id": "2311.13743",
+   "title": "FinMem: A Performance-Enhanced LLM Trading Agent with Layered Memory and Character Design",
+   "abstract": "Recent advancements in Large Language Models (LLMs) have exhibited notable efficacy in question-answering (QA) tasks across diverse domains. Their prowess in integrating extensive web knowledge has fueled interest in developing LLM-based autonomous agents. While LLMs are efficient in decoding human instructions and deriving solutions by holistically processing historical inputs, transitioning to purpose-driven agents requires a supplementary rational architecture to process multi-source information, establish reasoning chains, and prioritize critical tasks. Addressing this, we introduce \\textsc{FinMem}, a novel LLM-based agent framework devised for financial decision-making. It encompasses three core modules: Profiling, to customize the agent's characteristics; Memory, with layered message processing, to aid the agent in assimilating hierarchical financial data; and Decision-making, to convert insights gained from memories into investment decisions. Notably, \\textsc{FinMem}'s memory module aligns closely with the cognitive structure of human traders, offering robust interpretability and real-time tuning. Its adjustable cognitive span allows for the retention of critical information beyond human perceptual limits, thereby enhancing trading outcomes. This framework enables the agent to self-evolve its professional knowledge, react agilely to new investment cues, and continuously refine trading decisions in the volatile financial environment. We first compare \\textsc{FinMem} with various algorithmic agents on a scalable real-world financial dataset, underscoring its leading trading performance in stocks. We then fine-tuned the agent's perceptual span and character setting to achieve a significantly enhanced trading performance. Collectively, \\textsc{FinMem} presents a cutting-edge LLM agent framework for automated trading, boosting cumulative investment returns.",
+   "categories": [
+    "q-fin.CP",
+    "cs.AI",
+    "cs.CE",
+    "cs.LG"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2023-11-23",
+   "relevance_before": null
+  },
+  {
+   "id": "2308.00016",
+   "title": "Alpha-GPT: Human-AI Interactive Alpha Mining for Quantitative Investment",
+   "abstract": "One of the most important tasks in quantitative investment research is mining new alphas (effective trading signals or factors). Traditional alpha mining methods, either hand-crafted factor synthesizing or algorithmic factor mining (e.g., search with genetic programming), have inherent limitations, especially in implementing the ideas of quants. In this work, we propose a new alpha mining paradigm by introducing human-AI interaction, and a novel prompt engineering algorithmic framework to implement this paradigm by leveraging the power of large language models. Moreover, we develop Alpha-GPT, a new interactive alpha mining system framework that provides a heuristic way to ``understand'' the ideas of quant researchers and outputs creative, insightful, and effective alphas. We demonstrate the effectiveness and advantage of Alpha-GPT via a number of alpha mining experiments.",
+   "categories": [
+    "q-fin.CP",
+    "cs.AI",
+    "cs.CL"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "EMNLP 2025 System Demonstration Track",
+   "journal_ref": "",
+   "published_date": "2023-07-31",
+   "relevance_before": null
+  },
+  {
+   "id": "2306.12964",
+   "title": "Generating Synergistic Formulaic Alpha Collections via Reinforcement Learning",
+   "abstract": "In the field of quantitative trading, it is common practice to transform raw historical stock data into indicative signals for the market trend. Such signals are called alpha factors. Alphas in formula forms are more interpretable and thus favored by practitioners concerned with risk. In practice, a set of formulaic alphas is often used together for better modeling precision, so we need to find synergistic formulaic alpha sets that work well together. However, most traditional alpha generators mine alphas one by one separately, overlooking the fact that the alphas would be combined later. In this paper, we propose a new alpha-mining framework that prioritizes mining a synergistic set of alphas, i.e., it directly uses the performance of the downstream combination model to optimize the alpha generator. Our framework also leverages the strong exploratory capabilities of reinforcement learning~(RL) to better explore the vast search space of formulaic alphas. The contribution to the combination models' performance is assigned to be the return used in the RL process, driving the alpha generator to find better alphas that improve upon the current set. Experimental evaluations on real-world stock market data demonstrate both the effectiveness and the efficiency of our framework for stock trend forecasting. The investment simulation results show that our framework is able to achieve higher returns compared to previous approaches.",
+   "categories": [
+    "q-fin.ST",
+    "cs.AI",
+    "cs.CE",
+    "cs.LG",
+    "q-fin.CP"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "Accepted by KDD '23, ADS track",
+   "journal_ref": "",
+   "published_date": "2023-05-25",
+   "relevance_before": null
+  },
+  {
+   "id": "2508.02739",
+   "title": "Kronos: A Foundation Model for the Language of Financial Markets",
+   "abstract": "The success of large-scale pre-training paradigm, exemplified by Large Language Models (LLMs), has inspired the development of Time Series Foundation Models (TSFMs). However, their application to financial candlestick (K-line) data remains limited, often underperforming non-pre-trained architectures. Moreover, existing TSFMs often overlook crucial downstream tasks such as volatility prediction and synthetic data generation. To address these limitations, we propose Kronos, a unified, scalable pre-training framework tailored to financial K-line modeling. Kronos introduces a specialized tokenizer that discretizes continuous market information into token sequences, preserving both price dynamics and trade activity patterns. We pre-train Kronos using an autoregressive objective on a massive, multi-market corpus of over 12 billion K-line records from 45 global exchanges, enabling it to learn nuanced temporal and cross-asset representations. Kronos excels in a zero-shot setting across a diverse set of financial tasks. On benchmark datasets, Kronos boosts price series forecasting RankIC by 93% over the leading TSFM and 87% over the best non-pre-trained baseline. It also achieves a 9% lower MAE in volatility forecasting and a 22% improvement in generative fidelity for synthetic K-line sequences. These results establish Kronos as a robust, versatile foundation model for end-to-end financial time series analysis. Our pre-trained model is publicly available at https://github.com/shiyu-coder/Kronos.",
+   "categories": [
+    "q-fin.ST",
+    "cs.AI",
+    "cs.LG"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2025-08-02",
+   "relevance_before": null
+  },
+  {
+   "id": "1802.03042",
+   "title": "Deep Hedging",
+   "abstract": "We present a framework for hedging a portfolio of derivatives in the presence of market frictions such as transaction costs, market impact, liquidity constraints or risk limits using modern deep reinforcement machine learning methods.   We discuss how standard reinforcement learning methods can be applied to non-linear reward structures, i.e. in our case convex risk measures. As a general contribution to the use of deep learning for stochastic processes, we also show that the set of constrained trading strategies used by our algorithm is large enough to $ε$-approximate any optimal solution.   Our algorithm can be implemented efficiently even in high-dimensional situations using modern machine learning tools. Its structure does not depend on specific market dynamics, and generalizes across hedging instruments including the use of liquid derivatives. Its computational performance is largely invariant in the size of the portfolio as it depends mainly on the number of hedging instruments available.   We illustrate our approach by showing the effect on hedging under transaction costs in a synthetic market driven by the Heston model, where we outperform the standard \"complete market\" solution.",
+   "categories": [
+    "q-fin.CP",
+    "math.NA",
+    "math.OC",
+    "math.PR",
+    "q-fin.RM"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2018-02-08",
+   "relevance_before": null
+  },
+  {
+   "id": "1808.03668",
+   "title": "DeepLOB: Deep Convolutional Neural Networks for Limit Order Books",
+   "abstract": "We develop a large-scale deep learning model to predict price movements from limit order book (LOB) data of cash equities. The architecture utilises convolutional filters to capture the spatial structure of the limit order books as well as LSTM modules to capture longer time dependencies. The proposed network outperforms all existing state-of-the-art algorithms on the benchmark LOB dataset [1]. In a more realistic setting, we test our model by using one year market quotes from the London Stock Exchange and the model delivers a remarkably stable out-of-sample prediction accuracy for a variety of instruments. Importantly, our model translates well to instruments which were not part of the training set, indicating the model's ability to extract universal features. In order to better understand these features and to go beyond a \"black box\" model, we perform a sensitivity analysis to understand the rationale behind the model predictions and reveal the components of LOBs that are most relevant. The ability to extract robust features which translate well to other instruments is an important property of our model which has many other applications.",
+   "categories": [
+    "q-fin.CP"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "12 pages, 9 figures",
+   "journal_ref": "IEEE Transactions on Signal Processing, Vol. 67, No. 11, June 1, 2019",
+   "published_date": "2018-08-10",
+   "relevance_before": null
+  },
+  {
+   "id": "2109.00122",
+   "title": "FinQA: A Dataset of Numerical Reasoning over Financial Data",
+   "abstract": "The sheer volume of financial statements makes it difficult for humans to access and analyze a business's financials. Robust numerical reasoning likewise faces unique challenges in this domain. In this work, we focus on answering deep questions over financial data, aiming to automate the analysis of a large corpus of financial documents. In contrast to existing tasks on general domain, the finance domain includes complex numerical reasoning and understanding of heterogeneous representations. To facilitate analytical progress, we propose a new large-scale dataset, FinQA, with Question-Answering pairs over Financial reports, written by financial experts. We also annotate the gold reasoning programs to ensure full explainability. We further introduce baselines and conduct comprehensive experiments in our dataset. The results demonstrate that popular, large, pre-trained models fall far short of expert humans in acquiring finance knowledge and in complex multi-step numerical reasoning on that knowledge. Our dataset -- the first of its kind -- should therefore enable significant, new community research into complex application domains. The dataset and code are publicly available\\url{https://github.com/czyssrs/FinQA}.",
+   "categories": [
+    "cs.CL"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "EMNLP 2021",
+   "journal_ref": "",
+   "published_date": "2021-09-01",
+   "relevance_before": null
+  },
+  {
+   "id": "2311.11944",
+   "title": "FinanceBench: A New Benchmark for Financial Question Answering",
+   "abstract": "FinanceBench is a first-of-its-kind test suite for evaluating the performance of LLMs on open book financial question answering (QA). It comprises 10,231 questions about publicly traded companies, with corresponding answers and evidence strings. The questions in FinanceBench are ecologically valid and cover a diverse set of scenarios. They are intended to be clear-cut and straightforward to answer to serve as a minimum performance standard. We test 16 state of the art model configurations (including GPT-4-Turbo, Llama2 and Claude2, with vector stores and long context prompts) on a sample of 150 cases from FinanceBench, and manually review their answers (n=2,400). The cases are available open-source. We show that existing LLMs have clear limitations for financial QA. Notably, GPT-4-Turbo used with a retrieval system incorrectly answered or refused to answer 81% of questions. While augmentation techniques such as using longer context window to feed in relevant evidence improve performance, they are unrealistic for enterprise settings due to increased latency and cannot support larger financial documents. We find that all models examined exhibit weaknesses, such as hallucinations, that limit their suitability for use by enterprises.",
+   "categories": [
+    "cs.CL",
+    "cs.AI",
+    "cs.CE",
+    "stat.ML"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "Dataset is available at: https://huggingface.co/datasets/PatronusAI/financebench",
+   "journal_ref": "",
+   "published_date": "2023-11-20",
+   "relevance_before": null
+  },
+  {
+   "id": "2402.12659",
+   "title": "FinBen: A Holistic Financial Benchmark for Large Language Models",
+   "abstract": "LLMs have transformed NLP and shown promise in various fields, yet their potential in finance is underexplored due to a lack of comprehensive evaluation benchmarks, the rapid development of LLMs, and the complexity of financial tasks. In this paper, we introduce FinBen, the first extensive open-source evaluation benchmark, including 36 datasets spanning 24 financial tasks, covering seven critical aspects: information extraction (IE), textual analysis, question answering (QA), text generation, risk management, forecasting, and decision-making. FinBen offers several key innovations: a broader range of tasks and datasets, the first evaluation of stock trading, novel agent and Retrieval-Augmented Generation (RAG) evaluation, and three novel open-source evaluation datasets for text summarization, question answering, and stock trading. Our evaluation of 15 representative LLMs, including GPT-4, ChatGPT, and the latest Gemini, reveals several key findings: While LLMs excel in IE and textual analysis, they struggle with advanced reasoning and complex tasks like text generation and forecasting. GPT-4 excels in IE and stock trading, while Gemini is better at text generation and forecasting. Instruction-tuned LLMs improve textual analysis but offer limited benefits for complex tasks such as QA. FinBen has been used to host the first financial LLMs shared task at the FinNLP-AgentScen workshop during IJCAI-2024, attracting 12 teams. Their novel solutions outperformed GPT-4, showcasing FinBen's potential to drive innovation in financial LLMs. All datasets, results, and codes are released for the research community: https://github.com/The-FinAI/PIXIU.",
+   "categories": [
+    "cs.CL",
+    "cs.AI",
+    "cs.CE"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "26 pages, 11 figures",
+   "journal_ref": "",
+   "published_date": "2024-02-20",
+   "relevance_before": null
+  },
+  {
+   "id": "2304.07619",
+   "title": "Can ChatGPT Forecast Stock Price Movements? Return Predictability and Large Language Models",
+   "abstract": "We document the capability of large language models (LLMs) like ChatGPT to predict stock market reactions from news headlines without direct financial training. Using post-knowledge-cutoff headlines, GPT-4 captures initial market responses, achieving approximately 90% portfolio-day hit rates for the non-tradable initial reaction. GPT-4 scores also significantly predict the subsequent drift, especially for small stocks and negative news. Forecasting ability generally increases with model size, suggesting that financial reasoning is an emerging capacity of complex LLMs. Strategy returns decline as LLM adoption rises, consistent with improved price efficiency. To rationalize these findings, we develop a theoretical model that incorporates LLM technology, information-processing capacity constraints, underreaction, and limits to arbitrage.",
+   "categories": [
+    "q-fin.ST",
+    "cs.CL"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "Previously posted in SSRN https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4412788",
+   "journal_ref": "",
+   "published_date": "2023-04-15",
+   "relevance_before": null
+  },
+  {
+   "id": "2409.07486",
+   "title": "MarS: a Financial Market Simulation Engine Powered by Generative Foundation Model",
+   "abstract": "Generative models aim to simulate realistic effects of various actions across different contexts, from text generation to visual effects. Despite significant efforts to build real-world simulators, the application of generative models to virtual worlds, like financial markets, remains under-explored. In financial markets, generative models can simulate complex market effects of participants with various behaviors, enabling interaction under different market conditions, and training strategies without financial risk. This simulation relies on the finest structured data in financial market like orders thus building the finest realistic simulation. We propose Large Market Model (LMM), an order-level generative foundation model, for financial market simulation, akin to language modeling in the digital world. Our financial Market Simulation engine (MarS), powered by LMM, addresses the domain-specific need for realistic, interactive and controllable order generation. Key observations include LMM's strong scalability across data size and model complexity, and MarS's robust and practicable realism in controlled generation with market impact. We showcase MarS as a forecast tool, detection system, analysis platform, and agent training environment, thus demonstrating MarS's \"paradigm shift\" potential for a variety of financial applications. We release the code of MarS at https://github.com/microsoft/MarS/.",
+   "categories": [
+    "q-fin.CP",
+    "cs.AI",
+    "cs.CE",
+    "cs.LG",
+    "q-fin.TR"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "35 pages, 26 figures, ICLR 2025",
+   "journal_ref": "",
+   "published_date": "2024-09-04",
+   "relevance_before": null
+  },
+  {
+   "id": "2601.05039",
+   "title": "FinDeepForecast: A Live Multi-Agent System for Benchmarking Deep Research Agents in Financial Forecasting",
+   "abstract": "Deep Research (DR) Agents powered by advanced Large Language Models (LLMs) have fundamentally shifted the paradigm for completing complex research tasks. Yet, a comprehensive and live evaluation of their forecasting performance on real-world, research-oriented tasks in high-stakes domains (e.g., finance) remains underexplored. We introduce FinDeepForecast, the first live, end-to-end multi-agent system for automatically evaluating DR agents by continuously generating research-oriented financial forecasting tasks. This system is equipped with a dual-track taxonomy, enabling the dynamic generation of recurrent and non-recurrent forecasting tasks at both corporate and macro levels. With this system, we generate FinDeepForecastBench, a weekly evaluation benchmark over a ten-week horizon, encompassing 8 global economies and 1,314 listed companies, and evaluate 13 representative methods. Extensive experiments show that, while DR agents consistently outperform strong baselines, their performance still falls short of genuine forward-looking financial reasoning. We expect the proposed FinDeepForecast system to consistently facilitate future advancements of DR agents in research-oriented financial forecasting tasks. The benchmark and leaderboard are publicly available on the OpenFinArena Platform.",
+   "categories": [
+    "cs.MA"
+   ],
+   "primary_category": "cs.MA",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-01-08",
+   "relevance_before": null
+  },
+  {
+   "id": "2402.02315",
+   "title": "A Survey of Large Language Models in Finance (FinLLMs)",
+   "abstract": "Large Language Models (LLMs) have shown remarkable capabilities across a wide variety of Natural Language Processing (NLP) tasks and have attracted attention from multiple domains, including financial services. Despite the extensive research into general-domain LLMs, and their immense potential in finance, Financial LLM (FinLLM) research remains limited. This survey provides a comprehensive overview of FinLLMs, including their history, techniques, performance, and opportunities and challenges. Firstly, we present a chronological overview of general-domain Pre-trained Language Models (PLMs) through to current FinLLMs, including the GPT-series, selected open-source LLMs, and financial LMs. Secondly, we compare five techniques used across financial PLMs and FinLLMs, including training methods, training data, and fine-tuning methods. Thirdly, we summarize the performance evaluations of six benchmark tasks and datasets. In addition, we provide eight advanced financial NLP tasks and datasets for developing more sophisticated FinLLMs. Finally, we discuss the opportunities and the challenges facing FinLLMs, such as hallucination, privacy, and efficiency. To support AI research in finance, we compile a collection of accessible datasets and evaluation benchmarks on GitHub.",
+   "categories": [
+    "cs.CL",
+    "q-fin.GN"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "More information on https://github.com/adlnlp/FinLLMs",
+   "journal_ref": "",
+   "published_date": "2024-02-04",
+   "relevance_before": null
+  },
+  {
+   "id": "2310.00566",
+   "title": "Empowering Many, Biasing a Few: Generalist Credit Scoring through Large Language Models",
+   "abstract": "In the financial industry, credit scoring is a fundamental element, shaping access to credit and determining the terms of loans for individuals and businesses alike. Traditional credit scoring methods, however, often grapple with challenges such as narrow knowledge scope and isolated evaluation of credit tasks. Our work posits that Large Language Models (LLMs) have great potential for credit scoring tasks, with strong generalization ability across multiple tasks. To systematically explore LLMs for credit scoring, we propose the first open-source comprehensive framework. We curate a novel benchmark covering 9 datasets with 14K samples, tailored for credit assessment and a critical examination of potential biases within LLMs, and the novel instruction tuning data with over 45k samples. We then propose the first Credit and Risk Assessment Large Language Model (CALM) by instruction tuning, tailored to the nuanced demands of various financial risk assessment tasks. We evaluate CALM, existing state-of-art (SOTA) methods, open source and closed source LLMs on the build benchmark. Our empirical results illuminate the capability of LLMs to not only match but surpass conventional models, pointing towards a future where credit scoring can be more inclusive, comprehensive, and unbiased. We contribute to the industry's transformation by sharing our pioneering instruction-tuning datasets, credit and risk assessment LLM, and benchmarks with the research community and the financial industry.",
+   "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.CL",
+    "cs.CY"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2023-10-01",
+   "relevance_before": null
+  },
+  {
+   "id": "2407.09546",
+   "title": "A Reflective LLM-based Agent to Guide Zero-shot Cryptocurrency Trading",
+   "abstract": "The utilization of Large Language Models (LLMs) in financial trading has primarily been concentrated within the stock market, aiding in economic and financial decisions. Yet, the unique opportunities presented by the cryptocurrency market, noted for its on-chain data's transparency and the critical influence of off-chain signals like news, remain largely untapped by LLMs. This work aims to bridge the gap by developing an LLM-based trading agent, CryptoTrade, which uniquely combines the analysis of on-chain and off-chain data. This approach leverages the transparency and immutability of on-chain data, as well as the timeliness and influence of off-chain signals, providing a comprehensive overview of the cryptocurrency market. CryptoTrade incorporates a reflective mechanism specifically engineered to refine its daily trading decisions by analyzing the outcomes of prior trading decisions. This research makes two significant contributions. Firstly, it broadens the applicability of LLMs to the domain of cryptocurrency trading. Secondly, it establishes a benchmark for cryptocurrency trading strategies. Through extensive experiments, CryptoTrade has demonstrated superior performance in maximizing returns compared to traditional trading strategies and time-series baselines across various cryptocurrencies and market conditions. Our code and data are available at https://anonymous.4open.science/r/CryptoTrade-Public-92FC/.",
+   "categories": [
+    "q-fin.TR",
+    "cs.SI"
+   ],
+   "primary_category": "q-fin.TR",
+   "comment": "Published at EMNLP 2024 (Main Conference)",
+   "journal_ref": "",
+   "published_date": "2024-06-27",
+   "relevance_before": null
+  },
+  {
+   "id": "1904.00745",
+   "title": "Deep Learning in Asset Pricing",
+   "abstract": "We use deep neural networks to estimate an asset pricing model for individual stock returns that takes advantage of the vast amount of conditioning information, while keeping a fully flexible form and accounting for time-variation. The key innovations are to use the fundamental no-arbitrage condition as criterion function, to construct the most informative test assets with an adversarial approach and to extract the states of the economy from many macroeconomic time series. Our asset pricing model outperforms out-of-sample all benchmark approaches in terms of Sharpe ratio, explained variation and pricing errors and identifies the key factors that drive asset prices.",
+   "categories": [
+    "q-fin.ST",
+    "stat.ME"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2019-03-11",
+   "relevance_before": null
+  },
+  {
+   "id": "2407.17866",
+   "title": "Financial Statement Analysis with Large Language Models",
+   "abstract": "We investigate whether large language models (LLMs) can successfully perform financial statement analysis in a way similar to a professional human analyst. We provide standardized and anonymous financial statements to GPT4 and instruct the model to analyze them to determine the direction of firms' future earnings. Even without narrative or industry-specific information, the LLM outperforms financial analysts in its ability to predict earnings changes directionally. The LLM exhibits a relative advantage over human analysts in situations when the analysts tend to struggle. Furthermore, we find that the prediction accuracy of the LLM is on par with a narrowly trained state-of-the-art ML model. LLM prediction does not stem from its training memory. Instead, we find that the LLM generates useful narrative insights about a company's future performance. Lastly, our trading strategies based on GPT's predictions yield a higher Sharpe ratio and alphas than strategies based on other models. Our results suggest that LLMs may take a central role in analysis and decision-making.",
+   "categories": [
+    "q-fin.ST",
+    "cs.AI",
+    "cs.CL",
+    "q-fin.GN",
+    "q-fin.PM"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "A co-author identified inconsistencies in the data and analyses while attempting to replicate past analyses from the working paper. Accordingly, we have temporarily withdrawn the working paper from circulation while we review the research findings.",
+   "journal_ref": "",
+   "published_date": "2024-07-25",
+   "relevance_before": null
+  },
+  {
+   "id": "1901.09647",
+   "title": "Deep Learning Volatility",
+   "abstract": "We present a neural network based calibration method that performs the calibration task within a few milliseconds for the full implied volatility surface. The framework is consistently applicable throughout a range of volatility models -including the rough volatility family- and a range of derivative contracts. The aim of neural networks in this work is an off-line approximation of complex pricing functions, which are difficult to represent or time-consuming to evaluate by other means. We highlight how this perspective opens new horizons for quantitative modelling: The calibration bottleneck posed by a slow pricing of derivative contracts is lifted. This brings several numerical pricers and model families (such as rough volatility models) within the scope of applicability in industry practice. The form in which information from available data is extracted and stored influences network performance: This approach is inspired by representing the implied volatility and option prices as a collection of pixels. In a number of applications we demonstrate the prowess of this modelling approach regarding accuracy, speed, robustness and generality and also its potentials towards model recognition.",
+   "categories": [
+    "q-fin.MF"
+   ],
+   "primary_category": "q-fin.MF",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2019-01-28",
+   "relevance_before": null
+  },
+  {
+   "id": "1907.06673",
+   "title": "Quant GANs: Deep Generation of Financial Time Series",
+   "abstract": "Modeling financial time series by stochastic processes is a challenging task and a central area of research in financial mathematics. As an alternative, we introduce Quant GANs, a data-driven model which is inspired by the recent success of generative adversarial networks (GANs). Quant GANs consist of a generator and discriminator function, which utilize temporal convolutional networks (TCNs) and thereby achieve to capture long-range dependencies such as the presence of volatility clusters. The generator function is explicitly constructed such that the induced stochastic process allows a transition to its risk-neutral distribution. Our numerical results highlight that distributional properties for small and large lags are in an excellent agreement and dependence properties such as volatility clusters, leverage effects, and serial autocorrelations can be generated by the generator function of Quant GANs, demonstrably in high fidelity.",
+   "categories": [
+    "q-fin.MF",
+    "cs.LG",
+    "q-fin.CP",
+    "stat.ML"
+   ],
+   "primary_category": "q-fin.MF",
+   "comment": "Corrected typos. Added section 2 as an overview of existing literature. Added section 5.3 to clarify the modeling assumptions. Appendix B now contains more details on the neural network architectures used. Changed latex template",
+   "journal_ref": "Quantitative Finance, 2020",
+   "published_date": "2019-07-15",
+   "relevance_before": null
+  },
+  {
+   "id": "1809.09441",
+   "title": "Temporal Relational Ranking for Stock Prediction",
+   "abstract": "Stock prediction aims to predict the future trends of a stock in order to help investors to make good investment decisions. Traditional solutions for stock prediction are based on time-series models. With the recent success of deep neural networks in modeling sequential data, deep learning has become a promising choice for stock prediction. However, most existing deep learning solutions are not optimized towards the target of investment, i.e., selecting the best stock with the highest expected revenue. Specifically, they typically formulate stock prediction as a classification (to predict stock trend) or a regression problem (to predict stock price). More importantly, they largely treat the stocks as independent of each other. The valuable signal in the rich relations between stocks (or companies), such as two stocks are in the same sector and two companies have a supplier-customer relation, is not considered. In this work, we contribute a new deep learning solution, named Relational Stock Ranking (RSR), for stock prediction. Our RSR method advances existing solutions in two major aspects: 1) tailoring the deep learning models for stock ranking, and 2) capturing the stock relations in a time-sensitive manner. The key novelty of our work is the proposal of a new component in neural network modeling, named Temporal Graph Convolution, which jointly models the temporal evolution and relation network of stocks. To validate our method, we perform back-testing on the historical data of two stock markets, NYSE and NASDAQ. Extensive experiments demonstrate the superiority of our RSR method. It outperforms state-of-the-art stock prediction solutions achieving an average return ratio of 98% and 71% on NYSE and NASDAQ, respectively.",
+   "categories": [
+    "cs.CE",
+    "cs.IR",
+    "q-fin.GN"
+   ],
+   "primary_category": "cs.CE",
+   "comment": "Transactions on Information Systems (TOIS)",
+   "journal_ref": "ACM Trans. Inf. Syst. 37, 2, Article 27 (March 2019), 30 pages",
+   "published_date": "2018-09-25",
+   "relevance_before": null
+  },
+  {
+   "id": "2009.11189",
+   "title": "Qlib: An AI-oriented Quantitative Investment Platform",
+   "abstract": "Quantitative investment aims to maximize the return and minimize the risk in a sequential trading period over a set of financial instruments. Recently, inspired by rapid development and great potential of AI technologies in generating remarkable innovation in quantitative investment, there has been increasing adoption of AI-driven workflow for quantitative research and practical investment. In the meantime of enriching the quantitative investment methodology, AI technologies have raised new challenges to the quantitative investment system. Particularly, the new learning paradigms for quantitative investment call for an infrastructure upgrade to accommodate the renovated workflow; moreover, the data-driven nature of AI technologies indeed indicates a requirement of the infrastructure with more powerful performance; additionally, there exist some unique challenges for applying AI technologies to solve different tasks in the financial scenarios. To address these challenges and bridge the gap between AI technologies and quantitative investment, we design and develop Qlib that aims to realize the potential, empower the research, and create the value of AI technologies in quantitative investment.",
+   "categories": [
+    "q-fin.GN",
+    "cs.LG",
+    "q-fin.PM"
+   ],
+   "primary_category": "q-fin.GN",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2020-09-22",
+   "relevance_before": null
+  },
+  {
+   "id": "2505.15155",
+   "title": "R&D-Agent-Quant: A Multi-Agent Framework for Data-Centric Factors and Model Joint Optimization",
+   "abstract": "Financial markets pose fundamental challenges for asset return prediction due to their high dimensionality, non-stationarity, and persistent volatility. Despite advances in large language models and multi-agent systems, current quantitative research pipelines suffer from limited automation, weak interpretability, and fragmented coordination across key components such as factor mining and model innovation. In this paper, we propose R&D-Agent for Quantitative Finance, in short RD-Agent(Q), the first data-centric multi-agent framework designed to automate the full-stack research and development of quantitative strategies via coordinated factor-model co-optimization. RD-Agent(Q) decomposes the quant process into two iterative stages: a Research stage that dynamically sets goal-aligned prompts, formulates hypotheses based on domain priors, and maps them to concrete tasks, and a Development stage that employs a code-generation agent, Co-STEER, to implement task-specific code, which is then executed in real-market backtests. The two stages are connected through a feedback stage that thoroughly evaluates experimental outcomes and informs subsequent iterations, with a multi-armed bandit scheduler for adaptive direction selection. Empirically, RD-Agent(Q) achieves up to 2X higher annualized returns than classical factor libraries using 70% fewer factors, and outperforms state-of-the-art deep time-series models on real markets. Its joint factor-model optimization delivers a strong balance between predictive accuracy and strategy robustness. Our code is available at: https://github.com/microsoft/RD-Agent.",
+   "categories": [
+    "q-fin.CP",
+    "cs.AI",
+    "cs.CE",
+    "cs.LG"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "42 pages,11figures, NeurIPS 2025",
+   "journal_ref": "",
+   "published_date": "2025-05-21",
+   "relevance_before": null
+  },
+  {
+   "id": "2407.06567",
+   "title": "FinCon: A Synthesized LLM Multi-Agent System with Conceptual Verbal Reinforcement for Enhanced Financial Decision Making",
+   "abstract": "Large language models (LLMs) have demonstrated notable potential in conducting complex tasks and are increasingly utilized in various financial applications. However, high-quality sequential financial investment decision-making remains challenging. These tasks require multiple interactions with a volatile environment for every decision, demanding sufficient intelligence to maximize returns and manage risks. Although LLMs have been used to develop agent systems that surpass human teams and yield impressive investment returns, opportunities to enhance multi-sourced information synthesis and optimize decision-making outcomes through timely experience refinement remain unexplored. Here, we introduce the FinCon, an LLM-based multi-agent framework with CONceptual verbal reinforcement tailored for diverse FINancial tasks. Inspired by effective real-world investment firm organizational structures, FinCon utilizes a manager-analyst communication hierarchy. This structure allows for synchronized cross-functional agent collaboration towards unified goals through natural language interactions and equips each agent with greater memory capacity than humans. Additionally, a risk-control component in FinCon enhances decision quality by episodically initiating a self-critiquing mechanism to update systematic investment beliefs. The conceptualized beliefs serve as verbal reinforcement for the future agent's behavior and can be selectively propagated to the appropriate node that requires knowledge updates. This feature significantly improves performance while reducing unnecessary peer-to-peer communication costs. Moreover, FinCon demonstrates strong generalization capabilities in various financial tasks, including single stock trading and portfolio management.",
+   "categories": [
+    "cs.CL"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "LLM Applications, LLM Agents, Financial Technology, Quantitative Finance, Algorithmic Trading, Cognitive Science",
+   "journal_ref": "",
+   "published_date": "2024-07-09",
+   "relevance_before": null
+  },
+  {
+   "id": "2105.07624",
+   "title": "TAT-QA: A Question Answering Benchmark on a Hybrid of Tabular and Textual Content in Finance",
+   "abstract": "Hybrid data combining both tabular and textual content (e.g., financial reports) are quite pervasive in the real world. However, Question Answering (QA) over such hybrid data is largely neglected in existing research. In this work, we extract samples from real financial reports to build a new large-scale QA dataset containing both Tabular And Textual data, named TAT-QA, where numerical reasoning is usually required to infer the answer, such as addition, subtraction, multiplication, division, counting, comparison/sorting, and the compositions. We further propose a novel QA model termed TAGOP, which is capable of reasoning over both tables and text. It adopts sequence tagging to extract relevant cells from the table along with relevant spans from the text to infer their semantics, and then applies symbolic reasoning over them with a set of aggregation operators to arrive at the final answer. TAGOPachieves 58.0% inF1, which is an 11.1% absolute increase over the previous best baseline model, according to our experiments on TAT-QA. But this result still lags far behind performance of expert human, i.e.90.8% in F1. It is demonstrated that our TAT-QA is very challenging and can serve as a benchmark for training and testing powerful QA models that address hybrid form data.",
+   "categories": [
+    "cs.CL",
+    "cs.AI"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "Accepted by ACL 2021",
+   "journal_ref": "",
+   "published_date": "2021-05-17",
+   "relevance_before": null
+  },
+  {
+   "id": "1908.02591",
+   "title": "Anti-Money Laundering in Bitcoin: Experimenting with Graph Convolutional Networks for Financial Forensics",
+   "abstract": "Anti-money laundering (AML) regulations play a critical role in safeguarding financial systems, but bear high costs for institutions and drive financial exclusion for those on the socioeconomic and international margins. The advent of cryptocurrency has introduced an intriguing paradox: pseudonymity allows criminals to hide in plain sight, but open data gives more power to investigators and enables the crowdsourcing of forensic analysis. Meanwhile advances in learning algorithms show great promise for the AML toolkit. In this workshop tutorial, we motivate the opportunity to reconcile the cause of safety with that of financial inclusion. We contribute the Elliptic Data Set, a time series graph of over 200K Bitcoin transactions (nodes), 234K directed payment flows (edges), and 166 node features, including ones based on non-public data; to our knowledge, this is the largest labelled transaction data set publicly available in any cryptocurrency. We share results from a binary classification task predicting illicit transactions using variations of Logistic Regression (LR), Random Forest (RF), Multilayer Perceptrons (MLP), and Graph Convolutional Networks (GCN), with GCN being of special interest as an emergent new method for capturing relational information. The results show the superiority of Random Forest (RF), but also invite algorithmic work to combine the respective powers of RF and graph methods. Lastly, we consider visualization for analysis and explainability, which is difficult given the size and dynamism of real-world transaction graphs, and we offer a simple prototype capable of navigating the graph and observing model performance on illicit activity over time. With this tutorial and data set, we hope to a) invite feedback in support of our ongoing inquiry, and b) inspire others to work on this societally important challenge.",
+   "categories": [
+    "cs.SI",
+    "cs.CY",
+    "cs.LG",
+    "q-fin.GN"
+   ],
+   "primary_category": "cs.SI",
+   "comment": "7 pages, Tutorial in the Anomaly Detection in Finance Workshop at the 25th SIGKDD Conference on Knowledge Discovery and Data Mining",
+   "journal_ref": "",
+   "published_date": "2019-07-31",
+   "relevance_before": null
+  },
+  {
+   "id": "2008.12477",
+   "title": "How is Machine Learning Useful for Macroeconomic Forecasting?",
+   "abstract": "We move beyond \"Is Machine Learning Useful for Macroeconomic Forecasting?\" by adding the \"how\". The current forecasting literature has focused on matching specific variables and horizons with a particularly successful algorithm. In contrast, we study the usefulness of the underlying features driving ML gains over standard macroeconometric methods. We distinguish four so-called features (nonlinearities, regularization, cross-validation and alternative loss function) and study their behavior in both the data-rich and data-poor environments. To do so, we design experiments that allow to identify the \"treatment\" effects of interest. We conclude that (i) nonlinearity is the true game changer for macroeconomic prediction, (ii) the standard factor model remains the best regularization, (iii) K-fold cross-validation is the best practice and (iv) the $L_2$ is preferred to the $\\bar ε$-insensitive in-sample loss. The forecasting gains of nonlinear techniques are associated with high macroeconomic uncertainty, financial stress and housing bubble bursts. This suggests that Machine Learning is useful for macroeconomic forecasting by mostly capturing important nonlinearities that arise in the context of uncertainty and financial frictions.",
+   "categories": [
+    "econ.EM",
+    "stat.AP",
+    "stat.ML"
+   ],
+   "primary_category": "econ.EM",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2020-08-28",
+   "relevance_before": null
+  },
+  {
+   "id": "2110.12010",
+   "title": "ClimateBert: A Pretrained Language Model for Climate-Related Text",
+   "abstract": "Over the recent years, large pretrained language models (LM) have revolutionized the field of natural language processing (NLP). However, while pretraining on general language has been shown to work very well for common language, it has been observed that niche language poses problems. In particular, climate-related texts include specific language that common LMs can not represent accurately. We argue that this shortcoming of today's LMs limits the applicability of modern NLP to the broad field of text processing of climate-related texts. As a remedy, we propose CLIMATEBERT, a transformer-based language model that is further pretrained on over 2 million paragraphs of climate-related texts, crawled from various sources such as common news, research articles, and climate reporting of companies. We find that CLIMATEBERT leads to a 48% improvement on a masked language model objective which, in turn, leads to lowering error rates by 3.57% to 35.71% for various climate-related downstream tasks like text classification, sentiment analysis, and fact-checking.",
+   "categories": [
+    "cs.CL"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2021-10-22",
+   "relevance_before": null
+  },
+  {
+   "id": "1904.05234",
+   "title": "Flash Boys 2.0: Frontrunning, Transaction Reordering, and Consensus Instability in Decentralized Exchanges",
+   "abstract": "Blockchains, and specifically smart contracts, have promised to create fair and transparent trading ecosystems.   Unfortunately, we show that this promise has not been met. We document and quantify the widespread and rising deployment of arbitrage bots in blockchain systems, specifically in decentralized exchanges (or \"DEXes\"). Like high-frequency traders on Wall Street, these bots exploit inefficiencies in DEXes, paying high transaction fees and optimizing network latency to frontrun, i.e., anticipate and exploit, ordinary users' DEX trades.   We study the breadth of DEX arbitrage bots in a subset of transactions that yield quantifiable revenue to these bots. We also study bots' profit-making strategies, with a focus on blockchain-specific elements. We observe bots engage in what we call priority gas auctions (PGAs), competitively bidding up transaction fees in order to obtain priority ordering, i.e., early block position and execution, for their transactions. PGAs present an interesting and complex new continuous-time, partial-information, game-theoretic model that we formalize and study. We release an interactive web portal, http://frontrun.me/, to provide the community with real-time data on PGAs.   We additionally show that high fees paid for priority transaction ordering poses a systemic risk to consensus-layer security. We explain that such fees are just one form of a general phenomenon in DEXes and beyond---what we call miner extractable value (MEV)---that poses concrete, measurable, consensus-layer security risks. We show empirically that MEV poses a realistic threat to Ethereum today.   Our work highlights the large, complex risks created by transaction-ordering dependencies in smart contracts and the ways in which traditional forms of financial-market exploitation are adapting to and penetrating blockchain economies.",
+   "categories": [
+    "cs.CR",
+    "cs.GT"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2019-04-10",
+   "relevance_before": null
+  },
+  {
+   "id": "2403.07815",
+   "title": "Chronos: Learning the Language of Time Series",
+   "abstract": "We introduce Chronos, a simple yet effective framework for pretrained probabilistic time series models. Chronos tokenizes time series values using scaling and quantization into a fixed vocabulary and trains existing transformer-based language model architectures on these tokenized time series via the cross-entropy loss. We pretrained Chronos models based on the T5 family (ranging from 20M to 710M parameters) on a large collection of publicly available datasets, complemented by a synthetic dataset that we generated via Gaussian processes to improve generalization. In a comprehensive benchmark consisting of 42 datasets, and comprising both classical local models and deep learning methods, we show that Chronos models: (a) significantly outperform other methods on datasets that were part of the training corpus; and (b) have comparable and occasionally superior zero-shot performance on new datasets, relative to methods that were trained specifically on them. Our results demonstrate that Chronos models can leverage time series data from diverse domains to improve zero-shot accuracy on unseen forecasting tasks, positioning pretrained models as a viable tool to greatly simplify forecasting pipelines.",
+   "categories": [
+    "cs.LG",
+    "cs.AI"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "Code and model checkpoints available at https://github.com/amazon-science/chronos-forecasting",
+   "journal_ref": "",
+   "published_date": "2024-03-12",
+   "relevance_before": null
+  },
+  {
+   "id": "2310.15205",
+   "title": "DISC-FinLLM: A Chinese Financial Large Language Model based on Multiple Experts Fine-tuning",
+   "abstract": "We propose Multiple Experts Fine-tuning Framework to build a financial large language model (LLM), DISC-FinLLM. Our methodology improves general LLMs by endowing them with multi-turn question answering abilities, domain text processing capabilities, mathematical computation skills, and retrieval-enhanced generation capabilities. We build a financial instruction-tuning dataset named DISC-FIN-SFT, including instruction samples of four categories (consulting, NLP tasks, computing and retrieval-augmented generation). Evaluations conducted on multiple benchmarks demonstrate that our model performs better than baseline models in various financial scenarios. Further resources can be found at https://github.com/FudanDISC/DISC-FinLLM.",
+   "categories": [
+    "cs.CL"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "18 pages, 13 figures, 7 tables",
+   "journal_ref": "",
+   "published_date": "2023-10-23",
+   "relevance_before": null
+  },
+  {
+   "id": "2312.15235",
+   "title": "MASTER: Market-Guided Stock Transformer for Stock Price Forecasting",
+   "abstract": "Stock price forecasting has remained an extremely challenging problem for many decades due to the high volatility of the stock market. Recent efforts have been devoted to modeling complex stock correlations toward joint stock price forecasting. Existing works share a common neural architecture that learns temporal patterns from individual stock series and then mixes up temporal representations to establish stock correlations. However, they only consider time-aligned stock correlations stemming from all the input stock features, which suffer from two limitations. First, stock correlations often occur momentarily and in a cross-time manner. Second, the feature effectiveness is dynamic with market variation, which affects both the stock sequential patterns and their correlations. To address the limitations, this paper introduces MASTER, a MArkert-Guided Stock TransformER, which models the momentary and cross-time stock correlation and leverages market information for automatic feature selection. MASTER elegantly tackles the complex stock correlation by alternatively engaging in intra-stock and inter-stock information aggregation. Experiments show the superiority of MASTER compared with previous works and visualize the captured realistic stock correlation to provide valuable insights.",
+   "categories": [
+    "cs.CE"
+   ],
+   "primary_category": "cs.CE",
+   "comment": "Accepted by AAAI2024",
+   "journal_ref": "",
+   "published_date": "2023-12-23",
+   "relevance_before": null
+  },
+  {
+   "id": "2306.09862",
+   "title": "DoubleAdapt: A Meta-learning Approach to Incremental Learning for Stock Trend Forecasting",
+   "abstract": "Stock trend forecasting is a fundamental task of quantitative investment where precise predictions of price trends are indispensable. As an online service, stock data continuously arrive over time. It is practical and efficient to incrementally update the forecast model with the latest data which may reveal some new patterns recurring in the future stock market. However, incremental learning for stock trend forecasting still remains under-explored due to the challenge of distribution shifts (a.k.a. concept drifts). With the stock market dynamically evolving, the distribution of future data can slightly or significantly differ from incremental data, hindering the effectiveness of incremental updates. To address this challenge, we propose DoubleAdapt, an end-to-end framework with two adapters, which can effectively adapt the data and the model to mitigate the effects of distribution shifts. Our key insight is to automatically learn how to adapt stock data into a locally stationary distribution in favor of profitable updates. Complemented by data adaptation, we can confidently adapt the model parameters under mitigated distribution shifts. We cast each incremental learning task as a meta-learning task and automatically optimize the adapters for desirable data adaptation and parameter initialization. Experiments on real-world stock datasets demonstrate that DoubleAdapt achieves state-of-the-art predictive performance and shows considerable efficiency.",
+   "categories": [
+    "q-fin.ST",
+    "cs.AI",
+    "cs.CE",
+    "cs.LG",
+    "q-fin.CP"
+   ],
+   "primary_category": "q-fin.ST",
+   "comment": "Accepted by KDD 2023. Code is at https://github.com/SJTU-Quant/qlib",
+   "journal_ref": "",
+   "published_date": "2023-06-16",
+   "relevance_before": null
+  },
+  {
+   "id": "2309.13064",
+   "title": "InvestLM: A Large Language Model for Investment using Financial Domain Instruction Tuning",
+   "abstract": "We present a new financial domain large language model, InvestLM, tuned on LLaMA-65B (Touvron et al., 2023), using a carefully curated instruction dataset related to financial investment. Inspired by less-is-more-for-alignment (Zhou et al., 2023), we manually curate a small yet diverse instruction dataset, covering a wide range of financial related topics, from Chartered Financial Analyst (CFA) exam questions to SEC filings to Stackexchange quantitative finance discussions. InvestLM shows strong capabilities in understanding financial text and provides helpful responses to investment related questions. Financial experts, including hedge fund managers and research analysts, rate InvestLM's response as comparable to those of state-of-the-art commercial models (GPT-3.5, GPT-4 and Claude-2). Zero-shot evaluation on a set of financial NLP benchmarks demonstrates strong generalizability. From a research perspective, this work suggests that a high-quality domain specific LLM can be tuned using a small set of carefully curated instructions on a well-trained foundation model, which is consistent with the Superficial Alignment Hypothesis (Zhou et al., 2023). From a practical perspective, this work develops a state-of-the-art financial domain LLM with superior capability in understanding financial texts and providing helpful investment advice, potentially enhancing the work efficiency of financial professionals. We release the model parameters to the research community.",
+   "categories": [
+    "q-fin.GN",
+    "cs.AI",
+    "cs.CL",
+    "cs.LG"
+   ],
+   "primary_category": "q-fin.GN",
+   "comment": "Link: https://github.com/AbaciNLP/InvestLM",
+   "journal_ref": "",
+   "published_date": "2023-09-15",
+   "relevance_before": null
+  },
+  {
+   "id": "2306.05443",
+   "title": "PIXIU: A Large Language Model, Instruction Data and Evaluation Benchmark for Finance",
+   "abstract": "Although large language models (LLMs) has shown great performance on natural language processing (NLP) in the financial domain, there are no publicly available financial tailtored LLMs, instruction tuning datasets, and evaluation benchmarks, which is critical for continually pushing forward the open-source development of financial artificial intelligence (AI). This paper introduces PIXIU, a comprehensive framework including the first financial LLM based on fine-tuning LLaMA with instruction data, the first instruction data with 136K data samples to support the fine-tuning, and an evaluation benchmark with 5 tasks and 9 datasets. We first construct the large-scale multi-task instruction data considering a variety of financial tasks, financial document types, and financial data modalities. We then propose a financial LLM called FinMA by fine-tuning LLaMA with the constructed dataset to be able to follow instructions for various financial tasks. To support the evaluation of financial LLMs, we propose a standardized benchmark that covers a set of critical financial tasks, including five financial NLP tasks and one financial prediction task. With this benchmark, we conduct a detailed analysis of FinMA and several existing LLMs, uncovering their strengths and weaknesses in handling critical financial tasks. The model, datasets, benchmark, and experimental results are open-sourced to facilitate future research in financial AI.",
+   "categories": [
+    "cs.CL",
+    "cs.AI"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "12 pages, 1 figures",
+   "journal_ref": "",
+   "published_date": "2023-06-08",
+   "relevance_before": null
+  },
+  {
+   "id": "2310.08678",
+   "title": "Can GPT models be Financial Analysts? An Evaluation of ChatGPT and GPT-4 on mock CFA Exams",
+   "abstract": "Large Language Models (LLMs) have demonstrated remarkable performance on a wide range of Natural Language Processing (NLP) tasks, often matching or even beating state-of-the-art task-specific models. This study aims at assessing the financial reasoning capabilities of LLMs. We leverage mock exam questions of the Chartered Financial Analyst (CFA) Program to conduct a comprehensive evaluation of ChatGPT and GPT-4 in financial analysis, considering Zero-Shot (ZS), Chain-of-Thought (CoT), and Few-Shot (FS) scenarios. We present an in-depth analysis of the models' performance and limitations, and estimate whether they would have a chance at passing the CFA exams. Finally, we outline insights into potential strategies and improvements to enhance the applicability of LLMs in finance. In this perspective, we hope this work paves the way for future studies to continue enhancing LLMs for financial reasoning through rigorous evaluation.",
+   "categories": [
+    "cs.CL",
+    "cs.AI",
+    "q-fin.GN"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2023-10-12",
+   "relevance_before": null
+  },
+  {
+   "id": "2002.12307",
+   "title": "Heterogeneous Graph Neural Networks for Malicious Account Detection",
+   "abstract": "We present, GEM, the first heterogeneous graph neural network approach for detecting malicious accounts at Alipay, one of the world's leading mobile cashless payment platform. Our approach, inspired from a connected subgraph approach, adaptively learns discriminative embeddings from heterogeneous account-device graphs based on two fundamental weaknesses of attackers, i.e. device aggregation and activity aggregation. For the heterogeneous graph consists of various types of nodes, we propose an attention mechanism to learn the importance of different types of nodes, while using the sum operator for modeling the aggregation patterns of nodes in each type. Experiments show that our approaches consistently perform promising results compared with competitive methods over time.",
+   "categories": [
+    "cs.LG",
+    "cs.CR",
+    "stat.ML"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2020-02-27",
+   "relevance_before": null
+  },
+  {
+   "id": "1812.06600",
+   "title": "Double Deep Q-Learning for Optimal Execution",
+   "abstract": "Optimal trade execution is an important problem faced by essentially all traders. Much research into optimal execution uses stringent model assumptions and applies continuous time stochastic control to solve them. Here, we instead take a model free approach and develop a variation of Deep Q-Learning to estimate the optimal actions of a trader. The model is a fully connected Neural Network trained using Experience Replay and Double DQN with input features given by the current state of the limit order book, other trading signals, and available execution actions, while the output is the Q-value function estimating the future rewards under an arbitrary action. We apply our model to nine different stocks and find that it outperforms the standard benchmark approach on most stocks using the measures of (i) mean and median out-performance, (ii) probability of out-performance, and (iii) gain-loss ratios.",
+   "categories": [
+    "q-fin.TR",
+    "cs.LG",
+    "q-fin.CP",
+    "stat.ML"
+   ],
+   "primary_category": "q-fin.TR",
+   "comment": "20 pages, 7 figures, 1 table. Updated minor typos",
+   "journal_ref": "",
+   "published_date": "2018-12-17",
+   "relevance_before": null
+  },
+  {
+   "id": "1804.04216",
+   "title": "Market Making via Reinforcement Learning",
+   "abstract": "Market making is a fundamental trading problem in which an agent provides liquidity by continually offering to buy and sell a security. The problem is challenging due to inventory risk, the risk of accumulating an unfavourable position and ultimately losing money. In this paper, we develop a high-fidelity simulation of limit order book markets, and use it to design a market making agent using temporal-difference reinforcement learning. We use a linear combination of tile codings as a value function approximator, and design a custom reward function that controls inventory risk. We demonstrate the effectiveness of our approach by showing that our agent outperforms both simple benchmark strategies and a recent online learning approach from the literature.",
+   "categories": [
+    "cs.AI",
+    "q-fin.TR"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "10 pages, 5 figures, AAMAS2018 Conference Proceedings",
+   "journal_ref": "",
+   "published_date": "2018-04-11",
+   "relevance_before": null
+  },
+  {
+   "id": "2005.13665",
+   "title": "Deep Learning for Portfolio Optimization",
+   "abstract": "We adopt deep learning models to directly optimise the portfolio Sharpe ratio. The framework we present circumvents the requirements for forecasting expected returns and allows us to directly optimise portfolio weights by updating model parameters. Instead of selecting individual assets, we trade Exchange-Traded Funds (ETFs) of market indices to form a portfolio. Indices of different asset classes show robust correlations and trading them substantially reduces the spectrum of available assets to choose from. We compare our method with a wide range of algorithms with results showing that our model obtains the best performance over the testing period, from 2011 to the end of April 2020, including the financial instabilities of the first quarter of 2020. A sensitivity analysis is included to understand the relevance of input features and we further study the performance of our approach under different cost rates and different risk levels via volatility scaling.",
+   "categories": [
+    "q-fin.PM",
+    "cs.LG",
+    "q-fin.CP"
+   ],
+   "primary_category": "q-fin.PM",
+   "comment": "12 pages, 6 figures",
+   "journal_ref": "",
+   "published_date": "2020-05-27",
+   "relevance_before": null
+  },
+  {
+   "id": "1904.10890",
+   "title": "Boosting insights in insurance tariff plans with tree-based machine learning methods",
+   "abstract": "Pricing actuaries typically operate within the framework of generalized linear models (GLMs). With the upswing of data analytics, our study puts focus on machine learning methods to develop full tariff plans built from both the frequency and severity of claims. We adapt the loss functions used in the algorithms such that the specific characteristics of insurance data are carefully incorporated: highly unbalanced count data with excess zeros and varying exposure on the frequency side combined with scarce, but potentially long-tailed data on the severity side. A key requirement is the need for transparent and interpretable pricing models which are easily explainable to all stakeholders. We therefore focus on machine learning with decision trees: starting from simple regression trees, we work towards more advanced ensembles such as random forests and boosted trees. We show how to choose the optimal tuning parameters for these models in an elaborate cross-validation scheme, we present visualization tools to obtain insights from the resulting models and the economic value of these new modeling approaches is evaluated. Boosted trees outperform the classical GLMs, allowing the insurer to form profitable portfolios and to guard against potential adverse risk selection.",
+   "categories": [
+    "stat.AP",
+    "cs.LG"
+   ],
+   "primary_category": "stat.AP",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2019-04-12",
+   "relevance_before": null
+  },
+  {
+   "id": "1904.12066",
+   "title": "ABIDES: Towards High-Fidelity Market Simulation for AI Research",
+   "abstract": "We introduce ABIDES, an Agent-Based Interactive Discrete Event Simulation environment. ABIDES is designed from the ground up to support AI agent research in market applications. While simulations are certainly available within trading firms for their own internal use, there are no broadly available high-fidelity market simulation environments. We hope that the availability of such a platform will facilitate AI research in this important area. ABIDES currently enables the simulation of tens of thousands of trading agents interacting with an exchange agent to facilitate transactions. It supports configurable pairwise network latencies between each individual agent as well as the exchange. Our simulator's message-based design is modeled after NASDAQ's published equity trading protocols ITCH and OUCH. We introduce the design of the simulator and illustrate its use and configuration with sample code, validating the environment with example trading scenarios. The utility of ABIDES is illustrated through experiments to develop a market impact model. We close with discussion of future experimental problems it can be used to explore, such as the development of ML-based trading algorithms.",
+   "categories": [
+    "cs.MA"
+   ],
+   "primary_category": "cs.MA",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2019-04-26",
+   "relevance_before": null
+  }
+ ],
+ "recent": [
+  {
+   "id": "2612.39317",
+   "title": "DeepCreditBench: A Benchmark for Corporate Credit Risk Assessment",
+   "abstract": "Corporate credit assessment informs lending and investment decisions. Strong performance on individual financial tasks does not establish whether models can form and justify credit judgments across business environments. We introduce DeepCreditBench, a benchmark grounded in corporate credit practice. Its TriCredit framework organizes three complementary tiers: multi-horizon default prediction, cross-environment evaluation, and analytical credit report generation. The benchmark contains 84,305 training and test instances across 30 economies, 11 industries, and three macroeconomic regimes. Industry-appropriate features and explicit transfer scenarios connect the tasks to credit practice. We assess default judgments against observed events and compare probability of default (PD) estimates and ratings with model-based references from the Credit Research Initiative at the National University of Singapore (NUS-CRI). We evaluate five supervised machine learning baselines and ten large language models (LLMs), with zero-shot prompting for the main LLM evaluation. Zero-shot LLMs achieve ROC-AUCs of 0.755-0.804 on balanced default prediction tests, yet seven of ten detect fewer than a quarter of defaults at a 0.5 threshold. Transfer performance varies with the target environment and the availability of local training labels. In credit reports, the best exact agreement with NUS-CRI letter grades is 35.71%, compared with 27.00% for a constant BBB prediction. For rating migration, no model beats a constant downgrade prediction on this default-enriched sample. Predicted PDs often diverge from the reference values. These findings motivate evaluating quantitative credit judgments and their supporting explanations through complementary tasks. The data and code will be made publicly available.",
+   "categories": [
+    "q-fin.RM",
+    "cs.AI",
+    "cs.CL"
+   ],
+   "primary_category": "q-fin.RM",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.38272",
+   "title": "Where Should a Financial Language Model Spend Its Compute?",
+   "abstract": "Large language models (LLMs) are increasingly deployed to classify financial text. Two method types adapt an LLM to this task: prompting, which optimizes the query, and fine-tuning, which updates the model's weights on labeled data. Practitioners choose between them, yet most methods were evaluated on their own model, data, and metric, without reported cost. We present FinCompute, a benchmark that re-implements twelve financial sentiment methods on one corpus. It measures accuracy alongside per-query and training cost while varying the model (family, size, precision) and its adaptation (training data, data size, prompting effort). We report three findings. First, neither a larger model nor heavier prompting substitutes for fine-tuning: a smaller fine-tuned model beats a larger prompted one at a fraction of the per-query cost. Second, the gap lies at the neutral boundary: most errors confuse neutral with positive or negative rather than positive with negative, and prompted models misjudge both how many sentences are neutral and which ones. Third, fine-tuning gains carry over to text similar to the training data but not to different text (news, but not tweets), so a new kind of text needs its own labels. The full implementation is available: https://github.com/LabRAI/Financial-AI-Benchmarking",
+   "categories": [
+    "cs.CL"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "18 pages, 3 figures, 19 tables",
+   "journal_ref": "",
+   "published_date": "2026-12-23",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.22546",
+   "title": "Reconstructing Corporate Climate Disclosure Scores from Public Rules and Coarse Labels",
+   "abstract": "Carbon Disclosure Project (CDP) operates the world's largest corporate environmental disclosure system, and its climate scores, which assess self-reported disclosures and climate management practices, inform investment and procurement decisions. Each score involves hundreds of interdependent criteria across four ordered levels. Automating this process presents two challenges: 1) fine-grained public scoring rules are paired with coarse company-level supervision, with no intermediate scoring outcomes available, and 2) scoring requires heterogeneous operations, ranging from deterministic rule execution to semantic judgments under partial evidence. We present PRISM-CDP, which combines explicit execution of public scoring rules with evidence-grounded interval modeling and company-level calibration to reconstruct official scores under coarse supervision. It compiles scoring rules into an executable graph, represents deterministic outcomes as singleton intervals, and uses quotation-validated LLM judgments to narrow unresolved score intervals. These intervals propagate through the scoring hierarchy into a company-level process state, from which a probabilistic calibrator learns the mapping to official scores, including the effects of published thresholds and essential criteria not yet encoded in the graph. On a corpus of 4,312 companies, PRISM-CDP achieves higher ordinal agreement with official scores than baselines based on metadata, response text, disclosure coverage, and an LLM-generated rubric, with its best variant significantly outperforming the strongest baselines. Further analyses demonstrate that process-aligned interval representations provide predictive information beyond disclosure coverage and remain effective with limited training labels.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-14",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.27852",
+   "title": "Beyond Numerical Accuracy: Assessing the Temporal Resolution of LLM Recall in Government Bond Yields",
+   "abstract": "Large language models (LLMs) used for forecasting and backtesting on historical financial data may already contain the outcomes, creating look-ahead bias. Recall probes assess this risk by querying a model for past values and scoring numerical error. For slowly moving series, however, a small error does not show that the answers track short-term movements, because interpolation between weekly values is already accurate. We propose the Resolution-Calibrated Recall Test (RCRT). From a single set of daily answers, RCRT removes the variation explained by specified annual, monthly, or weekly reconstructions from both the answers and the reference series, then estimates the regression slope of the answer residuals on the reference residuals with a block-bootstrap interval. We apply RCRT to ten-year government bond yields from four countries across eight models. Claude Opus 4.5 achieves the same median absolute error on U.S. and Japanese yields (1.0 bp), yet its residual slope beyond weekly reconstructions is 0.65 [0.46, 0.80] for the United States versus -0.03 [-0.11, 0.05] for Japan. For each of the three closed models, this slope is largest for U.S. yields, even relative to German and French yields with comparable variation beyond weekly reconstructions. The five open-weight models reach only coarser tiers or show no detection, and the U.S.-Japan contrast replicates on disjoint dates for the two closed models tested. Numerical accuracy alone can therefore conceal how finely a model's answers track a series; backtests relying on daily movements should test recall at that scale separately for each series and model.",
+   "categories": [
+    "cs.CL",
+    "q-fin.GN"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "52 pages, 6 figures, 40 tables. Includes supplementary information",
+   "journal_ref": "",
+   "published_date": "2026-12-17",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.21640",
+   "title": "VIC-HTN: Verifiable Intent Compilation with LLMs as Untrusted Parsers",
+   "abstract": "Large language model (LLM) agents increasingly turn natural-language requests into real-world actions, where a single hallucinated field can cause irreversible loss. We study this problem in decentralized finance (DeFi), a high-stakes domain where every transaction can be replayed deterministically. We introduce VIC-HTN (Verifiable Intent Compilation via Hierarchical Task Networks), a neuro-symbolic compiler that restricts the LLM to an untrusted parser emitting only a typed intent. A deterministic envelope then completes missing fields, plans hierarchically, and grounds execution-critical parameters from a trusted registry and pinned chain state. It checks constraints and abstains on ambiguous or infeasible requests. We also introduce RIVET, a benchmark of 4,300 episodes grounded in real, replay-verified transactions, including 300 mined multi-step composites. Across nine parsers spanning 4B-effective to 284B parameters, VIC-HTN improves transaction-argument correctness by 9.6-35.1 percentage points over each model's strongest LLM-only baseline. Deterministic completion fills in or asks for unstated values, and its effect alone outweighs the 12.3-point accuracy spread across model sizes. In paired-world tests with constructed infeasible states, VIC-HTN executes 0 of 396 infeasible requests and refuses none of the 396 feasible controls at planning.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "Accepted to AAAI 2027 (extended version with appendices)",
+   "journal_ref": "",
+   "published_date": "2026-12-14",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.31148",
+   "title": "Beyond DeepLOB: Novel Deep Learning Architectures for Mid-Price Prediction of Limit Order Book",
+   "abstract": "The prediction of short-term mid-price movements from the limit order book (LOB) data is a central problem in market microstructure. DeepLOB, a widely used reference architecture, processes LOB features through a shared convolutional pathway, without separate normalization of price and volume information, explicit conditioning on the instantaneous market state, or attention-based temporal aggregation. This paper investigates three novel architectures, each targeting one of these characteristics. Price volume separated LOB (PVSLOB) separates price, volume and derived features into independent streams with stream-specific normalization. Volatility gated LOB (VGLOB) conditions the learned representation on bid--ask spread and order book imbalance through feature-wise linear modulation. Sparse attention LOB (SAL) introduces sparse self-attention between the DeepLOB backbone and its recurrent layer. All models are evaluated on the FI-2010 dataset under a common protocol using seven training days, a three-day test set, prediction horizons of 10, 50 and 100 events, and three random seeds. We identify the models that perform the best across the three horizons. PVSLOB achieves the highest Macro-F1 of $92.41 \\pm 0.12$ at the 100-event horizon, compared with $89.18 \\pm 0.94$ for the baseline, while VGLOB achieves the largest improvement at the 10-event horizon.",
+   "categories": [
+    "cs.LG",
+    "q-fin.CP",
+    "q-fin.TR"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-18",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.21695",
+   "title": "Probabilistic mid-price forecasting with relative order book representations",
+   "abstract": "Probabilistic mid-price forecasting guides liquidity provision, yet differing price scales, depth, and static-quote rates complicate calibration across stocks. Existing workflows either leak unit mismatch or collapse spreads under adaptive scaling, while models entangle coordinates with bilateral history. To separate both effects, the Relative-state Limit Order Book predictor (RelaLOB) pairs relative coordinates with window attention and a bid-ask branch. Controlled ablations and score decompositions across six Shanghai panels show RelaLOB beats z-scores and individual benchmarks mostly by calibrating movement activity. Depth shares remain informative on static quotes, whereas branch gains favor training stocks and quieter sessions over 33 days. Contrasting NASDAQ regimes bound these mechanisms: static one-tick books favor linear logit, while wider spreads and slower clocks leave RelaLOB calibrating only activity. Forecasters should therefore match complexity to quote dynamics, separate movement from direction, and apply relative inputs to risk monitoring.",
+   "categories": [
+    "q-fin.TR"
+   ],
+   "primary_category": "q-fin.TR",
+   "comment": "89 pages, 11 figures, including the Online Supplement",
+   "journal_ref": "",
+   "published_date": "2026-12-14",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.37581",
+   "title": "Additive Mixtures for Fast S&P 500/VIX Joint Calibration",
+   "abstract": "We propose a new approach to the joint calibration of S\\&P~500 and VIX options based on time-inhomogeneous mixtures of Lévy increments. The log-price is modeled as an additive process whose increments, defined on the S\\&P~500 and VIX maturity dates, are mixtures of infinitely divisible random variables. The framework is general, and we show results for mixtures of normal inverse Gaussian (NIG) and Carr--Geman--Madan--Yor (CGMY) random variables. Both S\\&P~500 and VIX options are priced in closed form, so the model calibrates very quickly. On market data, the additive NIG and CGMY mixtures fit both smiles better than comparable benchmarks (Heston, Bates and the quintic Ornstein--Uhlenbeck model) and are also faster: compared with the quintic model, they reduce the overall calibration error by 25--50\\% and the VIX error by about 60\\%, while calibrating more than ten times faster. The model performs well even when the mixture acts on a single parameter, and the calibrated law of the mixed parameter remains stable across consecutive trading days.",
+   "categories": [
+    "q-fin.MF",
+    "q-fin.CP"
+   ],
+   "primary_category": "q-fin.MF",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.35709",
+   "title": "HERMES: A Pre-trained Foundation Model for Intraday Forecasting",
+   "abstract": "Forecasts of intraday volatility and volume are central to trade execution and risk control, and one-minute bars are the most widely available data for such forecasts. At the same time, the price levels, volatility and volume of different stocks differ by orders of magnitude and their statistical properties change over time, which commonly leads to stock-specific or task-specific models. In this paper, we introduce HERMES, a Transformer encoder pre-trained on 22.5 years of one-minute bars of the 500 most traded US stocks. It uses a scale-free input window representation and a daily context token, which allow a single model to serve nearly 2,000 stocks without stock-specific calibration, and learns quantiles of path functionals (the highest high, the lowest low, the close, the volume and the realized volatility) over horizons of 5 to 60 minutes. In our experiments on intraday volatility and volume forecasting over a chronologically held-out 17-month period, we show that fine-tuned HERMES is better than its competition on next-hour forecasts, and it has the lowest error among the supervised methods on rest-of-day forecasts.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "15 pages, 2 figures, 13 tables",
+   "journal_ref": "",
+   "published_date": "2026-12-21",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.20293",
+   "title": "Factor-splitting tensor trains for high-accuracy pricing of worst-of autocallables",
+   "abstract": "We introduce a factor-splitting tensor-train (FS-TT) method that propagates the value function backwards in time entirely in tensor-train format. FS-TT splits the spatially discretised local volatility generator into one-dimensional terms and the square of a common-factor operator, and propagates each one-dimensional subproblem with its matrix exponential. The Hubbard-Stratonovich identity writes the common-factor propagator as a Gaussian average, and three-point Gauss-Hermite quadrature reduces this average to a sum of three separable propagators, which form a matrix product operator of rank at most three. At each observation date, the worst-of knock-out indicator acts as a rank-one mask, so the tensor-train ranks remain bounded throughout the solve. We benchmark FS-TT running on a single CPU core against an optimised GPU-based Euler Monte Carlo (MC) implementation for pricing the coupon leg of worst-of autocallables with two to five underlying assets under a one-factor local volatility model. The fitted convergence rate of FS-TT is 3.0 to 4.9 times that of GPU MC, and FS-TT becomes the faster method below model-based crossover relative errors of $2.7\\times10^{-4}$ to $7.5\\times10^{-4}$. In an independent confirmation at $10^{-4}$ relative accuracy, FS-TT on one CPU core is 10.4 to 24.3 times faster than multilevel GPU MC. With Richardson extrapolation available to both methods, the fitted convergence rate of FS-TT is 3.0 to 13.7 times that of GPU MC, with model-based speedups of 19 to 58 at a relative error target of $7\\times10^{-5}$.",
+   "categories": [
+    "q-fin.CP",
+    "q-fin.PR"
+   ],
+   "primary_category": "q-fin.CP",
+   "comment": "36 pages, 2 figures, 13 tables",
+   "journal_ref": "",
+   "published_date": "2026-12-12",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.40210",
+   "title": "FinDecide: Evaluating Decision Models for Korean Financial AI Services",
+   "abstract": "We present FinDecide, a systematic evaluation of decision models for Korean financial AI services. Despite the explosive growth of decision models, their capabilities and practical applicability in the Korean financial domain remain underexplored. FinDecide covers 12 datasets, eight of which were developed by KakaoBank's Financial Tech Lab, across 21 experimental settings. The evaluation spans both financial AI applications and their supporting tasks, such as smishing detection, retrieval quality assessment, and harmful query detection. We evaluate 20 decision models across text, image, and audio tasks and compare their accuracy, macro-F1, and latency with those of large language models (LLMs) in a zero-shot setting. Performance varies widely across tasks: no single decision model performs best on all of them, and neither proprietary nor Korean-specialized models show a consistent advantage. Decision models are generally faster than LLMs, and across text tasks, the best decision model comes close to the best proprietary LLM in both average accuracy (84.8% vs. 85.8%) and macro-F1 (82.2% vs. 84.1%). These findings suggest that decision models offer a practical starting point for new tasks, while task-specific models or LLMs may be needed where higher performance is required. Finally, we identify Korean financial knowledge as a key area for improvement, where most decision models still lag behind proprietary LLMs.",
+   "categories": [
+    "cs.CL",
+    "cs.AI"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "Technical report. 27 pages, 5 figures, 14 tables",
+   "journal_ref": "",
+   "published_date": "2026-12-24",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.16795",
+   "title": "QuadGlyph-JEPA: Visual Market Encodings, Matched Pretraining Controls, and an Empirical Test of Target Alignment on Listed Equities",
+   "abstract": "Near a trailing price high, a stock may be absorbing supply ahead of a sustained breakout or forming a thin-liquidity bull trap, and scalar indicators often score the two alike. Joint-embedding predictive architectures (JEPAs) promise to separate such regimes, but whether their context-target alignment adds predictive value in equity markets has not been isolated under controlled conditions. We study QuadGlyph-JEPA, a patch-mixer encoder pretrained to predict the embedding of one quadrant of a deterministic four-quadrant market image from the other three. Six arms share architecture, epoch budget, 25 numerical features, and seeds, and differ only in the pretraining signal: the example's own target, a shuffled target, the minibatch-mean target, variance-covariance regularization alone, supervised training alone, or a numerical-feature model. Each arm drives a self-financing portfolio on 100 listed U.S. equities from September 2024 to December 2026, with an external panel of 30 non-U.S. ADRs. The numerical model earns the highest primary-panel return among the arms (+22.6%, Sharpe 0.88), though equal-weight buy-and-hold earns more (+30.4%). The aligned JEPA earns +3.0%, trails the shuffled control (95% block-bootstrap interval for the difference [-15.9%, -0.3%]), and ranks at the 15th percentile of random entry. Its learned predictor does not beat a constant training-mean target on held-out data. A pre-registered test excludes an alignment gain of 0.020 ROC-AUC on all three panels, while a planted-signal simulation with the same loss weights recovers a +0.036 ROC-AUC alignment benefit that shrinks as numerical features become redundant. On daily listed-equity data, example-level target pairing adds no detectable value.",
+   "categories": [
+    "cs.LG",
+    "cs.CE"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "16 pages, 5 figures, 6 tables. Code and results: https://github.com/mohankreddy/quadglyph-jepa",
+   "journal_ref": "",
+   "published_date": "2026-12-10",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.33636",
+   "title": "LLM-Guided Factor Evolution via Fertility-Aware Selection and Structured Program Variation",
+   "abstract": "Large language models can discover alpha factors by translating financial hypotheses into executable programs and revising them under evaluation feedback. However, two fundamental limitations constrain this evolution: fitness-based parent selection ignores lineage stagnation, concentrating effort on parents whose offspring plateau, and single-implementation proposals force enumeration of alternatives that joint search could resolve. We address them with two components. Fertility-aware lineage selection combines a lineage-trajectory prior with Beta--Bernoulli estimates of offspring improvement and a recoverable reuse discount, allocating evolution to parents whose offspring improve. Joint VariantTree Search lets the language model declare code alternatives that a local optimizer resolves jointly with numerical parameters, and later generations inherit the winning program. Across 40 seed factors, the mean best IC-based score rises from 0.1377 to 0.4593, every endpoint improves, and removing either component lowers performance. In out-of-sample backtests over 2017--2024, our method attains 21.02\\% annualized return on CSI300 and 6.44\\% on CSI500, exceeding the strongest compared method by 3.83 and 0.88 percentage points.",
+   "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.SE"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-20",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.32316",
+   "title": "MarketChartBench: Evaluating Complete Numerical Claim Extraction from Market Reports",
+   "abstract": "Reliable reuse of numerical information from market reports requires keeping the reported value together with its context, such as its measure, unit and period. We introduce MarketChartBench, an open-ended numerical extraction benchmark of 40 pages from venture capital and institutional reports, with 523 human-reviewed reference records. Eight multimodal models extract complete records: value, scale, unit, period, qualifier and claim type. On average, the eight models find 98% of the reference values, but complete-record F1, which counts an answer only if every field is correct, averages 0.73 (range 0.67 to 0.78). Period errors are the main source of incorrect or incomplete matched answers: 77% of them have a wrong or missing period. Under the benchmark's scoring categories, unsupported answers are rare. A more detailed period instruction reduced the share of answers with no period for all eight models, but did not consistently improve complete-record recall. Higher API costs were not consistently associated with higher scores. Cloud OCR finds slightly more of the reference values, yet two models given its text returned fewer complete records than when they read the page image. These results separate locating a number from extracting a complete numerical claim, with implications for automated financial and market research workflows.",
+   "categories": [
+    "cs.CL",
+    "cs.CV"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "19 pages, 10 figures, 11 tables. Version 1.0",
+   "journal_ref": "",
+   "published_date": "2026-12-19",
+   "relevance_before": 3
+  },
+  {
+   "id": "2612.21397",
+   "title": "PWM: Supply--Demand-Informed Conditional Koopman World Model for Probabilistic Electricity Forecasting",
+   "abstract": "Electricity load and price series exhibit a damped, repeatedly re-excited oscillation governed by supply--demand dynamics: daily and weekly cycles persist, while imbalances triggered by unit outages or extreme weather relax toward a temporary equilibrium. Encoding these two laws as latent dynamics remains largely unexplored in time-series forecasting. Existing models rarely impose such physics-informed inductive biases and therefore struggle to combine stable long-horizon rollouts, event-conditioned forecasting, and counterfactual simulation. We propose the Power World Model (PWM), a conditional Koopman world model for distribution-aware electricity forecasting. PWM constructs latent states through delay embedding and a Transformer encoder, and evolves them with a condition-affine Koopman generator that is structurally factorized into a positive-semidefinite imbalance-relaxation component and a skew-symmetric recurrence component advancing the supply--demand cycle. For admissible controls the induced discrete operator has spectral radius at most one, so latent imbalance magnitude cannot grow and long-horizon rollouts remain bounded by construction. Unlike conventional conditional forecasting methods that concatenate side information at the input layer, PWM embeds control signals into the transition generator, enabling event-conditioned forecasting and low-cost counterfactual rollouts with the same learned operator. A quantile head trained with pinball loss further yields distribution-aware probabilistic forecasts. Under a unified experimental protocol on multiple public benchmarks and a private electricity spot-market dataset, PWM achieves state-of-the-art point prediction accuracy over mainstream time-series models. Mechanism studies on synthetic load-shedding events further show that PWM improves prediction in extreme scenarios.",
+   "categories": [
+    "cs.CE"
+   ],
+   "primary_category": "cs.CE",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-14",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.36160",
+   "title": "A Model-Free Hansen-Scheinkman Decomposition for Sublinear Sub-Markov Semigroups",
+   "abstract": "This paper develops a model-free Hansen--Scheinkman decomposition for sublinear sub-Markov semigroups. Starting from an axiomatically specified semigroup, we derive the decomposition without specifying a probabilistic setting or a stochastic discount factor in advance. The decomposition factors the semigroup into three components representing long-term discounting, transitory state dependence, and the long forward valuation of future payoffs. Under suitable conditions, we also characterize these components through an elliptic PDE. The main challenge is to establish the convergence of long forward valuations as the time horizon tends to infinity, particularly when the state space is noncompact or the long forward valuation semigroup fails to preserve constants. To overcome these difficulties, we develop a spectral theory for sublinear sub-Markov semigroups on noncompact state spaces by combining local Hölder estimates with Lyapunov bounds. As an application of these model-free results, we derive a robust Hansen--Scheinkman decomposition of a stochastic discount factor under a family of probability measures.",
+   "categories": [
+    "q-fin.MF"
+   ],
+   "primary_category": "q-fin.MF",
+   "comment": "86 pages",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.16507",
+   "title": "Cheap to Adapt, Easy to Attack: Shared Adversarial Vulnerabilities Across Typed Decision Models",
+   "abstract": "Typed decision models are cheap to build: developers quickly adapt a few public backbone checkpoints and deploy them for sensitive decisions such as financial risk assessment. We show that this also makes them easy to attack. The sibling attack crafts adversarial image perturbations on a public sibling adapted from the same checkpoint as a private target. Across six held-out targets, sibling-crafted perturbations flip 55.9\\% of initially correct decisions, compared with 15.4\\% for the shared ancestor and 62.5\\% for white-box attacks on the same targets. Layer-depth and gradient analyses reveal that this sibling advantage crystallizes at the final decision readout and siblings retain shared spatial sensitivities and aligned perturbation directions. We then propose alignment-based fusion rules on a bank of public models to improve transfer across scales. Across six held-out targets and three seeds, fusion raises the mean ASR over a single D3-9B source from 12.9\\% to 27.3\\% on Hateful Memes, 20.1\\% to 48.7\\% on FinMME, 13.6\\% to 39.6\\% on KIE, and 21.0\\% to 52.1\\% on DecisionRobust. We also evaluate the model-bank attack on two commercial APIs, including Jev. Adversarial training mitigates model-bank attacks within the training domain, whereas its effects on other domains are smaller and less consistent, underscoring the need for lineage-aware defenses for private decision models.   Keywords: AI Safety, Jev, System One Models, Adversarial Attacks, Red Teaming",
+   "categories": [
+    "cs.CR",
+    "cs.AI"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-10",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.38047",
+   "title": "Liquid Reputation for a World of Agents: Newcomer Exploration, Revocation, and the Cost of Re-entry",
+   "abstract": "Agents now hire and pay other agents, yet a new identity costs at most a few cents, so the exposure a platform gives newcomers can be obtained repeatedly. We study how reputation can coordinate such markets, with a proof, simulations seeded by the graph of REP Web, a 35,991-account attestation platform, evidence from 3.4 million registered accounts of a REP mini-app and 1.23 million public ERC-8004 agent identities, a synthetic market of LLM agents and a benchmark. First, two rules that each work alone, exploring newcomers and revoking a cheater with its backers, combine to reward cheaters who return under new names: in simulation with a nominal 200-provider exploration sample, a returning ring averages at most 4.4% of selections under either rule and 20.8% under both. Second, a sufficient condition: if a platform bounds the selections a new identity can receive, identities that never succeed earn no positive expected net profit of their own once each costs at least that exposure's worth to a fraud. Below that price the outcome depends on detection and revocation delay. A probation stage supplies the bound, with its counting statements checked in Lean, and cuts the interaction on held-out seeds from 13.7 and 23.0 points to 0.1. It does not cover an identity that earns a record and then defects. Third, in a pre-specified simulation of thirteen policies, honest continuation with viable entry was supported in 2 (known end) and 7 (unannounced end) of 120 primary cells under one exploration ranker, all at the highest fee tested, and none under the other. Fourth, repeat-deal ranking raises LLM agents' success rate by 24 percentage points over a random list in rounds 6 to 30. Over all 30 rounds, cost per solved task falls to a third. Our benchmark asks any reputation rule three questions. We pose an open problem: newcomer exposure as a graph bandit with only cohort aggregates as feedback.",
+   "categories": [
+    "cs.MA",
+    "cs.AI",
+    "cs.GT"
+   ],
+   "primary_category": "cs.MA",
+   "comment": "81 pages, 2 figures. Code, data and technical report: https://github.com/hustle1hustle/liquid-reputation-2026-arxiv",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.17500",
+   "title": "Beyond Cryptographic Vulnerability: The Economic Limits of Quantum Attacks on Bitcoin",
+   "abstract": "Quantum computers capable of breaking elliptic-curve signatures of Bitcoin are often viewed as a major security threat. However, cryptographic capability does not necessarily translate into economic incentives to attack. This paper develops an economic model of quantum on-spend attacks to examine how computation costs, transaction values, and network confirmation delays shape attack profitability. We demonstrate that, even when the Bitcoin supply is treated as the potential prize, the profitability window on an honest network remains limited to approximately three to five and a half hours across a range of machine costs. Network-level transaction withholding can extend this window, while payment splitting can reduce profitable attack opportunities. These findings highlight the distinction between cryptographic vulnerability and economic exploitability: the ability to break signatures of Bitcoin does not necessarily make attacking the network economically worthwhile.",
+   "categories": [
+    "cs.CR",
+    "cs.AI"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-10",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.37179",
+   "title": "Controlled Mechanism Migration: Joint Intervention and Polyhedral Dynamic Control",
+   "abstract": "Replacing a deployed market mechanism takes a sequence of decisions while the old mechanism remains active. We study a platform that retires old-channel capacity and pays selected participants to move to a new market. Retirement lowers every waiting participant's value of staying and the payment needed to recruit a target; one paid move can then trigger unpaid moves. Since retirement persists, a migration threshold reached tomorrow may determine today's best action. We give an exact finite-horizon feedback recursion that carries these future thresholds backward when response and reward regions have finite affine boundaries and their boundary optima are attained. In a $k$-agent construction, joint control costs a factor $k$ less than either single-lever restriction. Complementary gains give an order-independent migration closure that identifies paid and organic entrants. A three-agent case shows the future-threshold choice; exact two- to eight-agent studies examine persistent migration, and a separate six-agent benchmark isolates backward propagation. Split-market first-price simulations with up to 5,137 advertisers examine composition and a specified coordination benefit.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.30153",
+   "title": "Who Holds the Wallet? A Multivocal Review of Authorization and Recovery Disclosures in Transactional AI Agents",
+   "abstract": "Context: AI agents now prepare purchases, initiate payments, issue refunds and change travel bookings. Because they hold delegated financial authority, how their actions are authorized and how failures are handled are central software-engineering questions. Objective: To identify what public sources disclose about the authorization boundaries, preventive checks and failure responses of deployed transactional agents in payments, commerce and travel, and how strong that evidence is. Method: A multivocal literature review of four bibliographic databases, arXiv and bounded grey-literature searches (January 2022 to 10 December 2026). Eligible workflows were coded into an open relational dataset that separates five evidence types, grades disclosure (D/P/NR/NA) with blind double coding, and records source independence at three levels. Results: We included 37 core sources (36 grey literature) covering 24 workflows of 23 organizations. Among these disclosures, pre-execution customer approval was the most frequently reported authorization mechanism (13 of 24 workflows), while checks on proposed actions (4 workflows) and input and output checks (1) were rarely reported. Token and spending restrictions appear mainly in payment-network and wallet layers. Failure response was mostly delegated to merchants and card networks; no workflow reported record reconciliation after an uncertain outcome. 27 of 38 claims describe capabilities only, 6 workflows have an independently corroborated graded claim, none has an independently verified transaction outcome, and no source reports a workflow-specific adversarial test rate. Conclusion: Public disclosures describe what organizations say their agents do, not how reliably the safeguards work. We release the dataset and a 10-item reporting checklist covering approval binding, externally enforced limits, reconciliation of uncertain outcomes and test conditions.",
+   "categories": [
+    "cs.CR",
+    "cs.AI",
+    "cs.SE"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "58 pages, 7 figures, 7 tables. Submitted to Information and Software Technology. Supplementary material is included as an ancillary file. Dataset, scripts and search logs: https://github.com/soovadeep/transactional-agents",
+   "journal_ref": "",
+   "published_date": "2026-12-18",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.40434",
+   "title": "The Price of Being Right: A Quantitative Theory of the Limits of Market Efficiency",
+   "abstract": "If prices cannot be fully informative when information is costly, how inefficient must they be? This monograph establishes conditional equilibrium lower bounds across stated classes of economies, casting remaining inefficiency as a budget paid to information, trading capacity, and verification. Four laws quantify this budget. (I) In price-taking economies under the instrumental-value hypothesis (IV), aggregate risk tolerance times the squared Sharpe ratio of the price error is at least twice information expenditure; IV is derived from preferences where possible, its failures are documented, the sharp finite-state log-utility constant is proved under public-covariance normalization, and optimality holds by a verification theorem. (II) Free information still leaves a positive error floor when a moving fundamental is observed through finite-capacity channels. (III) With Gaussian values, observable entry in the monopoly window, and affine Markov continuation play, every pure-strategy Nash and sequential SPE has one strategic insider, leaving 1/3 of prior variance unresolved at an exponential announcement date in the continuous-trading limit; outside Gaussianity this ratio is at least 1/3 with equality only for the normal law. (IV) With stationary Gaussian trading and fixed charges, price discovery ends discontinuously at a maximal sustainable charge. Committed capacity gives a 2k floor; on-demand capacity alters this floor, breaks linear-in-charge bounds via randomized decoy profiles, and leaves the uniform equilibrium floor open. Extensions cover a joint budget theorem (proving no round trips for N >= 2 on a moving fundamental), nonlinear and non-Gaussian strategic laws, dynamic capacity, jumps, identification, and an empirical protocol. Algebraic and finite-state cores are checked in Lean 4; selected bounds use outward-rounded interval arithmetic.",
+   "categories": [
+    "q-fin.MF",
+    "q-fin.TR"
+   ],
+   "primary_category": "q-fin.MF",
+   "comment": "769 pages (lix + 710); Edition v40.1; 133 Lean 4 modules (zero sorry). Open working monograph; zero external human peer-referee reports to date. Zenodo DOI (v40.1): 10.5281/zenodo.25591132 (concept DOI: 10.5281/zenodo.25565264). Code, proofs, and companion site: https://github.com/sebthedoc/the-price-of-being-right | https://sebthedoc.github.io/the-price-of-being-right/",
+   "journal_ref": "",
+   "published_date": "2026-12-24",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.38955",
+   "title": "DocLayout-MM-RAG Bench: A Provenance-Linked Benchmark for Document-Structure Representation, Supporting-Evidence Retrieval, and Answer Generation",
+   "abstract": "Purpose: We present DocLayout-MM-RAG Bench, a provenance-linked benchmark for evaluating retrieval-augmented generation (RAG) over visually structured documents across document-structure representation, supporting-evidence retrieval, and answer generation. Methods: The benchmark contains 80 reports and 1,559 evidence-linked question-answer instances. Six layout systems are evaluated against a human-refined reference representation, retrieval is assessed across lexical, dense, structure-aware, multimodal, and page-image approaches, and selected retrieval outputs are evaluated under controlled generation conditions alongside no-evidence and reference-support settings. Results: Page-macro BBox-F1@0.50 reaches 86.0% on Annual Reports and 89.3% on Professional Services Reports, whereas element-type classification and structural-depth recovery show greater variation across conditions. Supporting-evidence retrieval varies with retrieval-unit construction and contextual extent. LLM-as-a-judge accuracy increases from 22.19% without document evidence to 74.86-87.24% with retrieved evidence and 92.82% under the reference-support oracle. Conclusion: Persistent element-level provenance provides a common element-level evidential reference for diagnosing representation, retrieval, and generation failures in document RAG while allowing systems to use different internal representations and retrieval units.",
+   "categories": [
+    "cs.IR",
+    "cs.CL",
+    "cs.CV"
+   ],
+   "primary_category": "cs.IR",
+   "comment": "19 pages, 2 figures. Supplementary PDF included as an ancillary file. Dataset: https://doi.org/10.5281/zenodo.25562830",
+   "journal_ref": "",
+   "published_date": "2026-12-23",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.32445",
+   "title": "Decision-TabPFN: Ordering Perishables under Unknown Demand Cycles",
+   "abstract": "A retailer ordering perishable goods must anticipate demand before its stock expires, even when sales are censored by stockouts and the demand cycle is unknown. Decision-TabPFN scores candidate orders from the retailer's own inventory, order and profit records using a frozen tabular predictor. Across eight settings with a three-day shelf life, its mean daily profit over 10,000 days exceeds that of Thompson sampling, XGBoost forecasting and the noncyclic stock rule tested in each setting. Its mean also exceeds Meta-HQL in all eight settings, with significant gains in the four lost-sales settings after Holm correction. When known costs and a model of possible demand recurrence are available, a one-day controller earns more in all eight. In simulations driven by held-out store sales, safety-stock forecasting leads under the conditions used to select both policies, while direct scoring leads after both configurations transfer to backlogging, newest-first issuance and a fixed order fee. To explain what one-day decisions can miss, we bound the effect of starting inventory on future value under lost sales, independently of the remaining horizon. The bound identifies conditions for low regret under direct scoring and yields a sublinear regret guarantee for explicit demand learning with full-horizon planning.",
+   "categories": [
+    "cs.LG"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "Accepted at the 15th International Conference on Learning Representations (ICLR 2027). 34 pages, 6 figures, 16 tables",
+   "journal_ref": "",
+   "published_date": "2026-12-19",
+   "relevance_before": 2
+  },
+  {
+   "id": "2612.23242",
+   "title": "Sensitivity Is Not a Topic: A Topic-Decorrelated Arabic-English Benchmark for Prompt Data-Leakage Guardrails and the Shortcut It Still Contains",
+   "abstract": "Employees paste operational text into cloud language models, and the sensitivity of such text is a level assigned by the policy of the organization, not a data type that a pattern can match. This paper presents a benchmark of 4,600 synthetic prompts in Modern Standard Arabic, Iraqi dialect, Arabizi, mixed script and English. In this benchmark, every topic of a reference policy for an oil company appears at every sensitivity level, so the topic carries no information about the level (TopicLeak = 0.025, the structural floor of the design). Two external annotators failed to agree on the benchmark (Cohen's kappa = 0.251). Two expert authors agreed on the binary decision (kappa = 0.721) but not on the four levels (kappa = 0.403), and their adjudicated labels on 460 prompts are the reference. The results show that off-the-shelf PII tools do not separate the sensitive prompts from the non-sensitive ones (Presidio flags 85% of the non-sensitive prompts). A local model of 7 billion parameters used as a judge reaches F1 = 0.752 at 8.6 s per prompt, while a linear classifier trained on the benchmark with the test topic held out reaches F1 = 0.896 at 1.3 ms. However, a one-line rule, \"the prompt contains a number\", reaches F1 = 0.779. Thus, the benchmark removes the topic shortcut but still contains a number shortcut, which is measured and reported. Therefore, the classifier result holds on this benchmark only and is not a claim about real prompts.",
+   "categories": [
+    "cs.CR",
+    "cs.CL"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "21 pages. Submitted to the Journal of Information Security and Applications",
+   "journal_ref": "",
+   "published_date": "2026-12-14",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.31527",
+   "title": "Advances in Visual Document Retrieval: Architectures, Benchmarks, and Challenges",
+   "abstract": "Visually rich documents, such as annual reports or scientific papers, encode meaning not only in text, but also in layout, tables, and figures, whose information is not completely extracted with OCR (Optical Character Recognition) inclusive pipelines. Traditional retrieval pipelines that depend on OCR, layout detection, and text chunking are inherently lossy, discarding or distorting exactly the visual evidence that users need. This book chapter discusses the emerging field of Visual Document Retrieval (VDR), which bypasses OCR entirely by embedding document page images directly through vision-language models. We trace the progression from text embeddings through layout-aware models (LayoutLM), contrastive vision-language alignment (CLIP), OCR-free document understanding (Donut), and few-shot multimodal reasoning (Flamingo). We then present a detailed analysis of three architectural approaches that define the current design space. Multi-vector late interaction (ColPali and derivatives) retains per-patch embeddings for fine-grained matching. Dense single-vector embedding (DSE family) compresses each page into a single vector, and unified dual-mode retrieval (jina-embeddings-v4) supports both from a single model. We compare these models on the different benchmarks. We identify persistent challenges, including limited sub-page grounding, multilingual degradation, and a significant gap between visual and textual reranking effectiveness. We conclude by surveying six research frontiers likely to shape the next generation of visual document retrieval.",
+   "categories": [
+    "cs.CV",
+    "cs.AI",
+    "cs.IR"
+   ],
+   "primary_category": "cs.CV",
+   "comment": "41 pages, 5 figures, 13 tables. Accepted book chapter for Multimodal AI and Knowledge-Enhanced LLMs: Theory and Practice (CRC Press / Taylor & Francis, forthcoming)",
+   "journal_ref": "",
+   "published_date": "2026-12-18",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.33234",
+   "title": "The price of solidarity in transferable-utility games",
+   "abstract": "When people or firms create value together, a set of rules often prescribes how they share the benefits and the costs. These rules are typically simple, transparent, and based on fairness considerations; examples include uniform/proportional pricing and discrimination-free pricing in insurance. However, a given set of rules might generate welfare allocations that are coalitionally unstable: a group of members may receive less than it could obtain by leaving and cooperating on its own, in which case the arrangement shrinks or dissolves. This paper analyzes the most efficient way to make a given allocation coalitionally stable. We consider three approaches: subsidies, relaxing the prescribed division of benefits and costs, or a mixed approach. To do so, we introduce the novel notion of the implementation frontier, which gives the smallest deviation from the prescribed division that keeps every group in the arrangement for a given level of subsidy. We prove that committing a subsidy to the whole arrangement never costs more than topping up individual members after they agree on a division, and that it can cost less. Motivated by insurance, we apply the framework to risk-sharing pools where the regulator prescribes fair premiums. For a pool of employers, we compare the implementation frontiers of actuarially fair, unawareness and discrimination-free pricing rules and determine the subsidy needed to prevent the pool from breaking up. Using this framework, regulators and sponsors can assess whether a fair pricing rule keeps the pool viable for the protected group and how much external subsidy is needed to retain all members.",
+   "categories": [
+    "econ.TH",
+    "math.OC",
+    "q-fin.RM"
+   ],
+   "primary_category": "econ.TH",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-20",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.27113",
+   "title": "Feature Selection for Trajectory Inference",
+   "abstract": "Many high-stakes prediction problems produce an output that is not a single number but a trajectory, such as the recovery curve of a patient, the movement of the stock market, or the progression of the solar cycle. The measured features arrive in groups, are noisy, and contain only a few signals that actually drive the trajectory. To this end, we propose TRACE (TRajectory-Aligned Coupled Encoder), which selects the discriminative feature groups that recover the entire correlated response. Our pipeline consists of a teacher network that encodes the trajectory, a group-sparse student network that selects and encodes feature groups, and a shared decoder that recovers the full curve. To capture cross-visit dependence we use a covariance-weighted loss, together with a cross-fitted AIPW target for missing data. To our knowledge, this is the first method to make group selection against a correlated trajectory both provable and missingness-aware. We prove a finite-sample budget-oracle excess-risk bound, a deterministic alignment-to-reconstruction bound, and a population double-robustness guarantee for the group-selection objective under a fixed affine teacher. Experiments on simulations, a real-world Long COVID cohort, and the sunspot benchmark emphasize both the value of group-structured trajectory selection and the evaluation design of TRACE. Code is available at https://github.com/JingWang-RU/ICDM2026_Feature-Selection-for-Trajectory-Inference.",
+   "categories": [
+    "cs.LG",
+    "stat.ML"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "11 pages, 1 figure, 4 tables. Accepted at the 2026 IEEE International Conference on Data Mining (ICDM 2026)",
+   "journal_ref": "ICDM 2026",
+   "published_date": "2026-12-16",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.37918",
+   "title": "Putting Words in the Model's Mouth: Checking LLM Transcripts",
+   "abstract": "Chat transcripts are used as evidence of what an AI model said, but anyone can edit them. We ask what a verifier can check with the deployed open-weight model, the conversation and the declared sampler settings, without any signature, watermark, log or recorded seed. The model draws each token from a short list of likely tokens (the sampler's top-k and top-p set), so a verifier can check that each token of a reply is on it, taking the rest of the conversation as given. On five models this flags 96% of 14,000 transcripts with edited replies and 4 of 10,000 genuine ones, and it also applies to agent logs with tool calls. A forger who has the model can still pass the check. In 100 test scenarios, a system prompt states a business rule, such as a refund limit, and a customer asks for something it forbids. On Qwen3.6-35B at top-p 0.95, a forged reply that grants the request passes in 37 of them. A second check uses the random seed: if the model wrote a reply, one of the sampler's 2^32 (about 4.3 billion) seeds reproduces it exactly. This rejects about seven in eight forged replies. A forger can still search the seeds for a rule-breaking reply that the model itself writes, and finds one in 16 of the 100 scenarios. Such replies are real model output, so no check of the text can reject them. With a stricter sampler (top-p 0.7) and replies of at most 50 words, all replies that pass can be listed for one model, Gemma-4-31B. In 99 of its 100 scenarios, none breaks the rule. After these checks, a forger can only choose among replies that the model itself writes (for a verifier that reproduces the server's probabilities), and only a recorded seed or a signature removes this choice.",
+   "categories": [
+    "cs.CR",
+    "cs.AI"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.40149",
+   "title": "When Value Differences Lose Precision in Continuous-Time Reinforcement Learning",
+   "abstract": "In continuous-time reinforcement learning, a critic may have to estimate how fast its value changes from two observations a few milliseconds apart. At low precision, both values can round to the same number. We study two ways to avoid subtracting them. The first uses the slope of the value function at the initial state. With emulated seven-bit fraction precision, this tangent improves mean normalized return by $0.241$ on a $512$ Hz linear quadratic regulator but reduces it by $0.640$ in a pricing task. In pricing, even a short interval can contain a large jump in the firm's posted price, making the initial slope a poor guide to the change in value. Our second approach propagates the entire change through the network using computational divided differencing. In a separate implementation with $30$ fresh paired seeds, this secant retains the regulator gain and raises seven-bit pricing return from $0.292$ with the tangent to $0.894$, matching the finite difference to three decimals. At three bits, its advantage over the finite difference in pricing remains uncertain. Evaluating the value network in single precision during target construction also works well at seven bits.",
+   "categories": [
+    "cs.LG",
+    "cs.AI"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "14 pages, 2 figures, 5 tables. Code and data available from the authors upon request",
+   "journal_ref": "",
+   "published_date": "2026-12-24",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.19434",
+   "title": "Leveraging Joint Subject-Preheader-Sender Encoding for Transformer based Email Open Rate Prediction",
+   "abstract": "Open rate prediction is a foundational component of content recommendation in email marketing automation platforms. Subject line, pre-header text and sender details, together constitute the inbox-visible content a recipient sees before deciding whether to open an email. Prior work has relied mainly upon hand-crafted features extracted from subject line alone, leaving pre-header text and sender information entirely unexploited. We present a BERT based regression model that jointly encodes subject line, pre-header text, sender email domain, and industry vertical, all within a single sequence, enabling the model to capture semantic, syntactic, and structural signals. To the best of our knowledge, this is the first attempt to incorporate such a comprehensive representation of signals for open rate estimation. Signals that required hand-crafting earlier, such as, presence of emojis, currency tokens, punctuation patterns, and personalization markers, are all encoded implicitly and learned from data. The model is trained on more than 3.4 million campaigns from more than 43,000 companies spanning across 15 industry verticals with sanitized open signal obtained after removing any bot activity. Our model achieves RMSE of 0.091 and R-squared of 0.63 on the held-out test set, outperforming strong baseline models including XGBoost, Bi-LSTM and SVM trained with TF-IDF, bag of words, word2vec embeddings. Ablation experiments were performed to establish the relative contribution of different input signals. Further, attribution analysis was performed using Integrated Gradients to surface the most influential per-field tokens, providing interpretable, field-level content signals for campaign optimization.",
+   "categories": [
+    "cs.LG",
+    "cs.AI"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "6 pages, 3 figures",
+   "journal_ref": "",
+   "published_date": "2026-12-11",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.18756",
+   "title": "MechAudit: Mechanistic Auditing of Gender Bias in AI-assisted Asylum Adjudication using Sparse Autoencoders",
+   "abstract": "The integration of automated processing systems into asylum adjudication introduces severe risks of embedding historical prejudices within algorithmic \"black boxes\". Whilst existing mitigation strategies attempt to mask protected characteristics, they frequently fail to disentangle highly non-linear biases from predictive outcomes, leaving vulnerable applicants at risk of procedural harm. To overcome the auditing limitations of current methods, we introduce Mechanistic Interpretability to AI-assisted administrative adjudication. By applying Batch Top-K Sparse Autoencoders to a BERT model applied on the Asylex corpus of refugee status determinations, we extract highly interpretable representations of the model's internal reasoning. This deep decomposition allows us to construct a targeted vector, known as a steering vector, capable of isolating and inverting gender signals on-the-fly, known as steering. On borderline cases where gender disproportionately influences outcomes, our feature-steering intervention successfully alters gender predictions whilst preserving significantly higher task accuracy than counterfactual baselines. Building on these interventions, we define the Gender-Neutrality Window, the probability range between original and steered predictions. It functions as an automated, auditable metric that clearly flags boundary-crossing predictions requiring mandatory human review. Ultimately, this framework bridges the gap between theoretical AI regulation and practical application, offering a concrete mechanism for statutory compliance and continuous bias monitoring under frameworks such as the EU AI Act.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "30 pages, 12 figures",
+   "journal_ref": "",
+   "published_date": "2026-12-11",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.30129",
+   "title": "Depth Is a Privacy Surface: Auditing, Unlearning, and Controlling Privacy in Looped Language Models",
+   "abstract": "Looped language models scale test-time compute by iterating a weight-tied core across recurrent steps, with optional early exit on easy tokens. Because every step decodes through the shared output head, early exit can serve intermediate steps directly to users, yet existing privacy tools inspect only the final step. We argue that recurrent depth itself is an exposed privacy surface and introduce a depth resolved framework pairing each step with a matched counterfactual: the pre-fine-tuning model for membership, exact retraining for unlearning, and full depth for refusal. Across five looped models (three families) and three privacy-sensitive domains, our framework uncovers three blind spots. First, our trajectory auditor LOOPTRACE detects fine-tuning membership beyond the strongest single step (up to +0.060 AUROC on ENRON), whereas non-looped controls show at most marginal gains. Second, final-step unlearning leaves shallow residual memorization that early exit partly resurfaces, and even all-step unlearning retains gaps to retraining at matched utility. Third, shallow depth collapses privacy refusal, and adaptive early exit loses up to 37 full-depth refusals across 273 risky prompts while average refusal shifts by only a few points. Our step-1 HALTING FLOOR routes flagged prompts to full depth, cutting these losses to at most 2 while preserving benign compute savings. Privacy in looped models must therefore be evaluated and controlled across all reachable steps. Code is publicly available at this URL.",
+   "categories": [
+    "cs.CR",
+    "cs.CL"
+   ],
+   "primary_category": "cs.CR",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-18",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.34106",
+   "title": "Trust, but Verify: Exact Safety Gains from Autonomous Agent Monitoring",
+   "abstract": "An autonomous agent can decide from its own safety score, and a monitor can be added to veto some of its decisions. The agent fails by complying with an unsafe input, a catastrophe, or by refusing a safe one, an over-refusal. This paper gives a framework for proving what such a monitor can and cannot achieve. At matched over-refusal, the best monitored rule is a threshold on the likelihood ratio of the score and the monitor's observation. Its catastrophe probability is lower than the agent's by an exact amount, the crossing mass divided by one minus the threshold. An adversary who changes the input distribution can lower this gain only by a bounded amount, and the bound depends on the distance between the two distributions. A change in the share of unsafe inputs alone is exact, and it leaves the best vetoes the same, with only their level rescaled. A refusal rule has a worst-case catastrophe probability against an adversary who supplies a share of the inputs, and a ceiling holds when the adversary adapts at every turn. Simulations confirm the identities, and with an estimated posterior the realized gain agrees with its prediction up to a small estimation error. In an example in which a language model acts as the agent and as the monitor on synthetic invoices, the realized gain is within its Hoeffding bound of the prediction. A model of the floor on an agent's error rate is built from its training and context, and published failure rates of agents lie above this model.",
+   "categories": [
+    "cs.LG",
+    "cs.AI"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "38 pages, 16 figures. Code: https://anonymous.4open.science/r/trust-but-verify-replication-3580/",
+   "journal_ref": "",
+   "published_date": "2026-12-21",
+   "relevance_before": 1
+  },
+  {
+   "id": "2612.36225",
+   "title": "ProcEvo: Self-Evolving Multi-Agent Orchestration via Process-Guided Attribution",
+   "abstract": "LLM-based multi-agent systems increasingly rely on learnable orchestration to coordinate specialized agents for complex tasks. Self-evolving orchestration further seeks to improve the orchestration policy from accumulated execution experience, making effective credit assignment over past trajectories critical. However, a single task- or trajectory-level outcome cannot distinguish the heterogeneous effects of individual agent transitions: the same execution may contain useful, redundant, and harmful transitions. Inspecting local state changes provides finer-grained information, but a state change alone does not reveal whether a transition constitutes meaningful progress, since repetition or unsupported reasoning may also alter the execution state. Therefore, we propose ProcEvo, a framework for self-evolving multi-agent orchestration that performs transition-level process attribution. ProcEvo first compares the task states before and after each agent invocation to estimate its local effect. It then uses an external LLM to extract evidence for a checklist instantiated with the task, applying relevance, consistency, support, and advancement to assess the evidence. The resulting process evidence is converted into transition-level process credit and combined with terminal supervision to optimize the learnable orchestrator. Across evaluated subsets of MMLU-Pro, GSM-Hard, and GPQA Main, ProcEvo achieves an average accuracy of 72.76%, compared with 67.47% for the highest-averaging competing baseline. Component ablations and process-level analyses further highlight the distinct roles of progress estimation by comparing task states and checklist verification. Our code is available at https://github.com/LI-MAX72/ProcEvo.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 0
+  },
+  {
+   "id": "2612.40579",
+   "title": "MMedVLM-GR: A Task-Aware Group-Relative Optimization Framework for Medical Visual Question Answering and Radiology Report Generation",
+   "abstract": "Ranking responses to a single medical image does not directly teach a model how the likelihood of a finding should change across examinations. We propose MMedVLM-GR, which uses group relative policy optimization to train separate models for medical visual question answering and radiology report generation. For question answering, we reward normalized matches for closed answers and use token F1 to give partial credit for open answers. For report generation, a frozen GREEN evaluator scores candidate reports, and a pairing loss compares the likelihood of the same statement across two examinations whose reference reports explicitly disagree about the finding. Open answer recall and closed answer match reach 62.93% and 79.57% on SLAKE and 39.46% and 75.12% on VQA-RAD, respectively. On 590 single-view IU-Xray examinations, the model achieves 25.35 BLEU, 34.55 ROUGE-L, and 37.37 METEOR, gains of 4.23, 0.51, and 5.61 points over training without pairing in a single run. After supervised adaptation to CheXpert Plus, the report model scores 14.57, 19.93, and 15.46 on the same metrics across 483 examinations.",
+   "categories": [
+    "cs.AI"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-24",
+   "relevance_before": 0
+  },
+  {
+   "id": "2612.37932",
+   "title": "Adaptive Test Selection and Refinement for Reinforcement Learning in Program Repair and Unit Test Generation",
+   "abstract": "Reinforcement learning (RL) for software engineering tasks relies heavily on execution-based feedback, yet incomplete or poorly targeted tests can provide sparse and misleading training signals. We propose an adaptive verification approach that combines policy-conditioned test selection with refinement of tests when learning progress stalls. For repository-level program repair, the approach additionally employs a dense test-level reward that credits partial progress while penalizing regressions and excessive token consumption. We first evaluate our approach on 800 issue-resolution instances spanning 706 repositories. Across 2,071 refined tests, the mean mutation score improves from 62.4% to 67.7%. Our best configuration improves the SWE-bench Verified resolve rate from 27.2% to 28.2% compared with the RL baseline. To investigate applicability beyond program repair, we extend adaptive test selection and refinement for unit test generation. Using Qwen3-4B and 800 CodeContests training instances, we evaluate three configurations on 239 held-out problems. Unit-test validity improves from 83.7% for the baseline to 85.7% with test selection and 86.3% with reward-trend refinement. These findings suggest that dynamically adapting verification feedback can benefit both program repair and unit test generation.",
+   "categories": [
+    "cs.SE",
+    "cs.AI"
+   ],
+   "primary_category": "cs.SE",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 0
+  },
+  {
+   "id": "2612.20271",
+   "title": "Learning Libraries of Scheduling Heuristics with Verifiable Rewards",
+   "abstract": "NP-hard problems are expensive to solve exactly at scale, so practitioners resort to heuristics, hand-written rules that execute quickly and give acceptable approximate answers. Workload scheduling is one such case. If a system receives more requests than it can serve, the rule chooses the next request, and experts rewrite the rule when the workload or goals change. Since a priority rule is a concise expression, and a simulator can score it precisely on recorded traces, those scores can serve as verifiable rewards to teach a language model to write such rules. But no rule will work well across all traffic patterns and service targets, so our goal is a library of complementary heuristics. We introduce RuleForge, a framework for building this library. On each round, we ask a writer model to write rules given scheduling goals the current library misses, test the candidates in a simulator, and retain those that most improve the library. We train the writer with a Shapley-value reward we call library credit, which rates each candidate by what it contributes over the current library across all training goals (giving duplicates zero credit and dividing joint gains among samples). A separate selector model learns which rule to use in each window of a workload, and we repeat the process several times to build a small library. For the same simulator budget or GPU time, RuleForge beats thirteen LLM-driven baselines on overloaded LLM inference scheduling and all eleven LLM-driven baselines tested on four classical NP-hard problems (job-shop and flow-shop scheduling, bin packing, and the traveling salesman problem). We attribute most of RuleForge's gain over CALM's reward to library credit. Using two public GPU cluster traces, RuleForge rules beat replays of documented policies of eight production schedulers in meeting more goals, while deciding within microseconds.",
+   "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.CL",
+    "cs.DC"
+   ],
+   "primary_category": "cs.LG",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-12",
+   "relevance_before": 0
+  },
+  {
+   "id": "2612.37956",
+   "title": "From Open-World Ontologies to Runtime Assurance Contracts: An Event-Sourced Knowledge Graph Architecture",
+   "abstract": "Moving from file exchange at BIM Stage 2 to Digital Twin Construction at ISO 19650 Stage 3 requires machine-interpretable schemas and enforceable decision rules. Modular construction ontologies rarely reach live site control due to four mismatches: monolithic ifcOWL reasoning latency; OWL's Open-World Assumption (OWA), which treats missing BIM properties and uninspected hidden works as non-violations; in-place updates that erase 4D history and push payment trust toward blockchains; and missing version-bound revocation after engineering design changes. We pair the four-layer TRACE framework with three-valued Runtime Assurance Contracts (RAC) in an event-sourced architecture, TRACE-aec-kg. A single Competency-Question-driven schema aligned with BOT, DiCon, QUDT, PROV-O, and a federated procurement namespace (pkg:) compiles into an operational property graph, an ISO 19650 Stage 3 OWL/SHACL/SKOS bundle, and an Apache Ossie OLAP model. Six non-compensatory gates evaluate requests over {PASS, VIOLATION, UNDETERMINED}, blocking silent pass-through and expiring approvals across bounded topological DesignChange cascades. Across 20 probes on an IFC4 facility (Site Alpha), executed baselines authorize 10/14 unsafe or incomplete cases under OWL OWA, 12/14 under weighted scoring, 14/14 under structural SHACL shapes alone, and 6/14 under unversioned binary SHACL with 15 SPARQL rules; RAC authorizes none, matches 19/20 target verdicts (ETC_REPLAY = 1.000), and limits DC-2026-01 to 4/11 elements (held-out IfcEditBench: recall 0.693, precision 0.428, median 18). On a fixed-horizon (H = 365 days) Prozorro benchmark (n = 3,095, sealed test n = 831, 4.45% positives), an auxiliary zero-token score (L2a) can prioritize human review but feeds no gate; its ranking (ROC-AUC = 0.921) is comparable to budget alone (0.918). Entity resolution makes 0/344 false contractor merges on the federated n = 179 slice.",
+   "categories": [
+    "cs.AI",
+    "cs.DB"
+   ],
+   "primary_category": "cs.AI",
+   "comment": "21 pages, 3 figures, 6 tables. Sole-author preprint. Companion documentation site: https://traces.solutions",
+   "journal_ref": "",
+   "published_date": "2026-12-22",
+   "relevance_before": 0
+  },
+  {
+   "id": "2612.20878",
+   "title": "DIGE: Granularity-Decoupled On-Policy Distillation for Reasoning Tasks",
+   "abstract": "On-policy distillation (OPD) mitigates exposure bias by training on student-generated rollouts while providing dense token-level teacher supervision. However, because the teacher signal is conditioned on student prefixes, it remains local and provides limited guidance on how intermediate decisions affect the final answer. Existing privileged OPD methods introduce additional information during training but typically conflate heterogeneous signals and optimize them at the same granularity. We propose DIGE, a granularity-decoupled on-policy post-training framework for reasoning tasks, consisting of two stages. In Stage I, DIGE uses the ground-truth answer as privileged information and decomposes the privileged distillation signal into an imitation signal and an information signal. The former captures the distributional discrepancy between the student and teacher, whereas the latter measures how each token changes the teacher's belief in the ground-truth answer. DIGE optimizes the imitation signal at the token level and the information signal at the reasoning-step level. It further uses discounted future-information returns to assign credit from later reasoning steps to earlier ones. Stage II removes the teacher and continues self-improvement through reinforcement learning with verifiable rewards (RLVR). Across nine benchmarks, DIGE achieves the highest average performance among all evaluated post-training baselines for both model sizes, improving the initial 4B and 8B models by 24.33 and 21.77 percentage points, respectively. The resulting non-thinking models attain comparable performance to their thinking-mode counterparts.",
+   "categories": [
+    "cs.CL"
+   ],
+   "primary_category": "cs.CL",
+   "comment": "",
+   "journal_ref": "",
+   "published_date": "2026-12-13",
+   "relevance_before": 0
+  }
+ ],
+ "news": [
+  {
+   "id": "3f6d47e6f2b9c4a9",
+   "relevance_before": 2
+  },
+  {
+   "id": "a04ac32add02ff1a",
+   "relevance_before": 2
+  },
+  {
+   "id": "4257f76d49197274",
+   "relevance_before": 2
+  },
+  {
+   "id": "868c880935623d21",
+   "relevance_before": 2
+  },
+  {
+   "id": "1397ea92043502fe",
+   "relevance_before": 2
+  },
+  {
+   "id": "af9bfc7c45f19105",
+   "relevance_before": 2
+  },
+  {
+   "id": "d2864048b54dd691",
+   "relevance_before": 2
+  },
+  {
+   "id": "6d9ef7eceb0e8897",
+   "relevance_before": 2
+  },
+  {
+   "id": "32c7a040b2342df9",
+   "relevance_before": 2
+  },
+  {
+   "id": "6aac5cf130a8483d",
+   "relevance_before": 2
+  },
+  {
+   "id": "30b3ef1b6d183c65",
+   "relevance_before": 2
+  },
+  {
+   "id": "1a7ad6c60b175be7",
+   "relevance_before": 2
+  },
+  {
+   "id": "a1c297c8c01c4e44",
+   "relevance_before": 2
+  },
+  {
+   "id": "b849785f97306352",
+   "relevance_before": 2
+  },
+  {
+   "id": "6b4e8b3047c603f9",
+   "relevance_before": 2
+  },
+  {
+   "id": "86bd0eda3cc7f6b1",
+   "relevance_before": 2
+  },
+  {
+   "id": "d7739c63e70a194a",
+   "relevance_before": 2
+  },
+  {
+   "id": "69124f23acbe05e8",
+   "relevance_before": 2
+  },
+  {
+   "id": "af6fd993fc20e5a5",
+   "relevance_before": 2
+  },
+  {
+   "id": "140ba33678b77f16",
+   "relevance_before": 3
+  },
+  {
+   "id": "548e982548a7fc2e",
+   "relevance_before": 2
+  },
+  {
+   "id": "e010f733e243fefd",
+   "relevance_before": 2
+  },
+  {
+   "id": "046d01c054b86618",
+   "relevance_before": 2
+  },
+  {
+   "id": "5003b452029531fb",
+   "relevance_before": 2
+  },
+  {
+   "id": "6d8c233e91c18cc4",
+   "relevance_before": 2
+  },
+  {
+   "id": "e594b82d00ee2ecb",
+   "relevance_before": 2
+  },
+  {
+   "id": "13ef4c6c248c1b99",
+   "relevance_before": 2
+  },
+  {
+   "id": "57200bb8ed93d0af",
+   "relevance_before": 2
+  },
+  {
+   "id": "bbabd7c0f2f6ef6a",
+   "relevance_before": 2
+  },
+  {
+   "id": "ffabeb93fcc96f86",
+   "relevance_before": 2
+  },
+  {
+   "id": "30077311d35b39da",
+   "relevance_before": 1
+  },
+  {
+   "id": "d9c247bcd46def98",
+   "relevance_before": 1
+  },
+  {
+   "id": "939c172c8cd5d380",
+   "relevance_before": 1
+  },
+  {
+   "id": "01f77037184f1561",
+   "relevance_before": 1
+  },
+  {
+   "id": "e11475b3155b51ee",
+   "relevance_before": 1
+  },
+  {
+   "id": "dbb75eea0180906e",
+   "relevance_before": 0
+  },
+  {
+   "id": "4e355390ad0183f3",
+   "relevance_before": 1
+  },
+  {
+   "id": "803e6fcf444b3548",
+   "relevance_before": 1
+  },
+  {
+   "id": "ea357aa98119ee63",
+   "relevance_before": 1
+  },
+  {
+   "id": "9d9211caac175458",
+   "relevance_before": 1
+  },
+  {
+   "id": "2cefffcfa128103d",
+   "relevance_before": 1
+  },
+  {
+   "id": "3265949b6c7b893b",
+   "relevance_before": 1
+  },
+  {
+   "id": "983f84276a7ea87b",
+   "relevance_before": 1
+  },
+  {
+   "id": "35a25de90719ebe9",
+   "relevance_before": 0
+  },
+  {
+   "id": "44bf7feb6f3da373",
+   "relevance_before": 1
+  },
+  {
+   "id": "13f58dd750306283",
+   "relevance_before": 1
+  },
+  {
+   "id": "221e8ced63d3f00f",
+   "relevance_before": 1
+  },
+  {
+   "id": "c44efadb3c44e2ec",
+   "relevance_before": 0
+  },
+  {
+   "id": "8ea238ef455ae2e5",
+   "relevance_before": 1
+  },
+  {
+   "id": "0e65534722535c8c",
+   "relevance_before": 1
+  },
+  {
+   "id": "3d4319ac006ffb43",
+   "relevance_before": 0
+  },
+  {
+   "id": "a47d1902cf2b7869",
+   "relevance_before": 0
+  },
+  {
+   "id": "0630c26b4c48ad41",
+   "relevance_before": 1
+  },
+  {
+   "id": "9cd21de0a433efb6",
+   "relevance_before": 1
+  },
+  {
+   "id": "db4a87c37ce52d92",
+   "relevance_before": 1
+  },
+  {
+   "id": "28229e3a0626f152",
+   "relevance_before": 1
+  },
+  {
+   "id": "c95ad84be693888f",
+   "relevance_before": 0
+  },
+  {
+   "id": "a69bda5ab24aa0c6",
+   "relevance_before": 1
+  },
+  {
+   "id": "92cc5d361736ddd4",
+   "relevance_before": 1
+  },
+  {
+   "id": "6aa545e0cd8923f7",
+   "relevance_before": 1
+  }
+ ],
+ "study": [
+  {
+   "id": "2509.17250",
+   "title": "Graph Signal Generative Diffusion Models",
+   "paper_type": "method"
+  },
+  {
+   "id": "2604.17251",
+   "title": "ORCA -- Online Regime Correlation Analyzer",
+   "paper_type": "method"
+  },
+  {
+   "id": "2510.10617",
+   "title": "Encoder Decoder Generative Adversarial Network Model for Stock Market Prediction",
+   "paper_type": "method"
+  },
+  {
+   "id": "2608.17342",
+   "title": "MoFE: A Novel Mixture-of-Experts Framework with Fourier Neural Operators for Cryptocurrency Forecasting",
+   "paper_type": "method"
+  },
+  {
+   "id": "2612.05359",
+   "title": "UADT: Uplift-Aware Decision Transformer for Budget-Constrained Sequential Marketing Incentive Allocation",
+   "paper_type": "method"
+  },
+  {
+   "id": "2603.07223",
+   "title": "Unlocking Data Value in Finance: A Study on Distillation and Difficulty-Aware Training",
+   "paper_type": "empirical"
+  },
+  {
+   "id": "2611.15646",
+   "title": "Idiosyncratic Market Effects in Global Time Series Momentum",
+   "paper_type": "empirical"
+  },
+  {
+   "id": "2208.10943",
+   "title": "Challenges and Complexities in Machine Learning based Credit Card Fraud Detection",
+   "paper_type": "empirical"
+  },
+  {
+   "id": "2610.03369",
+   "title": "Mixture-of-Experts for Cryptocurrency Order Execution: Training Stability, Tail Risk, and Failure Modes",
+   "paper_type": "empirical"
+  },
+  {
+   "id": "2610.26438",
+   "title": "Fake News, Real Crashes: Information Injection Attacks on LLM Financial Trading Agents",
+   "paper_type": "benchmark"
+  },
+  {
+   "id": "2606.31522",
+   "title": "FinPersona-Bench: A Benchmark for Longitudinal Psychometric Stability of Autonomous Financial Agents",
+   "paper_type": "benchmark"
+  },
+  {
+   "id": "2610.34887",
+   "title": "NumTrace: Auditing the Number Provenance of Financial Analyst Agents",
+   "paper_type": "benchmark"
+  }
+ ]
+}
