@@ -13,7 +13,7 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
-from scripts.news import benchmark, collect, dedup, enrich, fetchers, picks, release, research, site_data, store, weekly
+from scripts.news import benchmark, collect, dedup, enrich, fetchers, picks, release, research, site_data, store, trial, weekly
 
 SINCE = datetime(2026, 11, 15, tzinfo=timezone.utc)
 
@@ -140,13 +140,36 @@ class FetcherTest(unittest.TestCase):
 class StoreTest(unittest.TestCase):
     def test_sources_file_is_valid(self):
         sources = store.load_sources()
-        self.assertEqual(len(sources), 53)
+        self.assertEqual(len(sources), 62)
+        self.assertEqual(len(store.shown_sources(sources)), 51)            # 11 on trial since 2026-12-28
+        self.assertTrue(all(s["trial"] == "2026-12-28" for s in sources if "trial" in s))
+        self.assertFalse({"guardian-tech", "blackrock"} & {s["id"] for s in sources})   # stopped 2026-12-28
         by_id = {s["id"]: s for s in sources}
         self.assertTrue(by_id["bloomberg-markets"]["paywall"])
         self.assertTrue(by_id["g-research"]["official"])
         self.assertEqual({s["group"] for s in sources}, set(store.GROUPS))
         self.assertTrue(all(s.get("name_en") for s in sources))          # the English pages need them
         self.assertNotIn("sec", {s["id"] for s in sources})                # not until a contact e-mail is chosen
+
+    def test_trial_and_added_must_be_dates(self):
+        def load(extra):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "sources.yaml"
+                path.write_text("sources:\n  - {id: a, name: A, group: quant, type: rss, gate: ai, config: {url: x}, " + extra + "}\n",
+                                encoding="utf-8")
+                return store.load_sources(path)
+        self.assertEqual(load("trial: 2026-12-28")[0]["trial"], "2026-12-28")    # YAML's date becomes text
+        with self.assertRaises(ValueError):
+            load("trial: soon")
+        with self.assertRaises(ValueError):
+            load("trial: 2026-12-28, added: 2027-01-04")
+
+    def test_visible_items_leave_out_trial_sources_and_what_came_before_added(self):
+        sources = [{"id": "old"}, {"id": "new", "trial": "2026-12-28"}, {"id": "kept", "added": "2027-01-04"}]
+        items = [{"id": "1", "source_id": "old", "day": "2026-12-01"}, {"id": "2", "source_id": "new", "day": "2026-12-29"},
+                 {"id": "3", "source_id": "kept", "day": "2027-01-03"}, {"id": "4", "source_id": "kept", "day": "2027-01-04"}]
+        self.assertEqual([i["id"] for i in store.visible_items(items, sources, lambda i: i["day"])], ["1", "4"])
+        self.assertEqual([s["id"] for s in store.shown_sources(sources)], ["old", "kept"])
 
     def test_gate(self):
         item = {"title": "Bank deploys AI agents", "summary": ""}
@@ -384,6 +407,16 @@ class SiteDataTest(unittest.TestCase):
         self.assertEqual(week["picks"], ["fed-ai"])                    # fixed rule: importance 3
         self.assertFalse(picks_store["2026-w49"]["final"])
 
+    def test_sources_on_trial_are_left_out_of_the_site(self):
+        sources = [{"id": "cnbc-tech", "group": "news_global"}, {"id": "boj", "group": "regulator", "trial": "2026-12-01"}]
+        items = [scored(1, "bank-ai", "2026-12-02"),
+                 scored(2, "bank-ai", "2026-12-02", source_id="boj", group="regulator"),   # same story: no extra link
+                 scored(3, "boj-speech", "2026-12-03", source_id="boj", group="regulator")]  # only on trial: no story
+        data = site_data.build(items, {}, date(2026, 12, 4), use_llm=False, source_list=sources)
+        self.assertEqual([e["key"] for e in data["events"]], ["bank-ai"])
+        self.assertEqual(len(data["events"][0]["links"]), 1)
+        self.assertEqual((data["weeks"][0]["collected"], data["weeks"][0]["sources"]), (1, 1))
+
     def test_picks_of_a_finished_week_are_kept(self):
         items = [scored(1, "a", "2026-12-01", importance=3), scored(2, "b", "2026-12-02")]
         stored = {"2026-w49": {"ids": ["b"], "how": "大模型选出 1 条", "final": True}}
@@ -441,6 +474,32 @@ class SiteDataTest(unittest.TestCase):
         self.assertEqual(site_data.kind_of({"section": "regulation"}), "regulation")
         self.assertEqual(site_data.kind_of({"section": "industry"}), "institution")
         self.assertEqual(site_data.week_id("2026-12-28"), "2026-w53")
+
+
+class TrialTest(unittest.TestCase):
+    def test_report_counts_what_each_source_on_trial_would_add(self):
+        sources = [{"id": "cnbc-tech", "name": "CNBC", "group": "news_global"},
+                   {"id": "boj", "name": "日本央行", "group": "regulator", "trial": "2026-12-28"},
+                   {"id": "scmp", "name": "南华早报", "group": "news_global", "trial": "2026-12-28"}]
+        at = {"fetched_at": "2026-12-28T03:00:00Z"}
+        items = [scored(1, "bank-ai", "2026-12-28"),
+                 scored(2, "bank-ai", "2026-12-28", source_id="boj", group="regulator", **at),   # adds the official release
+                 scored(3, "boj-speech", "2026-12-29", source_id="boj", group="regulator", **at),  # a story of its own
+                 scored(4, "bank-ai", "2026-12-28", source_id="scmp", **at),                       # one more report
+                 scored(5, "noise", "2026-12-29", source_id="scmp", relevance=1, **at),            # scored, not relevant
+                 dict(scored(6, "later", "2026-12-29", source_id="scmp", gate=False, **at), enrich={})]
+        log = [{"run_at": "2026-12-28T03:00:00Z", "source_id": "boj", "ok": True},
+               {"run_at": "2026-12-29T03:00:00Z", "source_id": "scmp", "ok": False, "error": "FetchError: HTTP 500"},
+               {"run_at": "2026-12-20T03:00:00Z", "source_id": "scmp", "ok": False, "error": "before the trial"}]
+        text = trial.report(items, sources, log, date(2027, 1, 4))
+        rows = {line.split(" | ")[0].strip("| "): line.split(" | ") for line in text.splitlines() if line.startswith("| 日本央行") or line.startswith("| 南华早报")}
+        #                       开始, 成功/失败, 抓到, 预筛, 打分, 相关, 新增, 加报道, 机构原文
+        self.assertEqual(rows["日本央行"][1:], ["2026-12-28", "1/0", "2", "2", "2", "2", "1", "1", "2 |"])
+        self.assertEqual(rows["南华早报"][1:], ["2026-12-28", "0/1", "3", "2", "2", "1", "0", "1", "0 |"])
+        self.assertIn("第3件事", text)                      # the new story is quoted
+        self.assertIn("HTTP 500", text)
+        self.assertIn("可以定去留：日本央行、南华早报", text)   # a week on
+        self.assertEqual(trial.report(items, sources[:1], log, date(2027, 1, 4)), "")
 
 
 class ReleaseTest(unittest.TestCase):

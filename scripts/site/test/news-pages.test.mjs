@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { eventId, loadNews, newsWeekRoutes, newsIndex, newsFeedXml, newsItemRoutes, newsPageContents, newsRedirectPaths, readHidden } from '../news_pages.mjs'
+import { eventId, loadNews, newsWeekRoutes, newsIndex, newsFeedXml, newsItemRoutes, newsPageContents, newsRedirectPaths, readHidden, sourceGroups } from '../news_pages.mjs'
 import { NEWS_LIVE, newsIndexed, newsRange, newsWeekTitle, newsWeekDescription, newsDay } from '../../../docs/.vitepress/theme/components/news/newsText.mjs'
 import { llmsText } from '../seo.mjs'
 
@@ -169,4 +169,15 @@ test('related stories: close in meaning and time, same kind or finance area; pap
   assert.deepEqual(out.news.a, ['e', 'b'])
   assert.deepEqual(out.papers.a, ['p1'])      // p2: no shared area; p3: not similar
   assert.deepEqual(out.papers.e, [])          // market stories get no papers
+})
+
+test('the source list on the news page leaves out sources on trial', () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'news-sources-')), 'sources.yaml')
+  writeFileSync(file, [
+    'sources:',
+    '  - {id: fed, name: 美联储, name_en: Federal Reserve, group: regulator}',
+    '  - {id: boj, name: 日本央行, name_en: Bank of Japan, group: regulator, trial: 2026-12-28}',
+    '  - {id: scmp, name: 南华早报, group: news_global, trial: 2026-12-28}',
+  ].join('\n'))
+  assert.deepEqual(sourceGroups('en', file).map(({ group, count, names }) => ({ group, count, names })), [{ group: 'regulator', count: 1, names: ['Federal Reserve'] }])
 })
