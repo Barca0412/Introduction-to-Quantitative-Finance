@@ -21,6 +21,7 @@ import contextvars
 import hashlib
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -99,6 +100,8 @@ class MeteredClient(LLMClient):
                 async with self.session.post(upstream.api_url, headers=headers, json=payload,
                                              timeout=aiohttp.ClientTimeout(total=TIMEOUT[job])) as response:
                     status, body = response.status, await response.text()
+                    if status != 200:   # Ark names the account in its errors; the run's log is public
+                        body = re.sub(r"account \d+", "account ***", body)
             except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
                 call.update(seconds=round(time.monotonic() - start, 2), error=f"{type(exc).__name__}: {exc}"[:200])
                 raise UpstreamServerError(call["error"]) from exc

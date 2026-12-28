@@ -85,3 +85,10 @@ def test_stops_at_the_budget_and_keeps_every_item(monkeypatch, tmp_path):
 def test_cached_input_is_cheaper():
     usage = {"prompt_tokens": 1_000_000, "completion_tokens": 0, "prompt_tokens_details": {"cached_tokens": 1_000_000}}
     assert mc.cost(mc.COZE, usage) == pytest.approx(0.15)
+
+
+def test_account_number_is_not_written_out(monkeypatch, tmp_path):
+    body = '{"error":{"code":"ModelNotOpen","message":"Your account 123456 has not activated the model"}}'
+    _, go = serve(monkeypatch, [(404, body)], english(1))
+    rows = asyncio.run(go(tmp_path))
+    assert rows[0]["fatal"] and "123456" not in (tmp_path / "coze.jsonl").read_text()
