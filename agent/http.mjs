@@ -303,6 +303,14 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
         const names = await get.names().catch(() => [])
         return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode, points: Boolean(points) })
       }
+      // Asked by the web server before it hands out a file that needs a sign-in (nginx auth_request,
+      // Caddy forward_auth): is the reader's website session good? 204 with the account in two
+      // headers, or 401. Only the session cookie counts here, never an AI client's token.
+      if (url.pathname === '/check') {
+        const reader = await auth.session(req)
+        res.writeHead(reader ? 204 : 401, { 'Cache-Control': 'no-store', ...(reader && { 'X-Account-Id': reader.account, ...(reader.email && { 'X-Account-Email': reader.email }) }) })
+        return res.end()
+      }
       if (hosts && !hosts.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(421, 'This host name is not served here')
       if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end() }
       if (url.pathname === '/.well-known/oauth-protected-resource' || url.pathname.startsWith('/.well-known/oauth-protected-resource/')) {

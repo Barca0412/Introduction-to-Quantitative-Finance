@@ -202,3 +202,27 @@ test('a reader signed in on the website sees the balance with the session cookie
     assert.equal((await ask('/api/v1/account', SESSION_COOKIE + '=' + bad)).status, 401)
   }
 })
+
+test('/check tells the web server whether the reader is signed in on the site, and who it is', async t => {
+  const { get } = fixture()
+  const site = await accountNames.sessionKey('')
+  const ACCOUNT_URL = 'https://site.example.test/account'
+  // Works with sign-in for AI clients switched off too: the two are set apart.
+  const auth = createAuth({ mode: 'off', session: { jwks: 'unused', issuer: ACCOUNT_URL } }, { sessionKeySet: createLocalJWKSet(site.jwks) })
+  const server = http.createServer(createApp(get, { usage: createUsageLog(), auth, allowedHosts: ['quant.example.test'] }))
+  await new Promise(done => server.listen(0, '127.0.0.1', done))
+  t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
+  const base = 'http://127.0.0.1:' + server.address().port
+  const session = (claims, expires = '1h') => new SignJWT(claims).setProtectedHeader({ alg: 'ES256', kid: site.kid }).setIssuer(ACCOUNT_URL).setAudience(SESSION_AUDIENCE).setIssuedAt().setExpirationTime(expires).sign(site.privateKey)
+  const check = async (cookie, extra = {}) => { const r = await fetch(base + '/check', { headers: { ...(cookie && { cookie }), ...extra } }); return { status: r.status, account: r.headers.get('x-account-id'), email: r.headers.get('x-account-email'), text: await r.text() } }
+  assert.deepEqual(await check(SESSION_COOKIE + '=' + await session({ sub: 'user_a', email: 'reader@example.com' })), { status: 204, account: 'user_a', email: 'reader@example.com', text: '' })
+  assert.deepEqual(await check('a=b; ' + SESSION_COOKIE + '=' + await session({ sub: 'user_b' })), { status: 204, account: 'user_b', email: null, text: '' })
+  assert.equal((await check()).status, 401)
+  assert.equal((await check(SESSION_COOKIE + '=' + await session({ sub: 'user_a' }, '-1h'))).status, 401)
+  // A token for AI clients, or headers a caller makes up, do not count.
+  const made = await check('', { authorization: 'Bearer ' + await sign('user_a'), 'x-account-id': 'user_a' })
+  assert.deepEqual([made.status, made.account], [401, null])
+  // Values that could break a header never reach it.
+  assert.equal((await check(SESSION_COOKIE + '=' + await session({ sub: 'bad id' }))).status, 401)
+  assert.equal((await check(SESSION_COOKIE + '=' + await session({ sub: 'user_a', email: 'a b@example.com' }))).email, null)
+})

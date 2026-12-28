@@ -132,7 +132,10 @@ export function createAuth(config, { verify, keySet, sessionKeySet, fetch: get =
     if (!token) return null
     try {
       const { payload } = await jwtVerify(token, sessionKeys, { issuer: config.session.issuer, audience: SESSION_AUDIENCE, clockTolerance: 30 })
-      return payload.sub ? { account: payload.sub, cred: 'session' } : null
+      // Both go into response headers for the web server (see /check), so only plain, short values pass.
+      if (typeof payload.sub !== 'string' || !/^[\w.:=@|+-]{1,128}$/.test(payload.sub)) return null
+      const email = typeof payload.email === 'string' && /^[\x21-\x7e]{3,128}$/.test(payload.email) ? payload.email : undefined
+      return { account: payload.sub, cred: 'session', ...(email && { email }) }
     } catch { return null }
   }
 

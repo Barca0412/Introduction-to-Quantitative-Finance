@@ -186,3 +186,66 @@ FPR_SESSION_ISSUER=https://网站的地址/account
 MCP 服务和这个服务不在同一台机器上时，`FPR_SESSION_JWKS` 写公开地址 `https://网站的地址/account/api/keys`。
 
 **限制**（都在内存里计数，重启清零）：一个邮箱一分钟一封验证码、一小时五封；一个网络一小时二十封；全站一天 300 封（`FPR_ACCOUNT_MAILS_PER_DAY`）；一个邮箱一刻钟内最多试八次验证码。日志里不记邮箱，只记账号编号和邮箱的域名。
+
+## 让网页服务器按登录状态放行文件
+
+要登录才能拿的文件（完整 PDF、期刊附件、复现代码），由网页服务器在放行前先问 MCP 服务一句：这位读者在网站上登录了吗。入口是 `http://127.0.0.1:8732/check`：
+
+- 已登录：回 204，带两个响应头，`X-Account-Id`（账号编号）和 `X-Account-Email`（邮箱，凭证里没有就不带）；
+- 没登录、凭证过期或是伪造的：回 401。
+
+它只认网站的登录凭证（cookie），不认 AI 工具的令牌，也不需要任何密钥：用上一节第 4 步配的公钥就能验。所以 `FPR_SESSION_JWKS` 和 `FPR_SESSION_ISSUER` 要先配好；没配时一律回 401。
+
+nginx 的写法（需要 `auth_request` 模块，`nginx -V` 里有 `--with-http_auth_request_module` 才行）：
+
+```nginx
+location = /_account/check {
+    internal;
+    proxy_pass http://127.0.0.1:8732/check;
+    proxy_pass_request_body off;
+    proxy_set_header Content-Length "";
+    proxy_set_header Cookie $http_cookie;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 3s;
+}
+
+# 要登录才能拿的文件
+location ^~ /files/ {
+    auth_request /_account/check;
+    # …原来的内容不变
+}
+
+# 需要知道是谁的接口：把账号编号和邮箱转给后面的服务（这里是周报订阅，GET 读、POST 改）
+location = /api/subscribe/account {
+    auth_request /_account/check;
+    auth_request_set $acct_id $upstream_http_x_account_id;
+    auth_request_set $acct_email $upstream_http_x_account_email;
+    proxy_pass http://127.0.0.1:8731;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Account-Id $acct_id;
+    proxy_set_header X-Account-Email $acct_email;
+}
+```
+
+现有的 `location ^~ /api/subscribe/` 里再加两行，把读者自己带来的同名头清掉：
+
+```nginx
+proxy_set_header X-Account-Id "";
+proxy_set_header X-Account-Email "";
+```
+
+这样后面的服务可以相信这两个头，前提是它只听 127.0.0.1。订阅服务要在自己的配置里设 `ACCOUNT_ENDPOINT=1` 才认它们。
+
+邮箱是登录那一刻写进凭证的，最长 30 天不变；读者换了邮箱，重新登录一次就更新。
+
+广州那台完整的 nginx 配置（哪些文件要登录、没登录时跳到哪里、检查服务挂了怎么办）写在 `scripts/site/account/nginx-account.conf`。
+
+Caddy 的写法（测试站用）：
+
+```
+forward_auth 127.0.0.1:8732 {
+	uri /check
+	copy_headers X-Account-Id X-Account-Email
+}
+```
