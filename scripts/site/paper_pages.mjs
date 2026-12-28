@@ -1,7 +1,8 @@
 // Build-time data for the static FinPaperRadar pages, read from the site data that
 // scripts/arxiv_radar/build_site_data.py writes to docs/public/arxiv-data/:
 //
-//   paperRoutes(code)   one page per shown paper (docs/<lang>/arxiv/paper/[id]/index.paths.mjs)
+//   paperRoutes(code)   one page per shown paper
+//   paperPaths(code)    the same, study equations packed, as docs/<lang>/arxiv/paper/[id]/index.paths.mjs takes them
 //   paperIndex()        slug, id and date of every paper (config.ts: sitemap, hreflang)
 //   archiveRoutes(code) one page per month with all its papers (docs/<lang>/arxiv/archive/[month]/)
 //   radarSnapshot()     counts, dates and the newest papers, written into the HTML of the
@@ -17,6 +18,7 @@
 // returns an empty result, and the site builds without paper pages.
 import { existsSync, readFileSync } from 'node:fs'
 import { loadStudy, studyKey, studyView } from './arxiv_study.mjs'
+import { packAll } from '../../docs/.vitepress/theme/components/library/mathTags.mjs'
 import { tex } from './journal_pages.mjs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -313,6 +315,10 @@ export function paperRoutes(code, dir = DATA_DIR, historyFile = HISTORY_FILE) {
  * the languages whose page has its own summary: 'zh' always, 'en' once tldr_en is written.
  * A page without one is built but kept out of search (noindex, not in the sitemap, no hreflang).
  */
+/** The same routes as the build takes them: the typeset equations of the study packed (mathTags.mjs), which RadarStudy.vue undoes. */
+export const paperPaths = (code, ...args) => paperRoutes(code, ...args).map(({ params, ...rest }) => (
+  params.paper?.study ? { ...rest, params: { ...params, paper: { ...params.paper, study: packAll(params.paper.study) } } } : { params, ...rest }))
+
 export function paperIndex(dir = DATA_DIR) {
   const radar = loadRadar(dir)
   return new Map((radar?.papers || []).map(({ record }) => [paperSlug(record.id), {

@@ -93,6 +93,19 @@ function scoreTables(scores, inline) {
   return tables
 }
 
+/**
+ * A link as written in a paper, made one a page can open: some write "owner/repo" for GitHub, a bare DOI,
+ * or a host without https://. Anything else that is not a web address is left out ('').
+ */
+export function webLink(text) {
+  const s = String(text || '').trim().replace(/[.,;)]+$/, '').replace(/^doi:\s*/i, '')
+  if (/^https?:\/\//i.test(s)) return s
+  if (/^10\.\d{4,9}\/\S+$/.test(s)) return `https://doi.org/${s}`
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*$/i.test(s)) return `https://${s}`
+  if (/^[\w.-]+\/[\w.-]+$/.test(s)) return `https://github.com/${s}`
+  return ''
+}
+
 export function studyView(entry, code = 'zh', tex = null) {
   if (!entry) return null
   const zh = code === 'zh'
@@ -124,7 +137,7 @@ export function studyView(entry, code = 'zh', tex = null) {
     task: { input: pick(entry.task, 'input'), output: pick(entry.task, 'output'), horizon: pick(entry.task, 'horizon') },
     data: (entry.data || []).map((d) => ({
       name: d.name, kind: d.kind, frequency: d.frequency || '', period: d.period || '', uses: d.use || [],
-      origin: d.origin, public: d.public, provider: d.provider || '', link: d.link || '', where: d.where || '',
+      origin: d.origin, public: d.public, provider: d.provider || '', link: webLink(d.link), where: d.where || '',
       provides: pick(d, 'provides'), market: pick(d, 'market'), assets: pick(d, 'assets'), size: pick(d, 'size'), split: pick(d, 'split'),
     })),
     groups,
@@ -135,7 +148,7 @@ export function studyView(entry, code = 'zh', tex = null) {
     setup: pick(entry, 'setup'),
     contributions: (entry.contributions || []).map(both).filter(Boolean),
     limitations: (entry.limitations || []).map(both).filter(Boolean),
-    code: entry.code?.links || [],
+    code: [...new Set((entry.code?.links || []).map(webLink).filter(Boolean))],
     llm: entry.llm || null,
     backtest: notes,
     fromPdf: entry.equations_from === 'pdf',

@@ -5,10 +5,12 @@
 import { h } from 'vue'
 import 'katex/dist/katex.min.css'
 import { useI18n } from '../../i18n/index.js'
+import { unpackAll } from '../library/mathTags.mjs'
 
 const props = defineProps({ study: { type: Object, required: true } })
 const { t, isZh } = useI18n()
-const s = props.study
+// The page data carries the typeset equations packed (paper_pages.mjs paperPaths): the HTML is put back here.
+const s = unpackAll(props.study)
 
 // A text of paragraphs and equations (journalPaper.mjs, richBlocks).
 const Rich = (p) => p.blocks.map((block) => h(block.math ? 'div' : 'p', { class: block.math ? 'rs-math' : 'rs-par', innerHTML: block.math || block.html }))
