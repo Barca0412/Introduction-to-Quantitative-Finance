@@ -1,8 +1,10 @@
 // The reader's account in the browser.
 //
 // Three modes, fixed when the site is built:
-//   live  VITE_ACCOUNT=live: the account service at /api/account/ (scripts/site/account) signs readers in
-//         with an e-mailed code; the session is an HttpOnly cookie this script never sees.
+//   live  VITE_ACCOUNT=live: the account service at /account/api/ (agent/account.mjs, on the login service's
+//         server, reached through this site's own address) signs readers in with an e-mailed code; the session
+//         is an HttpOnly cookie this script never sees. The weekly digest is the subscription service's, at
+//         /api/subscribe/account, which nginx lets through with the signed-in reader's address.
 //   demo  the local dev server on this machine without VITE_ACCOUNT: a demo reader in this tab only,
 //         code 123456, nothing is mailed (the review of the login screens, 12-27).
 //   off   any other build (the backup site, a build without the flag): no login anywhere, every page
@@ -21,9 +23,11 @@ export const auth = reactive({ user: null, ready: false, dialog: null, covers: 0
 export const signedIn = computed(() => !accountEnabled || auth.unavailable || Boolean(auth.user))
 export const hasAccount = computed(() => Boolean(auth.user))
 
-const API = (import.meta.env.BASE_URL || '/').replace(/\/$/, '') + '/api/account'
-async function api(path, body) {
-  const response = await fetch(API + path, {
+const ROOT = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
+const API = ROOT + '/account/api'
+const WEEKLY = ROOT + '/api/subscribe/account'
+async function api(path, body, base = API) {
+  const response = await fetch(base + path, {
     method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -56,12 +60,35 @@ const channel = typeof BroadcastChannel !== 'undefined' && accountMode === 'live
 function tell() { try { channel?.postMessage('changed') } catch { /* closed */ } }
 channel?.addEventListener('message', () => { refresh() })
 
+// The reader as the pages use it: the account (name, role, affiliation), the personal page's settings and
+// the weekly digest, from their three places. A part that cannot be read is left empty, never guessed.
+const LISTS = { topics: [], follows: { journals: [], events: [] }, reading: [], feeds: [], skills: [] }
+async function fullUser(account) {
+  const [settings, weekly] = await Promise.all([
+    api('/settings').catch(() => ({})),
+    api('', undefined, WEEKLY).catch(() => ({})),
+  ])
+  const site = settings.status === 200 && settings.settings ? settings.settings : {}
+  const mail = weekly.status === 200 && weekly.ok ? weekly : null
+  return {
+    id: account.id, email: account.email, name: account.name || (account.email || '').split('@')[0],
+    role: account.role || '', org: account.affiliation || '',
+    ...LISTS, ...site,
+    // Topics chosen when subscribing, before there was an account, until the reader picks some here.
+    topics: site.topics || (mail?.topics?.length ? mail.topics : []),
+    language: mail?.lang || site.language || 'zh',
+    weekly: mail ? mail.weekly : 'unknown',
+    subscribed: Boolean(mail?.subscribed),
+    settingsUnknown: settings.status !== 200,
+  }
+}
+
 let loading = null
 async function refresh() {
   try {
     const answer = await api('/me')
     if (answer.status !== 200) throw new Error('HTTP ' + answer.status)
-    auth.user = answer.user || null
+    auth.user = answer.user ? await fullUser(answer.user) : null
     auth.unavailable = false
   } catch {
     // The account service is out of reach: read as without accounts rather than lock the page.
@@ -78,8 +105,9 @@ export function loadAuth() {
 }
 
 // ---- the three steps of the login form (live mode); demo mode answers in LoginForm itself ----
-const ERRORS = { 'too-many': 'tooMany', 'wrong-code': 'wrongCode', 'bad-email': 'badEmail', 'bad-code': 'wrongCode',
-  expired: 'ticketExpired', required: 'required', suspended: 'suspended' }
+// The account service's error codes (agent/account.mjs) as the words of auth.mjs.
+const ERRORS = { too_many: 'tooMany', code_wrong: 'wrongCode', code_expired: 'wrongCode', email_invalid: 'badEmail',
+  ticket_invalid: 'ticketExpired', terms_required: 'required', profile_invalid: 'required', suspended: 'suspended', signed_out: 'signedOut' }
 const failed = (answer) => ({ ok: false, error: ERRORS[answer.error] || 'serviceDown' })
 export async function sendCode(email) {
   try {
@@ -90,14 +118,14 @@ export async function sendCode(email) {
 export async function verifyCode(email, code) {
   try {
     const answer = await api('/verify', { email, code })
-    if (!answer.ok) return failed(answer)
-    return answer.needs_profile ? { ok: true, ticket: answer.ticket } : { ok: true, user: answer.user }
+    if (answer.status !== 200) return failed(answer)
+    return answer.signup ? { ok: true, ticket: answer.signup } : { ok: true, user: await fullUser(answer.user) }
   } catch { return { ok: false, error: 'serviceDown' } }
 }
 export async function register(ticket, role, org) {
   try {
-    const answer = await api('/register', { ticket, role, org, agree: true })
-    return answer.ok ? { ok: true, user: answer.user } : failed(answer)
+    const answer = await api('/signup', { ticket, role, affiliation: org, accept: true })
+    return answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer)
   } catch { return { ok: false, error: 'serviceDown' } }
 }
 
@@ -173,17 +201,32 @@ export function updateReader(fields) {
     return Promise.resolve(true)
   }
   const page = location.pathname.startsWith('/en/') ? 'en' : 'zh'
+  // Each field goes where it is kept: role and affiliation to the account, the page's choices to its settings,
+  // the weekly digest to the subscription service (topics and language too, when the reader has a row there).
+  const profile = {}, settings = {}, weekly = {}
+  if ('role' in fields) profile.role = fields.role
+  if ('org' in fields) profile.affiliation = fields.org
+  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language']) if (key in fields) settings[key] = fields[key]
+  if ('subscribed' in fields) weekly.subscribed = fields.subscribed
+  const hasRow = fields.subscribed === true || (auth.user.weekly && !['none', 'unknown'].includes(auth.user.weekly))
+  if (hasRow && 'topics' in fields) weekly.topics = fields.topics
+  if (hasRow && 'language' in fields) weekly.language = fields.language
+  if (fields.subscribed === true && !('topics' in weekly)) weekly.topics = auth.user.topics || []  // the topics picked under 关注
   auth.saving++
   const job = queue.then(async () => {
     try {
-      const answer = await api('/me', { ...fields, page })
-      if (answer.ok && answer.user && auth.user?.email === email) {
-        if (auth.saving === 1) auth.user = answer.user  // nothing else waiting: take the account as stored
+      const answers = []
+      if (Object.keys(profile).length) answers.push(await api('/profile', profile))
+      if (Object.keys(settings).length) answers.push(await api('/settings', settings))
+      if (Object.keys(weekly).length) answers.push(await api('', { ...weekly, page }, WEEKLY))
+      const bad = answers.find(a => a.status !== 200)
+      if (!bad && auth.user?.email === email) {
+        if (auth.saving === 1) auth.user = await fullUser({ ...auth.user, affiliation: auth.user.org })  // nothing else waiting: show what is stored
         auth.error = ''
         tell()
         return true
       }
-      auth.error = answer.status === 401 ? 'signedOut' : 'saveFailed'
+      auth.error = bad?.status === 401 && bad.error === 'signed_out' ? 'signedOut' : 'saveFailed'
     } catch { auth.error = 'saveFailed' }
     await refresh()  // show what the account really holds
     return false

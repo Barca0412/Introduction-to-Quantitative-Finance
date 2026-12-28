@@ -398,6 +398,28 @@ export default defineConfig({
         })
       },
     }, {
+      // 本机试真实登录时，替服务器上的 nginx 做一件事：先问账号服务这个 Cookie 是谁，
+      // 再带着 X-Account-Id / X-Account-Email 转给本机的订阅服务（IQF_SUBSCRIBE_PORT，默认 8731）。
+      name: 'iqf-dev-weekly-account',
+      configureServer(server) {
+        server.middlewares.use(`${BASE}api/subscribe/account`, async (req, res) => {
+          const send = (status, body) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)) }
+          try {
+            const me = await fetch('http://127.0.0.1:' + (process.env.IQF_ACCOUNT_PORT || '8734') + '/account/api/me', { headers: { cookie: req.headers.cookie || '' } }).then((r) => r.json())
+            if (!me.user?.id || !me.user.email) return send(401, { ok: false, error: 'signed-out' })
+            const chunks = []
+            for await (const chunk of req) chunks.push(chunk)
+            const answer = await fetch('http://127.0.0.1:' + (process.env.IQF_SUBSCRIBE_PORT || '8731') + '/api/subscribe/account', {
+              method: req.method, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+              headers: { 'Content-Type': req.headers['content-type'] || '', 'X-Account-Id': me.user.id, 'X-Account-Email': me.user.email },
+            })
+            res.statusCode = answer.status
+            res.setHeader('Content-Type', 'application/json')
+            res.end(await answer.text())
+          } catch { send(502, { ok: false }) }
+        })
+      },
+    }, {
       // Local preview only: the server's /api/geo (scripts/site/geo/) does not exist here.
       // Start the preview with IQF_DEV_COUNTRY=US (or CN, or - for "unknown") to try the
       // first-visit language; without it the lookup fails and nothing switches.
@@ -420,8 +442,8 @@ export default defineConfig({
         // The PDFs and reproduction code (/files/) live on the server only: start the preview with
         // SITE_FILES=1 to read them from the live site.
         [`${BASE}files/`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: (p) => p.slice(BASE.length - 1) },
-        // 本机试真实登录：账号服务（scripts/site/account/account_server.py）在 8733，背后是假的 Logto（fake-logto）
-        [`${BASE}api/account`]: { target: 'http://127.0.0.1:' + (process.env.IQF_ACCOUNT_PORT || '8733'), rewrite: (p) => p.slice(BASE.length - 1) },
+        // 本机试真实登录（VITE_ACCOUNT=live）：账号服务 agent/account.mjs 在 8734（见 scripts/site/account/README.md「本机试」）
+        [`${BASE}account/api`]: { target: 'http://127.0.0.1:' + (process.env.IQF_ACCOUNT_PORT || '8734'), rewrite: (p) => p.slice(BASE.length - 1) },
       },
     },
     define: {

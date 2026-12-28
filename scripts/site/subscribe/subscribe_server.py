@@ -27,6 +27,14 @@ Flow (double opt-in):
   GET  /api/subscribe/open?w=…&r=…   -> the 1×1 picture at the end of a weekly mail: notes that the mail of
                                         reader r was loaded (by the reader, or by a mail service's picture proxy)
   POST /api/subscribe/leaving        {"t", "reason", "text"} -> why a reader unsubscribed (the page after it asks)
+  GET  /api/subscribe/account        -> the signed-in reader's weekly digest, for the personal page (/account/)
+  POST /api/subscribe/account        {"subscribed"?, "topics"?, "language"?, "page"?} -> change it
+                                      Both only when ACCOUNT_ENDPOINT=1: the reader is the one nginx names in
+                                      X-Account-Email after checking the sign-in cookie (auth_request). The
+                                      address was proved by the sign-in, so subscribing here needs no confirm mail.
+  GET  /api/subscribe/files-login?u=… -> where nginx sends a reader who opened a guarded file under /files/ without
+                                      signing in: on to that file's page on the site (reader or code page), which
+                                      asks them to sign in. Here only because this is the Python service next to nginx.
 The POST answer never says whether an address was already known, and neither does the status answer.
 
 Mail modes (MAIL_MODE, or picked automatically):
@@ -79,7 +87,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$")
 ID_RE = r"[a-z0-9][a-z0-9\-]{0,40}"
@@ -247,6 +255,9 @@ def load_config(path: Optional[str]) -> Dict[str, str]:
         "MAIL_MODE": "",  # smtp | queue | outbox; empty = smtp if SMTP is configured, else queue
         "FEISHU_WEBHOOK": "",
         "FEISHU_SECRET": "",
+        # 1 only once nginx sets X-Account-Id / X-Account-Email itself on /api/subscribe/account (after checking the
+        # sign-in) and clears them on every other /api/subscribe/ request; until then a client could send them.
+        "ACCOUNT_ENDPOINT": "0",
     }
     if path and Path(path).exists():
         for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -406,6 +417,47 @@ class Store:
                 "UPDATE subscribers SET domains=? WHERE unsub_token=? AND status='subscribed'", (json.dumps(domains), token)
             )
             return cur.rowcount > 0
+
+    # ---- the signed-in reader's row, by the address the sign-in proved (the personal page) ----
+
+    def account_state(self, email: str) -> Dict:
+        row = self.db.execute("SELECT status, lang, domains FROM subscribers WHERE email=?", (email,)).fetchone()
+        if not row:
+            return {"weekly": "none", "subscribed": False, "lang": None, "topics": []}
+        return {"weekly": row[0], "subscribed": row[0] == "subscribed", "lang": row[1] if row[1] in LANGS else "zh",
+                "topics": json.loads(row[2] or "[]")}
+
+    def account_subscribe(self, email: str, lang: str, topics: List[str], page_lang: Optional[str]) -> Optional[str]:
+        """Subscribed now, without a confirm mail. Returns what the row was before ('new', 'pending', 'unsubscribed'),
+        or None when it was subscribed already."""
+        ts = now_iso()
+        with self.lock:
+            row = self.db.execute("SELECT status FROM subscribers WHERE email=?", (email,)).fetchone()
+            if row and row[0] == "subscribed":
+                self.db.execute("UPDATE subscribers SET lang=?, domains=? WHERE email=?", (lang, json.dumps(topics), email))
+                return None
+            if row:
+                self.db.execute(
+                    "UPDATE subscribers SET status='subscribed', confirmed_at=?, confirm_token=NULL, unsubscribed_at=NULL,"
+                    " lang=?, domains=?, source=COALESCE(source, 'account') WHERE email=?", (ts, lang, json.dumps(topics), email))
+                return row[0]
+            self.db.execute(
+                "INSERT INTO subscribers (email, domains, status, unsub_token, created_at, confirmed_at, lang, page_lang,"
+                " source_page, source) VALUES (?, ?, 'subscribed', ?, ?, ?, ?, ?, '/account/', 'account')",
+                (email, json.dumps(topics), secrets.token_urlsafe(24), ts, ts, lang, page_lang))
+            return "new"
+
+    def account_unsubscribe(self, email: str) -> bool:
+        row = self.db.execute("SELECT unsub_token FROM subscribers WHERE email=? AND status != 'unsubscribed'", (email,)).fetchone()
+        return bool(row) and bool(self.unsubscribe(row[0]))  # the same as the link in the mails
+
+    def account_update(self, email: str, topics: Optional[List[str]], lang: Optional[str]) -> None:
+        """A reader who has a row (any status) changes topics or language from the personal page."""
+        with self.lock:
+            if topics is not None:
+                self.db.execute("UPDATE subscribers SET domains=? WHERE email=?", (json.dumps(topics), email))
+            if lang:
+                self.db.execute("UPDATE subscribers SET lang=? WHERE email=?", (lang, email))
 
     def domains_by_token(self, token: str) -> Optional[List[str]]:
         """A confirmed reader's topics, found by the token in the reader's mails; None for an unknown token."""
@@ -844,6 +896,24 @@ class RateLimiter:
             return True
 
 
+CODE_ROOT = "资料/研报复现代码/"  # scripts/site/library_files.mjs
+
+
+def file_page(uri: str) -> str:
+    """The page on the site for a guarded file under /files/ (a path on this site, never another host)."""
+    rel = unquote(urlsplit(uri).path)
+    rel = rel[len("/files/"):] if rel.startswith("/files/") else ""
+    parts = [x for x in rel.split("/") if x]
+    if not parts or any(x in (".", "..") for x in parts):
+        return "/library/"
+    enc = lambda items: "/".join(quote(x, safe="") for x in items)
+    if rel.startswith(CODE_ROOT) and len(parts) > 4:  # 资料/研报复现代码/<类别>/<策略>/<文件>
+        return f"/library/code?d={enc(parts[:4])}&f={enc(parts[4:])}"
+    if rel.lower().endswith(".pdf"):
+        return f"/library/read?f={enc(parts)}"
+    return "/library/"
+
+
 def clean_domains(raw, allowed: List[str], tasks: Optional[List[str]] = None) -> Optional[List[str]]:
     """Normalise the reader's interests: up to 9 of 'd:<domain>', 't:<task>', 'd:<domain>|t:<task>'.
     A bare domain id (older form) is read as 'd:<id>'. Returns None for anything invalid."""
@@ -1072,6 +1142,48 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 return None
             return data if isinstance(data, dict) else None
 
+        def _account(self) -> Optional[str]:
+            """The signed-in reader's address as nginx names it, or None (endpoint off, or not signed in)."""
+            if cfg.get("ACCOUNT_ENDPOINT") != "1":
+                return None
+            email = (self.headers.get("X-Account-Email") or "").strip().lower()
+            if not self.headers.get("X-Account-Id") or len(email) > 254 or not EMAIL_RE.match(email):
+                return None
+            return email
+
+        def _account_post(self, email: str):
+            # A page of another site may not act for the reader: browsers name the page's origin on a POST.
+            origin = self.headers.get("Origin")
+            if origin and origin not in allowed_origins and origin != site:
+                return self._json(403, {"ok": False, "error": "origin-refused"})
+            if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._json(400, {"ok": False, "error": "bad-request"})
+            body = self._body()
+            if body is None:
+                return self._json(400, {"ok": False, "error": "bad-request"})
+            topics = clean_domains(body["topics"], allowed_domains) if "topics" in body else None
+            if "topics" in body and topics is None:
+                return self._json(400, {"ok": False, "error": "bad-domains"})
+            lang = body.get("language")
+            if lang is not None and lang not in LANGS:
+                return self._json(400, {"ok": False, "error": "bad-language"})
+            page_lang = body.get("page") if body.get("page") in LANGS else None
+            state = store.account_state(email)
+            if body.get("subscribed") is True:
+                was = store.account_subscribe(email, lang or state["lang"] or page_lang or "zh",
+                                              topics if topics is not None else state["topics"], page_lang)
+                if was:
+                    note = {"pending": "（原来待确认）", "unsubscribed": "（曾退订）"}.get(was, "")
+                    now = store.account_state(email)
+                    feishu.notify(f"新订阅（个人主页）：{email}{note}｜关心：{domain_label(now['topics'])}"
+                                  f"｜周报语言：{LANG_NAMES[now['lang']]}｜现有 {store.active_count()} 人")
+            elif body.get("subscribed") is False:
+                if store.account_unsubscribe(email):
+                    feishu.notify(f"退订（个人主页）：{email}｜现有 {store.active_count()} 人")
+            elif state["weekly"] != "none":
+                store.account_update(email, topics, lang)
+            return self._json(200, {"ok": True, **store.account_state(email)})
+
         def do_OPTIONS(self):
             self.send_response(204)
             self._cors()
@@ -1106,10 +1218,24 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 return self._json(200, {"ok": True, "confirmed": store.confirmed_since(*watched)})
             if path == "/api/subscribe/health":
                 return self._json(200, {"ok": True})
+            if path == "/api/subscribe/account":
+                email = self._account()
+                if not email:
+                    return self._json(401, {"ok": False, "error": "signed-out"})
+                return self._json(200, {"ok": True, **store.account_state(email)})
+            if path == "/api/subscribe/files-login":
+                # nginx puts the file's address after u= as it came (it may hold & of its own): take all of it
+                query = urlsplit(self.path).query
+                return self._redirect(file_page(query[2:] if query.startswith("u=") else ""))
             self._json(404, {"ok": False})
 
         def do_POST(self):
             path, token = self._route()
+            if path == "/api/subscribe/account":
+                email = self._account()
+                if not email:
+                    return self._json(401, {"ok": False, "error": "signed-out"})
+                return self._account_post(email)
             if path == "/api/subscribe/unsubscribe":  # RFC 8058 one-click
                 gone = store.unsubscribe(token) if token else None
                 if gone:

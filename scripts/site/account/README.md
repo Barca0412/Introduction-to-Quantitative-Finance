@@ -1,36 +1,29 @@
 # 读者账号：在页面里用邮箱验证码登录
 
-读者在 quant.hfthnu.com 上点「登录」，或者读到一半被登录框挡住时，填邮箱、收验证码、填进去，就在原来的页面上登录好了，不跳到别的网站。第一次来的读者多一步：填身份和单位、勾选同意条款。这里的 `account_server.py` 就是背后做这件事的服务。它只用 Python 标准库，只监听 127.0.0.1:8733，由 nginx 把 `https://quant.hfthnu.com/api/account/` 转过来。
+读者在 quant.hfthnu.com 上点「登录」，或者读到一半被登录框挡住时，填邮箱、收验证码、填进去，就在原来的页面上登录好了，不跳到别的网站。第一次来的读者多一步：填身份和单位、勾选同意条款。AI 客户端（MCP）登录用的也是同一个账号，一个人只有一个登录。
 
-## 东西存在哪
+这个文件夹只放网站这边的东西：nginx 配置、给没登录的人看的代码预览、本机试用的假 Logto。账号服务本身是 `agent/account.mjs`（MCP 登录那边写的，12-28 两边合成一套）。
 
-- **账号存在新加坡的登录服务 Logto（auth.hfthnu.com）**（12-24 定：用户数据都放新加坡）。这包括邮箱、身份、单位，以及读者在个人主页上的选择：关注的研究方向、期刊和会议，收藏，周报栏目，研究技能。这些都放在 Logto 用户的 custom data 里，身份是 `role`，单位是 `affiliation`，其余放在 `site` 下。AI 客户端登录 MCP 时用的也是同一个 Logto，所以一个人只有一个账号。
-- **验证码也由 Logto 发**（Management API 的 verification-codes 接口，用 Logto 里「Generic」那个邮件模板）。所以这封信和 AI 客户端登录时收到的验证码信样子一样。
-- **国内服务器上不另存账号**。浏览器里存一个签了名的登录凭证（Cookie `iqf_account`：HttpOnly、Secure、SameSite=Lax，30 天；用到最后 23 天时自动续成 30 天）。服务凭配置文件里的密钥验它，不建会话表。
-- **周报订阅还在原来的订阅库**（`~/subscribe/subscribers.db`）。账号服务按登录时验证过的邮箱去找订阅记录，规则如下（12-28 定）：
-  - 只是登录，订阅状态一点不变。
-  - 已订阅的读者，个人主页显示「已订阅」，以及当初选的语言和方向。改方向、改语言会直接写回订阅库，以后的周报就按新的发。
-  - 提交过邮箱但一直没点确认信的读者，个人主页提示「还没确认」。勾选订阅、点「确认订阅」就开始收。登录已经证明了邮箱是他的，所以不再发确认信。
-  - 从个人主页订阅或退订，效果和点邮件里的链接一样：退订同样会删掉这位读者的打开和点击记录。每次订阅、退订照旧发到飞书群，消息里注明「个人主页」。
+## 谁在哪台机器上做什么
 
-## 接口
+- **新加坡：`agent/account.mjs`**（端口 8734）。发验证码、验验证码、建账号、签发登录凭证，存资料和个人主页设置。整个系统里只有它拿着 Logto 管理密钥（12-25 定：账号数据都放新加坡）。
+  - 登录凭证放在 Cookie `iqf_session` 里（HttpOnly、SameSite=Lax、https 下带 Secure，30 天，用过一天后自动续），内容是 ES256 签名的令牌，带账号编号和邮箱。
+  - 个人主页的选择存在 Logto 用户的 `customData.site` 里：关注的研究方向、期刊和会议，收藏，周报栏目，研究技能，语言。身份是 `customData.role`，单位是 `customData.affiliation`。
+- **广州：只验凭证，不放密钥。** 凭证用新加坡账号服务公开的公钥就能核对。
+  - 给 nginx 用的登录检查在 MCP 服务（`agent/http.mjs`）里，由 MCP 登录会话加。
+  - 周报订阅还在原来的订阅服务里（`scripts/site/subscribe/subscribe_server.py`，订阅库只有它一个程序写）。nginx 验过登录后，把账号编号和邮箱放在 `X-Account-Id`、`X-Account-Email` 两个头里转给它。
+- **浏览器只访问本站。** 登录接口是 `quant.hfthnu.com/account/api/`，由广州 nginx 转到新加坡，所以国内读者不用直连新加坡，也不用跨域。
 
-| 接口 | 做什么 |
-|---|---|
-| `POST /api/account/code` `{email}` | 请 Logto 发验证码。不管这个邮箱有没有账号，回答都一样 |
-| `POST /api/account/verify` `{email, code}` | 验证码对：老读者直接登录（写 Cookie）；新读者拿到一张 20 分钟有效的「注册票」 |
-| `POST /api/account/register` `{ticket, role, org, agree}` | 新读者填完资料，在 Logto 建账号并登录 |
-| `GET /api/account/me` | 当前读者（没登录时是 `null`） |
-| `POST /api/account/me` | 改个人主页上的设置，回答改完的样子 |
-| `POST /api/account/logout` | 退出 |
-| `GET /api/account/check` | 给 nginx 用：登录了回 204，没登录回 401 |
-| `GET /api/account/files-login?u=…` | 没登录的人直接打开受保护的文件时，nginx 把他送到这里，再转到这份文件在站里的页面 |
+## 周报订阅怎么跟着账号走（12-28 定）
 
-防刷：同一 IP 每小时最多要 10 次验证码；同一邮箱每小时最多 5 次，两次之间至少隔 50 秒；同一邮箱 10 分钟内最多试 8 次验证码。只接受 JSON 请求，别的网站来的请求一律拒绝。日志里不记邮箱和 IP。
+- 只是登录，订阅状态一点不变。
+- 已订阅的读者，个人主页显示「已订阅」和当初选的语言、方向。改方向、改语言会写回订阅库，以后的周报按新的发。
+- 提交过邮箱但一直没点确认信的读者，个人主页提示「还没确认」。勾选订阅、点「确认订阅」就开始收。登录已经证明邮箱是他的，所以不再发确认信。
+- 从个人主页订阅或退订，效果和点邮件里的链接一样：退订会删掉这位读者的打开和点击记录。每次订阅、退订照旧发到飞书群，消息里注明「个人主页」。
+- 邮箱用的是登录那一刻写进凭证里的（最长 30 天）。读者在 Logto 里换邮箱极少，暂不每次回新加坡核对；换了邮箱的读者重新登录一次就对上了。
+- 订阅服务的接口：`GET/POST /api/subscribe/account`。只有 config.env 里设了 `ACCOUNT_ENDPOINT=1` 才打开；在 nginx 改好之前不要设，否则读者可以自己伪造那两个头。
 
-Logto 连不上时：已经登录的人照常算登录（凭 Cookie 里的邮箱），个人主页提示「登录服务暂时连不上」；新登录会失败。账号服务本身挂了时，网页按没有登录功能处理：正文全部能看，顶栏不显示登录。nginx 那边，文件也照旧给出，不把所有人挡在外面。
-
-## 服务器上挡住哪些文件（第 2 条，12-28 定「真挡」）
+## 服务器上挡住哪些文件（12-28 定「真挡」）
 
 没登录时，nginx 不给下面这些文件，而是把人送回站内对应的阅读页或代码页，页面上会请他登录：
 
@@ -38,43 +31,48 @@ Logto 连不上时：已经登录的人照常算登录（凭 Cookie 里的邮箱
 - 期刊附件（`/files/journals/`）。
 - 复现代码里的笔记本和脚本（`.ipynb .py .yaml .yml .json`）。README、数据、图片照旧公开。
 
-没登录的人看到的是另外生成的两样东西：PDF 第一页的图，和代码的预览（前 4 个代码格或前 70 行）。登录墙露 2 格、30 行，后面再模糊露一点。配置写在 [nginx-account.conf](nginx-account.conf)。
+没登录的人看到的是另外生成的两样东西：PDF 第一页的图，和代码的预览（前 4 个代码格或前 70 行，再加总数）。登录墙露 2 格、30 行，后面再模糊露一点。验登录的服务挂了时，文件照旧给出，不把所有人挡在外面。配置写在 [nginx-account.conf](nginx-account.conf)。
 
 挡不住的：HF 数据集和 GitHub 上本来就公开的副本，以及已经下载走的文件。
 
 ## 第一次装（每一步先问用户）
 
-1. **Logto 后台**：
-   - 新建一个机器对机器（M2M）应用，给它 Management API 的权限（`all`）。应用 ID 和密钥由用户自己填进下面的配置文件。
-   - 确认邮件连接器里有「Generic」模板。12-28 的验证码信模板里有，还要用 juxue1@waveworld.org 实测一封。
-2. **国内服务器**（qgh 用户）：
-   - 把这个文件夹拷到 `~/account/`。`subscribe_server.py` 照旧放在 `~/subscribe/`，账号服务会去那里找它。
-   - 写 `~/account/config.env`，权限设成 600：
-     ```
-     LOGTO_ENDPOINT=https://auth.hfthnu.com
-     LOGTO_M2M_ID=（用户填）
-     LOGTO_M2M_SECRET=（用户填）
-     SESSION_KEY=（在服务器上用 python3 -c 'import secrets; print(secrets.token_urlsafe(48))' 生成，不要发出来）
-     SUBSCRIBE_DB=/home/qgh/subscribe/subscribers.db
-     FEISHU_WEBHOOK=（和订阅服务的一样，可以不填）
-     ```
-   - 先确认国内服务器能连上 auth.hfthnu.com：`curl -sS -o /dev/null -w '%{http_code}\n' https://auth.hfthnu.com/oidc/.well-known/openid-configuration`，应该回 200。
-   - 装 systemd 服务：`account.service`，要 sudo。
-   - 生成预览：`python3 ~/account/file_previews.py --files /var/www/quant/files --out /var/www/quant-previews/code`；`node scripts/site/pdf_covers.mjs --files /var/www/quant/files --out /var/www/quant-previews/covers`（要装 poppler）。两个都加进文件每日同步之后，旧的预览会跳过。
-   - nginx 加 [nginx-account.conf](nginx-account.conf)，`nginx -t` 通过后再 reload。
-3. **网站**：构建时加 `VITE_ACCOUNT=live`（只在服务器那份构建加，GitHub Pages 那份不加，那边没有登录）。不加这个开关时，网站和现在一样，没有登录。
+账号服务（新加坡）的装法写在 `agent/deploy/README.md`，由 MCP 登录会话负责。网站这边：
 
-上线顺序建议：先在新加坡测试站把整套跑通（真实验证码信只发 juxue1@waveworld.org），再上国内。上国内时先装账号服务、加 `/api/account/`，最后再加挡文件那几段。
+1. 确认广州能连上新加坡账号服务（另一个会话报告广州访问新加坡登录服务正常，部署时再测一次）；`nginx -V` 里要有 `--with-http_auth_request_module`。
+2. 订阅服务换成新版本，先**不**设 `ACCOUNT_ENDPOINT`。
+3. 生成预览，放在网站目录外面：
+   - `python3 file_previews.py --files /var/www/quant/files --out /var/www/quant-previews/code`
+   - `node scripts/site/pdf_covers.mjs --files /var/www/quant/files --out /var/www/quant-previews/covers`（要装 poppler）
+   - 两个都加进文件每日同步之后，旧的预览会跳过。
+4. nginx 加 [nginx-account.conf](nginx-account.conf)：填上新加坡账号服务的地址和 MCP 服务 /check 的入口，现有 `/api/subscribe/` 里加清头的两行。`nginx -t` 通过后再 reload。
+5. 订阅服务 config.env 加 `ACCOUNT_ENDPOINT=1`，重启。
+6. 网站构建加 `VITE_ACCOUNT=live`（只在服务器那份构建加，GitHub Pages 那份不加）。不加这个开关时，网站和现在一样：没有登录，顶栏照旧「一键订阅」。账号服务连不上时，网站也自动退回这个样子。
+
+上线顺序建议：先在新加坡测试站把整套跑通（真实验证码信只发 juxue1@waveworld.org），再上国内。上国内时先装账号转发和周报，最后再加挡文件那几段。
 
 ## 本机试
 
+四个服务，各开一个终端（在仓库根目录）：
+
 ```bash
 # 1. 假的 Logto：验证码打印在这个终端里，不发信；有一个老读者 reader@example.com
-python3 scripts/site/account/account_server.py fake-logto --port 8734
-# 2. 账号服务，用本机的配置（例子见 config.local.example）
-python3 scripts/site/account/account_server.py --config scripts/site/account/config.local.example serve
-# 3. 网站开发服务，打开真实登录
+python3 scripts/site/account/fake_logto.py --port 8735
+```
+
+```bash
+# 2. 账号服务（agent/account.mjs）
+cd agent && FPR_AUTH_ISSUER=http://127.0.0.1:8735/oidc FPR_LOGTO_ENDPOINT=http://127.0.0.1:8735 FPR_LOGTO_M2M_ID=local FPR_LOGTO_M2M_SECRET=local FPR_ACCOUNT_URL=http://127.0.0.1:4328/account FPR_ACCOUNT_STATE_DIR=../.site-build/account-local/state node account.mjs --port 8734
+```
+
+```bash
+# 3. 订阅服务：config 里设 DB_PATH、MAIL_MODE=outbox、ACCOUNT_ENDPOINT=1、ALLOWED_ORIGINS=http://127.0.0.1:4328
+python3 scripts/site/subscribe/subscribe_server.py --config .site-build/account-local/subscribe.env serve
+```
+
+```bash
+# 4. 网站开发服务：/account/api 转到 8734；/api/subscribe/account 由开发服务替 nginx 验登录再转给 8731
 VITE_ACCOUNT=live SITE_FILES=1 npx vitepress dev docs --port 4328
 ```
 
-测试：`python3 -m unittest scripts/site/account/test_account_server.py`
+测试：`python3 -m unittest scripts/site/account/test_file_previews.py scripts/site/subscribe/test_subscribe_server.py`；账号服务的测试在 `agent/test/account.test.mjs`。
