@@ -28,6 +28,9 @@ import { SITE as OFFICIAL } from '../scripts/site/public_data.mjs'
 export const SITE = String(process.env.FPR_PUBLIC_URL || OFFICIAL).replace(/\/$/, '')
 
 export const MODES = ['off', 'optional', 'required']
+// The same two names account.mjs uses when it signs a session (a test keeps them equal).
+export const SESSION_COOKIE = 'iqf_session'
+export const SESSION_AUDIENCE = 'iqf-site'
 const RESOURCES = ['/mcp', '/mcp/private', '/api/v1']
 
 /** The settings, from the environment the service starts with. */
@@ -40,6 +43,9 @@ export function authConfig(env = process.env) {
     mode, issuer,
     jwks: env.FPR_AUTH_JWKS || (issuer && issuer + '/jwks'),
     stateDir: env.FPR_STATE_DIR || '',
+    // The website's own sign-in (account.mjs) keeps a signed session in a cookie. With its public
+    // key and its address set here, a reader signed in on the site can see their points balance.
+    session: env.FPR_SESSION_JWKS && env.FPR_SESSION_ISSUER ? { jwks: env.FPR_SESSION_JWKS, issuer: String(env.FPR_SESSION_ISSUER).replace(/\/$/, '') } : null,
     // Asking the login service for an account's e-mail needs a machine-to-machine app of its own.
     management: env.FPR_LOGTO_M2M_ID && env.FPR_LOGTO_M2M_SECRET ? {
       endpoint: (env.FPR_LOGTO_ENDPOINT || issuer.replace(/\/oidc$/, '')).replace(/\/$/, ''),
@@ -81,7 +87,7 @@ export const metadataUrl = pathname => SITE + '/.well-known/oauth-protected-reso
 const audiences = () => RESOURCES.flatMap(r => [SITE + r, SITE + r + '/'])
 
 /** A small JSON file kept whole: read when it changes, written by renaming a finished copy. */
-function jsonFile(dir, name, empty) {
+export function jsonFile(dir, name, empty) {
   const path = dir && join(dir, name)
   let cached = empty(), mtime = -1, checked = 0
   return {
@@ -113,7 +119,23 @@ export class AuthError extends Error {
  * The checks. By default a Logto access token is checked against the login service's
  * published keys (`keySet` replaces them in tests): signature, issuer, audience, expiry.
  */
-export function createAuth(config, { verify, keySet, fetch: get = fetch, now = () => Date.now() } = {}) {
+export function createAuth(config, { verify, keySet, sessionKeySet, fetch: get = fetch, now = () => Date.now() } = {}) {
+  const sessionKeys = sessionKeySet || (config.session ? createRemoteJWKSet(new URL(config.session.jwks), { cooldownDuration: 30_000, cacheMaxAge: 6 * 3600_000 }) : null)
+
+  /**
+   * The account signed in on the website, from its session cookie, or null. Only for what a
+   * reader may see about their own account: tools are called with an AI client's token.
+   */
+  async function session(req) {
+    if (!sessionKeys || !config.session) return null
+    const token = String(req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith(SESSION_COOKIE + '='))?.slice(SESSION_COOKIE.length + 1)
+    if (!token) return null
+    try {
+      const { payload } = await jwtVerify(token, sessionKeys, { issuer: config.session.issuer, audience: SESSION_AUDIENCE, clockTolerance: 30 })
+      return payload.sub ? { account: payload.sub, cred: 'session' } : null
+    } catch { return null }
+  }
+
   const entitlements = jsonFile(config.stateDir, 'entitlements.json', () => ({ accounts: {} }))
   const profiles = jsonFile(config.stateDir, 'profiles.json', () => ({ accounts: {} }))
   const jwks = keySet || (config.mode !== 'off' && !verify ? createRemoteJWKSet(new URL(config.jwks), { cooldownDuration: 30_000, cacheMaxAge: 6 * 3600_000 }) : null)
@@ -185,7 +207,7 @@ export function createAuth(config, { verify, keySet, fetch: get = fetch, now = (
   }
 
   return {
-    mode: config.mode, config, identify, entitlementOf, remember,
+    mode: config.mode, config, identify, session, entitlementOf, remember,
     profiles: () => profiles.read(), entitlements: () => entitlements.read(), flush: () => writing,
   }
 }

@@ -67,7 +67,7 @@ export default {
     meetingsInfo: '金融会议议程和报告日期，含已公布的未来场次。',
     // ---- signing in (shown only when the build configures it: components/agent/signin.mjs)
     // ---- the connect steps once the endpoint asks everybody to sign in (VITE_AUTH_REQUIRED=1)
-    'auth.eyebrow': '免费 · 邮箱登录 · 通过 MCP 连接',
+    'auth.eyebrow': '邮箱登录 · 通过 MCP 连接',
     'auth.steps.workbuddy': '把下面这句话发到 WorkBuddy 的对话里，它会自己连上本站；要登录时，按它给的链接用邮箱登录。|问题可以换成你想查的，保留地址那半句即可。',
     'auth.steps.claude': '打开 Claude 的连接器设置，点 + Add，选 Add custom connector。|填入本站地址，点 Add。第一次连接会打开本站的登录页：输入邮箱、填验证码，再点同意。|在对话框左下角点 +，从「连接器」里打开它。免费版只能加一个自定义连接器。',
     'auth.steps.chatgpt': '打开 ChatGPT 的 Plugins 页面，点 +，选 Add custom MCP server。|名称填 AI + Finance Open Platform，Connection 填本站地址，认证选 OAuth；勾选风险提示，点 Create as a plugin，再安装，按提示用邮箱登录本站。|在对话里输入 @ 选中它。目前只有 Business、Enterprise 和 Edu 账号能添加，而且只能在网页版用。',
@@ -150,7 +150,7 @@ export default {
     newsInfo: 'Reports on the same event grouped together with summaries and source links.',
     papersInfo: 'Papers in the radar with methods, publication status and bilingual notes.',
     meetingsInfo: 'Finance conference programs and meeting dates, including upcoming sessions.',
-    'auth.eyebrow': 'Free · Sign in with e-mail · Connects over MCP',
+    'auth.eyebrow': 'Sign in with e-mail · Connects over MCP',
     'auth.steps.workbuddy': 'Send the message below in a WorkBuddy chat. It connects to this site; when it asks you to sign in, follow its link and sign in with your e-mail.|Change the question to yours; keep the part with the address.',
     'auth.steps.claude': 'Open Claude’s connector settings, click + Add and choose Add custom connector.|Enter this site’s address and click Add. The first time, this site’s sign-in page opens: enter your e-mail and the code, then approve.|In a chat, click + at the bottom left and turn it on under Connectors. Free plans can add one custom connector.',
     'auth.steps.chatgpt': 'Open ChatGPT’s Plugins page, click + and choose Add custom MCP server.|Name it AI + Finance Open Platform, enter this site’s address under Connection and choose OAuth. Accept the risk notice, click Create as a plugin, install it and sign in with your e-mail when asked.|Type @ in a chat to pick it. Only Business, Enterprise and Edu accounts can add one, on the web only.',

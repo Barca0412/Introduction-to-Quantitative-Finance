@@ -123,3 +123,66 @@ sudo journalctl -u finpaperradar-register -n 20
 回调地址只接受三种：本机地址（`127.0.0.1`、`localhost`、`[::1]`）、应用自己的协议（如 `cursor://`）、名单里的 https 主机（默认 `claude.ai`、`claude.com`、`chatgpt.com`）。其他 https 地址一律拒绝，否则任何人都能冒用别家的名字注册，把用户的登录结果收到自己的网站上。
 
 **撤下来**：删掉 Caddy 里那一段并重新加载，`sudo systemctl disable --now finpaperradar-register`。已经注册的应用留在 Logto 里，可以在控制台按名字后缀筛出来删。
+
+## 积分
+
+登录打开后（`FPR_AUTH_MODE` 是 optional 或 required），已登录的账号调用工具要扣积分：
+
+- 每个账号第一次出现时送 1000 点。想改这个数，在 `/etc/finpaperradar/auth.env` 里写 `FPR_POINTS_GRANT=…`。
+- 调用成功才扣，出错不扣。每种工具扣几点写在 `agent/points.mjs` 的 `COSTS` 里（现在是 1 到 3 点，等有真实用量后再调）。
+- 余额不够时，工具不执行，调用方收到一句说明（网页接口是 402）。现在还不能充值。
+- 没登录的调用不扣点。要让所有调用都扣点，把登录设成 required。
+- 查余额：AI 工具里问 `get_points`，或带着令牌请求 `/api/v1/account`。两者都不扣点。
+
+账本在 `/var/lib/finpaperradar/points.json`，每个账号一条：余额、送过多少、花了多少、调用次数。给某个账号加点：直接改这个文件里的 `balance`，服务两秒内会读到，不用重启。改之前先复制一份。
+
+每次扣点也记在调用记录里（`points` 是这次扣的，`points_left` 是扣完剩的）。
+
+这个账本是一个整体重写的文件，几千个账号以内没有问题。账号再多，或者开始收费以后，要换成数据库。
+
+## 网站自己的登录（只在登录服务那台服务器上装）
+
+读者在网站页面里的表单填邮箱和验证码就能登录，不用跳到登录服务的页面。`agent/account.mjs` 负责这件事：让登录服务发验证码、核对验证码、按邮箱找到或新建账号，然后给浏览器一个登录凭证（cookie）。账号和 AI 工具授权时用的是同一个。
+
+它和上面的注册服务一样要用登录服务的管理密钥，所以装在同一台服务器上，读同一个 `/etc/finpaperradar/register.env`。
+
+**1. 写配置文件** `/etc/finpaperradar/account.env`（这里面没有密钥）：
+
+```
+FPR_ACCOUNT_URL=https://网站的地址/account
+```
+
+网站和这个服务不在同一个域名下时再加两行：`FPR_ACCOUNT_ORIGINS=https://网站的地址` 和 `FPR_ACCOUNT_COOKIE_DOMAIN=hfthnu.com`。
+
+**2. 装系统服务**：
+
+```bash
+sudo sed "s|@NODE@|$(command -v node)|" /opt/finpaperradar/current/agent/deploy/finpaperradar-account.service | sudo tee /etc/systemd/system/finpaperradar-account.service >/dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable --now finpaperradar-account
+curl -s http://127.0.0.1:8734/healthz
+```
+
+应该回 `"sign_in":true`。第一次启动会在 `/var/lib/finpaperradar-account/` 里生成给登录凭证签名的钥匙，不要删：删了以后所有人都要重新登录。
+
+**3. 接转发**（Caddy 的写法，放在网站那一段里）：
+
+```
+@account path /account/api/*
+handle @account {
+	reverse_proxy 127.0.0.1:8734 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+```
+
+**4. 让 MCP 服务认这个登录凭证**（读者在网站上看自己的积分余额要用）。在 MCP 服务的 `/etc/finpaperradar/auth.env` 里加两行，然后重启 `finpaperradar`：
+
+```
+FPR_SESSION_JWKS=http://127.0.0.1:8734/account/api/keys
+FPR_SESSION_ISSUER=https://网站的地址/account
+```
+
+MCP 服务和这个服务不在同一台机器上时，`FPR_SESSION_JWKS` 写公开地址 `https://网站的地址/account/api/keys`。
+
+**限制**（都在内存里计数，重启清零）：一个邮箱一分钟一封验证码、一小时五封；一个网络一小时二十封；全站一天 300 封（`FPR_ACCOUNT_MAILS_PER_DAY`）；一个邮箱一刻钟内最多试八次验证码。日志里不记邮箱，只记账号编号和邮箱的域名。

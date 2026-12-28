@@ -19,6 +19,7 @@ import { resolve } from 'node:path'
 import { z } from 'zod'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createServer, message, VERSION, INSTRUCTIONS } from './mcp.mjs'
+import { createPoints, pointsConfig, costOf, COSTS, PointsError } from './points.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
 import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from './usage.mjs'
 import { createAuth, authConfig, AuthError, challenge, signInNote, protectedResource, SITE } from './auth.mjs'
@@ -183,7 +184,7 @@ export function whoOf(req) {
 }
 
 /** The request handler. `usage` is a createUsageLog(); `allowedHosts` limits the Host header; `auth` is a createAuth(). */
-export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }) } = {}) {
+export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }), points = null } = {}) {
   // Whatever goes wrong while reading the data is the service's fault (503), not the caller's (400).
   const ours = read => async (...args) => { try { return await read(...args) } catch (error) { error.unavailable = true; throw error } }
   const get = Object.assign(ours(source), { extra: ours(source.extra), names: ours(source.names) })
@@ -203,10 +204,16 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   /** Runs one tool and remembers what the privacy note says is remembered. */
   async function call({ name, args, via, req, isPrivate, meta, account }) {
     const started = performance.now()
-    let result, error
-    try { result = await query(get, name, args) } catch (e) { error = e }
+    // A signed-in account pays in points: checked before the tool runs, taken only when it succeeds.
+    const paying = points && account ? account.account : null
+    let result, error, charged
+    try {
+      if (paying) await points.require(paying, costOf(name))
+      result = await query(get, name, args)
+    } catch (e) { error = e }
+    if (paying && !error) charged = await points.charge(paying, name)
     usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
-      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account })
+      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account, points: charged })
     if (account && !isPrivate) auth.remember(account)
     if (error) throw error
     return result
@@ -218,8 +225,13 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     rest: { call: 'GET or POST ' + SITE + '/api/v1/<tool>', openapi: SITE + '/api/v1/openapi.json',
       example: SITE + '/api/v1/discover_papers?question=LLM+alpha+mining+out-of-sample&keywords=LLM,alpha+mining&has_code=true' },
     snapshot: SITE + '/data/v1/catalog.json', docs: SITE + '/agent/', privacy: privacyOf(auth.mode),
+    ...(points && { points: { new_account: points.grant, costs: COSTS, balance: SITE + '/api/v1/account', note: 'A signed-in account pays these points for each call that succeeds. Points cannot be topped up yet.' } }),
     tools: Object.entries(tools).map(([name, tool]) => ({ name, description: tool.description, input: schemas[name] })),
   })
+
+  /** What the signed-in account has left, and the price list. Asking costs nothing. */
+  const accountView = async account => ({ account: account.account, points: await points.balance(account.account), costs: COSTS,
+    note: 'Each call that succeeds costs the points listed under costs. Points cannot be topped up yet.' })
 
   async function mcp(req, res, isPrivate, account) {
     if (req.method !== 'POST') {
@@ -236,6 +248,15 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       run: (name, args, context) => call({ name, args, via: 'mcp', req, isPrivate, account,
         meta: Object.keys(context?._meta || {}).filter(k => k !== 'progressToken' && /^[\w./-]{1,60}$/.test(k)).slice(0, 8) }),
     })
+    if (points && account) {
+      server.registerTool('get_points', {
+        description: 'Points left on the signed-in account and what each tool costs. Asking costs nothing.',
+        inputSchema: {}, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      }, async () => {
+        const result = await accountView(account)
+        return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result }
+      })
+    }
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
     res.on('close', () => { transport.close().catch(() => {}); server.close().catch(() => {}) })
     for (const [key, value] of Object.entries(CORS)) res.setHeader(key, value)
@@ -248,6 +269,10 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     if (req.method !== 'GET' && req.method !== 'POST') throw new HttpError(405, 'Use GET or POST', { Allow: 'GET, POST, OPTIONS' })
     if (name === '' && req.method === 'GET') return send(res, 200, index(), { 'Cache-Control': 'public, max-age=300' })
     if (name === 'openapi.json' && req.method === 'GET') return send(res, 200, openapi(auth.mode), { 'Cache-Control': 'public, max-age=300' })
+    if (name === 'account' && points && req.method === 'GET') {
+      if (!account) throw new HttpError(401, signInNote(), { 'WWW-Authenticate': challenge(url.pathname) })
+      return send(res, 200, await accountView(account))
+    }
     if (!Object.hasOwn(tools, name)) throw new HttpError(404, 'Unknown tool. See ' + SITE + '/api/v1/ for the list.')
     const params = queryOf(req.url)
     const isPrivate = params.get('log') === 'off' || String(req.headers['x-usage-log']).toLowerCase() === 'off'
@@ -262,6 +287,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       send(res, 200, await call({ name, args, via: 'api', req, isPrivate, account }))
     } catch (error) {
       if (error instanceof HttpError) throw error
+      if (error instanceof PointsError) throw new HttpError(402, { error: error.message, points: error.points, docs: SITE + '/agent/' })
       if (error.unavailable) { console.error('data unavailable: ' + error.message); throw new HttpError(503, 'The data is temporarily unavailable. Try again shortly.') }
       throw new HttpError(/not found/i.test(error.message) ? 404 : 400, message(error))
     }
@@ -275,7 +301,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       if (url.pathname === '/healthz') {
         // No snapshot on disk (the site has not published one yet) is a state to report, not a crash.
         const names = await get.names().catch(() => [])
-        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode })
+        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode, points: Boolean(points) })
       }
       if (hosts && !hosts.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(421, 'This host name is not served here')
       if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end() }
@@ -301,6 +327,8 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
           if (!(error instanceof AuthError)) throw error
           refuse(error, 'invalid')
         }
+        // The balance page of the website: a reader signed in there has a session cookie, not a token.
+        if (!account && points && url.pathname.replace(/\/$/, '') === '/api/v1/account') account = await auth.session(req)
         if (!account && auth.mode === 'required') refuse(new AuthError(401, 'Sign-in required'), 'missing')
       }
       const wait = limited(req, account)
@@ -328,7 +356,9 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
   const config = authConfig(process.env)
   if (config.mode !== 'off' && !config.stateDir) throw new Error('FPR_STATE_DIR is required when sign-in is on (account profiles and plans are kept there)')
   const auth = createAuth(config)
-  const server = http.createServer(createApp(get, { usage, allowedHosts, auth }))
+  // Points go with sign-in: without accounts there is nobody to charge.
+  const points = config.mode !== 'off' ? createPoints({ stateDir: config.stateDir, ...pointsConfig(process.env) }) : null
+  const server = http.createServer(createApp(get, { usage, allowedHosts, auth, points }))
   server.requestTimeout = 30_000
   server.headersTimeout = 15_000
   await new Promise((ok, fail) => server.once('error', fail).listen(Number(port), host, ok))
@@ -337,7 +367,7 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
   // still starts and picks the snapshot up when the site publishes one.
   get.names().then(names => Promise.all(names.map(name => get(name))))
     .catch(error => console.error('no data yet: ' + error.message))
-  const stop = () => { server.close(() => Promise.all([usage.flush(), auth.flush()]).finally(() => process.exit(0))); server.closeIdleConnections?.() }
+  const stop = () => { server.close(() => Promise.all([usage.flush(), auth.flush(), points?.flush()]).finally(() => process.exit(0))); server.closeIdleConnections?.() }
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)
   return { listening: true, server, usage }

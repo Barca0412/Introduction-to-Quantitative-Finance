@@ -77,7 +77,7 @@ export const isEvent = row => EVENTS.has(row.tool)
 const idsOf = value => (Array.isArray(value) ? value.map(item => item?.id).filter(id => typeof id === 'string') : [])
 
 /** What one finished call looked like, ready to be written. */
-export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason }) {
+export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason, points }) {
   if (isPrivate) return { ts: now.toISOString(), tool, via, ok: !error, private: true }
   if (EVENTS.has(tool) && tool !== CONNECT) {
     return { ts: now.toISOString(), tool, via, client, ok: tool !== AUTH_REQUIRED && tool !== RATE_LIMITED, ...(reason && { reason }), ...accountFields(account), ...whoFields(who) }
@@ -109,6 +109,8 @@ export function entry({ tool, via, client, args = {}, result, error, ms, now = n
     ids: idsOf(items).slice(0, 20), ...(opened.length && { opened }),
     ...((task || result?.task_id) && { task: task || result.task_id }),
     ...(meta?.length && { meta }),
+    // Points taken for this call and what the account had left afterwards.
+    ...(points && { points: points.cost, points_left: points.balance }),
     ...accountFields(account),
     ...whoFields(who),
     ...(hello && { hello: Object.fromEntries(Object.entries(hello).filter(([, v]) => v)) }),
