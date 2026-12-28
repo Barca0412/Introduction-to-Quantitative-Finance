@@ -62,6 +62,8 @@ WORKERS = {"classify": 8, "english": 8, "news": 4, "study": 4}
 TIMEOUT = {"classify": 600, "english": 600, "news": 600, "study": 1500}
 # Long answers need room; the other jobs keep the endpoint's default, as in production.
 MAX_TOKENS = {"study": 32768}
+# A model activated minutes ago is refused by some of Ark's nodes and served by others: wait and ask again.
+NOT_OPEN_WAITS, NOT_OPEN_SECONDS = 15, 20.0
 
 _calls: "contextvars.ContextVar[List[Dict[str, Any]]]" = contextvars.ContextVar("calls")
 _job: "contextvars.ContextVar[str]" = contextvars.ContextVar("job")
@@ -82,6 +84,17 @@ class MeteredClient(LLMClient):
         self.budget, self.spent = budget, 0.0
 
     async def _post(self, upstream: LLMUpstream, messages: List[Dict[str, str]]) -> str:
+        for _ in range(NOT_OPEN_WAITS):
+            try:
+                return await self._ask(upstream, messages)
+            except FatalLLMError as exc:
+                if "ModelNotOpen" not in str(exc):
+                    raise
+                _calls.get()[-1]["not_open"] = True
+                await asyncio.sleep(NOT_OPEN_SECONDS)
+        return await self._ask(upstream, messages)
+
+    async def _ask(self, upstream: LLMUpstream, messages: List[Dict[str, str]]) -> str:
         job = _job.get()
         payload: Dict[str, Any] = {"model": upstream.model, "messages": messages, "temperature": 0.1, **upstream.thinking_off}
         if job in MAX_TOKENS:
@@ -118,7 +131,7 @@ class MeteredClient(LLMClient):
             raise FatalLLMError(f"API error {status}: {body[:300]}", refusal_reason(status, body))
         if json_mode and rejects_json_mode(status, body):
             self._no_json_mode.add(upstream.name)
-            return await self._post(upstream, messages)
+            return await self._ask(upstream, messages)
         if status >= 500:
             raise UpstreamServerError(f"API error {status}: {body[:300]}")
         raise RuntimeError(f"API error {status}: {body[:300]}")
@@ -249,13 +262,14 @@ def summarise(run: str, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         mine = [r for r in rows if r["job"] == job]
         if not mine:
             continue
-        calls = [c for r in mine for c in r["calls"]]
+        every = [c for r in mine for c in r["calls"]]
+        calls = [c for c in every if not c.get("not_open")]   # the account's state, not the model's
         good = [c for c in calls if "usage" in c]
         seconds = sorted(c["seconds"] for c in good)
         out["jobs"][job] = {
             "items": len(mine), "ok": sum(r["ok"] for r in mine),
             "first_try": sum(r["ok"] and r["tries"] == 1 for r in mine),
-            "requests": len(calls), "request_errors": len(calls) - len(good),
+            "requests": len(calls), "not_open": len(every) - len(calls), "request_errors": len(calls) - len(good),
             "prompt_tokens": sum(c["usage"].get("prompt_tokens") or 0 for c in good),
             "cached_tokens": sum((c["usage"].get("prompt_tokens_details") or {}).get("cached_tokens") or 0 for c in good),
             "completion_tokens": sum(c["usage"].get("completion_tokens") or 0 for c in good),
