@@ -212,7 +212,7 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-acts { margin-inline-start: auto; gap: 16px; }
   #site-header.on-home { background: var(--ink); color: var(--bg); border-block-end-color: rgba(247, 247, 247, 0.12); }
   /* 深色模式下 --ink 和 --bg 对调，这里固定成和首页封面一样的深底浅字 */
-  .dark #site-header.on-home { --ink: #07160f; --bg: #f7f7f7; }
+  .dark #site-header.on-home { --ink: #000; --bg: #f5f5f4; }
   #site-header.on-home .site-name, #site-header.on-home .theme-switch { color: var(--bg); }
   #site-header.on-home .site-name i { border-color: var(--accent); }
   /* 深绿顶栏上的地球：浅色线条，不用半透明灰（看不清） */
