@@ -68,3 +68,58 @@ sudo -u finpaperradar "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/sys
 
 - `systemctl status finpaperradar`、`journalctl -u finpaperradar -n 50`
 - `curl -s http://127.0.0.1:8732/healthz`：`ok` 是 `false` 说明还没读到网站数据；`usage_log_failures` 不是 0 说明记录写不进去。
+
+## 让只会自动注册的客户端也能登录（只在登录服务那台服务器上装）
+
+Codex、Claude Code 登录时用一个网址说明自己是谁，登录服务（Logto）认这种方式。DeepSeek Harness 这类客户端只会先向登录服务「注册」一个客户端再登录，Logto 没有注册接口，它们在打开登录页之前就放弃了。`agent/register.mjs` 补上这个接口：客户端来注册时，它在 Logto 里建一个不带密钥的公开应用，把应用编号回给客户端。
+
+MCP 规范在 2026 年 7 月的版本里已经把这种注册方式标为过渡方案，至少保留一年。所以这里只做了最小的一版：注册、重复注册时回同一个应用、限速、总数上限。没有自动清理。
+
+它是单独的一个服务，不放进 8732 那个在线服务里，因为它要拿 Logto 的管理密钥，而 Logto 1.47 的管理密钥只有「全部权限」一档。安装脚本不装它，手工做这几步：
+
+**1. 在 Logto 控制台建一个机器对机器的应用**，给它「Logto Management API access」角色。记下应用编号和密钥。
+
+**2. 写配置文件** `/etc/finpaperradar/register.env`，属主 root、权限 600：
+
+```sh
+FPR_AUTH_ISSUER=https://auth.hfthnu.com/oidc
+FPR_LOGTO_M2M_ID=应用编号
+FPR_LOGTO_M2M_SECRET=密钥
+```
+
+注册服务通过公开域名访问 Logto，不要改成 `127.0.0.1:3001`：Logto 按请求的地址生成说明，走本机地址得到的是一份写着本机地址的说明，注册服务会拒绝转发。其余设置都有默认值，见 `agent/register.mjs` 开头。
+
+**3. 装系统服务**：
+
+```sh
+sudo sed "s#@NODE@#$(command -v node)#" /opt/finpaperradar/current/agent/deploy/finpaperradar-register.service | sudo tee /etc/systemd/system/finpaperradar-register.service > /dev/null
+sudo systemctl daemon-reload
+sudo systemctl enable --now finpaperradar-register
+curl -s http://127.0.0.1:8733/healthz
+```
+
+**4. 在登录服务的域名上接两条转发**（Caddy 的写法，放在 `reverse_proxy 127.0.0.1:3001` 之前）：
+
+```
+@register path /.well-known/oauth-authorization-server/oidc /connect/register
+handle @register {
+	reverse_proxy 127.0.0.1:8733 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+```
+
+第一个地址是客户端最先去找的登录服务说明，Logto 自己在这个地址上回 404；注册服务在这里回 Logto 的说明原文，只多一行注册地址。Logto 原有的地址都不动。
+
+**检查**：
+
+```sh
+curl -s https://auth.hfthnu.com/.well-known/oauth-authorization-server/oidc | grep -o '"registration_endpoint":"[^"]*"'
+sudo journalctl -u finpaperradar-register -n 20
+```
+
+每次注册在日志里记一行：时间、应用名、回调地址的主机、来源地址、是新建还是复用。已注册的应用列表在 `/var/lib/finpaperradar-register/clients.json`，在 Logto 控制台里它们的名字后面带「(self-registered)」。
+
+回调地址只接受三种：本机地址（`127.0.0.1`、`localhost`、`[::1]`）、应用自己的协议（如 `cursor://`）、名单里的 https 主机（默认 `claude.ai`、`claude.com`、`chatgpt.com`）。其他 https 地址一律拒绝，否则任何人都能冒用别家的名字注册，把用户的登录结果收到自己的网站上。
+
+**撤下来**：删掉 Caddy 里那一段并重新加载，`sudo systemctl disable --now finpaperradar-register`。已经注册的应用留在 Logto 里，可以在控制台按名字后缀筛出来删。
