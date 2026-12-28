@@ -253,6 +253,18 @@ class AgentBatches(unittest.TestCase):
 
 
 class Dashboard(unittest.TestCase):
+    def test_session_stream_link(self):
+        live = "https://www.51xueshuo.com/#/viewLive?planCode=p1"
+        book = "https://x.edu.cn/book.pdf"
+        mk = lambda i, y, sid, u: {"id": i, "src": "cfam", "year": y, "date": f"{y}-10-30", "session": "s", "session_id": sid,
+                                    "title": i, "authors": [], "url": u, "keep": True}
+        store = {"items": [mk("a", 2022, "1", live), mk("b", 2022, "1", live), mk("c", 2022, "1", live),
+                           *[mk(f"d{k}", 2024, "2", book) for k in range(4)]]}
+        got = site_data.build_sessions(store, [{"id": "cfam", "name": "中国金融学年会", "name_en": "CFAM"}])["meetings"]
+        s22 = got["cfam-2022"]["sessions"][0]
+        self.assertEqual((s22.get("su"), [p.get("u") for p in s22["p"]], got["cfam-2022"]["shared"]), (live, [None] * 3, []))
+        self.assertEqual((got["cfam-2024"]["shared"], "su" in got["cfam-2024"]["sessions"][0]), ([book], False))
+
     def test_sessions_sharing_a_name(self):
         rows = [{"id": "a", "session": "公司金融与治理", "session_id": "15"}, {"id": "b", "session": "公司金融与治理", "session_id": "21"},
                 {"id": "c", "session": "公司金融与治理", "session_id": "21"}, {"id": "d", "session": "资产定价", "session_id": "3"},
