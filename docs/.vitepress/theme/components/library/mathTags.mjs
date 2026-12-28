@@ -534,12 +534,11 @@ const code = new Map(TAGS.map((tag, i) => [tag, String.fromCharCode(FIRST + i)])
 export const packTags = (html) => html.replace(MARK, (c) => `&#x${c.charCodeAt(0).toString(16)};`).replace(/<[^>]+>/g, (tag) => code.get(tag) || tag)
 export const unpackTags = (text) => text.replace(MARK, (c) => TAGS[c.charCodeAt(0) - FIRST])
 
-const packBlocks = (blocks) => blocks.map((block) => Object.fromEntries(Object.entries(block).map(([kind, html]) => [kind, packTags(html)])))
-/** What studyOf() gives (journalPaper.mjs), with its typeset texts packed. */
-export const packStudy = (study) => study && {
-  ...study, model: packBlocks(study.model),
-  theories: study.theories.map((t) => ({ ...t, use: packBlocks(t.use) })),
-  steps: study.steps.map((g) => ({ ...g, items: g.items.map((m) => ({ ...m, how: packBlocks(m.how) })) })),
+/** What studyOf() and fullData() give (journalPaper.mjs), with their typeset texts ({ html } and { math }) packed. */
+export function packStudy(v, key = '') {
+  if (typeof v === 'string') return key === 'html' || key === 'math' ? packTags(v) : v
+  if (Array.isArray(v)) return v.map((x) => packStudy(x))
+  return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, packStudy(x, k)])) : v
 }
 
 const deep = (fn) => function walk(v) {

@@ -100,15 +100,18 @@ export const ROLE_ORDER = ['dependent', 'explanatory', 'mechanism', 'moderator',
  * What a paper's page shows of the data read from its full text (one entry of detail.json), in the
  * page's language: { sample, period, filters, groups: [{ role, items }], controls, sources }.
  * A variable is { name, symbol, measure, page, coined }; `coined` marks a Chinese name the paper
- * does not use (it gave only a symbol or a definition). null without an entry.
+ * does not use (it gave only a symbol or a definition). An overseas paper's Chinese names are
+ * translations: `original` is the name as the paper writes it. null without an entry.
  */
-export function fullData(detail, code = 'zh') {
+export function fullData(detail, code = 'zh', tex = null) {
   if (!detail?.sample_zh) return null
+  const line = (text) => lineOf(text, tex)
   const pick = (o, key) => (zh(code) ? o[`${key}_zh`] : o[`${key}_en`]) || ''
-  const entry = (v) => ({ name: pick(v, 'name') || v.name_zh, symbol: v.symbol || '', measure: pick(v, 'measure'), page: v.page || 0, coined: zh(code) && v.named === 'model' })
+  const overseas = Boolean(detail.study?.version)
+  const entry = (v) => ({ name: pick(v, 'name') || v.name_zh, symbol: symbolOf(v.symbol, tex), measure: line(pick(v, 'measure')), page: v.page || 0, coined: zh(code) && !overseas && v.named === 'model', ...(zh(code) && overseas && v.name_en !== v.name_zh && v.name_en !== v.symbol ? { original: v.name_en } : {}) })
   return {
-    sample: pick(detail, 'sample') || detail.sample_zh, period: pick(detail, 'period'),
-    filters: (zh(code) ? detail.filters_zh : detail.filters_en) || [],
+    sample: line(pick(detail, 'sample') || detail.sample_zh), period: pick(detail, 'period'),
+    filters: ((zh(code) ? detail.filters_zh : detail.filters_en) || []).map(line),
     groups: ROLE_ORDER.map((role) => ({ role, items: (detail.variables || []).filter((v) => v.role === role).map(entry) })).filter((g) => g.items.length),
     controls: (detail.controls || []).map(entry),
     sources: (detail.sources || []).map((s) => ({ name: s.name, provides: pick(s, 'provides'), page: s.page || 0 })),
@@ -120,6 +123,44 @@ export const STEP_ORDER = ['estimation', 'baseline', 'identification', 'robustne
 
 const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const MATH = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
+const typesetter = (tex) => (source, display) => {
+  try { if (tex) return tex(source.trim(), display) } catch { /* shown as written */ }
+  return `<code class="pp-tex">${escapeHtml(source.trim())}</code>`
+}
+
+// In a sentence of plain text a dollar sign is as often a sum of money ("between $50 and $200") as the start
+// of a symbol ("$g^*$"): a symbol has no blank just inside its dollar signs and does not begin like an amount.
+const SYMBOL = /\$(?!\s)([^$\n]*[^$\s])\$/y
+const AMOUNT = /^\d[\d,.]*(?:[\s)\]%;:–—-]|[a-z]|$)/i
+
+/**
+ * A sentence shown on one line (a question, a hypothesis, a sample, how a variable is measured): the text
+ * itself, or { html } with its symbols typeset when it has any. `tex` as for richBlocks.
+ */
+export function lineOf(text, tex = null) {
+  const source = String(text || '')
+  if (!source.includes('$')) return source
+  let html = ''
+  let found = false
+  for (let at = 0; at < source.length;) {
+    const next = source.indexOf('$', at)
+    if (next < 0) { html += escapeHtml(source.slice(at)); break }
+    html += escapeHtml(source.slice(at, next))
+    SYMBOL.lastIndex = next
+    const m = SYMBOL.exec(source)
+    const money = m && AMOUNT.test(m[1]) && !m[1].includes('\\') && !/^\d[\d,.]*$/.test(m[1])
+    if (m && !money) { found = true; html += typesetter(tex)(m[1], false); at = next + m[0].length } else { html += '$'; at = next + 1 }
+  }
+  return found ? { html } : source
+}
+// A variable's symbol: typeset when it is written in LaTeX ("\hat{P}_{k,t}", "Tax_ratio_{it}"), as it is otherwise or when it cannot be.
+const symbolOf = (symbol, tex) => {
+  if (!/\\[a-zA-Z]|[_^]\{/.test(symbol || '')) return lineOf(symbol, tex)
+  const source = symbol.replace(/^\$+|\$+$/g, '').replace(/(?<!\\)[&$]/g, '\\$&')
+  const named = /\\(?:text|math|operatorname)/.test(source) ? source
+    : source.replace(/(?<![\\a-zA-Z])[a-zA-Z]{2,}(?:_[a-zA-Z]{2,})*/g, (word) => `\\mathit{${word.replace(/_/g, '\\_')}}`)
+  try { return { html: tex(named, false) } } catch { return symbol }
+}
 
 /**
  * A text with paragraphs and LaTeX (the theory, the model and the methods of a paper read in full)
@@ -130,10 +171,7 @@ const MATH = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g
  * or when it throws, the source is shown as it was written.
  */
 export function richBlocks(text, tex = null) {
-  const typeset = (source, display) => {
-    try { if (tex) return tex(source.trim(), display) } catch { /* shown as written */ }
-    return `<code class="pp-tex">${escapeHtml(source.trim())}</code>`
-  }
+  const typeset = typesetter(tex)
   const words = (s) => escapeHtml(s).replace(/\n/g, '<br>')
   const blocks = []
   for (const paragraph of String(text || '').split(/\n{2,}/)) {
@@ -155,23 +193,27 @@ export function richBlocks(text, tex = null) {
  * What a paper's page shows of what was read from its full text about the study itself (the
  * `study` of one entry of detail.json), in the page's language:
  * { question, object, theories: [{ name, use, page, coined }], model, hypotheses: [{ label, text, page }],
- *   contributions: [text], steps: [{ step, items: [{ name, how }] }] }.
- * A hypothesis is the paper's own sentence on the Chinese page and its translation elsewhere.
+ *   contributions: [text], steps: [{ step, items: [{ name, how }] }], version, differs }; a text is what lineOf() gives.
+ * A hypothesis is the paper's own sentence on the page in the paper's language, its translation on
+ * the other. `version` ({ kind, dated, uncompared }) is there for overseas papers only: which version was read,
+ * and `differs` is where the published abstract says something else than that version.
  * null without an entry.
  */
 export function studyOf(detail, code = 'zh', tex = null) {
   const study = detail?.study
   if (!study?.methods?.length) return null
+  const line = (text) => lineOf(text, tex)
   const pick = (o, key) => (zh(code) ? o[`${key}_zh`] : o[`${key}_en`]) || ''
   // English names come as the model wrote them, some in lower case: a name on a line of its own starts with a capital.
   const named = (o) => { const name = pick(o, 'name') || o.name_zh || ''; return zh(code) ? name : name.charAt(0).toUpperCase() + name.slice(1) }
-  const methods = study.methods.map((m) => ({ step: STEP_ORDER.includes(m.step) ? m.step : 'other', name: named(m), how: richBlocks(pick(m, 'how'), tex) }))
+  const methods = study.methods.map((m) => ({ step: STEP_ORDER.includes(m.step) ? m.step : 'other', name: line(named(m)), how: richBlocks(pick(m, 'how'), tex) }))
   return {
-    question: pick(study, 'question'), object: pick(study, 'object'), model: richBlocks(pick(study, 'model'), tex),
-    theories: (study.theories || []).map((t) => ({ name: named(t), use: richBlocks(pick(t, 'use'), tex), page: t.page || 0, coined: zh(code) && t.named === 'model' })),
-    hypotheses: (study.hypotheses || []).map((h) => ({ label: h.label, text: zh(code) ? h.zh : h.en || h.zh, page: h.page || 0 })),
-    contributions: (zh(code) ? study.contributions_zh : study.contributions_en) || [],
+    question: line(pick(study, 'question')), object: line(pick(study, 'object')), model: richBlocks(pick(study, 'model'), tex),
+    theories: (study.theories || []).map((t) => ({ name: line(named(t)), use: richBlocks(pick(t, 'use'), tex), page: t.page || 0, coined: zh(code) && !study.version && t.named === 'model' })),
+    hypotheses: (study.hypotheses || []).map((h) => ({ label: h.label, text: line(zh(code) ? h.zh : h.en || h.zh), page: h.page || 0 })),
+    contributions: ((zh(code) ? study.contributions_zh : study.contributions_en) || []).map(line),
     steps: STEP_ORDER.map((step) => ({ step, items: methods.filter((m) => m.step === step) })).filter((g) => g.items.length),
+    version: study.version ? { kind: study.version.kind, dated: study.version.dated || '', uncompared: Boolean(study.version.uncompared) } : null, differs: line(pick(study, 'differs')),
   }
 }
 

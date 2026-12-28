@@ -70,6 +70,8 @@ ROLES = {"dependent": "被解释变量", "explanatory": "核心解释变量", "m
 HEADING = re.compile(r"^\s*(?:[（(]?[一二三四五六七八九十]+[）)、．.]|\d+\.\d+(?:\.\d+)*\s)\s*(\S.{0,24})$", re.M)
 TOP_HEADING = re.compile(r"^\s*[一二三四五六七八九十]+、\s*(\S.{0,24})$", re.M)
 # Headings that open the research design, best first.
+# A section heading of an English paper that opens its data or design: "3. Data", "III. Data and Sample", "4.1 Empirical design".
+HEADING_EN = re.compile(r"^\s*(?:[IVX]+\.?|\d+(?:\.\d+)*\.?)\s+[^\n]{0,40}\b(?:data|sample|empirical (?:design|strategy|method)|research design|methodology)\b[^\n]{0,40}$", re.M | re.I)
 HEADING_WORDS = [re.compile(p) for p in (r"数据|样本", r"研究设计|实证设计|实证策略|识别策略", r"模型设定|模型构建|变量")]
 ENDING = re.compile(r"^\s*[一二三四五六七八九十]+、\s*[^\n]{0,10}(?:结论|结语|总结|启示)[^\n]{0,12}$|^\s*参\s*考\s*文\s*献\s*$", re.M)
 # Sentences that say where the data come from or which years they cover.
@@ -101,6 +103,18 @@ def clean(text: str) -> str:
     return unicodedata.normalize("NFKC", text.translate(GLYPHS))
 
 
+LIGATURES = [(r"(?<=[a-z-])¤ ?(?=[a-z])", "ff"), (r"(?<=[a-z-])¢ ?(?=[a-z])", "ffi"),
+             (r"(?<=[a-z])(?:…|\.\.\.)(?=[a-z])", "fi"), (r"(?<![a-z])‡(?=[a-z])", "fl"),
+             ("\x1b", "ff"), ("\x1c", "fi"), ("\x1d", "fl"), ("\x1e", "ffi"), ("\x1f", "ffl")]  # TeX's own font positions
+
+
+def ligatures(text: str) -> str:
+    """The joined letters some English papers' fonts turn into signs: "tender-o¤er", "coe¢ cient", "signi…cant"."""
+    for sign, letters in LIGATURES:
+        text = re.sub(sign, letters, text)
+    return text
+
+
 def pdf_pages(path: Path) -> List[str]:
     """The PDF's text, one string per page (pdftotext, in reading order)."""
     out = subprocess.run(["pdftotext", "-enc", "UTF-8", str(path), "-"], capture_output=True, timeout=120, check=True)
@@ -130,7 +144,11 @@ TEXT_FIXES: Dict[str, Callable[[str], str]] = {"jmsc": spaced_numbers}
 
 
 def read_pages(path: Path) -> List[str]:
-    return [tidy(clean(page)) for page in path.read_text(encoding="utf-8").split("\f")]
+    pages = [clean(page) for page in path.read_text(encoding="utf-8").split("\f")]
+    text = "".join(pages)
+    if len(re.findall(r"[一-鿿]", text)) < 0.01 * len(text):  # an English paper: its lines end between words, tidy() would join them
+        return pages
+    return [tidy(page) for page in pages]
 
 
 def _marked(pages: List[str]) -> str:
@@ -156,7 +174,8 @@ def _design_start(text: str) -> Optional[int]:
 def design_page(pages: List[str]) -> int:
     """The page the research design begins on (1 when it cannot be told)."""
     text = _marked(pages)
-    start = _design_start(text)
+    english = next((m.start() for m in HEADING_EN.finditer(text) if m.start() > 4000), None)  # past the first page
+    start = _design_start(text) or english
     return max(text.count(PAGE_MARK.split("{")[0], 0, start), 1) if start else 1
 
 
@@ -244,6 +263,24 @@ Rules:
   and "controls" is []. A paper without any data (pure theory, a review): "" for every text and [] for every list."""
 
 
+# Added to instructions() for a paper written in English.
+ENGLISH = """
+
+This paper is written in English. Where the text above speaks of a Chinese paper, this holds instead:
+- The text file is the whole paper with its appendices, page by page, taken from a PDF. Definitions of variables often stand
+  in an appendix after the references: read to the last page.
+- name_en of every variable and control is copied as the paper writes it (it is checked against the text); name_zh is your
+  Chinese translation. A source's name is copied as the paper writes it (CRSP, Compustat, Morningstar Direct).
+- Every *_zh field is your Chinese rendering of what the paper states: natural, precise Chinese as a finance scholar writes
+  it, with the established Chinese terms. Every *_en field stays in the paper's own words or close to them.
+- Numbers stay in the paper's digits (1999, 12,345, 1%). A number the paper writes in words ("five", "two-thirds") is written
+  in words in Chinese too (五、三分之二), never as digits. An amount in million or billion may be written in 万 or 亿
+  ($2.5 billion: 25 亿美元).
+- A measure says how the variable is computed: numerator, denominator, window, unit, transformation, data. "本国减美国" or
+  "取自某文献" alone is not a measure: say what is subtracted or taken, or leave it "" when the paper does not say.
+- The quote is one English sentence copied character for character, at most 250 characters."""
+
+
 def _letters(text: str) -> str:
     return re.sub(r"[^0-9a-z一-鿿]", "", clean(text or "").casefold())
 
@@ -295,11 +332,28 @@ def _run_together(text: str) -> set:
     return found - {""}
 
 
-class _Paper:
-    """The paper's text in the forms the checks compare against."""
+MONTHS = "January February March April May June July August September October November December".split()
 
-    def __init__(self, pages: List[str]):
-        self.pages = pages
+
+def _in_chinese(figure: str, unit: str) -> set:
+    """The digits Chinese writes for an amount an English paper gives in thousands, millions, billions or trillions:
+    "$2.5 billion" is 25 亿, "1.2 million" 120 万, "3 trillion" 3 万亿 or 30000 亿."""
+    value = Decimal(figure) * {"th": 10 ** 3, "mi": 10 ** 6, "mn": 10 ** 6, "bi": 10 ** 9, "bn": 10 ** 9,
+                               "tr": 10 ** 12, "tn": 10 ** 12}[unit.lower()[:2]]
+    found = set()
+    for scale in (10 ** 4, 10 ** 8, 10 ** 12):
+        if value >= scale / 100:
+            found |= set(re.findall(r"\d+", format((value / scale).normalize(), "f")))
+    return found
+
+
+class _Paper:
+    """The paper's text in the forms the checks compare against. An English paper (english=True) is compared word by
+    word where a Chinese one is compared by pairs of characters: nearly every pair of letters is in any English text."""
+
+    def __init__(self, pages: List[str], english: bool = False):
+        pages = [ligatures(p) for p in pages] if english else pages
+        self.pages, self.english = pages, english
         self.page_letters = [_letters(p) for p in pages]
         self.letters = "".join(self.page_letters)
         self.pairs = _bigrams("".join(pages))
@@ -307,8 +361,12 @@ class _Paper:
         # Whole numbers as the paper writes them: "5" is not in a paper for having "2015" in it. Read three ways,
         # since a count can be written "13,591", and a table or a line break can put spaces inside or between numbers.
         text = clean("".join(pages))
-        joined = re.sub(r"(?<=\d)[,，](?=\d{3}(?!\d))", "", text)
+        # An English paper's counts can come out with spaces at the comma: "1, 380, 334" in a formula, "58 ,335".
+        comma = r"(?<=\d) ?,\s?(?=\d{3}(?!\d))" if english else r"(?<=\d)[,，](?=\d{3}(?!\d))"
+        joined = re.sub(comma, "", text)
         self.numbers = set(re.findall(r"\d+", text)) | set(re.findall(r"\d+", joined)) | set(re.findall(r"\d+", re.sub(r"\s+", "", joined)))
+        if english:  # "≥ 20,000" with a footnote's number set against it comes out as "20,00036".
+            self.numbers |= {n.replace(",", "") for n in re.findall(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?=\d{1,2}(?!\d))", text)}
         # A journal that writes thousands with a space ("388 729"): the number, and its groups. In a table the PDF text
         # can run it into the next cell ("219 8260.8016" is 219 826 and 0.8016), so a decimal may follow directly.
         for spaced in re.findall(r"(?<![\d.])\d{1,3}(?: \d{3})+(?=\D|$|\d\.\d)", text):
@@ -319,15 +377,36 @@ class _Paper:
         # "5万名投资者" is "50,000 investors" in English: the same amount in the other language's units.
         for figure, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(万|亿)", joined):
             self.numbers |= _in_english(figure, unit)
+        if english:
+            self.words = {w[:6] for w in re.findall(r"[a-z]{3,}", re.sub(r"-\s*\n\s*", "", text).casefold())}
+            self.numbers |= {str(n) for n, month in enumerate(MONTHS, 1) if month in text or month[:3] in text}
+            for figure, unit in re.findall(r"(\d+(?:\.\d+)?)[\s-]*(thousand|million|billion|trillion|(?:mn|bn|tn|mil|bil|mio)\b)", joined, re.I):
+                self.numbers |= _in_chinese(figure, unit)
+
+    def share(self, text: str) -> float:
+        """How many of an English text's words the paper has (their first six letters: "clustered" for "clustering")."""
+        words = re.findall(r"[a-z]{3,}", clean(text).casefold())
+        return sum(w[:6] in self.words for w in words) / len(words) if words else 0.0
 
     def has(self, name: str) -> bool:
         wanted = _letters(name)
-        return bool(wanted) and wanted in self.letters
+        if self.english and wanted.isalpha() and len(wanted) < 5:  # "age" is not in a paper for having "average" in it
+            spelled = r"[^0-9a-z]{0,2}".join(wanted)  # "I/B/E/S", "R&D"
+            return any(re.search(rf"(?<![a-z]){spelled}(?![a-z])", clean(p).casefold()) for p in self.pages)
+        return bool(wanted) and (wanted in self.letters or self.english and self._over_page_end(wanted))
+
+    def _over_page_end(self, wanted: str) -> bool:
+        """A name cut by the end of a page, where a footnote stands between its two parts."""
+        return any(after.startswith(wanted[cut:]) and wanted[:cut] in before
+                   for cut in range(4, len(wanted) - 4)
+                   for before, after in zip(self.page_letters, self.page_letters[1:]))
 
     def near(self, name: str) -> bool:
         """A name the paper does not write as such but whose wording is the paper's: at least three quarters of
         its pairs of characters are in the paper ("被并购企业技术水平" for 被并购企业的技术水平). A variable
         the paper does not have ("股价崩盘风险" in a paper on green bonds) fails this."""
+        if self.english:
+            return self.share(name) >= 0.9
         pairs = _bigrams(name)
         return len(pairs) >= 3 and sum(pair in self.pairs for pair in pairs) >= 0.75 * len(pairs)
 
@@ -370,14 +449,15 @@ def _named(entry: Any, where: str, paper: _Paper) -> Dict[str, Any]:
         raise tag.TagError(f"{where}: every entry needs name_zh and name_en")
     symbol = tag._text(entry, "symbol")
     symbol = symbol if symbol and len(symbol) <= NAME_MAX and len(_letters(symbol)) >= 2 and paper.has(symbol) else ""
-    if not paper.has(zh) and not symbol and not paper.near(zh):
-        raise tag.TagError(f"{where}: neither the name nor a symbol is written in the paper: {zh}")
+    written = en if paper.english else zh  # the name as the paper writes it; the other one is a translation
+    if not paper.has(written) and not symbol and not paper.near(written):
+        raise tag.TagError(f"{where}: neither the name nor a symbol is written in the paper: {written}")
     out: Dict[str, Any] = {"name_zh": zh, "name_en": en}
     if symbol:
         out["symbol"] = symbol
-    if not paper.has(zh):
+    if not paper.has(written):
         out["named"] = "model"
-    page = paper.page(zh) or paper.page(symbol)
+    page = paper.page(written) or paper.page(symbol)
     if page:
         out["page"] = page
     return out
@@ -389,7 +469,7 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
         raise tag.TagError("the answer is not a JSON object")
     if not tag.same_title(raw.get("title"), item["title"]):
         raise tag.TagError("title does not match the paper with this id")
-    paper = _Paper(pages)
+    paper = _Paper(pages, tag.language(item) == "en")
     out: Dict[str, Any] = {}
     for key in ("sample", "period"):
         zh, en = _pair(raw, key, "", paper)
@@ -419,8 +499,8 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
         if not isinstance(entry, dict):
             raise tag.TagError("sources must be objects")
         name = tag._text(entry, "name")
-        if not name or len(name) > NAME_MAX:
-            raise tag.TagError("sources: every entry needs a name")
+        if not name or len(name) > NAME_MAX * (3 if paper.english else 1):
+            raise tag.TagError("sources: every entry needs a name (a short one)")
         parts = [part for part in re.split(r"[（()）]", name) if len(_letters(part)) >= 2]  # "万得数据库(Wind)": either form
         if not paper.has(name) and not any(paper.has(part) for part in parts):
             raise tag.TagError(f"sources: name not written in the paper: {name}")
@@ -434,7 +514,7 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
         quote = ""
     wanted = _letters(quote)
     # Every number and name is checked on its own, so a quote that is not word for word is left out, not a reason to reject.
-    if quote and len(quote) <= QUOTE_MAX and len(wanted) >= QUOTE_MIN and wanted in paper.letters:
+    if quote and len(quote) <= QUOTE_MAX * (2 if paper.english else 1) and len(wanted) >= QUOTE_MIN and wanted in paper.letters:
         out["quote"] = quote
         page = paper.page(quote) or paper.page(quote, QUOTE_MIN)  # over a page break: where it starts
         if page:
@@ -589,20 +669,21 @@ def export_batches(items: List[Dict[str, Any]], texts: Dict[str, List[str]], dir
         n += 1
         papers = []
         for it in items[start:start + size]:
-            name = f"paper_{Path(index[it['id']]).stem}.txt"
-            (directory / name).write_text(design_text(texts[it["id"]]) + "\n", encoding="utf-8")
+            english = tag.language(it) == "en"
+            name = f"{'full' if english else 'paper'}_{Path(index[it['id']]).stem}.txt"
+            (directory / name).write_text((_marked(texts[it["id"]]).strip() if english else design_text(texts[it["id"]])) + "\n", encoding="utf-8")
             paper = {"id": it["id"], "title": it["title"], "text_file": str(directory / name)}
             if it["id"] in before:
                 paper["rejected_before"] = f"Your earlier answer for this paper was rejected: {before[it['id']]}. Answer again in full, with this fixed."
             papers.append(paper)
         (directory / f"batch_{label}{n:03d}.json").write_text(json.dumps(
-            {"instructions": instructions(), "answer_file": str(directory / f"answer_{label}{n:03d}.json"),
+            {"instructions": instructions() + (ENGLISH if any(tag.language(it) == "en" for it in items[start:start + size]) else ""), "answer_file": str(directory / f"answer_{label}{n:03d}.json"),
              "answer_format": '{"answers": [one object per paper, in the order given]}', "papers": papers},
             ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return n
 
 
-STUDY_KEYS = ("question_zh", "theories", "hypotheses", "methods")  # an answer to study.py's question, not to this one
+STUDY_KEYS = ("question_zh", "theories", "hypotheses", "methods", "unusable")  # an answer to study.py's question, not to this one
 
 
 def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory: Path, by: str) -> Dict[str, int]:
@@ -630,7 +711,7 @@ def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory
                 if item["id"] not in kept:
                     rejected[item["id"]] = {"file": path.name, "id": item["id"], "title": item["title"], "why": str(exc), "answer": raw}
                 continue
-            item["data_full"] = {"v": VERSION, **data, "from": "journal-pdf", "by": by}
+            item["data_full"] = {"v": VERSION, **data, "from": "open-pdf" if tag.language(item) == "en" else "journal-pdf", "by": by}
             kept.add(item["id"])
             rejected.pop(item["id"], None)
     got["kept"], got["rejected"] = len(kept), len(rejected)

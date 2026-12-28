@@ -46,6 +46,7 @@ VERSION = 2             # of what item["study_full"] holds; 2: paragraphs and La
 TEXT_MAX_CHARS = 80000  # characters of a paper given to the model; longer ones are cut at the end
 LIMITS = {"theories": 8, "hypotheses": 14, "contributions": 6, "methods": 24}
 COPIED, GROUNDED = 0.8, 0.6
+ENGLISH_GROUNDED = 0.8
 # The parts of an empirical paper's analysis, in the order a page shows them.
 STEPS = {"estimation": "测算与估计方法", "baseline": "基准模型", "identification": "识别与内生性处理", "robustness": "稳健性检验",
          "mechanism": "机制检验", "heterogeneity": "异质性分析", "further": "进一步分析", "other": "其他"}
@@ -145,6 +146,35 @@ Rules:
 - The text comes from a PDF: it contains running heads, footnotes, table fragments and formulas in pieces. Read past them.""" + LAYOUT
 
 
+# Which version of an overseas paper was read: the published one is often behind a paywall, so what authors and
+# institutions make public is read, and the page says which version that is.
+KINDS = ("published", "accepted", "working")
+ENGLISH = r"""
+
+This paper is written in English. Where the text above speaks of a Chinese paper, this holds instead:
+- The text file is the whole paper with its appendices. Read past the reference list: proofs, variable definitions and further
+  tables often stand after it.
+- *_en fields are in the paper's own words or close to them, and names of theories (name_en), labels and hypotheses (en) are
+  copied from the paper: they are checked against its text. *_zh fields are your Chinese rendering: natural, precise Chinese
+  as a finance scholar writes it, with the established Chinese terms, not word for word.
+- A paper that states no labelled hypothesis or prediction: []. "Prediction 1", "Proposition 2" of a paper that then tests
+  them are hypotheses; propositions of a pure theory paper belong in the model.
+- Numbers stay in the paper's digits. A number the paper writes in words is written in words in Chinese too (五 for five),
+  never as digits. An amount in million or billion may be written in 万 or 亿 ($2.5 billion: 25 亿美元).
+  In the texts that may hold LaTeX write an amount in dollars as USD 25,000, in Chinese 25,000 美元: a $ sign there begins a symbol.
+- A paper in econometrics or statistics: the estimator or test it proposes, its assumptions and its main theorems go in the
+  model; the estimation steps, the simulation design and results and the empirical application are methods.
+
+Add two things to the answer object:
+  "version": {"kind": "published" (the journal's own typeset article), "accepted" (says it is accepted or forthcoming) or
+              "working" (any other manuscript), "dated": "the date or the number and date the file prints on its first pages,
+              copied (October 2, 2024; NBER Working Paper 31234, May 2023); "" when it prints none"},
+  "differs_zh": "where the abstract in the batch file (journal_abstract, as published) says something else than this version:
+              another sample or period, other data, other estimates or another conclusion, in Chinese, one or two sentences;
+              "" when they agree or no abstract is given", "differs_en": "the same in English"
+When this file is plainly another study than the published one (another question, other main data, its main finding changed),
+or not the paper with this title and these authors, do not describe it: give only {"id": …, "title": …, "unusable": "why, in one sentence"}."""
+
 GRAM = 5
 
 
@@ -170,6 +200,8 @@ WIDE = {",": "，", ";": "；", ":": "：", "?": "？", "!": "！"}
 
 MATH = re.compile(r"\$\$.+?\$\$|\$[^$\n]+?\$", re.S)     # an equation on its own, or a symbol in a sentence
 RICH_MAX = 6000
+# "$2.5 billion", "$25,000 per loan": a $ that is a dollar sign, where these texts keep $ for symbols.
+AMOUNT = re.compile(r"(?<![\$\w}])(?:US)?\$(\d[\d,]*(?:\.\d+)?(?=\s?(?:thousand|million|billion|trillion|bn|万|亿)|\s+(?:per|in|and|or|to|for|of|at|on|a|an|is|was)\b))")
 # LaTeX commands that begin with "n": in a JSON file "\nu" written with one backslash is a line break and a "u".
 N_COMMANDS = {"nu", "nabla", "neq", "ne", "ni", "not", "notin", "neg", "nmid", "nleq", "ngeq", "nolimits", "nonumber"}
 
@@ -183,7 +215,8 @@ def fix_escapes(raw: str) -> str:
         if c in '"\\/' or (c == "u" and re.match(r"[0-9a-fA-F]{4}", rest)):
             return match.group(0)
         if c == "n":
-            return "\\\\n" if word in N_COMMANDS else match.group(0)
+            begins = word in ("ni", "ne") and raw[:match.start()].endswith("\\n")  # a new paragraph that begins with the symbol i or e
+            return "\\\\n" if word in N_COMMANDS and not begins else match.group(0)
         if c in "bfrt" and len(word) < 2:
             return match.group(0)
         return "\\\\" + c
@@ -209,7 +242,7 @@ def _rich(raw: Dict[str, Any], key: str, where: str, paper: fulltext._Paper, req
     def laid_out(text: str) -> str:
         lines = [line.strip() for line in text.replace("\r", "").split("\n")]
         return re.sub(r"\n{2,}", "\n\n", "\n".join(lines)).strip()
-    zh, en = laid_out(tag._text(raw, f"{key}_zh")), laid_out(tag._text(raw, f"{key}_en"))
+    zh, en = (AMOUNT.sub(r"USD \1", laid_out(tag._text(raw, f"{key}_{lang}"))) for lang in ("zh", "en"))
     if bool(zh) != bool(en):
         raise tag.TagError(f"{where}{key}_zh and {key}_en: give both or neither")
     if required and not zh:
@@ -221,6 +254,8 @@ def _rich(raw: Dict[str, Any], key: str, where: str, paper: fulltext._Paper, req
             raise tag.TagError(f"{where}{name}: a $ without its partner: an equation stands between $$ and $$, a symbol between $ and $")
         for match in MATH.finditer(text):
             body = match.group(0).strip("$").strip()
+            if re.match(r"\d", body) and re.search(r"[A-Za-z]{3,}\s+[A-Za-z]{2,}", re.sub(r"\\[A-Za-z]+(\{[^{}]*\})?", "", body)):
+                raise tag.TagError(f"{where}{name}: write an amount in dollars as USD 25,000, a $ begins a symbol: ${body[:40]}")
             if not body or body.count("{") != body.count("}") or re.search(rf"[{HAN}]", body) or re.search(r"[\x00-\x08\x0b-\x1f]", body):
                 raise tag.TagError(f"{where}{name}: not a LaTeX equation: {body[:40]}")
     if zh.count("$$") != en.count("$$"):
@@ -228,6 +263,9 @@ def _rich(raw: Dict[str, Any], key: str, where: str, paper: fulltext._Paper, req
     # In an equation a single digit is an index (the 0 of a constant, the 1 of a lag), not a figure of the paper.
     written = fulltext._numbers(MATH.sub(" ", zh)) + [n for m in MATH.findall(zh) for n in fulltext._numbers(m) if len(n) >= 2]
     missing = [n for n in written if n not in paper.numbers] + [n for n in fulltext._numbers(en) if len(n) >= 3 and n not in paper.numbers]
+    # The PDF text runs a power into its base: 0.097^2 comes out as 0.0972.
+    powers = {base: base + power for base, power in re.findall(r"(\d+)\}?\^\{?([23])(?!\d)", zh)}
+    missing = [n for n in missing if powers.get(n) not in paper.numbers]
     if missing:
         raise tag.TagError(f"{where}{key}: numbers not written in the paper: {', '.join(dict.fromkeys(missing))}")
     return zh, en
@@ -243,7 +281,10 @@ def _marks(value: Any, key: str = "") -> Any:
 
 
 def grounded(text: str, paper: fulltext._Paper) -> bool:
-    """A sentence of the model's that is largely in the paper's words: most of its pairs of characters are the paper's."""
+    """A sentence of the model's that is largely in the paper's words: most of its pairs of characters are the paper's
+    (of an English paper, most of its words)."""
+    if paper.english:
+        return paper.share(text) >= ENGLISH_GROUNDED
     pairs = fulltext._bigrams(text)
     return len(pairs) >= 3 and sum(pair in paper.pairs for pair in pairs) >= GROUNDED * len(pairs)
 
@@ -255,18 +296,46 @@ def _entries(raw: Dict[str, Any], key: str) -> List[Any]:
     return value
 
 
+def _version(raw: Dict[str, Any], item: Dict[str, Any], paper: fulltext._Paper) -> Dict[str, Any]:
+    """Which version of an overseas paper was read, and where the published abstract says something else. The abstract is
+    the stored one, or, where the journal's data has none, the one the answer brings along as "published_abstract"; that
+    text is compared with, not stored. Without either, the version is marked as not compared."""
+    published = " ".join(filter(None, (item.get("abstract"), item.get("abstract_zh"), tag._text(raw, "published_abstract"))))
+    version = raw.get("version") if isinstance(raw.get("version"), dict) else {}
+    kind, dated = str(version.get("kind") or "").strip().lower(), tag._text(version, "dated")
+    if kind not in KINDS:
+        raise tag.TagError(f"version: kind must be one of {', '.join(KINDS)} (got {kind or 'nothing'})")
+    if dated and (len(dated) > 80 or not paper.has(dated)):
+        raise tag.TagError(f"version: dated is not copied from the paper: {dated}")
+    zh, en = tag._text(raw, "differs_zh"), tag._text(raw, "differs_en")
+    if bool(zh) != bool(en):
+        raise tag.TagError("differs_zh and differs_en: give both or neither")
+    known = paper.numbers | set(fulltext._numbers(published))
+    missing = [n for n in fulltext._numbers(zh) if n not in known]
+    if missing:
+        raise tag.TagError(f"differs: numbers neither in the paper nor in the abstract: {', '.join(missing)}")
+    alone = {"uncompared": True} if kind != "published" and not published else {}
+    return {"version": {"kind": kind, **({"dated": dated} if dated else {}), **alone}, **({"differs_zh": zh, "differs_en": en} if zh else {})}
+
+
 def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]:
     """What to store as item["study_full"] (without "v", "from", "by"), or tag.TagError."""
     if not isinstance(raw, dict):
         raise tag.TagError("the answer is not a JSON object")
     if not tag.same_title(raw.get("title"), item["title"]):
         raise tag.TagError("title does not match the paper with this id")
-    paper = fulltext._Paper(pages)
+    if raw.get("unusable"):
+        raise tag.TagError(f"unusable: {tag._text(raw, 'unusable')}")
+    english = tag.language(item) == "en"
+    said = "en" if english else "zh"   # the language of the paper: names and sentences in it are looked up in the text
+    paper = fulltext._Paper(pages, english)
     out: Dict[str, Any] = {}
+    if english:
+        out.update(_version(raw, item, paper))
     for key in ("question", "object"):
         zh, en = fulltext._pair(raw, key, "", paper, required=True)
-        if not grounded(zh, paper):
-            raise tag.TagError(f"{key}_zh is not in the paper's words: say it with the paper's own terms")
+        if not grounded(en if english else zh, paper):
+            raise tag.TagError(f"{key}_{said} is not in the paper's words: say it with the paper's own terms")
         out[f"{key}_zh"], out[f"{key}_en"] = zh, en
     zh, en = _rich(raw, "model", "", paper)
     if zh:
@@ -279,12 +348,13 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
         name, name_en = tag._text(entry, "name_zh"), tag._text(entry, "name_en")
         if not name or not name_en or len(name) > fulltext.NAME_MAX:
             raise tag.TagError("theories: every entry needs name_zh and name_en")
-        if not paper.has(name) and not paper.near(name):
-            raise tag.TagError(f"theories: name not written in the paper: {name}")
+        written = name_en if english else name
+        if not paper.has(written) and not paper.near(written):
+            raise tag.TagError(f"theories: name not written in the paper: {written}")
         use_zh, use_en = _rich(entry, "use", f"theories ({name}): ", paper, required=True)
-        page = first_page(name, paper)
+        page = first_page(written, paper)
         theories.append({"name_zh": name, "name_en": name_en, "use_zh": use_zh, "use_en": use_en,
-                         **({} if paper.has(name) else {"named": "model"}), **({"page": page} if page else {})})
+                         **({} if paper.has(written) else {"named": "model"}), **({"page": page} if page else {})})
     if theories:
         out["theories"] = theories
 
@@ -298,13 +368,14 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
             raise tag.TagError("hypotheses: every entry needs label, zh and en")
         if not paper.has(label):
             raise tag.TagError(f"hypotheses: label not written in the paper: {label}")
-        share = copied_share(zh, paper)
+        copied = en if english else zh
+        share = copied_share(copied, paper)
         if share < COPIED:
             raise tag.TagError(f"hypotheses ({label}): not copied from the paper (only {share:.0%} of it is in the text): copy it character for character")
         missing = [n for n in fulltext._numbers(zh) if n not in paper.numbers]
         if missing:
             raise tag.TagError(f"hypotheses ({label}): numbers not written in the paper: {', '.join(missing)}")
-        page = first_page(zh, paper) or first_page(zh, paper, fulltext.QUOTE_MIN)
+        page = first_page(copied, paper) or first_page(copied, paper, fulltext.QUOTE_MIN * (3 if english else 1))
         hypotheses.append({"label": label, "zh": zh, "en": en, **({"page": page} if page else {})})
     if hypotheses:
         out["hypotheses"] = hypotheses
@@ -312,12 +383,12 @@ def validate(raw: Any, item: Dict[str, Any], pages: List[str]) -> Dict[str, Any]
     said_zh, said_en = _entries(raw, "contributions_zh"), _entries(raw, "contributions_en")
     if len(said_zh) != len(said_en):
         raise tag.TagError("contributions_zh and contributions_en: the same entries in both")
-    said = [fulltext._pair({"c_zh": zh, "c_en": en}, "c", "contributions: ", paper, required=True) for zh, en in zip(said_zh, said_en)]
-    for zh, _ in said:
-        if not grounded(zh, paper):
-            raise tag.TagError(f"contributions: not in the paper's words: {zh[:30]}…")
-    if said:
-        out["contributions_zh"], out["contributions_en"] = [s[0] for s in said], [s[1] for s in said]
+    claims = [fulltext._pair({"c_zh": zh, "c_en": en}, "c", "contributions: ", paper, required=True) for zh, en in zip(said_zh, said_en)]
+    for zh, en in claims:
+        if not grounded(en if english else zh, paper):
+            raise tag.TagError(f"contributions: not in the paper's words: {(en if english else zh)[:30]}…")
+    if claims:
+        out["contributions_zh"], out["contributions_en"] = [c[0] for c in claims], [c[1] for c in claims]
 
     methods = []
     for entry in _entries(raw, "methods"):
@@ -346,9 +417,12 @@ def export_batches(items: List[Dict[str, Any]], texts: Dict[str, List[str]], dir
         n += 1
         papers = []
         for it in items[start:start + size]:
-            name = f"study_{Path(index[it['id']]).stem}.txt"
-            (directory / name).write_text(study_text(texts[it["id"]]) + "\n", encoding="utf-8")
+            english = tag.language(it) == "en"
+            name = f"{'full' if english else 'study'}_{Path(index[it['id']]).stem}.txt"  # an English paper: the same whole text for both
+            (directory / name).write_text((fulltext._marked(texts[it["id"]]).strip() if english else study_text(texts[it["id"]])) + "\n", encoding="utf-8")
             paper = {"id": it["id"], "title": it["title"], "text_file": str(directory / name)}
+            if english:
+                paper.update({"authors": it.get("authors") or [], "journal_abstract": it.get("abstract") or ""})
             if it["id"] in before:
                 paper["rejected_before"] = f"Your earlier answer for this paper was rejected: {before[it['id']]}. Answer again in full, with this fixed."
             earlier = it.get("study_full") or {}
@@ -358,7 +432,7 @@ def export_batches(items: List[Dict[str, Any]], texts: Dict[str, List[str]], dir
                                           "contributions and methods, the same facts and numbers; correct what you find wrong against the paper) "
                                           "and write it again in full to the instructions as they are now. Leave out its page and named keys.")
             papers.append(paper)
-        (directory / "study_instructions.md").write_text(instructions() + "\n", encoding="utf-8")
+        (directory / "study_instructions.md").write_text(instructions() + (ENGLISH if any(tag.language(it) == "en" for it in items) else "") + "\n", encoding="utf-8")
         (directory / f"batch_{label}_{n:03d}.json").write_text(json.dumps(
             {"instructions_file": str(directory / "study_instructions.md"), "answer_file": str(directory / f"answer_{label}_{n:03d}.json"),
              "answer_format": '{"answers": [one object per paper, in the order given]}', "papers": papers},
@@ -393,7 +467,7 @@ def import_answers(store: Dict[str, Any], texts: Dict[str, List[str]], directory
                 if item["id"] not in kept:
                     rejected[item["id"]] = {"file": path.name, "id": item["id"], "title": item["title"], "why": str(exc)}
                 continue
-            item["study_full"] = {"v": VERSION, **data, "from": "journal-pdf", "by": by}
+            item["study_full"] = {"v": VERSION, **data, "from": "open-pdf" if tag.language(item) == "en" else "journal-pdf", "by": by}
             kept.add(item["id"])
             rejected.pop(item["id"], None)
     got["kept"], got["rejected"] = len(kept), len(rejected)
