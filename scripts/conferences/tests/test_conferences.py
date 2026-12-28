@@ -203,6 +203,16 @@ class Schools(unittest.TestCase):
         self.assertEqual(school("ShanghaiTech University"), ("ShanghaiTech University", True))
         self.assertEqual(display_zh("Tongji University"), "同济大学")
         self.assertEqual(school("Northwestern University"), ("Northwestern University", False))
+        # "and" inside one name is kept; "and" between two places still splits (12-28: 2015 program book).
+        self.assertEqual(school("Jiangxi University of Finance and Economics"), ("Jiangxi University of Finance and Economics", True))
+        self.assertEqual(school("Shandong University of Finance and Economics")[0], "Shandong University of Finance and Economics")
+        self.assertEqual(school("Zhejiang University of Finance & Economics")[0], "Zhejiang University of Finance and Economics")
+        self.assertEqual(school("Zhongnan University of Economics & Law"), ("Zhongnan University of Economics and Law", True))
+        self.assertEqual(school("KU Leuven and DIW Berlin"), ("KU Leuven", False))
+        self.assertEqual(school("Securities and Exchange Commission"), ("Securities and Exchange Commission", False))
+        self.assertEqual(school("Lanzhou University"), ("Lanzhou University", True))
+        self.assertEqual(school("电子科技大学经济与管理学院"), ("University of Electronic Science and Technology of China", True))
+        self.assertEqual(display_zh("University of Electronic Science and Technology of China"), "电子科技大学")
 
 
 class Describe(unittest.TestCase):
@@ -250,6 +260,48 @@ class AgentBatches(unittest.TestCase):
         self.assertEqual(got, {"kept": 1, "rejected": 1, "unknown": 1})
         self.assertEqual((store["items"][0]["keep"], store["items"][0]["by"], store["items"][0]["ai"]), (True, "agent:haiku", True))
         self.assertNotIn("keep", store["items"][1])
+
+
+class CfamBook2015(unittest.TestCase):
+    def test_two_columns(self):
+        left = """ 分会场一
+ 公司金融
+   10-31
+ 14:00-15:40
+中天世纪大酒店
+   博文厅
+
+ 分会场三十一
+金融市场与金融机构 3
+     11-1
+  10:30-12:10
+"""
+        right = """主持人（Session Chairs）
+1. 梁琪, 南开大学               2. Jieying Hong, ESSEC Business School
+Venture Capital’s Political Connection and Resource Allocation Efficiency: Study on IPO Market of
+GEM
+ Presented by: Liyi Chen, Shanghai University of Finance and Economics
+ Discussant: 王亚男, 复旦大学
+                                  3
+媒体监督能提高执法效率 吗？ —— 来自中国上市公司违规处罚的
+经验证据
+ Presented by: Feng He Tianjin University; Université Paris1 - Panthéon-Sorbonne
+ Discussant: Shuo Kan, Renmin University of China
+主持人（Session Chairs）
+1. 万解秋, 苏州大学
+卖空机制与盈余管理
+ Presented by: Qi Gu, Shanghai University of Finance and Economics
+ Discussant: Mingmao Deng, Shanghai University of Finance and Economics
+"""
+        got = collect.cfam_book_2015(left, right, "cfam", 2015, "u")
+        self.assertEqual([(x["id"], x["session"], x["date"], x["time"]) for x in got],
+                         [("cfam:2015:1-1", "公司金融", "2015-10-31", "14:00–15:40"), ("cfam:2015:1-2", "公司金融", "2015-10-31", "14:00–15:40"),
+                          ("cfam:2015:31-1", "金融市场与金融机构 3", "2015-11-01", "10:30–12:10")])
+        self.assertEqual(got[0]["title"], "Venture Capital’s Political Connection and Resource Allocation Efficiency: Study on IPO Market of GEM")
+        self.assertEqual(got[1]["title"], "媒体监督能提高执法效率吗？——来自中国上市公司违规处罚的经验证据")
+        self.assertEqual(got[0]["chair"], [{"name": "梁琪", "org": "南开大学"}, {"name": "Jieying Hong", "org": "ESSEC Business School"}])
+        self.assertEqual(got[1]["presenter"], {"name": "Feng He", "org": "Tianjin University; Université Paris1 - Panthéon-Sorbonne"})
+        self.assertEqual(got[0]["discussants"], [{"name": "王亚男", "org": "复旦大学"}])
 
 
 class Dashboard(unittest.TestCase):
