@@ -19,6 +19,10 @@ on:
         description: 'Jobs, comma separated'
         type: string
         default: 'classify,english,news,study'
+      extra:
+        description: 'More options for model_compare'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -63,7 +67,8 @@ jobs:
           RUN: ${{ matrix.run }}
           JOBS: ${{ inputs.jobs }}
           PILOT: ${{ inputs.pilot && '--pilot' || '' }}
-        run: python -m scripts.arxiv_radar.model_compare --run "$RUN" --jobs "$JOBS" --out data/model-compare $PILOT
+          EXTRA: ${{ inputs.extra }}
+        run: python -m scripts.arxiv_radar.model_compare --run "$RUN" --jobs "$JOBS" --out data/model-compare $PILOT $EXTRA
 
       - name: Keep the answers
         if: ${{ !cancelled() }}

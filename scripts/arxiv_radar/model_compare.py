@@ -329,7 +329,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--jobs", default=",".join(JOBS))
     parser.add_argument("--pilot", action="store_true", help="two items per job")
     parser.add_argument("--budget", type=float, default=25.0, help="stop after this many yuan at list price")
+    parser.add_argument("--study-ids", default="", help="only these papers of the study job, comma separated")
+    parser.add_argument("--study-max-tokens", type=int, default=MAX_TOKENS["study"])
     args = parser.parse_args(argv)
+    MAX_TOKENS["study"] = args.study_max_tokens
     key = os.getenv("ARK_API_KEY", "").strip()
     if not key:
         raise SystemExit("ARK_API_KEY is not set")
@@ -337,6 +340,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if set(jobs) - set(JOBS):
         parser.error(f"--jobs takes {', '.join(JOBS)}")
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    if args.study_ids:
+        fixture["study"] = [p for p in fixture["study"] if p["id"] in args.study_ids.split(",")]
     tasks = tasks_of(fixture, jobs, args.pilot, args.text_dir)
     rows = asyncio.run(run_all(args.run, tasks, args.out, args.budget, key))
     summary = summarise(args.run, rows)
