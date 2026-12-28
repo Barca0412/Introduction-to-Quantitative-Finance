@@ -71,7 +71,7 @@ export function protectedResource(config, pathname) {
     authorization_servers: [config.issuer],
     bearer_methods_supported: ['header'],
     scopes_supported: SCOPES,
-    resource_name: 'AI + Finance research data (quant.hfthnu.com)',
+    resource_name: 'AI + Finance Open Platform (quant.hfthnu.com)',
     resource_documentation: SITE + '/agent/',
   }
 }

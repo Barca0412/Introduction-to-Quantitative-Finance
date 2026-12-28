@@ -124,7 +124,7 @@ async function copy(key, value, element, what) {
         </div>
       </div>
       <p v-if="copied === tool.id + '-manual'" class="note" role="status">{{ t('agent.manual') }}</p>
-      <p v-if="!isMessage(tool)" class="note">{{ t('agent.check') }}</p>
+      <p v-if="!isMessage(tool)" class="note">{{ t(tool.how === 'settings' ? 'agent.checkSettings' : 'agent.check') }}</p>
     </div>
 
     <div class="panel other">

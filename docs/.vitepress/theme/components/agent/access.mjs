@@ -17,7 +17,7 @@ export const HOSTED = {
 }
 // Cursor's install page takes the server config as base64 JSON (the form other MCP
 // servers' "Add to Cursor" links use). Plain ASCII, so btoa is enough.
-export const cursorLink = url => 'https://cursor.com/en/install-mcp?name=finpaperradar&config='
+export const cursorLink = url => 'https://cursor.com/en/install-mcp?name=ai-finance-open-platform&config='
   + encodeURIComponent(btoa(JSON.stringify({ url })))
 
 // The AI tools the page offers, in the order shown. Every entry follows the vendor's own
@@ -36,10 +36,10 @@ export const connectors = [
   { id: 'chatgpt', name: 'ChatGPT', how: 'settings', open: 'https://chatgpt.com/plugins', copy: HOSTED.mcp, brand: ['var(--ink)'], wash: 8, mono: true },
   { id: 'deepseek', name: 'DeepSeek Harness', how: 'settings', open: 'https://github.com/deepseek-ai/deepseek-harness', copy: HOSTED.mcp, brand: ['#4D6BFE'], wash: 20 },
   { id: 'workbuddy', name: 'WorkBuddy', how: 'chat', copy: 'chat', brand: ['#0EC8A9', '#01C886'], wash: 26 },
-  { id: 'codex', name: 'Codex', how: 'either', copy: 'codex mcp add finpaperradar --url ' + HOSTED.mcp, brand: ['#7674E1', '#9CB1FB', '#C9D1FF', '#E5E8FF'], wash: 100 },
-  { id: 'claude-code', name: 'Claude Code', how: 'either', copy: 'claude mcp add --transport http finpaperradar --scope user ' + HOSTED.mcp, brand: ['#D97757'], wash: 22 },
+  { id: 'codex', name: 'Codex', how: 'either', copy: 'codex mcp add ai-finance-open-platform --url ' + HOSTED.mcp, brand: ['#7674E1', '#9CB1FB', '#C9D1FF', '#E5E8FF'], wash: 100 },
+  { id: 'claude-code', name: 'Claude Code', how: 'either', copy: 'claude mcp add --transport http ai-finance-open-platform --scope user ' + HOSTED.mcp, brand: ['#D97757'], wash: 22 },
   { id: 'cursor', name: 'Cursor', how: 'link', open: cursorLink(HOSTED.mcp), copy: HOSTED.mcp, brand: ['var(--ink)'], wash: 8, mono: true },
-  { id: 'gemini', name: 'Gemini CLI', how: 'command', copy: 'gemini mcp add --scope user --transport http finpaperradar ' + HOSTED.mcp, brand: ['#EE4D5D', '#B381DD', '#207CFE'], wash: 30 },
+  { id: 'gemini', name: 'Gemini CLI', how: 'command', copy: 'gemini mcp add --scope user --transport http ai-finance-open-platform ' + HOSTED.mcp, brand: ['#EE4D5D', '#B381DD', '#207CFE'], wash: 30 },
 ]
 
 // Copies text; where the clipboard is refused, selects the element's text so the reader
@@ -69,8 +69,8 @@ export function instructions(t, { client, setup, q, catalog }) {
     t('agent.tool', { args: JSON.stringify(argsFor(q)) }),
     t('agent.fallback', { catalog }),
   ].join('\n\n')
-  const command = client === 'Codex' ? 'codex mcp add finpaperradar -- <node> <server.mjs>'
-    : 'claude mcp add --transport stdio finpaperradar -- <node> <server.mjs>'
+  const command = client === 'Codex' ? 'codex mcp add ai-finance-open-platform -- <node> <server.mjs>'
+    : 'claude mcp add --transport stdio ai-finance-open-platform -- <node> <server.mjs>'
   return [
     t('agent.install', { client, repo }),
     client === 'WorkBuddy' ? t('agent.workbuddy') : t('agent.register', { command }),

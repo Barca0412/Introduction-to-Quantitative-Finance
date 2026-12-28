@@ -149,7 +149,7 @@ function openapi(mode = 'off') {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'AI + Finance research data (quant.hfthnu.com)', version: VERSION,
+    info: { title: 'AI + Finance Open Platform (quant.hfthnu.com)', version: VERSION,
       description: INSTRUCTIONS + '\n\n' + (mode === 'off' ? 'No key and no sign-in. ' : mode === 'optional' ? 'Sign-in is optional: send "Authorization: Bearer <OAuth access token>". ' : 'Sign in first (OAuth): send "Authorization: Bearer <OAuth access token>"; see ' + SITE + '/agent/ . ') + privacyOf(mode) },
     servers: [{ url: SITE }],
     paths,
@@ -213,7 +213,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   }
 
   const index = () => ({
-    name: 'AI + Finance research data', site: SITE, version: VERSION, about: INSTRUCTIONS,
+    name: 'AI + Finance Open Platform', site: SITE, version: VERSION, about: INSTRUCTIONS,
     mcp: { url: SITE + '/mcp', transport: 'streamable-http', sign_in: SIGN_IN[auth.mode], without_usage_log: SITE + '/mcp/private' },
     rest: { call: 'GET or POST ' + SITE + '/api/v1/<tool>', openapi: SITE + '/api/v1/openapi.json',
       example: SITE + '/api/v1/discover_papers?question=LLM+alpha+mining+out-of-sample&keywords=LLM,alpha+mining&has_code=true' },
