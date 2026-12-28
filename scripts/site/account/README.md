@@ -39,7 +39,7 @@
 
 账号服务（新加坡）的装法写在 `agent/deploy/README.md`，由 MCP 登录会话负责。网站这边：
 
-1. 确认广州能连上新加坡账号服务（另一个会话报告广州访问新加坡登录服务正常，部署时再测一次）；`nginx -V` 里要有 `--with-http_auth_request_module`。
+1. 确认广州能连上新加坡账号服务（另一个会话报告广州访问新加坡登录服务正常，部署时再测一次）。广州 nginx 有 auth_request 模块（12-28 用 `nginx -V` 查过）。
 2. 订阅服务换成新版本，先**不**设 `ACCOUNT_ENDPOINT`。
 3. 生成预览，放在网站目录外面：
    - `python3 file_previews.py --files /var/www/quant/files --out /var/www/quant-previews/code`

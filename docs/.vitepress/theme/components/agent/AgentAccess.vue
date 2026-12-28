@@ -7,6 +7,7 @@ import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './a
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
 import { signedIn, requireLogin } from '../../auth.js'
+import { AUTH, authKey } from './signin.mjs'
 import { Check, Copy, Search } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
@@ -163,8 +164,8 @@ async function run(value, from = 'typed') {
         <template v-if="HOSTED.live">
           <dt>{{ t('agent.recordHosted') }}</dt>
           <dd>
-            <p>{{ t('agent.recordKept') }}</p>
-            <p>{{ t('agent.recordNotKept') }}</p>
+            <p>{{ t(AUTH.required ? authKey('agent.recordKept') : 'agent.recordKept') }}</p>
+            <p>{{ t(AUTH.required ? authKey('agent.recordNotKept') : 'agent.recordNotKept') }}</p>
             <p>{{ t('agent.recordHow') }}</p>
             <p v-if="signedIn">{{ t('agent.recordOff') }}<code>{{ HOSTED.quiet }}</code>{{ t('agent.recordOffRest') }}</p>
           </dd>

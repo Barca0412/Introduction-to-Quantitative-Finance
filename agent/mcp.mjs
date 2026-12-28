@@ -17,7 +17,7 @@ export const INSTRUCTIONS = 'Read-only public research metadata about AI x finan
  * `run(name, args)` answers one call; it defaults to a plain query.
  */
 export function createServer(get, { offline = false, hosted = false, reader = null, run = (name, args) => query(get, name, args) } = {}) {
-  const server = new McpServer({ name: 'finpaperradar', version: VERSION, title: 'AI + Finance research (quant.hfthnu.com)' }, {
+  const server = new McpServer({ name: 'ai-finance-open-platform', version: VERSION, title: 'AI + Finance Open Platform' }, {
     instructions: INSTRUCTIONS + (hosted ? ' This hosted endpoint keeps the question, keywords and filters of each call to learn what researchers need; it does not keep your address. Details and how to turn it off: ' + SITE + '/agent/' : ''),
   })
   server.registerResource('Research datasets', 'finpaperradar://catalog', {

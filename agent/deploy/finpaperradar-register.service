@@ -1,0 +1,26 @@
+# Client registration for AI clients that can only register themselves (agent/register.mjs).
+# Runs only on the server that runs the login service. Not installed by install.sh:
+# copy it to /etc/systemd/system/, replace @NODE@ with the path of node, see README.
+[Unit]
+Description=quant.hfthnu.com client registration for the login service (127.0.0.1:8733)
+After=network.target
+
+[Service]
+# A user of its own that exists only while the service runs, and a folder only it can read.
+DynamicUser=yes
+StateDirectory=finpaperradar-register
+WorkingDirectory=/opt/finpaperradar/current
+ExecStart=@NODE@ agent/register.mjs --port 8733
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# The login service's management secret is here and nowhere else: owned by root, mode 600.
+Environment=FPR_REGISTER_STATE_DIR=/var/lib/finpaperradar-register
+EnvironmentFile=/etc/finpaperradar/register.env
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
