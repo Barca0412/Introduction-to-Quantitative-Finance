@@ -6,10 +6,11 @@ import { data as initial } from '../../agent.data.js'
 import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './access.mjs'
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
+import { signedIn, requireLogin } from '../../auth.js'
 import { Check, Copy, Search } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
-const { t, code, fmt, link } = useI18n()
+const { t, code, fmt, link, pick } = useI18n()
 const collections = ['reports', 'news', 'papers', 'meetings']
 const pages = { reports: '/library/', news: '/news/', papers: '/arxiv/papers', meetings: '/library/conferences' }
 const client = ref(clients[0]), setup = ref(false), local = ref(false)
@@ -75,14 +76,13 @@ async function run(value, from = 'typed') {
 
 <template>
   <div class="page agent-access">
-    <template v-if="HOSTED.live">
-      <AgentConnect :stats="initial.stats" />
-    </template>
+    <AgentConnect v-if="HOSTED.live" :stats="initial.stats" />
     <header v-else>
       <h1>{{ t('agent.title') }}</h1>
       <p>{{ t('agent.intro') }}</p>
+      <button v-if="!signedIn" class="btn btn-accent" @click="requireLogin('agent')">{{ pick('登录后接入','Sign in to connect') }}</button>
     </header>
-    <component :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client" @toggle="opened('local')($event)">
+    <component v-if="signedIn" :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client" @toggle="opened('local')($event)">
       <summary v-if="HOSTED.live">{{ t('agent.localTitle') }}</summary>
         <h2 id="client">{{ t('agent.clients') }}</h2>
         <div class="choices" role="group" aria-labelledby="client">
@@ -106,7 +106,7 @@ async function run(value, from = 'typed') {
         <p v-if="local && !setup" class="note">{{ t('agent.preview') }}</p>
         <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }}</a>
           </component>
-    <details class="fold trial" @toggle="opened('trial')($event)">
+    <details v-if="signedIn" class="fold trial" @toggle="opened('trial')($event)">
       <summary>{{ t('agent.trial') }}</summary>
         <form role="search" @submit.prevent="run(input)">
           <Search :size="19" aria-hidden="true" />
@@ -150,9 +150,9 @@ async function run(value, from = 'typed') {
         </div>
       </div>
       <p class="note"><a :href="link('/arxiv/topic/')">{{ t('agent.topics') }}</a></p>
-          <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
+          <p v-if="signedIn" class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
     </details>
-    <details v-if="HOSTED.live" class="fold" @toggle="opened('api')($event)">
+    <details v-if="HOSTED.live && signedIn" class="fold" @toggle="opened('api')($event)">
       <summary>{{ t('agent.hostedApi') }}</summary>
       <p class="note"><code>{{ HOSTED.example }}</code></p>
       <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }}</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI</a></p>
@@ -166,7 +166,7 @@ async function run(value, from = 'typed') {
             <p>{{ t('agent.recordKept') }}</p>
             <p>{{ t('agent.recordNotKept') }}</p>
             <p>{{ t('agent.recordHow') }}</p>
-            <p>{{ t('agent.recordOff') }}<code>{{ HOSTED.quiet }}</code>{{ t('agent.recordOffRest') }}</p>
+            <p v-if="signedIn">{{ t('agent.recordOff') }}<code>{{ HOSTED.quiet }}</code>{{ t('agent.recordOffRest') }}</p>
           </dd>
         </template>
         <dt>{{ t('agent.recordPage') }}</dt><dd>{{ t('agent.recordPageWhat') }}</dd>
@@ -177,7 +177,7 @@ async function run(value, from = 'typed') {
 </template>
 
 <style scoped>
-.agent-access { max-width: 860px; padding-block: clamp(28px,5vw,76px) 88px; }
+.agent-access { max-width: 1040px; padding-block: clamp(28px,4vw,52px) 88px; }
 h1, h2 { font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
 h1 { font-size: clamp(2rem,4vw,3.5rem); }
 h2 { font-size: 1.3rem; }

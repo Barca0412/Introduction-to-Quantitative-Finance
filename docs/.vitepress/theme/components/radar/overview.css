@@ -1,20 +1,20 @@
 /* 雷达总览. The page frame is site.css's .page (1440 max, 40px margins). At 1440 the hero is a 12-column grid
    on 1360px with 40px gaps: 12 x 76.67 + 11 x 40 = 1360; the title takes 7 columns, the institutions grid 5 (536px).
    Quiet like direction A: one yellow button, headings at --step-head at most, sections on faint rules. */
-.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 40px; align-items: start; padding-block: 72px 0; }
+.hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 40px; align-items: start; padding-block: 0; }
 .hero-text { grid-column: 1 / span 7; }
-.hero h1 { font-size: var(--step-hero); line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; }
+/* 12-27: 用户觉得标题太大，缩到全站大标题的 70% */
+.hero h1 { font-size: calc(var(--step-hero) * 0.7); line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; }
 .hero h1 span { display: block; white-space: nowrap; }
 .hero-lead { margin-block-start: 28px; max-inline-size: 30em; font-size: var(--step-lead); line-height: 1.5; }
+.lead-part { display: inline-block; text-wrap: balance; }
 .hero .btn { margin-block-start: 32px; }
 
 /* the hero's grid: 5 institutions x the domains they publish in, drawn like the big domain x task grid */
 .hero-name { margin-block-start: 22px; font-size: 1rem; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
 .hero-name + .hero-lead { margin-block-start: 6px; }
 .dash { grid-column: 8 / span 5; padding-block-start: 14px; min-inline-size: 0; }
-/* 雷达页签（12-22 第 2 步从页头挪下来）：宽屏时在标题和机构图下面横跨整行；标题区上下排时紧跟在“打开论文列表”后面、机构图前面，第一屏就能看到 */
-.dash { grid-row: 1; }
-.hero > .hero-tabs { grid-column: 1 / -1; grid-row: 2; margin-block-start: 40px; }
+.hero-text, .dash { margin-block-start: 56px; }
 .dash h2 { font-size: 17px; line-height: 24px; font-weight: 600; }
 .dash-grid { margin-block-start: 14px; padding: 18px 18px 14px; border-radius: var(--fig-radius); background: var(--surface); overflow-x: auto; }
 .dash-note { margin-block-start: 10px; font-size: 13px; line-height: 20px; color: var(--muted); }
@@ -102,11 +102,9 @@
   .hero { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
   .hero-text { grid-column: 1; min-inline-size: 0; }
   .dash { grid-column: 1; margin-block-start: 56px; max-inline-size: 640px; }
-  .dash, .hero > .hero-tabs { grid-row: auto; }
-  .hero > .hero-tabs { margin-block-start: 32px; }
 }
 @media (max-width: 860px) {
-  .hero { padding-block-start: 40px; }
+  .hero-text { margin-block-start: 32px; }
   .dash { margin-block-start: 44px; }
   .agenda, .lit, .find { margin-block-start: 88px; }
   .agenda-body { grid-template-columns: minmax(0, 1fr); row-gap: 14px; margin-block-start: 20px; }

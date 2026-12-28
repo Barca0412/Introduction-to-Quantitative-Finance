@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LANES, clampView, mapMilestones, mapRegions, milestoneDots, textWidth, zoomView } from './layout.mjs'
 import { useI18n } from '../../i18n/index.js'
+import { auth, openLogin, signedIn } from '../../auth.js'
 
 const props = defineProps({ map: { type: Object, required: true }, byId: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['hover', 'pick'])
@@ -45,8 +46,17 @@ const tip = computed(() => {
   if (!p) return null
   const where = [p.v, p.yr, t(`atlas.stage.${p.s}`)].filter(Boolean).join(' · ')
   const fx = (p.x - view.value.x) / view.value.w, fy = (p.y - view.value.y) / view.value.h
-  return { title: p.t, where, inside: p.h?.startsWith('/'), left: `${fx * 100}%`, top: `${fy * 100}%`, right: fx > 0.62 }
+  // 登录墙样稿：没登录时只显示标题，不显示出处，点开要登录
+  return { title: p.t, where: signedIn.value ? where : '', inside: p.h?.startsWith('/'), left: `${fx * 100}%`, top: `${fy * 100}%`, right: fx > 0.62 }
 })
+// 服务端渲染时照样带链接（搜索引擎能顺着找到论文页）；浏览器里没登录就去掉链接，点了只弹登录。
+// 不能靠 preventDefault：VitePress 的路由在 window 上先接住了站内链接的点击。
+const paperHref = (p) => (auth.ready && !signedIn.value ? undefined : p.href || undefined)
+function paperClick(event, p) {
+  if (signedIn.value || !p.href) return
+  event.preventDefault()
+  openLogin('atlasPaper')
+}
 const paperIn = (p) => { if (!dragging) { paperOn.value = p.i; emit('hover', '') } }
 
 // Zoom and pan. `view` is the visible part of the map (the SVG viewBox); `z` how far it is
@@ -176,8 +186,8 @@ const short = (title) => (title.length > 48 ? `${title.slice(0, 46)}…` : title
           <text v-for="region in regions" :key="region.label" :x="region.x" :y="region.y">{{ region.label }}</text>
         </g>
         <g class="am-papers">
-          <a v-for="p in papers" :key="p.i" :href="p.href || undefined" :target="p.href && !p.href.startsWith('/') && !p.href.startsWith(link('/')) ? '_blank' : undefined" rel="noopener"
-            :class="{ on: lit.has(p.i), out: !inPeriod(p) }" :aria-label="`${p.t}，${p.v} ${p.yr}`" @mouseenter="paperIn(p)" @focus="paperIn(p)" @mouseleave="paperOn = -1">
+          <a v-for="p in papers" :key="p.i" :href="paperHref(p)" :target="p.href && !p.href.startsWith('/') && !p.href.startsWith(link('/')) ? '_blank' : undefined" rel="noopener"
+            :class="{ on: lit.has(p.i), out: !inPeriod(p) }" :aria-label="`${p.t}，${p.v} ${p.yr}`" @mouseenter="paperIn(p)" @focus="paperIn(p)" @mouseleave="paperOn = -1" @click="paperClick($event, p)">
             <circle class="hit" :cx="p.x" :cy="p.y" :r="5 / z" />
             <circle class="dot" :cx="p.x" :cy="p.y" :r="2.6 * k" />
           </a>
@@ -196,7 +206,7 @@ const short = (title) => (title.length > 48 ? `${title.slice(0, 46)}…` : title
         </g>
       </svg>
       <div v-if="tip" class="am-tip" :class="{ right: tip.right }" :style="{ left: tip.left, top: tip.top }" role="status">
-        <b>{{ tip.title }}</b><span>{{ tip.where }}</span><span v-if="tip.inside">{{ t('atlas.mapOpen') }}</span>
+        <b>{{ tip.title }}</b><span v-if="tip.where">{{ tip.where }}</span><span v-if="tip.inside">{{ signedIn ? t('atlas.mapOpen') : t('auth.atlasHint') }}</span>
       </div>
     </div>
   </div>

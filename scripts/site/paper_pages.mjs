@@ -314,6 +314,18 @@ export function paperIndex(dir = DATA_DIR) {
   }]))
 }
 
+// Include only conference entries verified against a published list. This is
+// broader than main-track papers (e.g. Findings) and excludes author-only claims.
+export function officialConferenceStats(papers) {
+  const ids = new Set(), venues = new Set()
+  for (const { record: { id, v } } of papers) {
+    if (!id || v?.k !== 'conference' || v.o !== 1 || !['accepted', 'published'].includes(v.s)) continue
+    ids.add(id)
+    if (v.n) venues.add(v.n)
+  }
+  return { count: ids.size, venues: venues.size }
+}
+
 /**
  * Numbers and the newest papers at build time, so the pages show them before (and
  * without) JavaScript. Records keep the site-data field names (radarData.js hydratePaper).
@@ -335,6 +347,7 @@ export function radarSnapshot(dir = DATA_DIR) {
   const groups = ['paper_types', 'task_types', 'finance_domains', 'methods', 'data_markets']
   return {
     total: manifest.total_papers ?? radar.papers.length,
+    officialConferences: officialConferenceStats(radar.papers),
     core: stats.summary?.core_papers ?? radar.papers.filter(({ record }) => record.r === 3).length,
     english: manifest.english?.papers ?? 0,
     latest: manifest.latest_published_date || '',

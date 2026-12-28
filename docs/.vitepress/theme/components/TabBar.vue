@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { useResponsiveMenu } from '../useResponsiveMenu.js'
 import { useI18n } from '../i18n/index.js'
 import { openSubscribe } from '../subscribe.js'
+import { useSectionItem } from '../useSectionItem.js'
 import { sectionsFor, sectionOf } from '../sections.mjs'
 
 const { t, link, path, code } = useI18n()
@@ -26,7 +27,7 @@ const here = computed(() => sectionOf(path.value))
 const tabs = computed(() => sections.value.filter((s) => s.id !== 'agent').slice(0, 4))
 const inMore = computed(() => !!here.value && !tabs.value.some((s) => s.id === here.value))
 const other = [['navContact', '/contact'], ['footAboutCite', '/about']]
-const isPage = (url) => path.value.replace(/\.html$/, '') === url.replace(/\/$/, '') || path.value === url
+const isPage = useSectionItem(path)
 
 function subscribe() { close(); openSubscribe('tabbar') }
 </script>

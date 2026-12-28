@@ -39,6 +39,16 @@ export function filesHref(path, base = '/') {
   return `${base}${FILES_DIR}/${parts.map(encodeURIComponent).join('/')}`
 }
 
+/**
+ * 登录墙样稿：托管 PDF 第一页的图（scripts/site/pdf_covers.mjs 生成）：`${base}pdf-covers/<同样的路径>.jpg`。
+ * 不放在 files/ 下面：每日同步会删掉 files/ 里多出来的文件。
+ */
+export const COVERS_DIR = 'pdf-covers'
+export function coverHref(path, base = '/') {
+  const parts = String(path).replace(/\.pdf$/i, '.jpg').split('/')
+  return `${base}${COVERS_DIR}/${parts.map(encodeURIComponent).join('/')}`
+}
+
 /** The reader page's query for a repository file: '?f=资料/…/x.pdf' with each part URL-encoded. */
 export function readerQuery(path) {
   const parts = Array.isArray(path) ? path : String(path).split('/')

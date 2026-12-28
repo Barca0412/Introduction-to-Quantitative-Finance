@@ -48,8 +48,8 @@ export default {
     homeAtlasDesc: '用四张图看 AI × 金融：研究路线怎么演进、AI 用在金融业哪些环节、论文之间是什么关系。',
     homeOpenDesc: '开源项目、卖方报告复现代码、数据源、因子目录，以及教程与方法笔记。',
     homeOpenN: '{n} 个开源项目 · {l} 讲教程',
-    homeAgentDesc: '免费、免登录，通过 MCP 把本站接进你的 AI。连接一次，Claude、ChatGPT、DeepSeek 等工具就能基于本站的 AI × 金融研究资料回答你，每条都附原文链接。',
-    homeAgentN: '已支持 {n} 款 AI 工具',
+    homeAgentDesc: '登录后选择研究技能，通过 MCP 把本站接进你的 AI。查论文、研报和资讯，按原文链接核对出处。',
+    homeAgentN: '{n} 款 AI 工具接入指南',
 
     allPapers: '全部论文',
     trends: '研究趋势',
@@ -118,8 +118,8 @@ export default {
     homeAtlasDesc: 'AI × finance in four maps: how research lines evolved, where AI is used across finance, and how papers relate.',
     homeOpenDesc: 'Open-source projects, code for sell-side reports, data sources, a factor catalog, and tutorials and notes on methods.',
     homeOpenN: ({ n, l }) => `${n} open-source projects · ${l} lectures`,
-    homeAgentDesc: 'Free, no sign-in, over MCP. Connect once, and Claude, ChatGPT, DeepSeek and other AI tools answer from this site’s AI × finance research, each answer linked to its source.',
-    homeAgentN: ({ n }) => `Works with ${n} AI tools`,
+    homeAgentDesc: 'Sign in to choose research skills and connect your AI tool via MCP. Explore papers, reports and news with links to the sources.',
+    homeAgentN: ({ n }) => `Connection guides for ${n} AI tools`,
 
     allPapers: 'All papers',
     trends: 'Trends',

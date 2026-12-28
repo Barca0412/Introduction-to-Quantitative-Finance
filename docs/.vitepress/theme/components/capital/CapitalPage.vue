@@ -4,13 +4,19 @@
 // 右栏写收录标准、金额口径和来源（手机上移到页尾）。数据在 data/capital/capital.json，构建时读入，页面不靠 JavaScript 也完整；
 // 浏览器里把「今天」换成当天，筛选条件写进网址（?task=…&type=…&region=…&year=…），?company=公司编号 只看这家公司（和其他筛选一样放在参数里；用 # 会被当成页内锚点，构建时的链接检查找不到）。
 import { computed, onMounted, ref, watch } from 'vue'
+import { requireLogin, auth, signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { data } from '../../capital.data.js'
 import { capital, tasks, dealTypes, stages, levels, regions, usd, quarters, byTask, investors, lastYear, filterDeals, mainRegions } from './capital.mjs'
 import '../events/events.css'
 import './capital.css'
+import LoginCut from '../auth/LoginCut.vue'
+import { afterElement } from '../auth/cut.mjs'
 
 const { t, link, code } = useI18n()
+// 登录墙样稿（用户 12-27 定）：「交易列表 共 N 笔」这行还能看到，下面的交易要登录
+const root = ref(null)
+const listCut = () => afterElement(root.value, root.value?.querySelector('#cp-list')?.closest('.ev-block-head'), 12)
 const L = computed(() => (code.value === 'zh' ? 0 : 1))
 const name = (pair) => pair[L.value]
 
@@ -39,19 +45,29 @@ const groups = computed(() => [
 ])
 const scoped = (skip) => filterDeals(all, { ...f.value, [skip]: '' }, main).filter((d) => !f.value.company || d.company === f.value.company)
 const count = (key, value, match) => scoped(key).filter((d) => match(d, value)).length
-const toggle = (key, value) => { f.value = { ...f.value, [key]: f.value[key] === value ? '' : value } }
+const applyFilters = (next) => requireLogin('capital', () => { f.value = next })
+const toggle = (key, value) => applyFilters({ ...f.value, [key]: f.value[key] === value ? '' : value })
 const filtered = computed(() => Object.values(f.value).some(Boolean))
-const clear = () => { f.value = { ...empty } }
+const clear = () => applyFilters({ ...empty })
 const shown = computed(() => filterDeals(all, f.value, main).filter((d) => !f.value.company || d.company === f.value.company))
 const companyName = computed(() => (f.value.company ? name(parsed.companies.get(f.value.company)?.name || ['', '']) : ''))
 
-onMounted(() => {
-  today.value = beijing(Date.now())
+// A shared filter URL, including a company link opened in a new tab, is
+// restored after sign-in. Do not show filtered figures behind the guest form.
+function readFilters() {
   const q = new URLSearchParams(location.search)
   const next = { ...empty }
   for (const k of keys) if (q.get(k) && (groups.value.find(([g]) => g === k)[1][q.get(k)] || (k === 'region' && all.some((d) => d.companyRow.region === q.get(k))))) next[k] = q.get(k)
   if (parsed.companies.has(q.get('company'))) next.company = q.get('company')
   f.value = next
+}
+onMounted(() => {
+  today.value = beijing(Date.now())
+  if (signedIn.value) readFilters()
+})
+watch(signedIn, (active) => {
+  if (active) readFilters()
+  else f.value = { ...empty }
 })
 watch(f, (v) => {
   if (typeof window === 'undefined') return
@@ -168,11 +184,12 @@ const newsOf = (d) => data.newsLinks?.[code.value]?.[d.id] || null
 // The story's own page; data built before story pages existed: its anchor on the issue page.
 const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.week}/`) + `#story-${n.key}`)
 const companyHref = (id) => link('/capital/') + '?company=' + encodeURIComponent(id)
-const pickCompany = (id) => { f.value = { ...empty, company: id } }
+const pickCompany = (id) => applyFilters({ ...empty, company: id })
 </script>
 
 <template>
-  <div class="page capital">
+  <div ref="root" class="page capital">
+    <LoginCut :target="root" :cut="listCut" :title="t('auth.cutCapitalTitle')" :lead="t('auth.cutCapitalLead', { n: shown.length })" />
     <header class="ev-head">
       <h1>{{ t('capital.title') }}</h1>
       <p class="ev-lead m-long">{{ t('capital.lead') }}</p>
@@ -188,14 +205,14 @@ const pickCompany = (id) => { f.value = { ...empty, company: id } }
     <div class="ev-filters" role="group" :aria-label="t('capital.filterLabel')">
       <div v-for="[key, table, match] in groups" :key="key" class="ev-filter">
         <span class="ev-filter-name">{{ t(`capital.filter${key[0].toUpperCase() + key.slice(1)}`) }}</span>
-        <button type="button" :aria-pressed="!f[key]" @click="f = { ...f, [key]: '' }">{{ t('capital.all') }}</button>
+        <button type="button" :aria-pressed="!f[key]" @click="toggle(key, '')">{{ t('capital.all') }}</button>
         <button v-for="(label, value) in table" :key="value" type="button" :aria-pressed="f[key] === value" @click="toggle(key, value)">
           {{ name(label) }}<small>{{ count(key, value, match) }}</small>
         </button>
       </div>
       <div v-if="f.company" class="ev-filter">
         <span class="ev-filter-name"></span>
-        <button type="button" aria-pressed="true" @click="f = { ...f, company: '' }">{{ t('capital.onlyCompany', { name: companyName }) }} ×</button>
+        <button type="button" aria-pressed="true" @click="toggle('company', '')">{{ t('capital.onlyCompany', { name: companyName }) }} ×</button>
       </div>
       <button v-if="filtered" type="button" class="ev-clear" @click="clear">{{ t('capital.clear') }}</button>
     </div>
@@ -209,7 +226,7 @@ const pickCompany = (id) => { f.value = { ...empty, company: id } }
             <div><dt>{{ t('capital.yearDeals') }}</dt><dd><b>{{ year.count }}</b></dd></div>
             <div><dt>{{ t('capital.yearTotal') }}</dt><dd><b>{{ year.known ? dollars(year.total) : t('capital.none') }}</b><small>{{ t('capital.yearTotalNote', { known: year.known, count: year.count }) }}</small></dd></div>
             <div><dt>{{ t('capital.yearTop') }}</dt><dd>
-              <template v-if="year.top"><b>{{ money(year.top.deal.amount, year.top.deal.currency) }}</b><small><a :href="companyHref(year.top.deal.company)" @click.prevent="pickCompany(year.top.deal.company)">{{ name(year.top.deal.companyRow.name) }}</a> · {{ typeText(year.top.deal) }}</small></template>
+              <template v-if="year.top"><b>{{ money(year.top.deal.amount, year.top.deal.currency) }}</b><small><a class="vp-raw" :href="companyHref(year.top.deal.company)" @click.prevent="pickCompany(year.top.deal.company)">{{ name(year.top.deal.companyRow.name) }}</a> · {{ typeText(year.top.deal) }}</small></template>
               <b v-else>{{ t('capital.none') }}</b>
             </dd></div>
           </dl>
@@ -293,7 +310,7 @@ const pickCompany = (id) => { f.value = { ...empty, company: id } }
         </section>
 
         <!-- 交易列表 -->
-        <section class="ev-block" aria-labelledby="cp-list">
+        <section class="ev-block" aria-labelledby="cp-list" :inert="auth.ready && !signedIn || undefined">
           <div class="ev-block-head"><h2 id="cp-list">{{ t('capital.listTitle') }}<small class="cp-count">{{ t('capital.listCount', { n: shown.length }) }}</small></h2><p>{{ t('capital.listLead') }}</p></div>
           <p v-if="!shown.length" class="ev-empty">{{ t('capital.listEmpty') }}</p>
           <ol v-else class="cp-deals">
@@ -301,7 +318,7 @@ const pickCompany = (id) => { f.value = { ...empty, company: id } }
               <time class="cp-date" :datetime="d.date"><b>{{ shortDate(d.date) }}</b><span>{{ d.date.slice(0, 4) }}</span></time>
               <div class="cp-body">
                 <p class="cp-kind"><span class="cp-type" :class="`cp-k-${d.type}`">{{ typeText(d) }}</span>{{ name(tasks[d.companyRow.task]) }} · {{ name(regions[d.companyRow.region]) }}</p>
-                <h3><a :href="companyHref(d.company)" @click.prevent="pickCompany(d.company)">{{ name(d.companyRow.name) }}</a></h3>
+                <h3><a class="vp-raw" :href="companyHref(d.company)" @click.prevent="pickCompany(d.company)">{{ name(d.companyRow.name) }}</a></h3>
                 <p class="cp-sum">{{ name(d.companyRow.summary) }}</p>
                 <p v-if="d.investors.length" class="cp-who">
                   <template v-for="(p, i) in people(d).list" :key="p.n"><span v-if="i">、</span><span :class="{ lead: p.lead }">{{ p.n }}</span><small v-if="p.lead" class="cp-lead">{{ t('capital.leadTag') }}</small></template>
@@ -327,12 +344,12 @@ const pickCompany = (id) => { f.value = { ...empty, company: id } }
         </section>
 
         <!-- 活跃投资方 -->
-        <section v-if="topInvestors.length" class="ev-block" aria-labelledby="cp-inv">
+        <section v-if="topInvestors.length" class="ev-block" aria-labelledby="cp-inv" :inert="auth.ready && !signedIn || undefined">
           <div class="ev-block-head"><h2 id="cp-inv">{{ t('capital.investorsTitle') }}</h2><p>{{ t('capital.investorsLead') }}</p></div>
           <ol class="cp-investors">
             <li v-for="x in topInvestors" :key="x.name">
               <p class="cp-inv-name">{{ x.name }}<small>{{ t('capital.investorsRow', { n: x.count, lead: x.lead }) }}</small></p>
-              <p class="cp-inv-cos"><template v-for="(id, i) in x.companies" :key="id"><span v-if="i">、</span><a :href="companyHref(id)" @click.prevent="pickCompany(id)">{{ name(parsed.companies.get(id).name) }}</a></template></p>
+              <p class="cp-inv-cos"><template v-for="(id, i) in x.companies" :key="id"><span v-if="i">、</span><a class="vp-raw" :href="companyHref(id)" @click.prevent="pickCompany(id)">{{ name(parsed.companies.get(id).name) }}</a></template></p>
             </li>
           </ol>
         </section>

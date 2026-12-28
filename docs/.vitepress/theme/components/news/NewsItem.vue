@@ -9,6 +9,9 @@ import { useData } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { newsShortDay } from './newsText.mjs'
 import './news.css'
+import { signedIn } from '../../auth.js'
+import ReadAccess from '../auth/ReadAccess.vue'
+import SaveReading from '../auth/SaveReading.vue'
 
 const { params } = useData()
 const { t, link, code, fmt } = useI18n()
@@ -35,9 +38,11 @@ const langName = (lang) => (lang === code.value ? '' : t(lang === 'zh' ? 'news.i
         <span v-if="item.domains.length">{{ t('news.itemDomains') }}{{ item.domains.join(sep) }}</span>
         <span>{{ t('news.itemIn') }} <a :href="link(`/news/${item.week}/`)">{{ t('news.itemInWeek', { week: item.weekName }) }}</a></span>
       </p>
+      <SaveReading :title="item.text" />
     </header>
 
-    <div class="nwi-grid">
+    <ReadAccess v-if="!signedIn" kind="news" />
+    <div v-else class="nwi-grid">
       <div class="nwi-main">
         <section class="nwi-origin" aria-labelledby="nwi-o">
           <h2 id="nwi-o" class="nwi-label">{{ official ? t('news.itemOrigin') : t('news.itemEarliest') }}</h2>

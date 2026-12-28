@@ -3,16 +3,17 @@
 .pdf-reader { position: fixed; inset: var(--rd-top, 0px) 0 var(--rd-bottom, 0px); z-index: 32; /* 压住页脚（30），在站点导航（35）之下，导航的下拉菜单仍在上面 */ display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--surface); color: var(--ink); font-family: var(--font); }
 .pdf-reader button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .pdf-reader .num { font-variant-numeric: tabular-nums; }
-.rd-bar { display: flex; align-items: center; gap: 18px; min-block-size: 64px; padding-block: 10px;
+.rd-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; min-block-size: 64px; padding-block: 10px;
   /* 左右和站点导航对齐：内容最宽 var(--max)、居中，两边留 var(--margin)（tokens.css 的 .site-nav） */
   padding-inline: calc(max(0px, (100% - var(--max)) / 2) + var(--margin)); background: var(--bg); border-block-end: 1px solid var(--rule); }
 .rd-back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .rd-back:hover { color: var(--ink); }
 .rd-dot { display: inline-block; inline-size: 11px; block-size: 11px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); flex: none; }
-.rd-title { flex: 1; min-inline-size: 0; }
+/* 标题至少留 240px；和右边的按钮排不下一行时，按钮整组换到下一行，不把标题挤成竖排（12-27） */
+.rd-title { flex: 1 1 240px; min-inline-size: 0; }
 .rd-title h1 { margin: 0; font-size: 0.975rem; font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rd-title p { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 2px 0 0; color: var(--muted); font-size: 0.8125rem; }
-.rd-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.rd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; margin-inline-start: auto; }
 .rd-seg { display: inline-flex; align-items: center; padding: 3px; border-radius: var(--radius); background: var(--surface); }
 .rd-seg button { block-size: 30px; min-inline-size: 30px; padding-inline: 10px; border-radius: var(--radius); font-size: 0.9375rem; }
 .rd-seg button:hover:not(:disabled) { background: var(--control); }

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
-import { mkdirSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { mkdirSync, writeFileSync, readdirSync, readFileSync, existsSync, createReadStream } from 'node:fs'
+import { dirname, join, resolve, sep } from 'node:path'
 // Resource pages are generated from data/registry/; the sidebar lists the same pages.
 import { loadRegistry, publishedPages } from '../../scripts/site/registry.mjs'
 import { parse as parseYaml } from 'yaml'
@@ -19,7 +19,8 @@ import { archiveDescription, archiveTitle } from './theme/components/radar/archi
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 // Pages of the AI × finance papers that are not on the radar (docs/<lang>/paper/[id]/).
 import { libraryIndex, librarySlugOfPath } from '../../scripts/site/paper_library.mjs'
-import { journalIndex, journalPageContents } from '../../scripts/site/journal_pages.mjs'
+import { journalIndex, journalPageContents, tex } from '../../scripts/site/journal_pages.mjs'
+import { loadStudy, studyKey, studyView } from '../../scripts/site/arxiv_study.mjs'
 import { journalSlugOfPath } from './theme/components/library/journalPaper.mjs'
 // Pages of the authors of the Chinese journals' papers (docs/<lang>/library/author/[id]/).
 import { authorIndex, authorPageContents } from '../../scripts/site/author_pages.mjs'
@@ -94,7 +95,7 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution|read)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
+const SITEMAP_SKIP = [/^\/(?:subscribe|account)\//, /^\/arxiv\/(author|institution|read)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
 // The PDF reader (/library/read?f=…), the code page (/library/code?d=…) and a conference session
 // (/library/session?m=…&s=…) show one item picked
 // by the address; /library/reports only sends readers on to /library/: noindex, out of the sitemap.
@@ -333,6 +334,47 @@ const umamiTracker: [string, Record<string, string>][] = UMAMI_WEBSITE_ID
 export default defineConfig({
   vite: {
     plugins: [{
+      // Local design review only. Keep this page outside the production site.
+      name: 'iqf-login-review',
+      apply: 'serve',
+      configureServer(server) {
+        // Read only the two local study snapshots, never a path supplied by the browser.
+        let studies: ReturnType<typeof loadStudy> | undefined
+        server.middlewares.use(`${BASE}__preview/study`, (req, res, next) => {
+          if (req.method !== 'GET' || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return next()
+          const query = new URL(req.url || '/', 'http://localhost').searchParams
+          const id = query.get('id') || ''
+          const language = query.get('language') === 'en' ? 'en' : 'zh'
+          studies ??= loadStudy(['study.json', 'study_doi.json'].map(name => resolve(DOCS_DIR, '../.site-build/local-study', name)))
+          const entry = studies.get(id) || studies.get(studyKey(id))
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(JSON.stringify(studyView(entry, language, tex)))
+        })
+        server.middlewares.use(`${BASE}login-preview.html`, (req, res, next) => {
+          if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return next()
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(readFileSync(resolve(DOCS_DIR, '../scripts/site/login-preview.html')))
+        })
+      },
+    }, {
+      // 登录墙样稿，只在本机预览用：PDF 第一页的图（/pdf-covers/…）从 .site-build/pdf-covers 读，
+      // 先跑 node scripts/site/pdf_covers.mjs --files . --out .site-build/pdf-covers。没有图时回 404，阅读页就照旧加载 PDF。
+      name: 'iqf-dev-pdf-covers',
+      configureServer(server) {
+        const root = resolve(DOCS_DIR, '..', '.site-build/pdf-covers')
+        server.middlewares.use(`${BASE}pdf-covers/`, (req, res) => {
+          let rel = ''
+          try { rel = decodeURIComponent((req.url || '').split('?')[0]).replace(/^\/+/, '') } catch { rel = '' }
+          const file = resolve(root, rel)
+          if (!rel || !file.startsWith(root + sep) || !/\.jpg$/i.test(file) || !existsSync(file)) { res.statusCode = 404; res.end(); return }
+          res.setHeader('Content-Type', 'image/jpeg')
+          res.setHeader('Cache-Control', 'no-cache')
+          createReadStream(file).pipe(res)
+        })
+      },
+    }, {
       // Local preview only: the server's /api/geo (scripts/site/geo/) does not exist here.
       // Start the preview with IQF_DEV_COUNTRY=US (or CN, or - for "unknown") to try the
       // first-visit language; without it the lookup fails and nothing switches.
@@ -352,6 +394,9 @@ export default defineConfig({
     server: {
       proxy: {
         [`${BASE}site-stats.json`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: () => '/site-stats.json' },
+        // The PDFs and reproduction code (/files/) live on the server only: start the preview with
+        // SITE_FILES=1 to read them from the live site.
+        [`${BASE}files/`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: (p) => p.slice(BASE.length - 1) },
       },
     },
     define: {

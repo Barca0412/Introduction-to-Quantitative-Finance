@@ -7,13 +7,20 @@
 // Who counts as one person is decided in scripts/journals/authors.py; the page says so in its note.
 // Layout and styles are those of the paper page (papers/paperPage.css).
 import { SECTIONS } from '../../sections.mjs'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import { auth, signedIn } from '../../auth.js'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { journalSitePath } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 
 const { params } = useData()
+const root = ref(null)
+const details = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
+const cut = () => beforeElement(root.value, details.value?.querySelector('.pp-section'))
 const { t, link, code, isZh } = useI18n()
 const author = computed(() => params.value?.journalAuthor || null)
 const list = computed(() => link('/library/papers'))
@@ -36,7 +43,7 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <article v-if="author" class="page paper-page author-page" :data-locale="code">
+  <article v-if="author" ref="root" class="page paper-page author-page" :data-locale="code">
     <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('site.secJournal') }}</a></nav>
     <p class="pp-meta">{{ t('resources.jaKicker') }}</p>
     <h1 class="pp-title" :lang="zhText(author.name) ? 'zh' : 'en'">{{ author.name }}<span v-if="author.other" class="ja-other" :lang="zhText(author.other) ? 'zh' : 'en'">{{ author.other }}</span></h1>
@@ -45,7 +52,8 @@ const groups = computed(() => {
     </ul>
     <p class="ja-lead">{{ lead }}</p>
 
-    <div class="ja-grid">
+    <LoginCut :target="root" :cut="cut" :title="t('auth.cutAuthorTitle')" :lead="t('auth.cutJournalAuthorLead')" />
+    <div ref="details" class="ja-grid" :inert="locked || undefined">
       <div class="ja-main">
         <section v-for="group in groups" :key="group.id" class="pp-section" :aria-labelledby="group.id">
           <h2 :id="group.id">{{ group.title }}<span class="ja-n">{{ group.rows.length }}</span></h2>

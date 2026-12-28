@@ -4,7 +4,7 @@
 // and formulas, Python and YAML highlighted, Markdown, a CSV preview, images; anything else can be
 // downloaded. The files are the server's copies under /files/ (scripts/site/library_files.mjs).
 // Rendering libraries (markdown-it, KaTeX, Shiki) load only in the browser, on first use.
-import { computed, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
 import 'katex/dist/katex.min.css'
 import { data as lib } from '../../library.data.js'
@@ -12,15 +12,21 @@ import { data as reportIndex } from '../../libraryReports.data.js'
 import { data as codeIndex } from '../../libraryCode.data.js'
 import { useI18n } from '../../i18n/index.js'
 import { codeQuery, filesHref, readerQuery } from '../../../../../scripts/site/library_files.mjs'
-import { codeLang, escapeHtml, fileKind, parseCsv, renderMarkdown, renderNotebook } from './codeRender.mjs'
+import { escapeHtml, fileKind, parseCsv, renderCodeDocument } from './codeRender.mjs'
 import './code.css'
+import { openLogin, signedIn } from '../../auth.js'
+import LoginCover from '../auth/LoginCover.vue'
+import CommentsDrawer from '../auth/CommentsDrawer.vue'
 
 const { t, link, isZh } = useI18n()
 const dir = ref('')
 const entry = computed(() => codeIndex.find((c) => c.dir === dir.value) || null)
 const file = ref('')
 const state = ref('idle') // idle | loading | ready | error | big
-const html = ref('')
+const view = shallowRef(null)
+const cut = computed(() => view.value?.cut)
+const lockForm = ref(null)
+const lockSection = ref(null)
 const csv = shallowRef(null)
 const zhLang = (text) => (!isZh.value && /[㐀-鿿]/.test(text) ? 'zh' : undefined)
 
@@ -38,11 +44,43 @@ const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Ma
 const current = computed(() => files.value.find((f) => f.p === file.value) || null)
 const kind = computed(() => (file.value ? fileKind(file.value) : ''))
 const SHOW_LIMIT = 8 * 1048576 // larger files: download only
+// Keep only the currently open source for the local preview. Re-render both
+// ways without another network request or a jump to the top on sign-in.
+let source = null
+let pending = null
+function renderCurrent() {
+  const p = file.value
+  const base = p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : ''
+  const resolve = (src) => fileUrl(`${base}${src}`.replace(/(^|\/)\.\//g, '$1'))
+  try {
+    view.value = renderCodeDocument(p, source, signedIn.value, { ...tools, sanitize, sanitizeMarkdown, resolve })
+    state.value = 'ready'
+  } catch (error) {
+    // Never leave the previous reader's full document visible if a render fails.
+    view.value = null
+    state.value = 'error'
+    console.error('Code rendering:', error)
+  }
+}
+watch(signedIn, () => {
+  if (source !== null && (kind.value === 'notebook' || kind.value === 'code')) renderCurrent()
+})
+onBeforeUnmount(() => { pending?.abort() })
+function promptDownload() {
+  if (!lockForm.value) { openLogin('download'); return }
+  lockSection.value.scrollIntoView({ block: 'center' })
+  lockForm.value.focus()
+}
 
 // Rendering libraries, loaded once.
 let tools = null
+let loadingTools = null
 async function loadTools() {
-  if (tools) return tools
+  if (tools) return
+  if (!loadingTools) loadingTools = initTools()
+  try { await loadingTools } finally { loadingTools = null }
+}
+async function initTools() {
   const [{ default: MarkdownIt }, { default: katex }, { createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
     import('markdown-it'), import('katex'), import('shiki/core'), import('shiki/engine/javascript'),
   ])
@@ -57,7 +95,6 @@ async function loadTools() {
     ? `<pre class="cv-pre">${escapeHtml(code)}</pre>`
     : shiki.codeToHtml(code, { lang, theme: 'github-light' }))
   tools = { md, katex, highlight }
-  return tools
 }
 
 // Notebook HTML outputs (pandas tables mostly) come from a third party: keep only table markup.
@@ -130,8 +167,12 @@ function sanitizeMarkdown(input, resolve) {
 }
 
 async function open(p, { push = true } = {}) {
+  pending?.abort()
+  const request = new AbortController()
+  pending = request
   file.value = p
-  html.value = ''
+  view.value = null
+  source = null
   csv.value = null
   if (push) {
     const q = new URLSearchParams(location.search)
@@ -144,22 +185,21 @@ async function open(p, { push = true } = {}) {
   if (f && f.s > SHOW_LIMIT) { state.value = 'big'; return }
   state.value = 'loading'
   try {
-    const res = await fetch(fileUrl(p))
+    const res = await fetch(fileUrl(p), { signal: request.signal })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const text = await res.text()
-    if (file.value !== p) return // another file was picked meanwhile
+    if (request.signal.aborted) return
     if (k === 'csv') { csv.value = parseCsv(text, 200); state.value = 'ready'; return }
-    const { md, katex, highlight } = await loadTools()
-    const base = p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : ''
-    const resolve = (src) => fileUrl(`${base}${src}`.replace(/(^|\/)\.\//g, '$1'))
-    if (k === 'notebook') html.value = renderNotebook(JSON.parse(text), { md, katex, highlight, sanitize, sanitizeMarkdown, resolve })
-    else if (k === 'markdown') html.value = `<div class="cv-md prose">${renderMarkdown(text, { md, katex, resolve, sanitize: sanitizeMarkdown })}</div>`
-    else if (k === 'code') html.value = highlight(text, codeLang(p))
-    else html.value = `<pre class="cv-pre">${escapeHtml(text)}</pre>`
-    state.value = 'ready'
+    await loadTools()
+    if (request.signal.aborted) return
+    source = text
+    renderCurrent()
+    if (k !== 'notebook' && k !== 'code') source = null
   } catch (error) {
+    if (request.signal.aborted) return
+    source = null
     console.error('Code page:', error)
-    if (file.value === p) state.value = 'error'
+    state.value = 'error'
   }
 }
 
@@ -184,7 +224,9 @@ onMounted(() => {
   <div class="content-view">
     <main class="page cv-page" id="main">
       <nav class="crumbs" :aria-label="t('site.crumbsLabel')">
-        <a :href="link('/library/')">{{ t('site.navLibrary') }}</a>
+        <a :href="link('/library/')">{{ t('site.secReports') }}</a>
+        <span aria-hidden="true"> / </span>
+        <a :href="link('/library/') + '?code=1'">{{ t('auth.reportsWithCode') }}</a>
       </nav>
       <template v-if="entry">
         <header class="cv-head">
@@ -210,7 +252,11 @@ onMounted(() => {
           <section class="cv-view" :aria-label="file">
             <header v-if="file" class="cv-view-head">
               <span class="cv-path" :lang="zhLang(file)">{{ file }}</span>
-              <a class="cv-dl" :href="fileUrl(file)" :download="file.split('/').pop()">{{ t('resources.rdDownload') }}</a>
+              <span class="cv-acts">
+                <CommentsDrawer button-class="cv-comments" />
+                <button v-if="!signedIn" type="button" class="cv-dl" @click="promptDownload">{{ t('auth.downloadLocked') }}</button>
+                <a v-else class="cv-dl" :href="fileUrl(file)" :download="file.split('/').pop()">{{ t('resources.rdDownload') }}</a>
+              </span>
             </header>
             <p v-if="state === 'loading'" class="cv-msg">{{ t('resources.rdLoading') }}</p>
             <p v-else-if="state === 'error'" class="cv-msg">{{ t('resources.cvError') }}</p>
@@ -222,7 +268,11 @@ onMounted(() => {
                 <table><tbody><tr v-for="(row, i) in csv.rows" :key="i"><component :is="i === 0 ? 'th' : 'td'" v-for="(cell, j) in row" :key="j">{{ cell }}</component></tr></tbody></table>
                 <p v-if="csv.more" class="cv-msg">{{ t('resources.cvCsvMore') }}</p>
               </div>
-              <div v-else class="cv-body" :class="`cv-${kind}`" v-html="html"></div>
+              <div v-else-if="view" class="cv-body" :class="`cv-${kind}`" v-html="view.html"></div>
+              <div v-if="cut" ref="lockSection" class="cv-lock">
+                <div class="cv-body cv-under" :class="`cv-${kind}`" inert aria-hidden="true" v-html="view.teaser"></div>
+                <LoginCover ref="lockForm" :title="cut.kind === 'cells' ? t('auth.gateCellsTitle', { n: cut.n }) : t('auth.gateLinesTitle', { n: cut.n })" :lead="t('auth.gateCodeText')" />
+              </div>
             </template>
           </section>
         </div>
@@ -232,3 +282,24 @@ onMounted(() => {
     </main>
   </div>
 </template>
+
+<style>
+/* 登录墙样稿：切点后面一小段和登录遮罩叠在同一格里，高度取两者大的那个；后面那段最多露 560px。
+   遮罩上沿 56px 从半透明渐变到不透明，毛玻璃和渐变写在同一个元素上（Chrome 里分开写模糊会失效）。 */
+.cv-view .cv-lock { display: grid; overflow: hidden; }
+.cv-view .cv-lock > * { grid-area: 1 / 1; min-inline-size: 0; }
+.cv-view .cv-under { max-block-size: 560px; overflow: hidden; user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 96px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 96px), transparent); } /* 底下淡出，不留一刀切的边 */
+.cv-view .cv-lock .login-cover { position: relative; inset: auto; z-index: 1; overflow: visible; padding: 64px 16px 24px; align-items: flex-start;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45), #000 56px); mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45), #000 56px); }
+.cv-view .cv-lock .lc-card { margin-block: 0; }
+/* 登录墙样稿：文件名右边的「留言」和「下载」 */
+.content-view .cv-acts { flex: none; display: inline-flex; align-items: center; gap: 8px; }
+.content-view .cv-comments { block-size: 34px; padding-inline: 14px; border: 1px solid var(--control); border-radius: var(--radius); font-size: 0.875rem; font-weight: 600; }
+.content-view .cv-comments:hover { border-color: var(--ink); }
+@media (max-width: 600px) {
+  .content-view .cv-view-head { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .content-view .cv-acts { max-inline-size: 100%; flex-wrap: wrap; }
+  .content-view .cv-acts > * { padding-inline: 10px; }
+}
+</style>

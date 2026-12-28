@@ -3,6 +3,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { SITE } from '../scripts/site/public_data.mjs'
 import { tools, query } from './queries.mjs'
+import { registerReaderSkills } from './reader-skills.mjs'
 
 export const VERSION = '0.2.0'
 
@@ -15,7 +16,7 @@ export const INSTRUCTIONS = 'Read-only public research metadata about AI x finan
  * The MCP server, the same for the local program and the hosted endpoint.
  * `run(name, args)` answers one call; it defaults to a plain query.
  */
-export function createServer(get, { offline = false, hosted = false, run = (name, args) => query(get, name, args) } = {}) {
+export function createServer(get, { offline = false, hosted = false, reader = null, run = (name, args) => query(get, name, args) } = {}) {
   const server = new McpServer({ name: 'finpaperradar', version: VERSION, title: 'AI + Finance research (quant.hfthnu.com)' }, {
     instructions: INSTRUCTIONS + (hosted ? ' This hosted endpoint keeps the question, keywords and filters of each call to learn what researchers need; it does not keep your address. Details and how to turn it off: ' + SITE + '/agent/' : ''),
   })
@@ -24,6 +25,7 @@ export function createServer(get, { offline = false, hosted = false, run = (name
   }, async uri => ({
     contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(await query(get, 'list_datasets', {})) }],
   }))
+  registerReaderSkills(server, reader)
   for (const [name, { description, inputSchema }] of Object.entries(tools)) {
     server.registerTool(name, {
       description, inputSchema,

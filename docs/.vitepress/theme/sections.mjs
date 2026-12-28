@@ -15,7 +15,7 @@ export const SECTIONS = [
       { key: 'secAcademic', items: [['secRadar', '/arxiv/'], ['secJournal', '/library/papers'], ['secConferences', '/library/conferences'], ['secScholars', '/library/scholars']] },
       { key: 'secIndustry', items: [['secReports', '/library/'], ['secOverseas', '/library/overseas']] },
     ],
-    match: /^\/(?:research|arxiv|paper|library(?!\/(?:opensource|code)(?:\/|$)))(?:\/|$)/,
+    match: /^\/(?:research|arxiv|paper|library(?!\/opensource(?:\/|$)))(?:\/|$)/,
   },
   {
     id: 'capital', key: 'navCapital', href: '/capital/',
@@ -32,7 +32,7 @@ export const SECTIONS = [
   {
     id: 'open', key: 'navOpen', href: '/open/', split: true,
     groups: [{ items: [['secOpensource', '/library/opensource'], ['secRepro', null], ['secData', null], ['secFactors', null], ['secTutorials', '/tutorials/']] }],
-    match: /^\/(?:open|library\/(?:opensource|code)|tutorials|wiki|resources)(?:\/|$)/,
+    match: /^\/(?:open|library\/opensource|tutorials|wiki|resources)(?:\/|$)/,
   },
   { id: 'agent', key: 'navAgent', href: '/agent/', match: /^\/agent(?:\/|$)/ },
 ]
@@ -61,8 +61,15 @@ const ITEM_MATCH = {
   '/news/': /^\/(?:news|weekly)(?:\/|$)/,
   '/library/papers': /^\/library\/(?:papers|paper|author)(?:\/|$)/,
   '/library/conferences': /^\/library\/(?:conferences|session)(?:\/|$)/,
-  '/library/': /^\/library\/(?:read|reports)?$/,
+  '/library/': /^\/library\/(?:(?:code|read|reports)\/?)?$/,
   '/tutorials/': /^\/(?:tutorials|wiki|resources)(?:\/|$)/,
+}
+// One shared reader handles papers and reports. Resolve the collection from the
+// hosted file path, using the same split as the PDF reader's return link.
+export function collectionPath(path, search = '') {
+  if (trim(path) !== '/library/read') return path
+  const file = new URLSearchParams(search).get('f')
+  return file && !file.startsWith('资料/') ? '/library/papers' : '/library/'
 }
 export function isCurrentItem(href, path) {
   if (!href) return false

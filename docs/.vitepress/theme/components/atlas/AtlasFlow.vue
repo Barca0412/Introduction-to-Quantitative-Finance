@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue'
 import { flowLayout, laneHeads, textWidth } from './layout.mjs'
 import { useI18n } from '../../i18n/index.js'
+import { auth, openLogin, signedIn } from '../../auth.js'
 
 const props = defineProps({ entries: { type: Array, required: true }, papers: { type: Array, default: () => [] }, version: { type: String, default: '' }, active: { type: String, default: '' } })
 const emit = defineEmits(['hover', 'pick'])
@@ -25,7 +26,8 @@ const tip = computed(() => {
   const d = dotOn.value
   if (!d) return null
   const fx = (d.x + d.s / 2) / layout.value.width, fy = (d.y + d.s / 2) / layout.value.height
-  return { title: d.paper.t, where: [d.paper.v, d.paper.yr].filter(Boolean).join(' · '), left: `${fx * 100}%`, top: `${fy * 100}%`, right: fx > 0.62 }
+  // 登录墙样稿：没登录时只显示标题，点开要登录
+  return { title: d.paper.t, where: signedIn.value ? [d.paper.v, d.paper.yr].filter(Boolean).join(' · ') : '', left: `${fx * 100}%`, top: `${fy * 100}%`, right: fx > 0.62 }
 })
 const related = computed(() => {
   if (!props.active) return null
@@ -79,8 +81,9 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
     </g>
     <!-- 代表性论文：小方块 -->
     <g class="dots" @mouseleave="dotOn = null">
-      <a v-for="d in dots" :key="d.paper.k" :href="d.href" tabindex="-1" :target="d.href && !d.href.startsWith('/') ? '_blank' : undefined" rel="noopener"
-        :data-lane="d.lane" @mouseenter="dotOn = d; emit('hover', '')">
+      <!-- 登录墙样稿：没登录时浏览器里去掉链接，点了只弹登录（服务端渲染时照样带链接） -->
+      <a v-for="d in dots" :key="d.paper.k" :href="auth.ready && !signedIn ? undefined : d.href" tabindex="-1" :target="d.href && !d.href.startsWith('/') ? '_blank' : undefined" rel="noopener"
+        :data-lane="d.lane" @mouseenter="dotOn = d; emit('hover', '')" @click="if (!signedIn && d.href) { $event.preventDefault(); openLogin('atlasPaper') }">
         <title>{{ d.paper.t }}（{{ d.paper.v }} {{ d.paper.yr }}）</title>
         <rect :x="d.x" :y="d.y" :width="d.s" :height="d.s" rx="1.5" :class="{ on: dotOn === d }" />
       </a>
@@ -123,7 +126,7 @@ const site = computed(() => (code.value === 'zh' ? 'quant.hfthnu.com/atlas' : 'q
     <text class="stamp" :x="54" :y="layout.height - 10">{{ t('atlas.title') }} {{ props.version }} · {{ site }} · CC BY 4.0</text>
   </svg>
   <div v-if="tip" class="am-tip" :class="{ right: tip.right }" :style="{ left: tip.left, top: tip.top }" role="status">
-    <b>{{ tip.title }}</b><span>{{ tip.where }}</span><span v-if="dotOn?.href?.startsWith('/')">{{ t('atlas.mapOpen') }}</span>
+    <b>{{ tip.title }}</b><span v-if="tip.where">{{ tip.where }}</span><span v-if="dotOn?.href?.startsWith('/')">{{ signedIn ? t('atlas.mapOpen') : t('auth.atlasHint') }}</span>
   </div>
 </div>
 </div>

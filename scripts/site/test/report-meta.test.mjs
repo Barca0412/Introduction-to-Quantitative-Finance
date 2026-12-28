@@ -62,3 +62,49 @@ test('code page rendering: notebooks, formulas, CSV', async () => {
   assert.equal(fileKind('x/RSRS.ipynb'), 'notebook')
   assert.equal(fileKind('x/data.parquet'), 'other')
 })
+
+test('code preview preserves notebook layout and restores the same public excerpt on logout', async () => {
+  const { renderCodeDocument } = await import('../../../docs/.vitepress/theme/components/library/codeRender.mjs')
+  const MarkdownIt = (await import('markdown-it')).default
+  const tools = { md: new MarkdownIt(), highlight: (s) => `<pre>${s}</pre>` }
+  const code = source => ({ cell_type: 'code', source })
+  const cells = [
+    { cell_type: 'markdown', source: '# Intro' }, code('  '), code(['first']),
+    { ...code(''), outputs: [{ output_type: 'stream', text: 'second' }] },
+    { cell_type: 'markdown', source: 'More' }, code('third'), code('fourth'), code('fifth'),
+  ]
+  const text = JSON.stringify({ cells })
+  const show = signedIn => renderCodeDocument('demo.ipynb', text, signedIn, tools)
+  const guest = show(false)
+  assert.deepEqual(guest.cut, { kind: 'cells', n: 3 })
+  assert.match(guest.html, /<h1>Intro<\/h1>[\s\S]*first[\s\S]*second/)
+  assert.doesNotMatch(guest.html, /More|third|fourth|fifth/)
+  assert.match(guest.teaser, /More[\s\S]*third[\s\S]*fourth/)
+  assert.doesNotMatch(guest.teaser, /fifth/)
+  const full = show(true)
+  assert.equal(full.cut, null)
+  assert.equal(full.teaser, '')
+  assert.equal(full.html.match(/class="cv-cell"/g).length, 5)
+  assert.doesNotMatch(full.html, /cell_type/)
+  assert.deepEqual(show(false), guest)
+  const short = renderCodeDocument('demo.ipynb', JSON.stringify({ cells: cells.slice(0, 4) }), false, tools)
+  assert.equal(short.cut, null)
+  assert.equal(short.html, guest.html)
+})
+
+test('script limits count real lines and keep highlighting and Markdown intact', async () => {
+  const { renderCodeDocument } = await import('../../../docs/.vitepress/theme/components/library/codeRender.mjs')
+  const MarkdownIt = (await import('markdown-it')).default
+  const tools = { md: new MarkdownIt(), highlight: (s, lang) => `<pre class="${lang}">${s}</pre>` }
+  const script = (n) => Array.from({ length: n }, (_, i) => `print(${i+1})\r\n`).join('')
+  const show = (n, signedIn = false) => renderCodeDocument('demo.py', script(n), signedIn, tools)
+  assert.equal(show(30).cut, null)
+  assert.match(show(30).html, /class="python"/)
+  assert.deepEqual(show(31).cut, { kind: 'lines', n: 1 })
+  assert.doesNotMatch(show(31).html, /print\(31\)/)
+  assert.match(show(31).teaser, /print\(31\)/)
+  assert.doesNotMatch(show(71).teaser, /print\(71\)/)
+  assert.match(show(71, true).html, /class="python"[\s\S]*print\(71\)/)
+  assert.match(renderCodeDocument('README.md', '# Hello', false, tools).html, /<h1>Hello<\/h1>/)
+  assert.match(renderCodeDocument('notes.txt', '<note>', false, tools).html, /&lt;note&gt;/)
+})

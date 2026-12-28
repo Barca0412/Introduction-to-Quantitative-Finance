@@ -22,8 +22,10 @@ import events from './events.mjs'
 import regulation from './regulation.mjs'
 import capital from './capital.mjs'
 import sections from './sections.mjs'
+import auth from './auth.mjs'
+import paperStudy from './paperStudy.mjs'
 
-export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news, agent, atlas, topicPage, libPaper, events, regulation, capital, sections }
+export const AREAS = { site, home, subscribe, tutorials, resources, radar, papers, overview, trends, people, radarAbout, paperPage, paperArchive, news, agent, atlas, topicPage, libPaper, events, regulation, capital, sections, auth, paperStudy }
 
 export const MESSAGES = {}
 for (const [area, table] of Object.entries(AREAS)) {

@@ -6,9 +6,9 @@ export default {
   zh: {
     heroTitle1: 'AI × 金融',
     heroTitle2: '论文雷达',
-    heroLead: '从 arXiv、NBER 工作论文和顶会中稿名单里挑出 AI × 金融的论文，按金融领域和任务分好类，每篇配一句中文。',
+    heroLead: '从 arXiv、NBER 工作论文、顶会录用名单和金融顶刊中，筛出用 AI 方法研究金融问题的论文，每天更新。每篇按金融领域、任务和方法分类，并用中文讲清问题、方法、结果和局限。',
     // Phone width: one line in place of heroLead.
-    heroLeadShort: '从 arXiv、NBER 和顶会名单里挑出的 AI × 金融论文，按领域和任务分类。',
+    heroLeadShort: '从 arXiv、NBER、顶会和金融顶刊中筛选，每天更新，每篇配中文解读。',
     openList: '打开论文列表',
     weeklyLink: '',
     instTitle: '最近两周发文最多的 5 个机构',
@@ -65,8 +65,8 @@ export default {
   en: {
     heroTitle1: 'AI × Finance',
     heroTitle2: 'Paper Radar',
-    heroLead: 'AI × finance papers selected from arXiv, NBER working papers and the accepted-paper lists of top conferences, classified by finance domain, task and method, each with a one-line summary. English summaries are still being added for some papers.',
-    heroLeadShort: 'AI × finance papers from arXiv, NBER and top conferences, classified by domain and task.',
+    heroLead: 'Papers that use AI to study finance, drawn from arXiv, NBER working papers, top-conference acceptance lists and leading finance journals, updated daily. Each is classified by finance domain, task and method and comes with a one-line summary. English summaries are still being added for some papers.',
+    heroLeadShort: 'AI × finance papers from arXiv, NBER, top conferences and finance journals, updated daily.',
     openList: 'Open the paper list',
     weeklyLink: 'Weekly digests',
     instTitle: 'Top 5 institutions by papers in the last two weeks',

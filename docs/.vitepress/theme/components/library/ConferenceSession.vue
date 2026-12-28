@@ -8,8 +8,13 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import './catalog.css'
+import LoginCut from '../auth/LoginCut.vue'
+import { afterElement, screensFromTop } from '../auth/cut.mjs'
 
 const { t, link, isZh } = useI18n()
+// 登录墙样稿（用户 12-27 定）：和会议论文一样，往下 1.5 屏要登录，切在一篇论文前面
+const root = ref(null)
+const sessionCut = () => screensFromTop(root.value, 1.5, '.cs-paper')
 const meetingId = ref('')
 const sid = ref('')
 const meeting = ref(null)
@@ -82,7 +87,8 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
 </script>
 
 <template>
-  <div class="content-view cs">
+  <div ref="root" class="content-view cs">
+    <LoginCut :target="root" :cut="sessionCut" :title="t('auth.cutSessionTitle')" :lead="t('auth.cutSessionLead')" />
     <nav class="cs-crumbs" :aria-label="t('resources.csCrumbs')">
       <a :href="back">{{ t('resources.csBack') }}</a>
       <template v-if="meeting">

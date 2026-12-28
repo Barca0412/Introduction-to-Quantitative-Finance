@@ -2,7 +2,9 @@
 // The top of the agent page once the online MCP server is live: what connecting gives
 // you and how much there is to reach, one card per AI tool with its own way in, and
 // questions to ask afterwards.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { requireLogin, signedIn } from '../../auth.js'
+import SkillLab from './SkillLab.vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { connectors, copyText, HOSTED } from './access.mjs'
@@ -10,7 +12,7 @@ import { Check, Copy } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
 const props = defineProps({ stats: { type: Object, required: true } })
-const { t, fmt, isZh } = useI18n()
+const { t, fmt, isZh, pick } = useI18n()
 const picked = ref(null), way = ref('client'), copied = ref(''), panel = ref(null), snippet = ref(null), address = ref(null)
 const tool = computed(() => connectors.find(c => c.id === picked.value))
 const viaApp = computed(() => tool.value?.how === 'either' && way.value === 'client')
@@ -19,7 +21,7 @@ const viaApp = computed(() => tool.value?.how === 'either' && way.value === 'cli
 const down = (n, step) => Math.floor(n / step) * step
 const plus = (n, step) => n >= step ? fmt.number(down(n, step)) + '+' : fmt.number(n)
 const wan = n => +(down(n, 1e3) / 1e4).toFixed(1) + ' 万'
-const words = n => (isZh.value ? down(n, 1e5) / 1e4 + ' 多万' : down(n, 1e5) / 1e6 + ' million+')
+
 const list = names => names.join(isZh.value ? '、' : ', ')
 const cells = computed(() => {
   const s = props.stats
@@ -28,7 +30,7 @@ const cells = computed(() => {
     { n: fmt.number(s.reports), label: 'reports', notes: [t('agent.stat.reportsFrom', { brokers: s.brokers })] },
     { n: plus(s.collected, 100), label: 'news', notes: [t('agent.stat.newsFrom', { sources: s.sources })] },
     { n: fmt.number(s.aiPapers + s.meetings), label: 'meetings', notes: [
-      t('agent.stat.aiFrom', { names: list(s.aiVenues), n: fmt.number(s.aiPapers) }),
+      t('agent.stat.aiFrom', { names: list(s.aiVenues.filter(name=>!/ICAIF/i.test(name))), n: fmt.number(s.aiPapers) }),
       t('agent.stat.financeFrom', { names: list(s.financeVenues), n: fmt.number(s.meetings) }),
     ] },
     { n: isZh.value && s.researchers >= 1e4 ? wan(s.researchers) + '+' : plus(s.researchers, 1e3), label: 'people',
@@ -36,10 +38,10 @@ const cells = computed(() => {
   ].filter(c => c.n !== '0')
 })
 
-const text = c => viaApp.value ? t('agent.clientMessage', { mcp: HOSTED.mcp }) : c.copy === 'chat' ? t('agent.chatMessage', { mcp: HOSTED.mcp }) : c.copy
+const text = c => viaApp.value ? t('agent.auth.clientMessage', { mcp: HOSTED.mcp }) : c.copy === 'chat' ? t('agent.auth.chatMessage', { mcp: HOSTED.mcp }) : c.copy
 const isMessage = c => viaApp.value || c.copy === 'chat'
 const copyLabel = c => isMessage(c) ? 'agent.copyMessage' : c.how === 'link' || c.how === 'settings' ? 'agent.copyAddress' : 'agent.copyCommand'
-const steps = c => t(viaApp.value ? `agent.client.${c.id}` : `agent.steps.${c.id}`).split('|')
+const steps = c => t(viaApp.value ? `agent.auth.client.${c.id}` : `agent.auth.steps.${c.id}`).split('|')
 // The picked card's wash: the tool's own colours, mixed into the card by c.wash per cent
 // (less in dark mode, see --p), so its own gradient shows where it has one.
 const brand = c => {
@@ -47,13 +49,25 @@ const brand = c => {
   return { '--light': c.wash + '%', '--wash': `linear-gradient(200deg, ${stops.join(', ')})` }
 }
 
-async function choose(id) {
+function choose(id) {
+  requireLogin('agent', () => showTool(id))
+}
+function start() {
+  requireLogin('agent', () => document.getElementById('tools-title')?.scrollIntoView({block:'center'}))
+}
+watch(signedIn, logged => {
+  if (!logged) { picked.value=null; copied.value=''; way.value='client' }
+})
+async function showTool(id) {
   picked.value = picked.value === id ? null : id
   if (picked.value) track('agent-pick', { tool: id })
   way.value = 'client'
   copied.value = ''
   await nextTick()
-  panel.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  panel.value?.scrollIntoView({
+    block: matchMedia('(max-width: 760px)').matches ? 'start' : 'nearest',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  })
 }
 function switchWay(value) {
   way.value = value
@@ -71,21 +85,14 @@ async function copy(key, value, element, what) {
 
 <template>
   <header class="hero">
-    <p class="eyebrow">{{ t('agent.eyebrow') }}</p>
+    <p class="eyebrow">{{ pick('Agent 接入 · MCP','Agent access · MCP') }}</p>
     <h1>{{ t('agent.connectTitle') }}</h1>
-    <p class="lead">{{ t('agent.lead', { words: words(stats.words) }) }}</p>
+    <p class="lead">{{ pick('用 AI 查论文、对比卖方研报、追踪金融资讯，随时核对原文。','Find papers, compare sell-side research and follow financial news with links back to the sources.') }}</p>
+    <button v-if="!signedIn" class="btn btn-accent start" type="button" @click="start">{{ pick('登录后接入','Sign in to connect') }}</button>
   </header>
-  <dl class="reach">
-    <div v-for="c in cells" :key="c.label">
-      <dt>{{ t(`agent.stat.${c.label}`) }}</dt>
-      <dd class="num">{{ c.n }}</dd>
-      <dd v-for="note in c.notes" :key="note" class="from">{{ note }}</dd>
-    </div>
-  </dl>
-
   <section class="tools" aria-labelledby="tools-title">
-    <h2 id="tools-title">{{ t('agent.supported', { count: connectors.length }) }}</h2>
-    <p class="note">{{ t('agent.pick') }}</p>
+    <h2 id="tools-title">{{ pick('选择你使用的 AI 工具','Choose your AI tool') }}</h2>
+    <p class="note">{{ signedIn ? pick('选择工具，按说明在客户端完成 OAuth 授权。请使用和本站相同的账号。','Choose a tool and authorize it via OAuth with the same account.') : pick('点击工具后先用邮箱登录，再查看接入步骤。','Sign in by email to view the connection steps for your tool.') }}</p>
     <div class="grid" role="group" aria-labelledby="tools-title">
       <button v-for="c in connectors" :key="c.id" :style="brand(c)" :aria-pressed="picked === c.id" aria-controls="connect-panel" @click="choose(c.id)">
         <img class="mark" :class="{ mono: c.mono }" :src="withBase(`/agent-logos/${c.id}.svg`)" alt="" width="30" height="30" />
@@ -94,7 +101,8 @@ async function copy(key, value, element, what) {
       </button>
     </div>
 
-    <div v-if="tool" id="connect-panel" ref="panel" class="panel" role="region" :aria-label="tool.name">
+    <div v-if="signedIn && tool" id="connect-panel" ref="panel" class="panel" role="region" :aria-label="tool.name">
+      <p class="guide-note">{{ pick('本地接入演示。授权步骤仅供预览，技能选择暂未同步到外部客户端。','Local preview. These steps illustrate authorization. Skill choices have not synced to external clients.') }}</p>
       <div v-if="tool.how === 'either'" class="ways" role="group" :aria-label="t('agent.wayLabel')">
         <button :aria-pressed="way === 'client'" @click="switchWay('client')">{{ t('agent.wayClient') }}</button>
         <button :aria-pressed="way === 'terminal'" @click="switchWay('terminal')">{{ t('agent.wayTerminal') }}</button>
@@ -118,9 +126,9 @@ async function copy(key, value, element, what) {
       <p v-if="!isMessage(tool)" class="note">{{ t('agent.check') }}</p>
     </div>
 
-    <div class="panel other">
+    <div v-if="signedIn" class="panel other">
       <h3>{{ t('agent.otherTitle') }}</h3>
-      <p>{{ t('agent.hostedOtherHow') }}</p>
+      <p>{{ t('agent.auth.hostedOtherHow') }}</p>
       <div class="snippet">
         <code ref="address">{{ HOSTED.mcp }}</code>
         <button class="btn btn-accent" @click="copy('address', HOSTED.mcp, address, 'address')">
@@ -132,22 +140,37 @@ async function copy(key, value, element, what) {
     </div>
   </section>
 
+  <SkillLab />
+  <details class="reach-details">
+    <summary>{{ pick('可检索的研究资料','Explore data coverage') }}</summary>
+  <dl class="reach">
+    <div v-for="c in cells" :key="c.label">
+      <dt>{{ t(`agent.stat.${c.label}`) }}</dt>
+      <dd class="num">{{ c.n }}</dd>
+      <dd v-for="note in c.notes" :key="note" class="from">{{ note }}</dd>
+    </div>
+  </dl>
+  </details>
   <section class="asks" aria-labelledby="asks-title">
     <h2 id="asks-title">{{ t('agent.examplesTitle') }}</h2>
     <div class="questions">
-      <button v-for="(q, i) in t('agent.examples').split('|')" :key="q" @click="copy('ask' + i, q, null, 'question')">
+      <button v-for="(q, i) in t('agent.examples').split('|')" :key="q" @click="requireLogin('agent', () => copy('ask' + i, q, null, 'question'))">
         <span>{{ q }}</span>
         <component :is="copied === 'ask' + i ? Check : Copy" :size="15" aria-hidden="true" />
       </button>
     </div>
-    <p class="note">{{ t('agent.exampleHint') }}</p>
+    <p class="note">{{ signedIn ? t('agent.exampleHint') : pick('登录后可以复制示例问题。','Sign in to copy an example.') }}</p>
   </section>
 </template>
 
 <style scoped>
+.start { margin-top:20px; }
+.reach-details summary { cursor:pointer; font-size:17px; font-weight:550; min-height:40px; }
+.reach-details .reach { margin-top:8px; }
+.guide-note { font-size:14px; line-height:1.6; color:var(--muted); margin-bottom:16px; }
 .eyebrow { display: inline-block; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: 5px 14px; font-size: var(--step-small); font-weight: 600; letter-spacing: .02em; }
-.hero h1 { margin-top: 18px; font-size: var(--step-head); font-weight: 600; letter-spacing: -.03em; line-height: 1.12; }
-.lead { margin-top: 16px; max-width: 36em; font-size: var(--step-lead); line-height: 1.55; color: var(--muted); }
+.hero h1 { margin-top: 18px; font-size:clamp(34px,4vw,48px); font-weight: 600; letter-spacing: -.03em; line-height: 1.12; }
+.lead { margin-top: 16px; max-width: 36em; font-size:clamp(16px,1.65vw,19px); line-height: 1.55; color: var(--muted); }
 /* The same yellow band as the home page's figures: three across, then two sharing the second row. */
 .reach { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 22px; margin: 26px 0 0; padding: 22px 0; background: var(--accent); color: var(--accent-ink); border-radius: var(--box); }
 .reach > div { grid-column: span 2; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline: clamp(16px, 2vw, 26px); border-inline-start: 1px solid rgba(13, 42, 28, .22); }
@@ -157,7 +180,7 @@ async function copy(key, value, element, what) {
 .reach .num { order: -1; white-space: nowrap; font-size: clamp(1.6rem, 1.15rem + 1.2vw, 2.25rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .reach dt { font-weight: 600; font-size: .95rem; }
 .reach .from { font-size: .8125rem; line-height: 1.45; opacity: .82; }
-.tools { margin-top: clamp(34px, 5vw, 56px); }
+.tools { margin-top:32px; padding-top:26px; border-top:1px solid var(--rule); }
 h2 { font-size: 1.3rem; font-weight: 600; letter-spacing: -.02em; }
 .note { color: var(--muted); font-size: var(--step-small); line-height: 1.55; margin-top: 8px; }
 button, .btn { cursor: pointer; }
@@ -173,7 +196,7 @@ button, .btn { cursor: pointer; }
 :global(.dark .tools .grid button) { --p: 28%; }
 :global(.dark .tools .grid .mark.mono) { filter: invert(1); }
 .mark { width: 30px; height: 30px; margin-bottom: 10px; border-radius: 7px; }
-.grid strong { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.grid strong { overflow-wrap:anywhere; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
 .grid small { font-size: var(--step-small); color: var(--muted); }
 .panel { margin-top: 12px; background: var(--surface); border-radius: var(--box); padding: 24px 26px; scroll-margin-bottom: 24px; }
 .ways { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: var(--bg); border-radius: var(--radius); }
@@ -201,7 +224,10 @@ li::before { content: counter(step); display: grid; place-items: center; width: 
 .questions button:hover { border-color: var(--ink); }
 .questions svg { flex: none; color: var(--muted); }
 @media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero h1 { font-size:clamp(29px,8.7vw,40px); text-wrap:balance; }
+  #connect-panel { scroll-margin-top:calc(var(--head-h,54px) + 12px); scroll-margin-bottom:calc(70px + env(safe-area-inset-bottom)); }
+  #connect-panel button { scroll-margin-block:80px; }
+  .grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
   .grid button { padding: 15px 14px 13px; }
   .panel { padding: 20px 18px; }
 }

@@ -31,7 +31,7 @@ Each lecture is a small, self-contained project: it starts with the theory and d
 
 ## Open to everyone, open to collaboration
 
-All lectures and code are public. You can use them to study on your own, or in a class, a reading group or a student club. Each lecture states its license at the top.
+Sign in by email to read the full lectures for free. You can use them to study on your own, or in a class, a reading group or a student club. Each lecture states its license at the top.
 
 We’d also welcome help improving these tutorials:
 

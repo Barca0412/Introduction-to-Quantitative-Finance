@@ -11,6 +11,10 @@
 // with ?range=1y|3y and ?scope=fin|ai|all when not the half's own kind of paper.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
+import ScholarLinks from './ScholarLinks.vue'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import { auth, signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import ScholarWorks from './ScholarWorks.vue'
 import ScholarPapers from './ScholarPapers.vue'
@@ -19,6 +23,24 @@ const props = defineProps({ kind: { type: String, default: 'finance' }, topic: {
 const emit = defineEmits(['update:topic'])
 const { t, isZh } = useI18n()
 
+// Measure actual grid rows, including the one-column layout and paper view.
+const main = ref(null)
+const visibleCount = ref(Infinity)
+function directoryCut() {
+  const items = main.value?.querySelectorAll('.sd-grid > li, .sp-rows > li')
+  let row = 0, last = null
+  for (const [i, item] of (items || []).entries()) {
+    const top = item.getBoundingClientRect().top
+    if (last === null || Math.abs(top - last) > 1) { row++; last = top }
+    if (row === 4) {
+      visibleCount.value = i
+      return beforeElement(main.value, item)
+    }
+  }
+  visibleCount.value = Infinity
+  return null
+}
+const previewCount = computed(() => auth.ready && !signedIn.value ? visibleCount.value : Infinity)
 const data = ref(null)
 const failed = ref(false)
 const prog = ref('')
@@ -130,7 +152,7 @@ function close() {
   opener?.focus?.({ preventScroll: true })
   opener = null
 }
-const onKey = (e) => { if (e.key === 'Escape' && active.value) close() }
+const onKey = (e) => { if (!e.defaultPrevented && !auth.dialog && e.key === 'Escape' && active.value) close() }
 // While the panel is open the page behind it does not scroll.
 watch(() => Boolean(active.value), (on) => {
   if (typeof document !== 'undefined') document.documentElement.style.overflow = on ? 'hidden' : ''
@@ -217,7 +239,8 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
       </button>
     </aside>
 
-    <section class="rc-main" :aria-label="t('resources.slListLabel')">
+    <section ref="main" class="rc-main" :aria-label="t('resources.slListLabel')" :inert="!!activePerson || undefined">
+      <LoginCut :target="main" :cut="directoryCut" :paused="!!activePerson" :title="t('auth.cutScholarsTitle')" :lead="t('auth.cutScholarsLead')" />
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
@@ -230,13 +253,13 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
         </div>
       </div>
 
-      <ScholarPapers v-if="view === 'paper'" :range="range" :scope="paperScope" :kind="kind" :people="people"
+      <ScholarPapers v-if="view === 'paper'" :preview-count="previewCount" :range="range" :scope="paperScope" :kind="kind" :people="people"
         :allowed="allowed" :query="query" @open-person="openPerson" @counts="paperCounts = $event" @clear="clear" />
 
       <template v-else-if="view === 'org'">
         <p class="rc-status" aria-live="polite">{{ t('resources.slOrgShowing', { n: orgRows.length }) }}</p>
         <ul class="sd-grid">
-          <li v-for="o in orgRows" :key="o.name" class="sd-card sd-org">
+          <li v-for="(o, i) in orgRows" :inert="i >= previewCount || undefined" :key="o.name" class="sd-card sd-org">
             <button type="button" class="sd-org-name" lang="en" @click="showOrg(o.name)">{{ o.name }}</button>
             <p class="sd-org-n">{{ t('resources.slOrgCount', { p: o.people.length }) }}</p>
             <p class="sd-chips">
@@ -254,7 +277,7 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
         </p>
         <p v-if="!shown.length" class="rc-empty">{{ t('resources.slNone') }}</p>
         <ul class="sd-grid">
-            <li v-for="p in visible" :key="p.id" class="sd-card" :class="{ 'is-active': active === p.id }">
+            <li v-for="(p, i) in visible" :inert="i >= previewCount || undefined" :key="p.id" class="sd-card" :class="{ 'is-active': active === p.id }">
               <button type="button" class="sd-open" :aria-expanded="active === p.id" aria-controls="sd-drawer" @click="openPerson(p, $event.currentTarget)">
                 <span class="sd-name"><span lang="en">{{ p.name }}</span><span v-if="p.zh" class="sd-zh">{{ p.zh }}</span></span>
                 <span class="sd-org-line" lang="en">{{ p.org }}</span>
@@ -266,12 +289,11 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
                 <span class="sd-count">{{ t(isCs ? 'resources.slCountCs' : 'resources.slCount', { nf: isCs ? p.nx : p.nf, n: p.n }) }}</span>
               </button>
               <span class="sd-links">
-                <a v-if="p.home" :href="p.home" target="_blank" rel="noopener">{{ t('resources.slHome') }}</a>
-                <a v-if="p.url && p.field !== 'cs'" :href="p.url" target="_blank" rel="noopener">{{ t('resources.slProfile') }}</a>
+                <ScholarLinks :person="p" />
               </span>
             </li>
         </ul>
-        <button v-if="shown.length > limit" type="button" class="rc-more sd-more" @click="limit += STEP">
+        <button v-if="shown.length > limit && previewCount === Infinity" type="button" class="rc-more sd-more" @click="limit += STEP">
           {{ t('resources.slMoreScholars', { n: shown.length - limit }) }}
         </button>
       </template>
@@ -307,8 +329,6 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
 .sd-bar i { display: block; block-size: 100%; border-radius: 2px; background: var(--ink); }
 .sd-count { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .sd-links { display: flex; gap: 14px; padding: 8px 16px 12px; border-block-start: 1px solid var(--rule); font-size: 0.75rem; min-block-size: 36px; }
-.sd-links a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
-.sd-links a:hover { color: var(--ink); text-decoration-color: currentColor; }
 .sd-more { margin-block-start: 16px; }
 
 /* 按机构 */

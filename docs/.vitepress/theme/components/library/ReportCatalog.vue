@@ -28,9 +28,14 @@ import { useI18n } from '../../i18n/index.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import './catalog.css'
+import LoginCut from '../auth/LoginCut.vue'
+import { afterElement, screensFromTop } from '../auth/cut.mjs'
 
 const props = defineProps({ kind: { type: String, required: true }, section: Object })
 const { t, link, isZh, code } = useI18n()
+// 登录墙样稿（用户 12-27 定）：会议论文往下 1.5 屏要登录，切在看板的一块或论文列表的一行前面
+const root = ref(null)
+const confCut = () => screensFromTop(root.value, 1.5, '.cd-block, h2, h3, li, tr')
 const { frontmatter } = useData()
 
 const isReports = props.kind === 'reports'
@@ -268,7 +273,8 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
 </script>
 
 <template>
-  <div class="content-view">
+  <div ref="root" class="content-view">
+    <LoginCut v-if="isConf" :target="root" :cut="confCut" :title="t('auth.cutConfTitle')" :lead="t('auth.cutConfLead')" />
     <main class="page rc-page" id="main">
       <header class="rc-head">
         <h1>{{ t(`site.${titleKey}`) }}</h1>

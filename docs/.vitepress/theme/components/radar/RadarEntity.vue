@@ -3,6 +3,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vitepress'
 import { loadTaxonomy, loadAggregate, loadPapersByIds } from '../../radarData.js'
 import { useI18n } from '../../i18n/index.js'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import { auth, signedIn } from '../../auth.js'
 import RadarLoadState from './RadarLoadState.vue'
 import RadarRankList from './RadarRankList.vue'
 import RadarEntityLink from './RadarEntityLink.vue'
@@ -14,6 +17,10 @@ const { t, link, code } = useI18n()
 // A paper opens on this site's own page (/arxiv/paper/<id>/), like everywhere else in the radar;
 // the original (arXiv, the journal) is linked from there.
 const paperHref = (paper) => withBase(paperSitePath(paper.id, code.value))
+const root = ref(null)
+const details = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
+const cut = () => beforeElement(root.value, details.value)
 const entity=ref(null),taxonomy=ref(null),papers=ref([]),loading=ref(true),error=ref(''),missing=ref(false)
 let generation=0
 const zh=computed(()=>code.value==='zh')
@@ -51,14 +58,16 @@ watch(()=>props.kind,()=>{if(typeof window!=='undefined')load()})
 onUnmounted(()=>{generation++;window.removeEventListener('popstate',load)})
 </script>
 <template>
-  <div class="page people">
+  <div ref="root" class="page people">
     <a class="back" :href="link('/arxiv/people')">{{ t('people.back') }}</a>
     <RadarLoadState :loading="loading" :error="error" @retry="load"/>
     <div v-if="missing && !loading" class="entity"><div><h1>{{ t('people.notFound',{kind}) }}</h1><p class="sub">{{ t('people.notFoundNote',{kind}) }}</p></div></div>
     <template v-else-if="entity && !loading && !error">
       <div class="entity"><div><h1>{{ entityName }}</h1><p v-if="kind==='institution'" class="sub">{{ institutionSub }}</p><p v-else class="sub"><template v-if="entity.institutions?.length"><template v-for="(institution,index) in entity.institutions" :key="institution.id"><span v-if="index">{{ t('people.sep') }}</span><RadarEntityLink :item="institution"/></template></template><span v-else>{{ t('people.noInstitution') }}</span><template v-if="entity.spellings?.length>1">{{ t('people.spellings',{names:entity.spellings.join(' / ')}) }}</template><template v-if="entity.openalex"> · <a :href="entity.openalex" target="_blank" rel="noopener">{{ t('people.openalex') }}</a></template></p></div><div class="figures"><div><b>{{ entity.papers.length }}</b><span>{{ t('people.figPapers',{n:entity.papers.length}) }}</span></div><div><b>{{ entity.core }}</b><span>{{ t('people.figCore',{n:entity.core}) }}</span></div><div><b>{{ plus(related.length) }}</b><span>{{ t('people.figRelated',{kind,n:related.length}) }}</span></div></div></div>
       <p class="finding">{{ finding }}</p><p v-if="kind==='author'" class="note">{{ t('people.authorNote') }}</p>
-      <div class="cols"><div class="stack"><section><header><h2>{{ t('people.papersTitle') }}</h2><span>{{ t('people.papersNote') }}<template v-if="entity.papers.length>papers.length">{{ t('people.papersMissing',{n:entity.papers.length-papers.length}) }}</template></span></header><ol class="papers"><li v-for="paper in papers" :key="paper.id"><span class="date">{{ paper.published_date.slice(2).replaceAll('-','.') }}</span><span v-if="paper.relevance===3" class="core" :aria-label="t('people.corePaper')" :title="t('people.corePaper')" role="img"/><span v-else/><div><a class="title" :href="paperHref(paper)" lang="en">{{ paper.title }}</a><div v-if="summary(paper)" class="tl">{{ summary(paper) }}</div><div class="meta"><template v-if="paper.venue"><b>{{ paper.venue.name }}</b>{{ paper.venue.official?t('people.official'):'' }}{{ zh?'　':(paper.finance_domains.length?' · ':'') }}</template>{{ paper.finance_domains.map((id)=>shortLabel(taxonomy,'finance_domains',id,code)).join(' · ') }}</div></div></li></ol><p v-if="!papers.length" class="empty">{{ t('people.papersEmpty') }}</p></section></div>
+      <LoginCut :target="root" :cut="cut" :title="t(kind === 'author' ? 'auth.cutAuthorTitle' : 'auth.cutInstitutionTitle')"
+        :lead="t(kind === 'author' ? 'auth.cutAuthorLead' : 'auth.cutInstitutionLead')" />
+      <div ref="details" class="cols" :inert="locked || undefined"><div class="stack"><section><header><h2>{{ t('people.papersTitle') }}</h2><span>{{ t('people.papersNote') }}<template v-if="entity.papers.length>papers.length">{{ t('people.papersMissing',{n:entity.papers.length-papers.length}) }}</template></span></header><ol class="papers"><li v-for="paper in papers" :key="paper.id"><span class="date">{{ paper.published_date.slice(2).replaceAll('-','.') }}</span><span v-if="paper.relevance===3" class="core" :aria-label="t('people.corePaper')" :title="t('people.corePaper')" role="img"/><span v-else/><div><a class="title" :href="paperHref(paper)" lang="en">{{ paper.title }}</a><div v-if="summary(paper)" class="tl">{{ summary(paper) }}</div><div class="meta"><template v-if="paper.venue"><b>{{ paper.venue.name }}</b>{{ paper.venue.official?t('people.official'):'' }}{{ zh?'　':(paper.finance_domains.length?' · ':'') }}</template>{{ paper.finance_domains.map((id)=>shortLabel(taxonomy,'finance_domains',id,code)).join(' · ') }}</div></div></li></ol><p v-if="!papers.length" class="empty">{{ t('people.papersEmpty') }}</p></section></div>
         <div class="stack"><section v-if="kind==='author'"><header><h2>{{ t('people.coauthorsTitle') }}</h2><span>{{ t('people.coauthorsNote') }}</span></header><RadarRankList :items="(entity.coauthors||[]).slice(0,8)" kind="author" compact/></section><section><header><h2>{{ t('people.domainsTitle') }}</h2><span>{{ t('people.domainsNote') }}</span></header><RadarRankList :items="pairRows(entity.domains,'finance_domains')" compact/></section><section><header><h2>{{ t('people.methodsTitle') }}</h2></header><RadarRankList :items="pairRows(entity.methods,'methods')" compact/></section><section v-if="kind==='institution'"><header><h2>{{ t('people.partnersTitle') }}</h2></header><RadarRankList :items="(entity.co_institutions||[]).slice(0,6).map(named)" kind="institution" compact/></section><section v-if="kind==='institution'"><header><h2>{{ t('people.authorsTitle') }}</h2><span>{{ t('people.instAuthorsNote') }}</span></header><RadarRankList :items="(entity.authors||[]).slice(0,8)" kind="author" compact/></section><section v-else><header><h2>{{ t('people.affiliationsTitle') }}</h2></header><RadarRankList :items="(entity.institutions||[]).map(named)" kind="institution" compact/></section></div>
       </div>
     </template>

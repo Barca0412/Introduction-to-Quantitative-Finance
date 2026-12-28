@@ -1,5 +1,4 @@
 <script setup>
-import RadarNav from '../RadarNav.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail,
@@ -10,9 +9,16 @@ import { FACETS, facetTitle, facetLabel, facetVocabulary, publication, entityPat
   dateSpan, utc, iso, matches, orderPapers, matrixCounts } from './paperFilters.mjs'
 import { useI18n } from '../../i18n/index.js'
 import { createSemanticClient, SEARCH_MODEL, SEARCH_DIMENSION } from './semanticClient.js'
+import { auth, loadAuth, signedIn } from '../../auth.js'
+import LoginCover from '../auth/LoginCover.vue'
 import './papers.css'
 
 const { t, link, fmt, code, isZh } = useI18n()
+
+// 登录墙样稿（用户 12-27 定）：没登录打开论文列表，列表照常显示在后面，从雷达标签页下面盖一层半透明毛玻璃，
+// 正中是登录表单（LoginCover）；标题和雷达标签页露在外面还能点。单篇论文页不锁。
+const listTitle = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
 
 const manifest = shallowRef(null)
 const taxonomy = shallowRef(null)
@@ -44,6 +50,15 @@ let rangeRequest = 0, searchRequest = 0, detailRequest = 0, locationRequest = 0,
 let applyingLocation = false
 let previousFocus, filterFocus, savedOverflow = '', disposed = false
 
+const coverLead = computed(() => {
+  const total = manifest.value?.total_papers ?? snapshot?.total ?? 0
+  const stats = snapshot?.officialConferences
+  const current = !manifest.value || snapshot?.version === manifest.value.generated_at
+  return t('auth.coverPapersLead', {
+    n: fmt.number(total),
+    verified: current && stats?.count ? t('auth.officialConferences', { n: fmt.number(stats.count), venues: stats.venues }) : '',
+  })
+})
 const latest = computed(() => manifest.value?.latest_published_date || snapshot?.latest || '')
 // Until the data loads (and in the HTML itself): the newest papers as of the build.
 const snapshotPapers = (snapshot?.papers || []).map((record) => hydratePaper(record, 'recent'))
@@ -139,7 +154,7 @@ function step(direction) {
   state.anchor = iso(Math.min(utc(latest.value), Math.max(utc(min), utc(state.anchor) + direction * (state.range === 'week' ? 7 : 1) * 86400000)))
 }
 function syncUrl() {
-  if (!ready.value || disposed || applyingLocation) return
+  if (!ready.value || disposed || applyingLocation || locked.value) return
   const query = stateQuery(state, latest.value)
   const hash = selected.value ? `#paper=${encodeURIComponent(selected.value.id)}` : ''
   history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : '') + hash)
@@ -211,6 +226,7 @@ function scheduleSearch() {
   else client.stop()
 }
 async function openPaper(paper, focus = true) {
+  if (locked.value) return
   if (!selected.value) previousFocus = document.activeElement
   const ticket = ++detailRequest
   selected.value = paper
@@ -265,7 +281,7 @@ async function fromLocation() {
     Object.assign(state, initialState(location.search, latest.value))
     await ensureRange()
     if (ticket !== locationRequest || disposed) return
-    if (id) {
+    if (id && !locked.value) {
       const paper = papers.value.find((item) => item.id === id) || (await loadPapersByIds([id]))[0]
       if (ticket !== locationRequest || disposed) return
       if (paper) await openPaper(paper)
@@ -296,6 +312,14 @@ function onKey(event) {
     if (event.key === 'ArrowRight') { event.preventDefault(); navigatePaper(1) }
   }
 }
+// Keep a shared ?paper= or #paper= URL intact until sign-in. The teleported
+// drawer otherwise sits above the cover and traps the guest's keyboard focus.
+watch(locked, (blocked) => {
+  if (blocked) {
+    filtersOpen.value = false
+    if (selected.value) closePaper(false)
+  } else if (ready.value) fromLocation()
+})
 watch(state, () => { shown.value = 60; syncUrl() }, { deep: true })
 watch(() => [state.range, state.anchor], async () => { if (ready.value && !applyingLocation) { await ensureRange(); if (state.mode === 'sem' && state.query.trim()) runSemantic() } })
 watch(() => [state.query, state.mode], () => { if (ready.value) scheduleSearch() })
@@ -307,6 +331,7 @@ watch(() => Boolean(selected.value) || filtersOpen.value, (open) => {
 watch(selected, (paper) => { if (typeof document !== 'undefined') document.getElementById('app')?.toggleAttribute('inert', Boolean(paper)) })
 onMounted(async () => {
   mounted.value = true
+  loadAuth()
   document.addEventListener('keydown', onKey)
   window.addEventListener('popstate', fromLocation)
   window.addEventListener('hashchange', fromLocation)
@@ -332,15 +357,15 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="radar-papers" :data-locale="code" :data-range="state.range" :data-ready="ready ? '1' : '0'">
-    <div class="rp-title-row">
+    <div ref="listTitle" class="rp-title-row">
       <h1>{{ title }}</h1>
-      <div class="rp-seg rp-sort" role="group" :aria-label="t('papers.sort')">
+      <div v-if="!locked" class="rp-seg rp-sort" role="group" :aria-label="t('papers.sort')">
         <button type="button" :aria-pressed="state.sort === 'new'" @click="state.sort = 'new'">{{ t('papers.sortNew') }}</button>
         <button type="button" :aria-pressed="state.sort === 'rel'" @click="state.sort = 'rel'">{{ t('papers.sortRelevance') }}</button>
       </div>
     </div>
-    <RadarNav />
-    <div class="rp-toolbar">
+    <LoginCover v-if="locked" :below="listTitle" :title="t('auth.coverPapersTitle')" :lead="coverLead" />
+    <div class="rp-toolbar" :inert="locked || undefined">
       <form class="rp-search" role="search" @submit.prevent="state.mode === 'sem' && runSemantic()">
         <label class="rp-vh" for="radar-paper-query">{{ t('papers.searchLabel') }}</label>
         <input id="radar-paper-query" v-model="state.query" type="search" autocomplete="off" :placeholder="state.mode === 'sem' ? t('papers.searchPlaceholderSem') : t('papers.searchPlaceholderKw')">
@@ -361,15 +386,15 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="semanticStatus === 'loading'" class="rp-search-status" role="status">{{ t('papers.semLoading') }}</p>
     <p v-else-if="semanticStatus === 'ready' && scores" class="rp-search-status" role="status">{{ t('papers.semReady') }}</p>
-    <p v-if="semanticError" class="rp-search-status" role="status">{{ semanticError }} <button type="button" @click="retrySemantic">{{ t('papers.semRetry') }}</button></p>
-    <p v-if="loadError" class="rp-search-status" role="alert">{{ loadError }} <button type="button" @click="retryLoad">{{ t('papers.retry') }}</button></p>
-    <div v-if="chips.length || state.code || state.core" class="rp-chips">
+    <p v-if="semanticError" class="rp-search-status" role="status" :inert="locked || undefined">{{ semanticError }} <button type="button" @click="retrySemantic">{{ t('papers.semRetry') }}</button></p>
+    <p v-if="loadError" class="rp-search-status" role="alert" :inert="locked || undefined">{{ loadError }} <button type="button" @click="retryLoad">{{ t('papers.retry') }}</button></p>
+    <div v-if="chips.length || state.code || state.core" class="rp-chips" :inert="locked || undefined">
       <button v-for="chip in chips" :key="chip.group + chip.id" type="button" class="rp-chip" :aria-label="t('papers.removeFilter', { label: chip.label })" @click="toggleFacet(chip.group, chip.id)">{{ chip.label }} <span aria-hidden="true">×</span></button>
       <button v-if="state.core" class="rp-chip" type="button" @click="state.core = false">{{ t('papers.chipCore') }}</button>
       <button v-if="state.code" class="rp-chip" type="button" @click="state.code = false">{{ t('papers.chipCode') }}</button>
       <button type="button" class="rp-chip rp-clear" @click="clearFilters">{{ t('papers.clear') }}</button>
     </div>
-    <div class="rp-work">
+    <div class="rp-work" :inert="locked || undefined">
       <section class="rp-list rp-panel" :aria-label="t('papers.listLabel')" :aria-busy="loading">
         <ul class="rp-rows">
           <template v-if="loading && !papers.length">

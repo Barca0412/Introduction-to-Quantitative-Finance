@@ -61,7 +61,8 @@
 .ev-pip-more { font-size: 12px; color: var(--muted) !important; text-decoration: underline; text-underline-offset: 3px; }
 /* 一年看全 · 近三个月：每月一栏，逐条写日期、倒计时、名称和节点（12-23 用户定：一年看全放到最前，近期多展开） */
 .ev-near { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-block-start: 18px; }
-.ev-near-m { min-inline-size: 0; padding-block-start: 10px; border-block-start: 2px solid var(--rule); }
+.ev-near-m .ev-pip-more { min-block-size: 36px; min-inline-size: 44px; text-align: start; font-size: 14px; }
+.ev-near-m { scroll-margin-block-start: 78px; min-inline-size: 0; padding-block-start: 10px; border-block-start: 2px solid var(--rule); }
 .ev-near-m.now { border-block-start-color: var(--ink); }
 .ev-near-m h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 1rem; font-weight: 650; margin-block-end: 10px; }
 .ev-near-m h3 small { color: var(--muted); font-size: 12px; font-weight: 400; }

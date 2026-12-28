@@ -93,6 +93,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
 /* 短公式在窄屏内等比缩放。长公式保留默认字号和独立滚动。 */
 .lecture-page .formula-fit mjx-container > svg { max-inline-size:100%; block-size:auto; }
+@media(max-width:640px){
+ /* 引用内的行内长公式也要在自身范围内滚动。 */
+ .lecture-page .vp-doc blockquote p > mjx-container:only-child { display:inline-block; vertical-align:middle; }
+}
 .resource-page .vp-doc > div > h1:first-child { display:none; }
 .resource-page .VPDocAsideOutline { display:none; }
 /* The aside keeps its width (the outline inside it is 200px wide); the text column gives way instead. */
@@ -163,12 +167,12 @@ mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
 .lecture-intro .lecture-heading { margin:20px 0 56px; max-width:960px; }
 @media(min-width:960px){
  .Layout.lecture-page { display:grid; grid-template-columns:calc(max(0px,(100vw - 1440px)/2) + 240px + clamp(32px,5vw,80px)) minmax(0,1fr); align-content:start; }
- .lecture-page #site-header,.lecture-page .lecture-intro,.lecture-page .site-foot { grid-column:1/-1; }
- .lecture-page .VPSidebar { position:sticky; top:81px !important; left:0 !important; bottom:auto; grid-column:1; grid-row:3; width:100% !important; padding:0 0 0 calc(max(0px,(100vw - 1440px)/2) + 40px) !important; align-self:start; max-height:calc(100vh - 101px); }
+ .lecture-page #site-header,.lecture-page .section-bar,.lecture-page .lecture-intro,.lecture-page .site-foot { grid-column:1/-1; }
+ .lecture-page .VPSidebar { position:sticky; top:81px !important; left:0 !important; bottom:auto; grid-column:1; grid-row:4; width:100% !important; padding:0 0 0 calc(max(0px,(100vw - 1440px)/2) + 40px) !important; align-self:start; max-height:calc(100vh - 101px); }
  .lecture-page .lecture-sidebar { max-width:240px; }
- .lecture-page .VPContent.has-sidebar { grid-column:2; grid-row:3; padding:0 max(0px,calc((100vw - 1440px)/2)) 0 0 !important; }
+ .lecture-page .VPContent.has-sidebar { grid-column:2; grid-row:4; padding:0 max(0px,calc((100vw - 1440px)/2)) 0 0 !important; }
  .lecture-page .VPDoc { padding-top:0 !important; }
- .lecture-page .site-foot { grid-row:4; }
+ .lecture-page .site-foot { grid-row:5; }
 }
 @media(max-width:959px){
  .lecture-intro .lecture-heading {margin-bottom:36px;}

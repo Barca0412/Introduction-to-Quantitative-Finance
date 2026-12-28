@@ -13,12 +13,12 @@
 // have a copy under /files/arxiv/ (scripts/site/arxiv_copies.mjs): the main site starts
 // both and reads whichever answers first (pdfSource.mjs): the copy inside China, arXiv in most other
 // places. The title and date come from the paper's own page on this site; the way back leads to that page.
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
 import 'pdfjs-dist/legacy/web/pdf_viewer.css'
 import { data as lib } from '../../library.data.js'
 import { useI18n } from '../../i18n/index.js'
-import { codeQuery, filesHref, isHosted, readerQuery } from '../../../../../scripts/site/library_files.mjs'
+import { codeQuery, coverHref, filesHref, isHosted, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import { ARXIV_ID, arxivPdfUrl, paperSitePath } from '../radar/paperLinks.mjs'
 import { data as arxivCopies } from '../../arxivCopies.data.js'
 import { readerSource } from '../../../../../scripts/site/arxiv_copies.mjs'
@@ -27,8 +27,15 @@ import { createReadTracker } from './readerTracking.mjs'
 import { loadPdfEngine } from './pdfEngine.js'
 import { openPdfSource, pdfDocumentSource } from './pdfSource.mjs'
 import './reader.css'
+import { auth, loadAuth, signedIn } from '../../auth.js'
+import LoginCover from '../auth/LoginCover.vue'
+import CommentsDrawer from '../auth/CommentsDrawer.vue'
 
 const props = defineProps({ source: { type: String, default: 'library' } })
+// 登录墙样稿：站里托管的报告和论文 PDF（不含 arXiv 的）要登录才能读（用户 12-27 定：打开就要登录）。
+// 没登录时后面先放第一页的图（scripts/site/pdf_covers.mjs 生成，和登录框同时出来，不用等 PDF），上面盖 LoginCover：
+// 半透明毛玻璃，看得出是真实的报告但读不了字，正中是登录表单。PDF 登录以后才下载；登录前图还在，PDF 好了换成 PDF。
+// 这份 PDF 没有图（404）时照旧：PDF 在后面加载，盖同样的毛玻璃。
 const { t, link, isZh, code } = useI18n()
 const isArxiv = props.source === 'arxiv'
 const arxivId = ref('')
@@ -49,6 +56,7 @@ let source = null // the PDF's download (pdfSource.mjs)
 let loadingTask = null // pdf.js 6: the loading task, not the document, is what gets destroyed
 let reading = null // reading events (readerTracking.mjs)
 let readTimer = 0
+let disposed = false
 
 // What the catalog knows about this file (reports), else its file name (papers).
 const meta = computed(() => {
@@ -72,6 +80,58 @@ const fileName = computed(() => (isArxiv ? `${arxivId.value}.pdf` : path.value.s
 const backUrl = computed(() => (isArxiv ? paperPage.value : link(meta.value.isReport ? '/library/' : '/library/papers')))
 const backText = computed(() => (isArxiv ? t('resources.rdBackPaper') : meta.value.isReport ? t('resources.rdBackReports') : t('resources.rdBackPapers')))
 const outLabel = computed(() => (isArxiv ? t('resources.rdOpenArxiv') : t('resources.rdDownload')))
+const locked = computed(() => !isArxiv && auth.ready && !signedIn.value)
+const lockForm = ref(null)
+const coverUrl = computed(() => (!isArxiv && path.value ? withBase(coverHref(path.value, '/')) : ''))
+const cover = ref('') // '' 不用图 | 'loading' 图在路上，先放一张同样大小的白纸 | 'shown'
+const coverBox = ref(null) // 图的宽高，照 PDF.js 'auto'（手机 'page-width'）的算法，和 PDF 第一页放的位置一样
+let coverRatio = 1.4142 // 高 / 宽；图到之前按 A4
+let pdfWaits = false // PDF 还没开始下载，等登录
+function fitCover() {
+  const stage = container.value?.parentElement
+  if (!stage || !cover.value) return
+  const cw = stage.clientWidth
+  let w = cw - 40 // PDF.js 两边各留 20px
+  if (innerWidth >= 760) {
+    w = Math.min(w, 794 * 1.25) // 'auto' 最大放到 125%：A4 宽 595pt = 794px，放到 992px
+    if (coverRatio < 1) w = Math.min(w, (stage.clientHeight - 5) / coverRatio) // 横版的 'auto' 是整页放得下
+  }
+  coverBox.value = { width: `${Math.round(w)}px`, height: `${Math.round(w * coverRatio)}px` }
+}
+function showCover() {
+  cover.value = 'loading'
+  fitCover()
+  return new Promise((done) => {
+    const img = new Image()
+    img.onload = () => { coverRatio = img.naturalHeight / img.naturalWidth || coverRatio; cover.value = 'shown'; fitCover(); done(true) }
+    img.onerror = () => { cover.value = ''; done(false) }
+    img.src = coverUrl.value
+  })
+}
+// A guest looking at the cover hasn't tried to load a document. Keep that
+// time out of loading bands and don't count leaving the cover as abandonment.
+function beginTracking() {
+  if (disposed || reading || locked.value || state.value === 'error') return
+  const from = !isArxiv ? 'site' : arxivSource.value.from === 'site' ? 'copy' : 'arxiv'
+  reading = createReadTracker({ file: fileName.value, from, track })
+}
+function startReading() {
+  if (readTimer || !doc || !reading || locked.value) return
+  reading.ready(doc.numPages)
+  readTimer = setInterval(() => {
+    if (!locked.value && document.visibilityState === 'visible') reading?.tick(1)
+  }, 1000)
+}
+function pauseReading() {
+  clearInterval(readTimer)
+  readTimer = 0
+  reading?.flush()
+}
+watch(locked, (now) => {
+  if (now) { pauseReading(); return }
+  beginTracking()
+  if (pdfWaits) { pdfWaits = false; openPdf() } else startReading()
+})
 
 /** Title and date of an arXiv paper, read from its page on this site (no request if it has none). */
 async function loadArxivMeta() {
@@ -117,6 +177,7 @@ function place() {
 }
 function refit() {
   place()
+  fitCover()
   const v = viewer.value
   if (v && ['auto', 'page-width', 'page-fit'].includes(v.currentScaleValue)) v.currentScaleValue = v.currentScaleValue
 }
@@ -142,6 +203,7 @@ function decodeURIComponentSafe(s) {
 
 function go(n) {
   if (!viewer.value || !pages.value) return
+  if (locked.value) { lockForm.value?.focus(); return }
   viewer.value.currentPageNumber = Math.min(pages.value, Math.max(1, Math.round(n) || 1))
   pageInput.value = String(viewer.value.currentPageNumber)
 }
@@ -162,6 +224,7 @@ function onKey(e) {
 let previousOverflow = ''
 let bodySize = null
 onMounted(async () => {
+  loadAuth()
   if (isArxiv) {
     const id = new URLSearchParams(location.search).get('id') || ''
     if (!ARXIV_ID.test(id)) { location.replace(link('/arxiv/papers')); return }
@@ -187,12 +250,7 @@ onMounted(async () => {
       document.title = `${meta.value.title} | ${site}`
     }).catch(() => {}) // the file name stays as the title
   }
-  // The PDF and PDF.js download at the same time; neither waits for the other.
-  const places = [isArxiv ? { ...arxivSource.value } : { url: fileUrl.value, from: 'site' }]
-  if (isArxiv && arxivSource.value.from === 'site') places.push({ url: arxivPdfUrl(arxivId.value), from: 'arxiv', license: null })
-  source = openPdfSource(places)
-  const engine = loadPdfEngine()
-  engine.catch(() => {}) // reported below
+  loadPdfEngine().catch(() => {}) // PDF.js 先下着（没登录也下，登录后少等一会）；出错在 openPdf 里报
   previousOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
   place()
@@ -205,18 +263,33 @@ onMounted(async () => {
   addEventListener('keydown', onKey)
   addEventListener('pagehide', onPageHide)
   document.addEventListener('visibilitychange', onVisibility)
-  // from: 'site' a library PDF, 'copy' this site's copy of an arXiv paper, 'arxiv' arXiv itself
-  reading = createReadTracker({ file: fileName.value, from: !isArxiv ? 'site' : arxivSource.value.from === 'site' ? 'copy' : 'arxiv', track })
+  beginTracking()
+  // 没登录、这份 PDF 有第一页的图：先放图，PDF 等登录（watch(locked)）
+  if (locked.value && coverUrl.value) {
+    const available = await showCover()
+    if (disposed) return
+    if (available && locked.value) { pdfWaits = true; return }
+  }
+  await openPdf()
+})
+
+async function openPdf() {
+  // The PDF and PDF.js download at the same time; neither waits for the other.
+  const places = [isArxiv ? { ...arxivSource.value } : { url: fileUrl.value, from: 'site' }]
+  if (isArxiv && arxivSource.value.from === 'site') places.push({ url: arxivPdfUrl(arxivId.value), from: 'arxiv', license: null })
+  source = openPdfSource(places)
+  const engine = loadPdfEngine()
+  engine.catch(() => {}) // reported below
   try {
     const { pdfjsLib, EventBus, PDFLinkService, PDFViewer } = await engine
-    if (!reading) return // left meanwhile
+    if (disposed) return
     const eventBus = new EventBus()
     const linkService = new PDFLinkService({ eventBus, externalLinkTarget: 2 }) // links in the PDF open in a new tab
     const v = new PDFViewer({ container: container.value, eventBus, linkService })
     linkService.setViewer(v)
     viewer.value = v
     eventBus.on('pagesinit', () => { v.currentScaleValue = innerWidth < 760 ? 'page-width' : 'auto' })
-    eventBus.on('pagechanging', (e) => { pageNo.value = e.pageNumber; pageInput.value = String(e.pageNumber); reading?.page(e.pageNumber) })
+    eventBus.on('pagechanging', (e) => { pageNo.value = e.pageNumber; pageInput.value = String(e.pageNumber); if (!locked.value) reading?.page(e.pageNumber) })
     const open = async (opened) => {
       const download = await opened.ready
       if (isArxiv) {
@@ -238,29 +311,28 @@ onMounted(async () => {
     } catch (error) {
       // One place broke off part way: the other one, if there is one.
       const other = places.find((p) => p.url !== arxivSource.value.url)
-      if (!isArxiv || places.length < 2 || !other || !reading) throw error
+      if (!isArxiv || places.length < 2 || !other || disposed) throw error
       console.warn('PDF reader: the download failed, trying the other source', error)
       loadingTask?.destroy().catch(() => {})
       loaded.value = { done: 0, total: 0 }
       source = openPdfSource([other])
       doc = await open(source)
     }
-    if (!reading) return
+    if (disposed) return
     v.setDocument(doc)
     linkService.setDocument(doc)
     pages.value = doc.numPages
     state.value = 'ready'
-    reading.ready(doc.numPages)
-    // Reading time counts only while the page is in front.
-    readTimer = setInterval(() => { if (document.visibilityState === 'visible') reading?.tick(1) }, 1000)
+    startReading()
   } catch (error) {
-    if (!reading) return // left before it was shown
+    if (disposed) return
     console.error('PDF reader:', error)
     state.value = 'error'
-    reading.error(error)
+    reading?.error(error)
   }
-})
+}
 onBeforeUnmount(() => {
+  disposed = true
   bodySize?.disconnect()
   removeEventListener('resize', refit)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
@@ -292,30 +364,37 @@ onBeforeUnmount(() => {
       </div>
       <div class="rd-tools">
         <div class="rd-seg" role="group" :aria-label="t('resources.rdPageLabel')">
-          <button type="button" :aria-label="t('resources.rdPrev')" :disabled="pageNo <= 1" @click="go(pageNo - 1)">‹</button>
+          <button type="button" :aria-label="t('resources.rdPrev')" :disabled="locked || pageNo <= 1" @click="go(pageNo - 1)">‹</button>
           <span class="rd-pageno num">
-            <input v-model="pageInput" inputmode="numeric" :aria-label="t('resources.rdPageLabel')" @change="go(Number(pageInput))" @keydown.enter="go(Number(pageInput))" />
+            <input v-model="pageInput" :disabled="locked || !pages" inputmode="numeric" :aria-label="t('resources.rdPageLabel')" @change="go(Number(pageInput))" @keydown.enter="go(Number(pageInput))" />
             <span>/ {{ pages || '–' }}</span>
           </span>
-          <button type="button" :aria-label="t('resources.rdNext')" :disabled="!pages || pageNo >= pages" @click="go(pageNo + 1)">›</button>
+          <button type="button" :aria-label="t('resources.rdNext')" :disabled="locked || !pages || pageNo >= pages" @click="go(pageNo + 1)">›</button>
         </div>
         <div class="rd-seg rd-zoom" role="group" :aria-label="t('resources.rdZoom')">
-          <button type="button" :aria-label="t('resources.rdZoomOut')" @click="zoom(1 / 1.2)">−</button>
-          <button type="button" class="rd-fit" @click="fit">{{ t('resources.rdFit') }}</button>
-          <button type="button" :aria-label="t('resources.rdZoomIn')" @click="zoom(1.2)">+</button>
+          <button type="button" :disabled="locked || !pages" :aria-label="t('resources.rdZoomOut')" @click="zoom(1 / 1.2)">−</button>
+          <button type="button" :disabled="locked || !pages" class="rd-fit" @click="fit">{{ t('resources.rdFit') }}</button>
+          <button type="button" :disabled="locked || !pages" :aria-label="t('resources.rdZoomIn')" @click="zoom(1.2)">+</button>
         </div>
         <a v-for="c in meta.code" :key="c" class="rd-pill rd-code" :href="link('/library/code') + codeQuery(c)"><i class="rd-dot" aria-hidden="true"></i><span>{{ t('resources.libReproCode') }}</span></a>
         <button type="button" class="rd-pill rd-fs" :aria-pressed="full" :aria-label="full ? t('resources.rdFullExit') : t('resources.rdFull')" @click="toggleFull">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path :d="full ? 'M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5' : 'M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5'" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
           <span>{{ full ? t('resources.rdFullExit') : t('resources.rdFull') }}</span>
         </button>
-        <a v-if="!isArxiv" class="rd-pill rd-dl" :href="fileUrl" :download="fileName">{{ outLabel }}</a>
+        <CommentsDrawer button-class="rd-pill rd-comments" />
+        <button v-if="locked" type="button" class="rd-pill rd-dl" :aria-label="t('auth.downloadLocked')" @click="lockForm?.focus()"><span class="rd-dl-long">{{ t('auth.downloadLocked') }}</span><span class="rd-dl-short">{{ t('resources.rdDownload') }}</span></button>
+        <a v-else-if="!isArxiv" class="rd-pill rd-dl" :href="fileUrl" :download="fileName">{{ outLabel }}</a>
       </div>
     </header>
-    <div class="rd-stage">
-      <div ref="container" class="rd-scroll" tabindex="0"><div class="pdfViewer"></div></div>
-      <p v-if="state === 'loading'" class="rd-msg num">{{ loadingText }}</p>
-      <p v-else-if="state === 'error'" class="rd-msg">
+    <div class="rd-stage" :class="{ 'rd-has-cover': cover }">
+      <div ref="container" class="rd-scroll" :class="{ 'rd-locked': locked }" tabindex="0" :inert="locked || undefined"><div class="pdfViewer"></div></div>
+      <!-- 第一页的图，放在 PDF 第一页的位置；PDF 渲染好以后撤掉 -->
+      <img v-if="cover === 'shown' && state !== 'ready'" class="rd-cover" :src="coverUrl" :style="coverBox" alt="" aria-hidden="true" />
+      <div v-else-if="cover === 'loading'" class="rd-cover" :style="coverBox" aria-hidden="true"></div>
+      <!-- 没登录：后面是真实的报告，盖一层半透明毛玻璃，正中是登录表单 -->
+      <LoginCover v-if="locked" ref="lockForm" :title="meta.isReport ? t('auth.lockReportTitle') : t('auth.lockPaperTitle')" :lead="pages ? t('auth.lockLead', { n: pages }) : t('auth.lockLeadNoPages')" />
+      <p v-if="state === 'loading' && !cover" class="rd-msg num">{{ loadingText }}</p>
+      <p v-else-if="state === 'error' && !locked" class="rd-msg">
         {{ t('resources.rdError') }}
         <a v-if="isArxiv" :href="outUrl" target="_blank" rel="noopener" @click="exitSource">{{ outLabel }}</a>
         <a v-else :href="fileUrl" :download="fileName">{{ outLabel }}</a>
@@ -327,3 +406,18 @@ onBeforeUnmount(() => {
     <p v-else class="rd-note">{{ isArxiv ? t('resources.rdNoteArxiv') : t('resources.rdNote') }}</p>
   </div>
 </template>
+
+<style>
+/* 登录墙样稿：没登录时报告停在第一屏不能滚，上面盖 LoginCover（半透明毛玻璃 + 登录表单） */
+.rd-scroll.rd-locked { overflow: hidden; }
+/* 第一页的图：和 PDF.js 放第一页的位置一样（PDF.js 打开后把第一页滚到顶上贴边、居中、小圆角、白底）；超出阅读区的部分切掉 */
+.rd-stage.rd-has-cover { overflow: hidden; }
+.rd-cover { position: absolute; inset-block-start: 0; inset-inline-start: 50%; transform: translateX(-50%); display: block; max-inline-size: none; border-radius: var(--fig-radius); background: #fff; pointer-events: none; }
+/* 阅读器里的 button 默认没有底色和边框（.pdf-reader button），这两个要压过它 */
+.pdf-reader .rd-comments { border: 1px solid var(--control); }
+.pdf-reader .rd-comments:hover { border-color: var(--ink); }
+.pdf-reader button.rd-dl { background: var(--ink); color: var(--bg); }
+.pdf-reader button.rd-dl:hover { background: var(--ink-hover); }
+.rd-dl-short { display: none; }
+@media (max-width: 760px) { .rd-dl-long { display: none; } .rd-dl-short { display: inline; } .pdf-reader .rd-comments { padding-inline: 12px; } }
+</style>

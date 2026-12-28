@@ -6,17 +6,17 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import GitHubStar from './GitHubStar.vue'
 import LangSwitch from './LangSwitch.vue'
-import { openSubscribe } from '../subscribe.js'
+import HeaderAccount from './auth/HeaderAccount.vue'
 import { useI18n } from '../i18n/index.js'
 import { pending } from '../navigationViews.js'
+import { useSectionItem } from '../useSectionItem.js'
 import { sectionsFor, sectionOf } from '../sections.mjs'
 const { isDark } = useData()
 const route = useRoute()
 const { t, link, path, code } = useI18n()
 const sections = computed(() => sectionsFor(code.value))
 const here = computed(() => sectionOf(path.value))
-// 下拉里的当前页：路径完全一样才算（/library/ 不该把 /library/papers 也标成当前）
-const isPage = (url) => path.value.replace(/\.html$/, '') === url.replace(/\/$/, '') || path.value === url
+const isPage = useSectionItem(path)
 
 // 下拉：鼠标停留一小会儿再打开、移开稍等再关，免得划过时闪；键盘聚焦到栏目上也打开；Esc 关闭。
 // 点了下拉里的链接后先收起，直到鼠标离开这一项，免得新页面加载时又弹出来。
@@ -37,7 +37,7 @@ function toggleDark() { isDark.value = !isDark.value }
 <template>
 <header id="site-header" :class="{ 'on-home': path === '/' }">
   <div class="site-nav">
-    <a class="site-name" :href="link('/')"><i aria-hidden="true"></i><span class="name-full">{{ t('site.siteName') }}</span><span class="name-short" aria-hidden="true">{{ t('site.siteShort') }}</span></a>
+    <a class="site-name" :href="link('/')"><i aria-hidden="true"></i><span class="name-full">{{ t('site.siteName') }}</span><span class="name-short" aria-hidden="true">{{ t('site.siteShort') }}</span><span v-if="code === 'en'" class="name-mobile" aria-hidden="true">AI + Finance</span></a>
     <nav class="site-links" id="site-links" :aria-label="t('site.navLabel')">
       <template v-for="s in sections" :key="s.id">
         <span v-if="s.split" class="site-sep" aria-hidden="true"></span>
@@ -62,7 +62,7 @@ function toggleDark() { isDark.value = !isDark.value }
         <svg v-if="isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 1v2.5M12 20.5V23M4.2 4.2l1.8 1.8M18 18l1.8 1.8M1 12h2.5M20.5 12H23M4.2 19.8 6 18M18 6l1.8-1.8" /></svg>
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.2A9 9 0 0 1 9.8 3 9 9 0 1 0 21 14.2z" /></svg>
       </button>
-      <button type="button" class="sub-btn" :aria-label="t('site.subscribeButton')" @click="openSubscribe('header')"><i aria-hidden="true"></i><span class="sub-long">{{ t('site.subscribeButton') }}</span><span class="sub-short" aria-hidden="true">{{ t('site.subscribeShort') }}</span></button>
+      <HeaderAccount />
     </div>
   </div>
   <div v-if="pending" class="nav-progress" role="progressbar" :aria-label="t('site.loadingPage')"></div>

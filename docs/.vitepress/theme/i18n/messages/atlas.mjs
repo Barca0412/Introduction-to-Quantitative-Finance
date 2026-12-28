@@ -7,7 +7,8 @@ export default {
     title: 'AI × 金融全景图',
     intro: '本页梳理 AI × 金融领域的代表性工作与近年研究，用四张图回答四个问题：这一领域的研究脉络如何形成；人工智能已进入金融业务的哪些环节，哪些环节仍较少涉及；近年研究集中在哪些主题、分别承接哪些代表性工作；哪些工作同时具有工程关注度与学术影响。',
     meta: '{version} · 收录 {n} 项代表性工作 · 核对截至 {date}',
-    jump: '本页图表',
+    jump: '全景图分类',
+    flowTab: '研究脉络', chainTab: '业务地图', mapTab: '研究关系图', scatterTab: '影响力',
     empty: '数据尚未就绪。',
 
     flowTitle: '研究脉络：量化研究与金融文本分析在智能体方向交汇',
@@ -129,7 +130,8 @@ export default {
     title: 'AI × Finance Atlas',
     intro: 'This page maps representative work and recent research in AI × finance. Four figures address four questions: how the field’s lines of research developed; which parts of the financial business AI has reached and which remain little studied; which topics recent research concentrates on and which representative work each builds on; and which work combines engineering attention with academic influence.',
     meta: '{version} · {n} representative works · verified as of {date}',
-    jump: 'Figures on this page',
+    jump: 'Atlas views',
+    flowTab: 'Lineage', chainTab: 'Business map', mapTab: 'Research map', scatterTab: 'Impact',
     empty: 'The data is not available yet.',
 
     flowTitle: 'Lineage: quantitative research and financial text analysis converge on agents',
