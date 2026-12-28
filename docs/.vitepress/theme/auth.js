@@ -181,6 +181,22 @@ export function requireLogin(reason, action) {
   auth.dialog = { mode: 'prompt', reason, action, path: location.pathname }
 }
 
+/** A link to a page that needs an account (12-28): signed in, it is followed; otherwise the reader is asked first, then taken there.
+ * VitePress's router reads clicks first (capture), so the link also needs class vp-raw while signed out: `:class="{ 'vp-raw': !signedIn }"`. */
+export function gateLink(reason, event) {
+  if (signedIn.value) return
+  event.preventDefault()
+  const href = event.currentTarget.href
+  requireLogin(reason, () => location.assign(href))
+}
+/** A search box on a filtered list (12-28): focusing it asks the reader to sign in first. */
+export function gateFocus(reason, event) {
+  if (signedIn.value) return
+  const el = event.target
+  el.blur()
+  requireLogin(reason, () => nextTick(() => el.focus()))
+}
+
 export function entryPrompt(path) {
   if (/^\/(?:en\/)?news\/item\/[^/]+/.test(path)) return 'news'
   if (/^\/(?:en\/)?(?:tutorials(?:\/|$)|resources\/method-)/.test(path)) return 'tutorial'

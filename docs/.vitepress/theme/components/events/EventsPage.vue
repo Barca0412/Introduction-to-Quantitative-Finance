@@ -13,7 +13,7 @@ import {
 } from './events.mjs'
 import './events.css'
 import LoginCut from '../auth/LoginCut.vue'
-import { auth, requireLogin, signedIn } from '../../auth.js'
+import { auth, requireLogin, signedIn, gateLink } from '../../auth.js'
 import { afterElement } from '../auth/cut.mjs'
 
 const { t, link, code, fmt } = useI18n()
@@ -42,9 +42,11 @@ const groups = [['field', fields], ['type', types], ['stage', stages]]
 // 每个选项旁边的数字：按另外两项筛选后，还剩多少个节点
 const count = (key, value) => nodes.filter((r) => fits(r.event, stageOf(r.kind), key) &&
   (key === 'stage' ? stageOf(r.kind) === value : r.event[key] === value)).length
-const toggle = (key, value) => { f.value = { ...f.value, [key]: f.value[key] === value ? '' : value } }
+// 12-28 用户定：筛选、复制订阅地址、下载日历都要登录
+const toggle = (key, value) => requireLogin('eventsFilter', () => { f.value = { ...f.value, [key]: f.value[key] === value ? '' : value } })
+const pickAll = (key) => requireLogin('eventsFilter', () => { f.value = { ...f.value, [key]: '' } })
 const filtered = computed(() => Boolean(f.value.field || f.value.type || f.value.stage))
-const clear = () => { f.value = { field: '', type: '', stage: '' } }
+const clear = () => requireLogin('eventsFilter', () => { f.value = { field: '', type: '', stage: '' } })
 
 // ---- 头部的数字 ------------------------------------------------------------------------------------
 const eventCount = data.rows.length
@@ -137,6 +139,7 @@ const pending = computed(() => data.rows.flatMap((e) => (e.pending || []).map((p
 const ics = computed(() => withBase(calendarPath(code.value)))
 const copied = ref(false)
 async function copyIcs() {
+  if (!signedIn.value) return requireLogin('eventsCalendar', copyIcs)
   const url = new URL(ics.value, location.href).href.replace(/^https?:/, 'webcal:')
   try { await navigator.clipboard.writeText(url); copied.value = true; setTimeout(() => { copied.value = false }, 2500) } catch { window.prompt(t('events.railCalCopy'), url) }
 }
@@ -164,7 +167,7 @@ const checkedText = (date) => t('events.checked', { date })
         <div class="ev-filters" role="group" :aria-label="t('events.filterLabel')">
           <div v-for="[key, table] in groups" :key="key" class="ev-filter">
             <span class="ev-filter-name">{{ t(`events.filter${key[0].toUpperCase() + key.slice(1)}`) }}</span>
-            <button type="button" :aria-pressed="!f[key]" @click="f = { ...f, [key]: '' }">{{ t('events.all') }}</button>
+            <button type="button" :aria-pressed="!f[key]" @click="pickAll(key)">{{ t('events.all') }}</button>
             <button v-for="(label, value) in table" :key="value" type="button" :data-field="key === 'field' ? value : undefined" :aria-pressed="f[key] === value" @click="toggle(key, value)">
               <i v-if="key === 'field'" aria-hidden="true"></i>{{ name(label) }}<small>{{ count(key, value) }}</small>
             </button>
@@ -276,7 +279,7 @@ const checkedText = (date) => t('events.checked', { date })
           <p>{{ t('events.railCal') }}</p>
           <div class="ev-cal-actions">
             <button type="button" class="ev-btn accent" @click="copyIcs">{{ copied ? t('events.railCalCopied') : t('events.railCalCopy') }}</button>
-            <a class="ev-btn" :href="ics" download>{{ t('events.railCalDownload') }}</a>
+            <a class="ev-btn" :href="ics" download @click="gateLink('eventsCalendar', $event)">{{ t('events.railCalDownload') }}</a>
           </div>
         </section>
         <section class="ev-box">

@@ -45,7 +45,7 @@ const groups = computed(() => [
 ])
 const scoped = (skip) => filterDeals(all, { ...f.value, [skip]: '' }, main).filter((d) => !f.value.company || d.company === f.value.company)
 const count = (key, value, match) => scoped(key).filter((d) => match(d, value)).length
-const applyFilters = (next) => requireLogin('capital', () => { f.value = next })
+const applyFilters = (next, reason = 'capital') => requireLogin(reason, () => { f.value = next })
 const toggle = (key, value) => applyFilters({ ...f.value, [key]: f.value[key] === value ? '' : value })
 const filtered = computed(() => Object.values(f.value).some(Boolean))
 const clear = () => applyFilters({ ...empty })
@@ -184,7 +184,7 @@ const newsOf = (d) => data.newsLinks?.[code.value]?.[d.id] || null
 // The story's own page; data built before story pages existed: its anchor on the issue page.
 const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.week}/`) + `#story-${n.key}`)
 const companyHref = (id) => link('/capital/') + '?company=' + encodeURIComponent(id)
-const pickCompany = (id) => applyFilters({ ...empty, company: id })
+const pickCompany = (id) => applyFilters({ ...empty, company: id }, 'capitalCompany')
 </script>
 
 <template>

@@ -82,7 +82,7 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
   </div>
 </nav>
 <div ref="root" class="page atlas">
-  <LoginCut :target="root" :cut="chartCut" :title="t('auth.cutAtlasTitle', { name: t(`atlas.${current}Tab`) })"
+  <LoginCut light :target="root" :cut="chartCut" :title="t('auth.cutAtlasTitle', { name: t(`atlas.${current}Tab`) })"
     :lead="t(`auth.cutAtlas_${current}`)" />
   <header class="atlas-hero">
     <h1>{{ t('atlas.title') }}</h1>

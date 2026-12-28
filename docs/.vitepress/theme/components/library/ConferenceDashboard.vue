@@ -10,6 +10,8 @@
 // Areas, methods and the AI mark come from the language model; everything else from the programs.
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from '../../i18n/index.js'
+import { requireLogin } from '../../auth.js'
+import { orgLabel } from '../../orgNames.mjs'
 
 const props = defineProps({ data: { type: Object, required: true } })
 const { t, isZh, link } = useI18n()
@@ -128,7 +130,7 @@ watch([conf, year], ([c, y]) => {
 <template>
   <div class="cd">
     <div class="cd-confs" role="group" :aria-label="t('resources.cdConf')">
-      <button v-for="c in confs" :key="c.conf" type="button" :aria-pressed="conf === c.conf" @click="conf = c.conf">{{ confName(c) }}</button>
+      <button v-for="c in confs" :key="c.conf" type="button" :aria-pressed="conf === c.conf" @click="requireLogin('conferences', () => { conf = c.conf })">{{ confName(c) }}</button>
     </div>
     <p class="cd-about">{{ t(`resources.cdAbout_${d.conf}`) }}</p>
 
@@ -149,7 +151,7 @@ watch([conf, year], ([c, y]) => {
     </section>
 
     <div class="cd-years" role="group" :aria-label="t('resources.cdYear')">
-      <button v-for="y in [...years].reverse()" :key="y" type="button" :aria-pressed="year === y" @click="year = y">{{ y }}</button>
+      <button v-for="y in [...years].reverse()" :key="y" type="button" :aria-pressed="year === y" @click="requireLogin('conferences', () => { year = y })">{{ y }}</button>
     </div>
     <dl class="cd-stats">
       <div><dt>{{ t('resources.cdPapers') }}</dt><dd class="num">{{ cur.papers }}</dd></div>

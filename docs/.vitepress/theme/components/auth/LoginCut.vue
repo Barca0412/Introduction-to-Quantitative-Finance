@@ -16,6 +16,7 @@ const props = defineProps({
   title: { type: String, required: true },
   lead: { type: String, default: '' },
   paused: { type: Boolean, default: false },
+  light: { type: Boolean, default: false }, // 蒙得更透（全景图，12-28 用户要求）
 })
 
 const locked = computed(() => auth.ready && !signedIn.value)
@@ -119,7 +120,7 @@ onBeforeUnmount(release)
 
 <template>
   <Teleport to="body">
-    <div v-if="locked && box" class="login-cut" :style="{ top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` }">
+    <div v-if="locked && box" class="login-cut" :class="{ 'is-light': light }" :style="{ top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` }">
       <LoginCover v-if="!paused" :title="title" :lead="lead" />
     </div>
   </Teleport>
@@ -141,6 +142,13 @@ onBeforeUnmount(release)
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .login-cut::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 94%, transparent), var(--bg) 90%); }
 }
+/* 更透的一档：图还能看清形状，只是糊一些；底部仍融入页面底色。 */
+.login-cut.is-light { --veil: color-mix(in srgb, var(--bg) 56%, transparent); }
+.login-cut.is-light::before {
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--bg) 8%, transparent), color-mix(in srgb, var(--bg) 26%, transparent) 52%, var(--bg) 98%),
+    linear-gradient(to right, transparent, var(--veil) 36%, var(--veil) 64%, transparent);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 /* 正文内的表单到达滚动边界时，把纵向滚动交还给页面。 */
 .login-cut :deep(.login-cover) {
   overscroll-behavior-y: auto;

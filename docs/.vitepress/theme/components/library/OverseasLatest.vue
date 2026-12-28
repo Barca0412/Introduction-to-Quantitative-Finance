@@ -15,6 +15,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { requireLogin, gateFocus } from '../../auth.js'
 import JournalPaperDrawer from './JournalPaperDrawer.vue'
 import { journalSitePath } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
@@ -60,7 +61,10 @@ const QUIET = { dt: ['unstated'], r: ['none'] }
 const chips = (it) => FACETS.flatMap(({ key }) => (it[key] || []).filter((id) => !(QUIET[key] || []).includes(id)).map((id) => ({ key, id })))
 const theory = (it) => (isZh.value ? it.th : it.the) || ''
 const tagWords = (it) => (tagData && it.f ? `${FACETS.flatMap(({ key }) => (it[key] || []).map((id) => tagName(key, id))).join(' ')} ${it.th || ''} ${it.the || ''} ${(it.ds || []).join(' ')} ${it.dz || ''} ${it.de || ''}` : '')
-function pick(key, id) { picked[key] = picked[key] === id ? '' : id }
+// 12-28 用户定：筛选和搜索要登录
+const gateReason = journals ? 'journalFilter' : conferences ? 'conferences' : 'overseas'
+const gate = (action) => requireLogin(gateReason, action)
+function pick(key, id) { gate(() => { picked[key] = picked[key] === id ? '' : id }) }
 const shown = computed(() => {
   const q = norm(query.value)
   return items.filter((it) =>
@@ -174,13 +178,13 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
       </template>
       <h2 class="rc-rail-h">{{ L('Inst') }}</h2>
       <ul class="rc-opts">
-        <li><button type="button" :aria-pressed="!inst" @click="inst = ''"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ items.length }}</span></button></li>
+        <li><button type="button" :aria-pressed="!inst" @click="gate(() => { inst = '' })"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ items.length }}</span></button></li>
       </ul>
       <template v-for="x in groups" :key="x.g">
         <p v-if="x.g" class="rc-rail-sub">{{ t(`resources.jlGroup_${x.g}`) }}</p>
         <ul class="rc-opts">
           <li v-for="s in x.list" :key="s.id">
-            <button type="button" :aria-pressed="inst === s.id" @click="inst = inst === s.id ? '' : s.id"><span>{{ isZh ? s.name : s.name_en }}</span><span class="num">{{ s.count }}</span></button>
+            <button type="button" :aria-pressed="inst === s.id" @click="gate(() => { inst = inst === s.id ? '' : s.id })"><span>{{ isZh ? s.name : s.name_en }}</span><span class="num">{{ s.count }}</span></button>
           </li>
         </ul>
       </template>
@@ -188,14 +192,14 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
         <h2 class="rc-rail-h">{{ t('resources.clYears') }}</h2>
         <ul class="rc-opts">
           <li v-for="y in yearList" :key="y">
-            <button type="button" :aria-pressed="year === y" @click="year = year === y ? 0 : y"><span class="num">{{ y }}</span><span class="num">{{ items.filter((it) => it.y === y).length }}</span></button>
+            <button type="button" :aria-pressed="year === y" @click="gate(() => { year = year === y ? 0 : y })"><span class="num">{{ y }}</span><span class="num">{{ items.filter((it) => it.y === y).length }}</span></button>
           </li>
         </ul>
       </template>
       <h2 v-if="kinds.length" class="rc-rail-h">{{ t('resources.olKind') }}</h2>
       <ul v-if="kinds.length" class="rc-opts">
         <li v-for="x in kinds" :key="x.k">
-          <button type="button" :aria-pressed="kind === x.k" @click="kind = kind === x.k ? '' : x.k"><span>{{ t(`resources.olKind_${x.k}`) }}</span><span class="num">{{ x.n }}</span></button>
+          <button type="button" :aria-pressed="kind === x.k" @click="gate(() => { kind = kind === x.k ? '' : x.k })"><span>{{ t(`resources.olKind_${x.k}`) }}</span><span class="num">{{ x.n }}</span></button>
         </li>
       </ul>
     </aside>
@@ -204,9 +208,9 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model="query" type="search" :placeholder="L('Search')" :aria-label="L('Search')" />
+          <input v-model="query" type="search" :placeholder="L('Search')" :aria-label="L('Search')" @focus="gateFocus(gateReason, $event)" />
         </label>
-        <button v-if="aiCount" type="button" class="rc-toggle" :aria-pressed="aiOnly" @click="aiOnly = !aiOnly">
+        <button v-if="aiCount" type="button" class="rc-toggle" :aria-pressed="aiOnly" @click="gate(() => { aiOnly = !aiOnly })">
           <span class="rc-dot" aria-hidden="true"></span>{{ t('resources.jlAiOnly', { n: aiCount }) }}
         </button>
       </div>

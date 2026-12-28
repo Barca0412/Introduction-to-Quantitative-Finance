@@ -6,6 +6,7 @@
 // The numbers come with the page (library.data.js → researchSummary), so this renders at build time.
 import { computed, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
+import { requireLogin } from '../../auth.js'
 
 const props = defineProps({
   kind: { type: String, default: 'finance' },
@@ -46,7 +47,7 @@ const hideTip = () => { tip.value = null }
 
 const topics = computed(() => props.summary.topics || [])
 const max = computed(() => Math.max(1, ...topics.value.map((x) => x.count)))
-const pick = (id) => emit('update:topic', props.topic === id ? '' : id)
+const pick = (id) => requireLogin('scholarFilter', () => emit('update:topic', props.topic === id ? '' : id))
 </script>
 
 <template>

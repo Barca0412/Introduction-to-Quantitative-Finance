@@ -25,6 +25,7 @@ const CsConferences = defineAsyncComponent(() => import('./CsConferences.vue'))
 const ScholarDirectory = defineAsyncComponent(() => import('./ScholarDirectory.vue'))
 import ScholarScope from './ScholarScope.vue'
 import { useI18n } from '../../i18n/index.js'
+import { requireLogin, gateFocus } from '../../auth.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import './catalog.css'
@@ -35,7 +36,12 @@ const props = defineProps({ kind: { type: String, required: true }, section: Obj
 const { t, link, isZh, code } = useI18n()
 // 登录墙样稿（用户 12-27 定）：会议论文往下 1.5 屏要登录，切在看板的一块或论文列表的一行前面
 const root = ref(null)
-const confCut = () => screensFromTop(root.value, 1.5, '.cd-block, h2, h3, li, tr')
+// 计算机会议那页顶上的「收录的会议」整块露在墙外（用户 12-28 定）：切点至少在它下面
+const confCut = () => {
+  const at = screensFromTop(root.value, 1.5, '.cd-block, h2, h3, li, tr')
+  const venues = root.value?.querySelector('.cc-venues')
+  return venues && at !== null ? Math.max(at, afterElement(root.value, venues, 24)) : at
+}
 const { frontmatter } = useData()
 
 const isReports = props.kind === 'reports'
@@ -221,11 +227,12 @@ const sections = computed(() => {
 function clear() {
   series.value = -1; broker.value = ''; codeOnly.value = false; query.value = ''
 }
+// 12-28 用户定：研报的系列、机构筛选和搜索要登录；按系列/按日期的视图切换不用
 function pickSeries(i) {
-  series.value = series.value === i ? -1 : i
+  requireLogin('reports', () => { series.value = series.value === i ? -1 : i })
 }
 function pickBroker(b) {
-  broker.value = broker.value === b ? '' : b
+  requireLogin('reports', () => { broker.value = broker.value === b ? '' : b })
 }
 
 // 金融学 / 计算机 switch: the address carries ?kind=cs for the second half; the CS halves then
@@ -319,7 +326,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
         <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
           <h2 class="rc-rail-h">{{ T('Groups') }}</h2>
           <ul class="rc-opts">
-            <li><button type="button" :aria-pressed="series < 0" @click="series = -1"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ items.length }}</span></button></li>
+            <li><button type="button" :aria-pressed="series < 0" @click="requireLogin('reports', () => { series = -1 })"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ items.length }}</span></button></li>
             <li v-for="g in railGroups.plain" :key="g.id">
               <button type="button" :aria-pressed="series === g.i" @click="pickSeries(g.i)"><span :lang="zhLang(label(g))">{{ label(g) }}</span><span class="num">{{ g.count }}</span></button>
             </li>
@@ -350,13 +357,13 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
           <div class="rc-toolbar">
             <label class="rc-search">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-              <input v-model="query" type="search" :placeholder="T('Search')" :aria-label="T('Search')" />
+              <input v-model="query" type="search" :placeholder="T('Search')" :aria-label="T('Search')" @focus="gateFocus('reports', $event)" />
             </label>
             <div v-if="isReports" class="rc-seg" role="group" :aria-label="t('resources.rcView')">
               <button type="button" :aria-pressed="view === 'series'" @click="view = 'series'">{{ t('resources.rcBySeries') }}</button>
               <button type="button" :aria-pressed="view === 'date'" @click="view = 'date'">{{ t('resources.rcByDate') }}</button>
             </div>
-            <button v-if="withCode" type="button" class="rc-toggle" :aria-pressed="codeOnly" @click="codeOnly = !codeOnly">
+            <button v-if="withCode" type="button" class="rc-toggle" :aria-pressed="codeOnly" @click="requireLogin('reports', () => { codeOnly = !codeOnly })">
               <span class="rc-dot" aria-hidden="true"></span>{{ t('resources.rcCodeOnly') }}
             </button>
           </div>

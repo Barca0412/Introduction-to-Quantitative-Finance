@@ -14,8 +14,9 @@ import { withBase } from 'vitepress'
 import ScholarLinks from './ScholarLinks.vue'
 import LoginCut from '../auth/LoginCut.vue'
 import { beforeElement } from '../auth/cut.mjs'
-import { auth, signedIn } from '../../auth.js'
+import { auth, signedIn, requireLogin, gateFocus } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 import ScholarWorks from './ScholarWorks.vue'
 import ScholarPapers from './ScholarPapers.vue'
 
@@ -214,24 +215,24 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
       <template v-if="view === 'paper'">
         <h2 class="rc-rail-h">{{ t('resources.slRangeLabel') }}</h2>
         <ul class="rc-opts">
-          <li v-for="[id, name] in ranges" :key="id"><button type="button" :aria-pressed="range === id" @click="range = id"><span>{{ name }}</span><span class="num">{{ paperCounts?.range[id] ?? '' }}</span></button></li>
+          <li v-for="[id, name] in ranges" :key="id"><button type="button" :aria-pressed="range === id" @click="requireLogin('scholarFilter', () => { range = id })"><span>{{ name }}</span><span class="num">{{ paperCounts?.range[id] ?? '' }}</span></button></li>
         </ul>
         <h2 class="rc-rail-h">{{ t('resources.slPaperScope') }}</h2>
         <ul class="rc-opts">
-          <li v-for="x in paperScopes" :key="x"><button type="button" :aria-pressed="(paperScope || paperOwn) === x" @click="paperScope = x === paperOwn ? '' : x"><span>{{ scopeName(x) }}</span><span class="num">{{ paperCounts?.scope[x] ?? '' }}</span></button></li>
+          <li v-for="x in paperScopes" :key="x"><button type="button" :aria-pressed="(paperScope || paperOwn) === x" @click="requireLogin('scholarFilter', () => { paperScope = x === paperOwn ? '' : x })"><span>{{ scopeName(x) }}</span><span class="num">{{ paperCounts?.scope[x] ?? '' }}</span></button></li>
         </ul>
       </template>
       <template v-if="programmes.length">
         <h2 class="rc-rail-h">{{ t('resources.slProgramme') }}</h2>
         <ul class="rc-opts">
-          <li><button type="button" :aria-pressed="!prog" @click="prog = ''"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ people.length }}</span></button></li>
-          <li v-for="x in programmes" :key="x.id"><button type="button" :aria-pressed="prog === x.id" @click="prog = prog === x.id ? '' : x.id"><span>{{ isZh ? x.zh : x.en }}</span><span class="num">{{ x.count }}</span></button></li>
+          <li><button type="button" :aria-pressed="!prog" @click="requireLogin('scholarFilter', () => { prog = '' })"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ people.length }}</span></button></li>
+          <li v-for="x in programmes" :key="x.id"><button type="button" :aria-pressed="prog === x.id" @click="requireLogin('scholarFilter', () => { prog = prog === x.id ? '' : x.id })"><span>{{ isZh ? x.zh : x.en }}</span><span class="num">{{ x.count }}</span></button></li>
         </ul>
       </template>
       <h2 class="rc-rail-h">{{ t('resources.slOrg') }}</h2>
       <ul class="rc-opts">
         <li v-for="(o, k) in orgs" v-show="allOrgs || k < ORGS_SHOWN || org === o.name" :key="o.name">
-          <button type="button" :aria-pressed="org === o.name" @click="org = org === o.name ? '' : o.name"><span lang="en">{{ o.name }}</span><span class="num">{{ o.people.length }}</span></button>
+          <button type="button" :aria-pressed="org === o.name" @click="requireLogin('scholarFilter', () => { org = org === o.name ? '' : o.name })"><span>{{ orgLabel(o.name, isZh) }}</span><span class="num">{{ o.people.length }}</span></button>
         </li>
       </ul>
       <button v-if="orgs.length > ORGS_SHOWN" type="button" class="rc-more" @click="allOrgs = !allOrgs">
@@ -244,7 +245,7 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model="query" type="search" :placeholder="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" :aria-label="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" />
+          <input v-model="query" type="search" @focus="gateFocus('scholarFilter', $event)" :placeholder="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" :aria-label="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" />
         </label>
         <div class="rc-seg" role="group" :aria-label="t('resources.slView')">
           <button type="button" :aria-pressed="view === 'person'" @click="view = 'person'">{{ t('resources.slByPerson') }}</button>
