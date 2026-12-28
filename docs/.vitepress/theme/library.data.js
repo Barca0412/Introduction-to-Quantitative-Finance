@@ -12,6 +12,7 @@ import { parse } from 'yaml'
 import { hostingFiles, isHosted, readerQuery } from '../../../scripts/site/library_files.mjs'
 import { isExternal, libraryFiles, libraryPdfs, loadExternal } from '../../../scripts/site/library_index.mjs'
 import { CODE_ROOT } from '../../../scripts/site/library_files.mjs'
+import { attachAuthorPages } from './components/library/journalAuthor.mjs'
 // Every PDF under a library folder: committed ones and the external ones (library_index.mjs).
 const pdfFiles = (root) => libraryPdfs(root.join('/') + '/').map((p) => join(ROOT, ...p.split('/')))
 // A file's link when this build does not serve it: its GitHub page, or for files kept outside
@@ -100,7 +101,11 @@ export function paperCatalog(list = reproList()) {
 export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')) {
  const out = overseasResearch(file)
  const tags = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).tags : null
- return { ...out, tags: tags && tags.tagged ? tags : null }
+ // Authors with a page of their own (data/journals/authors.json, beside site.json): their papers carry
+ // ap, the ids of the authors' pages in the authors' order. Without the file names stay plain text.
+ const authorsFile = join(file, '..', 'authors.json')
+ const people = existsSync(authorsFile) ? JSON.parse(readFileSync(authorsFile, 'utf8')).people || [] : []
+ return { ...out, items: attachAuthorPages(out.items, people), tags: tags && tags.tagged ? tags : null }
 }
 
 /**

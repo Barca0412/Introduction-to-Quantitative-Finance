@@ -34,6 +34,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.arxiv_radar.enrich_trial --out data/enrich-trial
 
       - name: Keep the answers

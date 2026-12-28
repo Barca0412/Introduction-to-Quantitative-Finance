@@ -135,8 +135,8 @@ jobs:
           VITE_HOSTED_AGENT: ${{ vars.HOSTED_AGENT }}
           # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
           GITHUB_TOKEN: ${{ github.token }}
-          # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存，给 6 GB
-          NODE_OPTIONS: --max-old-space-size=6144
+          # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存，给 8 GB（12-25 实测一次构建峰值约 5.4 GB）
+          NODE_OPTIONS: --max-old-space-size=8192
         run: npm run docs:build:dual
       - name: Keep both builds for independent deployment and rollback
         uses: actions/upload-artifact@v4

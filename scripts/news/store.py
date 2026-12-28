@@ -10,7 +10,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 import yaml
 
@@ -38,7 +38,38 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
         seen.add(s["id"])
         if s["group"] not in GROUPS or s["type"] not in TYPES or s["gate"] not in GATES:
             raise ValueError(f"source {s['id']}: bad group/type/gate")
+        for key in ("trial", "added"):
+            if key in s:
+                s[key] = str(s[key])  # YAML reads 2026-12-28 as a date
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", s[key]):
+                    raise ValueError(f"source {s['id']}: {key} must be a date (YYYY-MM-DD)")
+        if "trial" in s and "added" in s:
+            raise ValueError(f"source {s['id']}: trial and added together")
     return sources
+
+
+# --------------------------------------------------------------------------
+# Sources on trial (sources.yaml, trial: <start date>): collected and scored like the others, never shown.
+# A source taken on (added: <date>) shows only what it published from that day on.
+# --------------------------------------------------------------------------
+
+def trial_ids(sources: List[Dict[str, Any]]) -> set:
+    return {s["id"] for s in sources if s.get("trial")}
+
+
+def shown_sources(sources: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The sources the site counts and shows: all but those on trial."""
+    return [s for s in sources if not s.get("trial")]
+
+
+def visible_items(items: List[Dict[str, Any]], sources: List[Dict[str, Any]], day: Callable[[Dict[str, Any]], str]) -> List[Dict[str, Any]]:
+    """The items the site may use: none from a source on trial, and from a source taken on only those
+    of its `added` day or later (`day` gives an item's Beijing-time date), so that a finished week does
+    not gain stories after its merges and 本周要闻 were settled."""
+    trial = trial_ids(sources)
+    added = {s["id"]: s["added"] for s in sources if s.get("added")}
+    return [i for i in items if i.get("source_id") not in trial
+            and (i.get("source_id") not in added or day(i) >= added[i["source_id"]])]
 
 
 def load_items(path: Path = None) -> List[Dict[str, Any]]:
@@ -100,3 +131,15 @@ def gate_pass(item: Dict[str, Any], gate: str) -> bool:
     text = f"{item.get('title', '')} {item.get('summary', '')}"
     ai, fin = bool(AI_WORDS.search(text)), bool(FINANCE_WORDS.search(text))
     return {"none": True, "ai": ai, "finance": fin, "both": ai and fin}[gate]
+
+
+_CLS_EN = re.compile(r"\b(?:Caixin(?: Global)?|Cailian ?She)\b", re.I)
+
+
+def outlet_names(summary_en: str, *source_texts: Optional[str]) -> str:
+    """财联社 is Cailian Press (as in sources.yaml). The model has called it Caixin, which is another outlet
+    (财新), and spelled it "Cailianshe". Left alone when the source or the Chinese summary names 财新 too."""
+    text = " ".join(t for t in source_texts if t)
+    if "财联社" not in text or "财新" in text or "caixin" in text.lower():
+        return summary_en
+    return _CLS_EN.sub("Cailian Press", summary_en)

@@ -62,6 +62,7 @@ docs/en/library/scholars.md
 .site-files/
 # PDF.js character maps and fonts, copied from node_modules by scripts/site/prepare_pdfjs.mjs
 docs/public/pdfjs/
+docs/public/assets/pdf.worker.*.js
 docs/public/library-data/
 # Data for the weekly e-mail, written by scripts/site/weekly_mail.mjs
 docs/public/weekly-mail/

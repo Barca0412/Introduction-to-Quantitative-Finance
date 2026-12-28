@@ -10,14 +10,13 @@
 //
 // source="arxiv" (/arxiv/read?id=<arXiv id>): a FinPaperRadar paper, read from arXiv itself, which
 // lets any site load its PDFs (CORS *). Papers whose own license allows it (Creative Commons) also
-// have a copy under /files/arxiv/ (scripts/site/arxiv_copies.mjs): the Chinese pages of the main site
-// read that copy, which is faster inside China, and fall back to arXiv if it fails. The title and
-// date come from the paper's own page on this site; the way back leads to that page.
+// have a copy under /files/arxiv/ (scripts/site/arxiv_copies.mjs): the main site starts
+// both and reads whichever answers first (pdfSource.mjs): the copy inside China, arXiv in most other
+// places. The title and date come from the paper's own page on this site; the way back leads to that page.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
-import 'pdfjs-dist/web/pdf_viewer.css'
+import 'pdfjs-dist/legacy/web/pdf_viewer.css'
 import { data as lib } from '../../library.data.js'
-import { data as reportIndex } from '../../libraryReports.data.js'
 import { useI18n } from '../../i18n/index.js'
 import { codeQuery, filesHref, isHosted, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import { ARXIV_ID, arxivPdfUrl, paperSitePath } from '../radar/paperLinks.mjs'
@@ -25,6 +24,8 @@ import { data as arxivCopies } from '../../arxivCopies.data.js'
 import { readerSource } from '../../../../../scripts/site/arxiv_copies.mjs'
 import { track } from '../../analytics.js'
 import { createReadTracker } from './readerTracking.mjs'
+import { loadPdfEngine } from './pdfEngine.js'
+import { openPdfSource, pdfDocumentSource } from './pdfSource.mjs'
 import './reader.css'
 
 const props = defineProps({ source: { type: String, default: 'library' } })
@@ -42,7 +43,9 @@ const pageInput = ref('1')
 const container = ref(null)
 const viewer = shallowRef(null)
 const loaded = ref({ done: 0, total: 0 }) // bytes, while the PDF downloads
+const reportIndex = shallowRef({ items: [] }) // the report catalog: library files only, an arXiv paper does not wait for it
 let doc = null
+let source = null // the PDF's download (pdfSource.mjs)
 let loadingTask = null // pdf.js 6: the loading task, not the document, is what gets destroyed
 let reading = null // reading events (readerTracking.mjs)
 let readTimer = 0
@@ -51,7 +54,7 @@ let readTimer = 0
 const meta = computed(() => {
   if (isArxiv) return { title: arxivMeta.value.title || `arXiv ${arxivId.value}`, broker: '', date: arxivMeta.value.date, code: [], isReport: false }
   const p = path.value
-  const report = reportIndex.items.find((it) => it.p === p)
+  const report = reportIndex.value.items.find((it) => it.p === p)
   if (report) return { title: report.t, broker: report.b, date: report.d, code: report.c, isReport: true }
   const name = decodeURIComponentSafe(p.split('/').pop() || '').replace(/\.pdf$/i, '')
   return { title: name, broker: '', date: '', code: [], isReport: p.startsWith('资料/') }
@@ -94,6 +97,7 @@ const loadingText = computed(() => {
 })
 
 function onPageHide() { reading?.leave() }
+function onVisibility() { if (document.visibilityState === 'hidden') reading?.flush() }
 const exitBack = () => reading?.exit('back')
 const exitSource = () => reading?.exit('source')
 
@@ -163,7 +167,7 @@ onMounted(async () => {
     if (!ARXIV_ID.test(id)) { location.replace(link('/arxiv/papers')); return }
     arxivId.value = id
     arxivSource.value = readerSource({
-      id, copy: arxivCopies[id.replace(/v\d+$/, '')], hosting: lib.hosting, zh: isZh.value,
+      id, copy: arxivCopies[id.replace(/v\d+$/, '')], hosting: lib.hosting,
       filesUrl: (p) => withBase(filesHref(p, '/')),
     })
     loadArxivMeta()
@@ -176,8 +180,19 @@ onMounted(async () => {
       location.replace(`${lib.siteOrigin}/library/read${readerQuery(f)}`)
       return
     }
-    document.title = `${meta.value.title} | ${document.title.split(' | ').pop()}`
+    const site = document.title.split(' | ').pop()
+    document.title = `${meta.value.title} | ${site}`
+    import('../../libraryReports.data.js').then((m) => {
+      reportIndex.value = m.data
+      document.title = `${meta.value.title} | ${site}`
+    }).catch(() => {}) // the file name stays as the title
   }
+  // The PDF and PDF.js download at the same time; neither waits for the other.
+  const places = [isArxiv ? { ...arxivSource.value } : { url: fileUrl.value, from: 'site' }]
+  if (isArxiv && arxivSource.value.from === 'site') places.push({ url: arxivPdfUrl(arxivId.value), from: 'arxiv', license: null })
+  source = openPdfSource(places)
+  const engine = loadPdfEngine()
+  engine.catch(() => {}) // reported below
   previousOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
   place()
@@ -189,15 +204,12 @@ onMounted(async () => {
   document.addEventListener('fullscreenchange', onFullscreenChange)
   addEventListener('keydown', onKey)
   addEventListener('pagehide', onPageHide)
+  document.addEventListener('visibilitychange', onVisibility)
   // from: 'site' a library PDF, 'copy' this site's copy of an arXiv paper, 'arxiv' arXiv itself
   reading = createReadTracker({ file: fileName.value, from: !isArxiv ? 'site' : arxivSource.value.from === 'site' ? 'copy' : 'arxiv', track })
   try {
-    const pdfjsLib = await import('pdfjs-dist')
-    // The worker is copied by scripts/site/prepare_pdfjs.mjs as a .js file (the server sends .mjs
-    // as a download, which browsers refuse to run); its name carries the version, which must match.
-    pdfjsLib.GlobalWorkerOptions.workerSrc = withBase(`/pdfjs/pdf.worker.min.${pdfjsLib.version}.js`)
-    globalThis.pdfjsLib = pdfjsLib // pdf_viewer.mjs reads it from here
-    const { EventBus, PDFLinkService, PDFViewer } = await import('pdfjs-dist/web/pdf_viewer.mjs')
+    const { pdfjsLib, EventBus, PDFLinkService, PDFViewer } = await engine
+    if (!reading) return // left meanwhile
     const eventBus = new EventBus()
     const linkService = new PDFLinkService({ eventBus, externalLinkTarget: 2 }) // links in the PDF open in a new tab
     const v = new PDFViewer({ container: container.value, eventBus, linkService })
@@ -205,28 +217,35 @@ onMounted(async () => {
     viewer.value = v
     eventBus.on('pagesinit', () => { v.currentScaleValue = innerWidth < 760 ? 'page-width' : 'auto' })
     eventBus.on('pagechanging', (e) => { pageNo.value = e.pageNumber; pageInput.value = String(e.pageNumber); reading?.page(e.pageNumber) })
-    const open = (url) => {
+    const open = async (opened) => {
+      const download = await opened.ready
+      if (isArxiv) {
+        arxivSource.value = download.place
+        reading?.setFrom(download.place.from === 'site' ? 'copy' : 'arxiv')
+      }
+      const { params, failed } = pdfDocumentSource(download, pdfjsLib.PDFDataRangeTransport, { onProgress: (p) => { loaded.value = p } })
       const task = (loadingTask = pdfjsLib.getDocument({
-        url,
+        ...(await Promise.race([params, failed])),
         // Chinese reports need the character maps; both ship with the site (scripts/site/prepare_pdfjs.mjs).
         cMapUrl: withBase('/pdfjs/cmaps/'),
         cMapPacked: true,
         standardFontDataUrl: withBase('/pdfjs/standard_fonts/'),
       }))
-      task.onProgress = ({ loaded: done, total }) => { loaded.value = { done, total: total || 0 } }
-      return task.promise
+      return Promise.race([task.promise, failed])
     }
     try {
-      doc = await open(fileUrl.value)
+      doc = await open(source)
     } catch (error) {
-      // The site's copy of an arXiv paper did not load (not synced yet, say): arXiv itself.
-      if (!isArxiv || arxivSource.value.from !== 'site' || !reading) throw error
-      console.warn('PDF reader: the site copy failed, loading from arXiv', error)
-      arxivSource.value = { url: arxivPdfUrl(arxivId.value), from: 'arxiv', license: null }
-      reading.setFrom('arxiv')
+      // One place broke off part way: the other one, if there is one.
+      const other = places.find((p) => p.url !== arxivSource.value.url)
+      if (!isArxiv || places.length < 2 || !other || !reading) throw error
+      console.warn('PDF reader: the download failed, trying the other source', error)
+      loadingTask?.destroy().catch(() => {})
       loaded.value = { done: 0, total: 0 }
-      doc = await open(fileUrl.value)
+      source = openPdfSource([other])
+      doc = await open(source)
     }
+    if (!reading) return
     v.setDocument(doc)
     linkService.setDocument(doc)
     pages.value = doc.numPages
@@ -235,9 +254,10 @@ onMounted(async () => {
     // Reading time counts only while the page is in front.
     readTimer = setInterval(() => { if (document.visibilityState === 'visible') reading?.tick(1) }, 1000)
   } catch (error) {
+    if (!reading) return // left before it was shown
     console.error('PDF reader:', error)
     state.value = 'error'
-    reading?.error()
+    reading.error(error)
   }
 })
 onBeforeUnmount(() => {
@@ -247,8 +267,11 @@ onBeforeUnmount(() => {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   removeEventListener('keydown', onKey)
   removeEventListener('pagehide', onPageHide)
+  document.removeEventListener('visibilitychange', onVisibility)
   clearInterval(readTimer)
   reading?.leave()
+  reading = null
+  source?.abort()
   document.documentElement.style.overflow = previousOverflow
   // Also stops a download still under way. An error here must not stop the page from leaving.
   loadingTask?.destroy().catch(() => {})

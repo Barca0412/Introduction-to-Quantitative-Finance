@@ -1,0 +1,47 @@
+# Checks both model upstreams with the repository secrets: one short request each.
+# 默认不用配置: run it by hand (Actions -> LLM upstream check -> Run workflow) after
+# changing a key, topping up an account, or when a job summary says it switched.
+# The result table (which one works, and what the other one answered) is in the run's
+# summary. No key is printed. The run fails only when neither upstream works.
+name: LLM upstream check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llm-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: scripts/arxiv_radar/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/arxiv_radar/requirements.txt
+
+      - name: Ask each upstream once
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+        run: python -m scripts.arxiv_radar.llm_check

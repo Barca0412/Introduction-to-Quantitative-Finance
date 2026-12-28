@@ -165,7 +165,8 @@ function people(d) {
   return { list: out, more: d.investors.length - out.length }
 }
 const newsOf = (d) => data.newsLinks?.[code.value]?.[d.id] || null
-const newsHref = (n) => link(`/news/${n.week}/`) + `#story-${n.key}`
+// The story's own page; data built before story pages existed: its anchor on the issue page.
+const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.week}/`) + `#story-${n.key}`)
 const companyHref = (id) => link('/capital/') + '?company=' + encodeURIComponent(id)
 const pickCompany = (id) => { f.value = { ...empty, company: id } }
 </script>

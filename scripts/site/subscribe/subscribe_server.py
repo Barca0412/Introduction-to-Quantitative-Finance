@@ -111,7 +111,7 @@ BEIJING = timezone(timedelta(hours=8))
 # The site's colours (docs/.vitepress/theme/tokens.css), written out: mail clients know no CSS variables.
 MAIL_BG, MAIL_PAPER, MAIL_INK, MAIL_MUTED, MAIL_ACCENT, MAIL_RULE = "#f7f7f7", "#ffffff", "#0d2a1c", "#5f6b64", "#f6e016", "#dfdfdf"
 MAIL_SANS = "-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif"
-SITE_NAME = "AI+金融与量化研究资源站"
+SITE_NAME = "AI+金融开放平台"
 DOMAIN_NAMES = {
     "asset-pricing": "资产定价与因子", "trading": "交易与执行", "portfolio-risk": "组合与风险",
     "derivatives": "衍生品", "credit-banking": "信用、银行与支付", "corporate-finance": "公司金融与会计",
@@ -655,7 +655,7 @@ def confirm_words(lang: str, host: str, names: List[str], day: str, reminder: bo
                       "not email this address again."),
             "fallback": "If the button does not work, copy this link into your browser:",
             "preheader": "Once confirmed, you will receive global AI × finance news and new papers every week.",
-            "site_name": "AI + Finance & Quant Research Resources", "colon": ": ",
+            "site_name": "AI + Finance Open Platform", "colon": ": ",
         }
     return {
         "html": "zh-CN", "greeting": "您好：", "h1": "确认订阅 AI × 金融周报",

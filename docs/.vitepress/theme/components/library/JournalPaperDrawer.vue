@@ -9,6 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { journalSitePath, journalView } from './journalPaper.mjs'
+import { authorSitePath } from './journalAuthor.mjs'
 import '../radar/papers.css'
 
 const props = defineProps({
@@ -27,9 +28,11 @@ const paper = computed(() => (props.item ? journalView(props.item, props.researc
 const date = computed(() => {
   const d = paper.value?.date || ''
   if (!d) return ''
+  if (d.length === 7) return fmt.month(d)
   return isZh.value ? `${d.slice(0, 4)} 年 ${Number(d.slice(5, 7))} 月 ${Number(d.slice(8, 10))} 日` : fmt.date(d)
 })
 const pageHref = (slug) => withBase(journalSitePath(slug, code.value))
+const authorHref = (index) => { const id = paper.value?.authorPages?.[index]; return id ? withBase(authorSitePath(id, code.value)) : '' }
 const zhText = (text) => /[㐀-鿿]/.test(text)
 const sep = computed(() => (isZh.value ? '、' : ', '))
 // A plain click on a related paper swaps the panel; with a modifier key the link opens its page.
@@ -72,6 +75,8 @@ onBeforeUnmount(() => {
   if (props.item) document.body.style.overflow = savedOverflow
   document.getElementById('app')?.removeAttribute('inert')
 })
+// A link that does not lead to the paper's own page says so.
+const PLACES = { issue: 'resources.jpOpenIssue', home: 'resources.jpOpenHome' }
 </script>
 
 <template>
@@ -83,12 +88,14 @@ onBeforeUnmount(() => {
         <div class="rp-drawer-body">
           <h2 id="journal-paper-title" class="rp-drawer-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h2>
           <p v-if="paper.original" class="jp-original" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="rp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-          <ul v-if="paper.people.length" class="jp-people" :aria-label="t('resources.jpAuthors')"><li v-for="person in paper.people" :key="person.name"><span>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
-          <div v-else-if="paper.authors.length" class="rp-drawer-authors"><p><span class="rp-vh">{{ t('resources.jpAuthors') }}: </span>{{ paper.authors.join(sep) }}</p></div>
+          <ul v-if="paper.people.length" class="jp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" class="jp-author" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+          <div v-else-if="paper.authors.length" class="rp-drawer-authors"><p><span class="rp-vh">{{ t('resources.jpAuthors') }}: </span><template v-for="(name, index) in paper.authors" :key="index"><template v-if="index">{{ sep }}</template><a v-if="authorHref(index)" class="jp-author" :href="authorHref(index)" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template></p></div>
           <p class="rp-drawer-tldr" :class="{ 'is-missing': !paper.summary }"><span v-if="paper.ai" class="rp-core-mark">{{ t('resources.jpAi') }}</span>{{ paper.summary || t('resources.jpNoSummary') }}</p>
           <p v-if="paper.summary" class="rp-status">{{ t('resources.jpSummaryNote') }}</p>
-          <p class="rp-drawer-actions"><a v-if="paper.url" class="rp-action-primary" :href="paper.url" target="_blank" rel="noopener">{{ t('resources.jpOpenOriginal') }}</a><a :href="pageHref(paper.slug)">{{ t('resources.jpOpenPage') }}</a></p>
+          <p class="rp-drawer-actions"><a v-if="paper.url" class="rp-action-primary" :href="paper.url" target="_blank" rel="noopener">{{ t(PLACES[paper.place] || 'resources.jpOpenOriginal') }}</a><a :href="pageHref(paper.slug)">{{ t('resources.jpOpenPage') }}</a></p>
           <p v-if="paper.gone" class="rp-status jp-gone">{{ t('resources.jpGone', { cite: paper.cite }) }}</p>
+          <p v-else-if="paper.place" class="rp-status jp-gone">{{ t('resources.jpFind', { cite: paper.cite }) }}</p>
+          <p v-if="paper.hasFiles" class="jp-more"><a :href="`${pageHref(paper.slug)}#pp-files-h`">{{ t(paper.hasFiles === 1 ? 'resources.jpFilesMore' : 'resources.jpFilesMoreOther') }} →</a></p>
           <section v-if="paper.tagged" class="rp-drawer-section"><h3>{{ t('resources.jpAngle') }}</h3><dl class="rp-kvs">
             <div v-for="facet in paper.facets" :key="facet.key"><dt>{{ t(`resources.jlTag_${facet.key}`) }}</dt><dd class="jp-tags"><span v-if="facet.note" class="jp-data-note">{{ facet.note }}</span><button v-for="value in facet.values" :key="value.id" type="button" :title="t('resources.jpFilterBy', { name: value.name })" @click="emit('filter', facet.key, value.id)">{{ value.name }}</button></dd></div>
             <div v-if="paper.theory"><dt>{{ t('resources.jlTheory') }}</dt><dd>{{ paper.theory }}</dd></div>
@@ -113,6 +120,9 @@ onBeforeUnmount(() => {
 .jp-overlay .jp-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; margin: 12px 0 0; padding: 0; list-style: none; }
 .jp-overlay .jp-people li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 14px; line-height: 22px; }
 .jp-overlay .jp-people small { color: var(--muted); font-size: 13px; }
+/* An author who has a page: the name is a link to it. */
+.jp-overlay .jp-author { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; }
+.jp-overlay .jp-author:hover { text-decoration-color: currentColor; }
 .jp-overlay .jp-original { margin-block-start: 6px; color: var(--muted); font-size: 14.5px; line-height: 22px; }
 .jp-overlay .jp-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .jp-overlay .jp-tags button { padding: 1px 8px; border: 1px solid var(--rule); border-radius: 6px; font-size: 13px; line-height: 20px; }

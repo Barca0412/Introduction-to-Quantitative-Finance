@@ -73,7 +73,8 @@ function meta(r, c) {
 // 原文链接的文字带上原文语言（中文页一律写「英文原文」等；英文页只在原文不是英文时注明）
 const sourceText = (r) => t('regulation.sourceLink', { lang: code.value === 'zh' || r.lang !== 'en' ? name(langs[r.lang]) : '' })
 const newsOf = (r) => data.newsLinks?.[code.value]?.[r.id] || null
-const newsHref = (n) => link(`/news/${n.week}/`) + `#story-${n.key}`
+// The story's own page; data built before story pages existed: its anchor on the issue page.
+const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.week}/`) + `#story-${n.key}`)
 </script>
 
 <template>

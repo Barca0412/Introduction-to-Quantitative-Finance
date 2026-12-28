@@ -168,7 +168,7 @@ export function eventSource(row) {
 // .ics：只收官方已公布的节点。UID 只由节点 ID 决定，和日期、语言无关，日期改了日历软件会更新原来那一条。
 export function calendar(nodes, checked, lang = 0) {
   const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//quant.hfthnu.com//Events//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'X-WR-CALNAME:' + escape(lang ? 'Conferences, calls & competitions · AI + Finance & Quant' : '会议、征稿与竞赛 · AI+金融与量化研究资源站'),
+    'X-WR-CALNAME:' + escape(lang ? 'Conferences, calls & competitions · AI + Finance Open Platform' : '会议、征稿与竞赛 · AI+金融开放平台'),
     'X-WR-TIMEZONE:Asia/Shanghai']
   for (const r of nodes) {
     if (r.status !== 'official') continue

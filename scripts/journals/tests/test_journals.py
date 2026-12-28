@@ -1,8 +1,10 @@
 """python3 -m unittest scripts.journals.tests.test_journals -v"""
 
+import re
 import json
 import os
 import unittest
+from unittest import mock
 from datetime import date
 
 from scripts.journals import collect, describe, site_data
@@ -250,6 +252,106 @@ class NewerChineseSites(unittest.TestCase):
             self._run("ajcass", {})
 
 
+class TwoMoreChineseSites(unittest.TestCase):
+    """管理科学学报 (jmsc) and 经济学（季刊） on 北京大学期刊网 (ccj)."""
+    JMSC = ('<meta name="DC.Title" content="技术封锁与创新质量:基于实体清单的证据?"/><meta name="DC.Contributor" content="游家兴，于明洋"/>'
+            '<meta name="DC.Date" content="2026-12-13"/><meta name="citation_firstpage" content="37"/><meta name="citation_lastpage" content="52"/>'
+            '<meta name="citation_pdf_url" content="http://j.x/jmsc/article/pdf/1"/><div class="title" id="EnTitleValue">Technology blockade and innovation quality</div>'
+            '<p id="CnAbstractValue">本研究基于2004年—2021年数据,考察其影响.研究发现，提高10.5%.在(ALK)中，由t值判断.</p>'
+            f'<p id="EnAbstractValue">{"Results show an effect. " * 12}</p>')
+    ROW = {"articleId": "11", "title": "税负公平促进效率提升", "titleEn": "Tax Burden Equity", "author": "赵仁杰,钟世虎", "pageStr": "22-40"}
+    CCJ = ('<ul class="AuthorUl" id="partAuthor_Ul"><li><a href="/s"><span> 赵仁杰 </span></a><a href="#authorNo_2">2</a></li>'
+           '<li><a href="/s"><span>钟世虎</span></a><a href="#authorNo_1">1</a></li></ul>'
+           '<ul id="partCompany_Ul"><li><a name="authorNo_1"><span>1</span></a> <span>上海国家会计学院</span></li>'
+           '<li><a name="authorNo_2"><span>2</span></a> <span> 西北大学中国西部经济发展研究院; 西北大学经济管理学院</span></li></ul>'
+           '<h3 class="cas_nav_daohang" id="0"><b>摘要</b></h3><div style="x" class="main_content_center_left_zhengwen">'
+           '本文基于国地税合并前企业所得税征管机构差异,考察征纳联系变化对企业间税负公平和资源配置效率的影响;提高约10%,这一效应更明显。</div>'
+           f'<h3 class="cas_nav_daohang" id="1"><b>Abstract</b></h3><div class="main_content_center_left_zhengwen">{"We study taxes. " * 20}</div>')
+
+    def _run(self, kind, pages, since, known=()):
+        class Response:
+            apparent_encoding = "utf-8"
+        asked = []
+        def http(url, ua):
+            asked.append(url)
+            self.assertIn("FinPaperRadar", ua, "these sites are asked under the project's own name")
+            r = Response()
+            r.text = pages.get(url, "<html></html>")
+            r.json = lambda: json.loads(r.text)
+            return r
+        old_delay, collect.DELAY = collect.DELAY, 0
+        try:
+            journal = {"id": "x", "config": {"base": "http://j.x", "jid": "9"}}
+            return collect.FETCHERS[kind](journal, since, http, set(known), today=date(2026, 12, 27)), asked
+        finally:
+            collect.DELAY = old_delay
+
+    def test_latin_marks_become_chinese_ones_but_numbers_and_english_keep_theirs(self):
+        self.assertEqual(collect.chinese_marks("样本为2,000家,提高10.5%.结果稳健."), "样本为2,000家，提高10.5%。结果稳健。")
+        self.assertEqual(collect.chinese_marks("Fama, French et al. (1993) model"), "Fama, French et al. (1993) model")
+
+    def test_a_management_sciences_article_page(self):
+        r = collect.jmsc_article(self.JMSC, "http://j.x/1", "jmsc", 2026, 10)
+        self.assertEqual((r["title"], r["authors"]), ("技术封锁与创新质量：基于实体清单的证据？", ["游家兴", "于明洋"]))
+        self.assertEqual(r["abstract"], "本研究基于2004年—2021年数据，考察其影响。研究发现，提高10.5%。在(ALK)中，由t值判断。")
+        self.assertEqual((r["date"], r["cite"]), ("2026-12-13", {"year": 2026, "issue": 10, "pages": "37-52"}))
+        self.assertNotIn("month_only", r)
+        self.assertEqual(r["pdf"], "http://j.x/jmsc/article/pdf/1")
+        self.assertEqual(r["title_en_journal"], "Technology blockade and innovation quality")
+        self.assertTrue(r["abstract_en"].startswith("Results show"))
+        late = collect.jmsc_article(self.JMSC, "http://j.x/1", "jmsc", 2025, 10)
+        self.assertEqual((late["date"], late["month_only"]), ("2025-10-28", True), "put online long after its issue: the issue's month")
+        self.assertIsNone(collect.jmsc_article(self.JMSC.replace("游家兴，于明洋", ""), "u", "jmsc", 2026, 10))
+
+    def test_an_economic_quarterly_article_page(self):
+        r = collect.ccj_article(self.CCJ, self.ROW, "http://j.x/a", "ceq", 2026, 4)
+        self.assertEqual((r["date"], r["month_only"]), ("2026-07-28", True), "six issues a year: no. 4 is July")
+        self.assertEqual(r["orgs"], ["西北大学中国西部经济发展研究院", "上海国家会计学院"], "by the number beside the name; the first institution only")
+        self.assertTrue(r["abstract"].startswith("本文基于") and "差异，考察" in r["abstract"] and "10%，这一" in r["abstract"])
+        self.assertTrue(r["abstract_en"].startswith("We study"))
+        self.assertIsNone(collect.ccj_article(self.CCJ, {**self.ROW, "title": "《经济学》(季刊)投稿体例"}, "u", "ceq", 2026, 1))
+        # Without an abstract the site shows the opening of the paper there, marked ＜正＞: that is not an abstract.
+        opening = re.sub(r'(main_content_center_left_zhengwen"[^>]*>)', r"\1＜正＞一、引 言", self.CCJ)
+        self.assertNotEqual(opening, self.CCJ)
+        self.assertEqual(collect.ccj_article(opening, self.ROW, "u", "ceq", 2026, 4)["abstract"], "")
+
+    def test_thousands_with_a_gap(self):
+        self.assertEqual(collect.joined_thousands("90 816个样本，14 305 笔，2006—2016 年，S&P 500 指数"), "90816个样本，14305 笔，2006—2016 年，S&P 500 指数")
+        self.assertIsNone(collect.ccj_article(self.CCJ, {**self.ROW, "title": "CHINA ECONOMIC QUARTERLY"}, "u", "ceq", 2026, 1))
+
+    def test_only_the_issues_of_the_window_are_read_and_stored_papers_are_not_read_again(self):
+        pages = {"http://j.x/jmsc/issue/browser": "<a href='jmsc/article/issue/2026_10'>10</a><a href='jmsc/article/issue/2026_9'>9</a><a href='jmsc/article/issue/2025_1'>1</a>",
+                 "http://j.x/jmsc/article/issue/2026_10": "<a href='jmsc/article/abstract/1'>a</a><a class='b' href='jmsc/article/abstract/1'>again</a><a href='jmsc/article/abstract/2'>b</a>",
+                 "http://j.x/jmsc/article/abstract/1": self.JMSC, "http://j.x/jmsc/article/abstract/2": self.JMSC}
+        found, asked = self._run("jmsc", pages, date(2026, 10, 1), known={"url:http://j.x/jmsc/article/abstract/2"})
+        self.assertEqual([r["id"] for r in found], ["url:http://j.x/jmsc/article/abstract/1"])
+        self.assertEqual(len(asked), 3, "the archive, one issue, one paper")
+
+        listing = "http://j.x/Journal/GetJournalArticle?page=1&limit=60&JournalId=9&volumeNo=&issueNo=04&viid=44"
+        pages = {"http://j.x/journal/HistoryBrowsing?jid=9": '<b>2026 </b><a href="/journal/info?jid=9&volumeNo=&issueNo=04&viid=44">4</a>'
+                                                             '<b>2025 </b><a href="/journal/info?jid=9&volumeNo=&issueNo=04&viid=33">4</a>',
+                 listing: json.dumps({"data": {"data": [self.ROW, {**self.ROW, "articleId": "12"}, {**self.ROW, "articleId": "13", "author": None}]}}),
+                 "http://j.x/article/info?aid=11": self.CCJ, "http://j.x/article/info?aid=12": self.CCJ}
+        found, asked = self._run("ccj", pages, date(2026, 1, 1), known={"url:http://j.x/article/info?aid=12"})
+        self.assertEqual([(r["id"], r["cite"]["issue"]) for r in found], [("url:http://j.x/article/info?aid=11", 4)])
+        self.assertEqual(len(asked), 3)
+        for kind in ("jmsc", "ccj"):
+            with self.assertRaises(RuntimeError):  # the site answers with pages that list nothing
+                self._run(kind, {}, date(2026, 1, 1))
+
+    def test_a_paper_filled_in_from_elsewhere_is_not_taken_twice(self):
+        store = {"items": [{"id": "doi:1", "src": "x", "title": "税负公平，促进效率提升", "date": "2026-09-28", "via": "search.napstic.cn"},
+                           {"id": "doi:2", "src": "y", "title": "另一篇", "date": "2026-09-28", "via": "search.napstic.cn"}]}
+        found = [{"id": "url:1", "src": "x", "title": "税负公平促进效率提升", "date": "2026-09-28"}, {"id": "url:2", "src": "x", "title": "另一篇", "date": "2026-09-28"}]
+        old = collect.FETCHERS["ccj"]
+        collect.FETCHERS["ccj"] = lambda *a, **k: found
+        try:
+            log = collect.collect_journal({"id": "x", "kind": "ccj"}, store, date(2026, 1, 1))
+        finally:
+            collect.FETCHERS["ccj"] = old
+        self.assertEqual((log["new"], [it["id"] for it in store["items"]]), (1, ["doi:1", "doi:2", "url:2"]), "the same title in another journal is another paper")
+
+
 class Describe(unittest.TestCase):
     ITEM = {"title": "Phantom Riches", "abstract": "Fraud victims cut stock holdings by 12%."}
 
@@ -323,12 +425,22 @@ class SiteData(unittest.TestCase):
         self.assertEqual(data["sources"][0]["group"], "overseas")
         self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS], date(2026, 12, 13), everything=True)["items"]], ["E", "D", "A"])
 
-    def test_a_journal_with_its_own_start_day_is_kept_from_that_day_on(self):
+    def test_a_stored_paper_crossref_no_longer_returns_is_kept(self):
+        store = {"items": [{"id": "doi:10.1/old", "src": "rfs", "title": "Old", "url": "u", "date": "2025-06-01", "keep": True}]}
+        new = {"id": "doi:10.1/new", "src": "rfs", "title": "New", "url": "u2", "date": "2026-12-01"}
+        with mock.patch.dict(collect.FETCHERS, {"crossref": lambda journal, since, http: [dict(new)]}):
+            log = collect.collect_journal(OVERSEAS, store, date(2025, 12, 13))
+        self.assertEqual([it["id"] for it in store["items"]], ["doi:10.1/old", "doi:10.1/new"], "out of the window, still stored")
+        self.assertEqual(log["new"], 1)
+        self.assertNotIn("dropped", log)
+
+    def test_every_stored_paper_is_shown_however_old(self):
         mine = dict(OVERSEAS, id="jryj", since=date(2023, 10, 1))
         store = {"items": [{"id": "old", "src": "jryj", "title": "Old", "url": "u", "date": "2023-10-25", "keep": True},
                            {"id": "older", "src": "jryj", "title": "Older", "url": "u", "date": "2023-09-25", "keep": True},
                            {"id": "x", "src": "rfs", "title": "X", "url": "u", "date": "2023-10-25", "keep": True}]}
-        self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS, mine], date(2026, 12, 13))["items"]], ["Old"])
+        self.assertEqual([it["t"] for it in site_data.build(store, [OVERSEAS, mine], date(2026, 12, 13))["items"]], ["X", "Old", "Older"],
+                         "no window on the page: a paper once stored stays listed")
         window = date(2025, 12, 13)
         self.assertEqual(collect.window_start(mine, window), date(2023, 10, 1))
         self.assertEqual(collect.window_start(dict(mine, since="2023-10-01"), window), date(2023, 10, 1), "written as text")
@@ -349,6 +461,8 @@ class Sources(unittest.TestCase):
         by_id = {j["id"]: j for j in journals}
         self.assertEqual((by_id["sj"]["kind"], by_id["cie"]["kind"]), ("magtech2", "ajcass"))
         self.assertEqual({by_id[k].get("finance") for k in ("sj", "cie")}, {"strict"}, "economics journals: only papers with a finance question")
+        self.assertEqual([by_id[k]["kind"] for k in ("tjyj", "jmsc", "ceq")], ["stored", "jmsc", "ccj"])
+        self.assertEqual({by_id[k].get("finance") for k in ("tjyj", "jmsc", "ceq")}, {"strict"})
 
 
 class Relay(unittest.TestCase):

@@ -59,7 +59,7 @@ export const isSectionHome = (path) => SECTIONS.some((s) => s.ready !== false &&
 const ITEM_MATCH = {
   '/arxiv/': /^\/arxiv(?:\/|$)/,
   '/news/': /^\/(?:news|weekly)(?:\/|$)/,
-  '/library/papers': /^\/library\/(?:papers|paper)(?:\/|$)/,
+  '/library/papers': /^\/library\/(?:papers|paper|author)(?:\/|$)/,
   '/library/conferences': /^\/library\/(?:conferences|session)(?:\/|$)/,
   '/library/': /^\/library\/(?:read|reports)?$/,
   '/tutorials/': /^\/(?:tutorials|wiki|resources)(?:\/|$)/,

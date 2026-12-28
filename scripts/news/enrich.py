@@ -228,6 +228,7 @@ def validate(raw: Any, item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]
     if invented:
         raise EnrichError(f"summary_zh has numbers not in the title or summary: {', '.join(invented)}")
     summary_en = re.sub(r"\s+", " ", str(raw.get("summary_en") or "")).strip()
+    summary_en = store.outlet_names(summary_en, item.get("source_name"), item.get("title"), item.get("summary"), summary)
     if relevance >= 2 and not summary_en:
         raise EnrichError("summary_en is required when relevance >= 2")
     if len(summary_en) > SUMMARY_EN_MAX:
@@ -363,7 +364,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1 if errors else 0
 
     since = (datetime.now(timezone.utc) - timedelta(days=args.days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    todo = [i for i in items if i["published"] >= since and needs_enrich(i)][: args.limit]
+    # Sources on trial are scored too (the trial report needs it), after the others if the limit is reached.
+    trial = store.trial_ids(store.load_sources())
+    todo = [i for i in items if i["published"] >= since and needs_enrich(i)]
+    todo = sorted(todo, key=lambda i: i.get("source_id") in trial)[: args.limit]
     done = asyncio.run(enrich_with_llm(todo)) if todo else 0
     store.save_items(items)
     print(f"{done}/{len(todo)} items enriched")

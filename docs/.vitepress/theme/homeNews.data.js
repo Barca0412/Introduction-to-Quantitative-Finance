@@ -8,7 +8,7 @@ export function homeNews(code) {
   const day = newsIndex(code).days?.[0]
   const top = day?.events?.[0]
   if (!day || !top) return null
-  return { day: day.day, label: day.label, count: day.events.length, top: { text: top.text, kind: top.kindName || '' } }
+  return { day: day.day, label: day.label, count: day.events.length, top: { id: top.id, text: top.text, kind: top.kindName || '' } }
 }
 
 export default {

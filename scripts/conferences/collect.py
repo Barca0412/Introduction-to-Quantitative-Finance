@@ -117,6 +117,9 @@ def aea_session(text: str, url: str, src: str, year: int) -> List[Dict[str, Any]
     time = _span(_text((re.search(rf"<span class={Q}time{Q}>(?:\s*<span[^>]*>\s*</span>)?(.*?)</span>", text, re.S) or [None, ""])[1]))
     out = []
     for block in re.split(rf"<article class={Q}paper{Q}", text)[1:]:
+        # A paper ends at its </article>: the last one would otherwise run on into the session's
+        # discussants below it and list them as its authors (653 AFA papers did before 12-28).
+        block = block.split("</article>", 1)[0]
         title = _text((re.search(rf"class={Q}paper-title{Q}>(.*?)</h3>", block, re.S) or [None, ""])[1])
         if not title:
             continue

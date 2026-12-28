@@ -1,9 +1,9 @@
 ---
 layout: page
 sidebar: false
-title: "AI + Finance & Quant Research Resources"
-seoTitle: "Open-Source Quant Finance Resources & AI Finance Papers"
-description: "Open-source quant tools, method notes, a report index and a daily AI-in-finance paper radar, from the Hunan University FinTech Association."
+title: "AI + Finance Open Platform"
+seoTitle: "AI + Finance Open Platform: Papers, News, Deals & Regulation"
+description: "The financial data infrastructure for the agent era: global AI × finance papers, reports, news, deals and regulation, open to Claude and ChatGPT."
 ---
 
 <HomePage />

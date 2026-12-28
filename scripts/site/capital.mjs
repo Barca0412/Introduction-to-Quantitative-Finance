@@ -38,17 +38,19 @@ export function loadCapital(file = CAPITAL_FILE, newsFile = NEWS_FILE, fxFile = 
     if (d.amount != null && d.currency !== 'USD' && !fx.rates?.[d.date.slice(0, 7)]?.[d.currency]) throw new Error(`capital ${d.id}: no ${d.currency} rate for ${d.date.slice(0, 7)} in fx.json`)
   }
   const news = existsSync(newsFile) ? loadNews(newsFile) : null
-  const stories = new Map((news?.events || []).map((e) => [e.key, e]))
+  // The same event key can come back in a later week (a new event): look a story up by week and key first.
+  const events = news?.events || []
+  const find = (ref) => events.find((e) => e.key === ref.key && e.week === ref.week) || events.find((e) => e.key === ref.key)
   const newsLinks = Object.fromEntries(LOCALES.map(({ code }) => [code, {}]))
   for (const d of data.deals) {
     if (!d.news) continue
-    const story = stories.get(d.news.key)
+    const story = find(d.news)
     if (!story) {
       if (news) console.warn(`[capital] ${d.id}: news story ${d.news.key} is not in the news data; link left out`)
       continue
     }
     if (story.week !== d.news.week || story.day !== d.news.day) throw new Error(`capital ${d.id}: news ${d.news.key} is in ${story.week} ${story.day}, not ${d.news.week} ${d.news.day}`)
-    for (const { code } of LOCALES) if (code === 'zh' ? story.zh : story.en) newsLinks[code][d.id] = { week: story.week, day: story.day, key: story.key }
+    for (const { code } of LOCALES) if (code === 'zh' ? story.zh : story.en) newsLinks[code][d.id] = { week: story.week, day: story.day, key: story.key, id: story.id }
   }
   // 每个有交易的地区都要在地图上有落点
   if (world) for (const d of deals) if (!world.points[d.companyRow.region]) throw new Error(`capital ${d.id}: region ${d.companyRow.region} has no point in world.json; add it to scripts/capital/world.mjs`)

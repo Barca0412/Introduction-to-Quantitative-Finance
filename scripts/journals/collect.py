@@ -1,4 +1,4 @@
-"""Collect the papers top finance journals published in the last year.
+"""Collect the papers top finance journals publish: new ones within the window, stored ones kept for good.
 
     python -m scripts.journals.collect [--days 365] [--only jf,jryj]
 
@@ -71,7 +71,7 @@ def load_sources(path: Path = SOURCES_FILE) -> List[Dict[str, Any]]:
             raise SystemExit(f"sources.yaml {j['id']}: crossref needs issn")
         if j["kind"] == "relay" and not (j.get("config") or {}).get("url"):
             raise SystemExit(f"sources.yaml {j['id']}: relay needs config.url")
-        if j["kind"] not in ("crossref", "relay") and not (j.get("config") or {}).get("base"):
+        if j["kind"] not in ("crossref", "relay", "stored") and not (j.get("config") or {}).get("base"):
             raise SystemExit(f"sources.yaml {j['id']}: needs config.base")
         j.setdefault("home", f"https://portal.issn.org/resource/ISSN/{j.get('issn', '')}")
     return out
@@ -391,7 +391,7 @@ def fetch_magtech(journal: Dict[str, Any], since: date, http: Callable = _get, k
 # --------------------------------------------------------------------------
 
 # Not papers: notices, calls for papers, the year's index.
-NOT_PAPER_ZH = re.compile(r"启事|征稿|征文|稿约|总目录|总目次|目录$|审稿专家|审稿人|致谢|更正|声明$")
+NOT_PAPER_ZH = re.compile(r"启事|征稿|征文|稿约|总目录|总目次|目录$|审稿专家|审稿人|致谢|更正|声明$|投稿体例")
 
 
 def people(text: str) -> List[str]:
@@ -536,9 +536,9 @@ def fetch_ajcass(journal: Dict[str, Any], since: date, http: Callable = _get, kn
     return out
 
 
-def _page(http: Callable, url: str) -> str:
+def _page(http: Callable, url: str, ua: str = BROWSER_UA) -> str:
     time.sleep(DELAY)
-    r = http(url, BROWSER_UA)
+    r = http(url, ua)
     r.encoding = r.apparent_encoding or "utf-8"
     return r.text
 
@@ -570,10 +570,132 @@ def fetch_relay(journal: Dict[str, Any], since: date, http: Callable = _get) -> 
     return out
 
 
+# --------------------------------------------------------------------------
+# 管理科学学报 (jmsc.tju.edu.cn) and 经济学（季刊） (北京大学期刊网, ccj.pku.edu.cn)
+# --------------------------------------------------------------------------
+
+def chinese_marks(text: str) -> str:
+    """Both sites print Chinese text with Latin marks: one that a Chinese character follows, or that
+    closes a Chinese sentence, becomes the Chinese mark. Marks inside numbers and English words stay."""
+    marks = {",": "，", ";": "；", ":": "：", "?": "？", "!": "！", ".": "。"}
+    zh, opening = "\u4e00-\u9fff", "“‘（《"
+    text = re.sub(rf"([,;:?!.])(?=[{zh}{opening}])", lambda m: marks[m.group(1)], text)
+    return re.sub(rf"(?<=[{zh}”’）》%])([,;:?!.])(?=\s|$|[\dA-Za-z])", lambda m: marks[m.group(1)], text)
+
+
+def joined_thousands(text: str) -> str:
+    """This journal writes a gap between groups of three digits ("90 816"): one number, written without it."""
+    return re.sub(r"(?<![\d.])(?<!\d )[1-9]\d{0,2}(?: \d{3})+(?! ?\d)", lambda m: m.group(0).replace(" ", ""), text)
+
+
+def jmsc_article(text: str, url: str, src: str, year: int, number: int) -> Optional[Dict[str, Any]]:
+    """The page says when the paper went online, which is after its issue: that is the date, unless it lies
+    more than four months from the issue (whole back issues were put online at once); then the issue's month."""
+    title = chinese_marks(plain(_meta(text, "DC.Title"), 400))
+    authors = people(_meta(text, "DC.Contributor"))
+    if not title or not authors or NOT_PAPER_ZH.search(title):
+        return None
+    value = lambda key: plain(m.group(1), 6000) if (m := re.search(rf'id="{key}"[^>]*>(.*?)</(?:p|div)>', text, re.S)) else ""
+    day, months = _meta(text, "DC.Date")[:10], -1
+    if re.match(r"20\d\d-\d\d-\d\d$", day):
+        months = (int(day[:4]) - year) * 12 + int(day[5:7]) - number
+    first, last = _meta(text, "citation_firstpage"), _meta(text, "citation_lastpage")
+    pdf = _meta(text, "citation_pdf_url")  # the newest issue has the address before it has the file
+    title_en, abstract_en = value("EnTitleValue"), value("EnAbstractValue")
+    return {"id": f"url:{url}", "src": src, "title": title, "authors": authors, "url": url, "doi": "",
+            **({"date": day} if 0 <= months <= 4 else {"date": f"{year}-{number:02d}-28", "month_only": True}),
+            "abstract": joined_thousands(chinese_marks(value("CnAbstractValue"))),
+            "cite": {"year": year, "issue": number, "pages": f"{first}-{last}" if first and last else first},
+            **({"pdf": pdf} if re.match(r"https?://", pdf) else {}),
+            **({"title_en_journal": title_en[:400]} if title_en else {}), **({"abstract_en": joined_thousands(abstract_en)} if len(abstract_en) > 200 else {})}
+
+
+def fetch_jmsc(journal: Dict[str, Any], since: date, http: Callable = _get, known: Optional[set] = None,
+               today: Optional[date] = None) -> List[Dict[str, Any]]:
+    base = journal["config"]["base"]
+    get = lambda u: _page(http, u, API_UA)
+    issues = {(int(y), int(n)) for y, n in re.findall(r"/article/issue/(\d{4})_(\d{1,2})\b", get(f"{base}/jmsc/issue/browser"))}
+    if not issues:
+        raise RuntimeError("no issue link on the archive page")
+    out, known = [], set(known or ())
+    for year, number in _months_back(since, today or datetime.now(timezone.utc).date()):
+        if (year, number) not in issues or (year, number) < (since.year, since.month):
+            continue
+        for pid in dict.fromkeys(re.findall(r"article/abstract/(\d+)", get(f"{base}/jmsc/article/issue/{year}_{number}"))):
+            url = f"{base}/jmsc/article/abstract/{pid}"
+            if f"url:{url}" in known:
+                continue
+            known.add(f"url:{url}")
+            record = jmsc_article(get(url), url, journal["id"], year, number)
+            if record:
+                out.append(record)
+    return out
+
+
+def ccj_article(text: str, row: Dict[str, Any], url: str, src: str, year: int, number: int) -> Optional[Dict[str, Any]]:
+    """`row` is the paper in the site's list of the issue; its page adds the institutions and the abstracts.
+    The journal has six issues a year and the site gives no day: no. 1 is January, no. 6 November."""
+    title = chinese_marks(plain(row.get("title"), 400))
+    authors = people(str(row.get("author") or ""))
+    if not authors or NOT_PAPER_ZH.search(title) or not re.search(r"[\u4e00-\u9fff]", title):
+        return None
+    units = {n: plain(name) for n, name in re.findall(r'<a name="authorNo_(\d+)".*?</a>\s*<span[^>]*>(.*?)</span>', text, re.S)}
+    where: Dict[str, str] = {}
+    listed = re.search(r'id="partAuthor_Ul"(.*?)</ul>', text, re.S)
+    for item in re.findall(r"<li\b(.*?)</li>", listed.group(1) if listed else "", re.S):
+        name, number_of = re.search(r"<span[^>]*>(.*?)</span>", item, re.S), re.search(r"#authorNo_(\d+)", item)
+        if name and number_of:
+            where[re.sub(r"\s+", "", plain(name.group(1)))] = re.split(r"[;；]", units.get(number_of.group(1), ""))[0].strip()
+    orgs = [where.get(re.sub(r"\s+", "", a), "") for a in authors]
+    abstract, abstract_en = "", ""
+    for part in re.findall(r'<h3 class="cas_nav_daohang" id="[01]">.*?class="main_content_center_left_zhengwen"[^>]*>(.*?)</div>', text, re.S):
+        part = plain(part, 6000)
+        if part.startswith(("＜正＞", "<正>")):
+            continue  # a paper without an abstract: the site shows the opening of its text there
+        if len(re.findall(r"[\u4e00-\u9fff]", part)) > 30:
+            abstract = abstract or chinese_marks(part)
+        elif len(part) > 200:
+            abstract_en = abstract_en or part
+    return {"id": f"url:{url}", "src": src, "title": title, "authors": authors, "date": f"{year}-{number * 2 - 1:02d}-28", "month_only": True,
+            "url": url, "doi": "", "abstract": abstract, "cite": {"year": year, "issue": number, "pages": str(row.get("pageStr") or "")},
+            **({"orgs": orgs} if any(orgs) else {}), **({"title_en_journal": plain(row["titleEn"], 400)} if row.get("titleEn") else {}),
+            **({"abstract_en": abstract_en} if abstract_en else {})}
+
+
+def fetch_ccj(journal: Dict[str, Any], since: date, http: Callable = _get, known: Optional[set] = None,
+              today: Optional[date] = None) -> List[Dict[str, Any]]:
+    base, jid = journal["config"]["base"], journal["config"]["jid"]
+    get = lambda u: _page(http, u, API_UA)
+    issues, year = {}, 0
+    for y, number, vid in re.findall(r"<b>\s*(20\d\d)\s*</b>|issueNo=(\d+)&(?:amp;)?viid=(\d+)", get(f"{base}/journal/HistoryBrowsing?jid={jid}")):
+        if y:
+            year = int(y)
+        elif year and 1 <= int(number) <= 6:
+            issues.setdefault((year, int(number)), (number, vid))
+    if not issues:
+        raise RuntimeError("no issue link on the archive page")
+    out, known = [], set(known or ())
+    for (year, number), (printed, vid) in sorted(issues.items(), reverse=True):
+        if (year, number * 2 - 1) < (since.year, since.month):
+            continue
+        time.sleep(DELAY)
+        listed = http(f"{base}/Journal/GetJournalArticle?page=1&limit=60&JournalId={jid}&volumeNo=&issueNo={printed}&viid={vid}", API_UA).json()
+        for row in (listed.get("data") or {}).get("data") or []:
+            url = f"{base}/article/info?aid={row.get('articleId')}"
+            if not row.get("articleId") or not row.get("author") or f"url:{url}" in known:
+                continue
+            known.add(f"url:{url}")
+            record = ccj_article(get(url), row, url, journal["id"], year, number)
+            if record:
+                out.append(record)
+    return out
+
+
 FETCHERS: Dict[str, Callable] = {"crossref": fetch_crossref, "magtech": fetch_magtech, "magtech2": fetch_magtech2,
-                                 "ajcass": fetch_ajcass, "relay": fetch_relay}
+                                 "ajcass": fetch_ajcass, "relay": fetch_relay,
+                                 "jmsc": fetch_jmsc, "ccj": fetch_ccj, "stored": lambda *a, **k: []}
 # These read the journal's own site page by page: the papers already stored are not read again.
-PAGE_BY_PAGE = ("magtech", "magtech2", "ajcass")
+PAGE_BY_PAGE = ("magtech", "magtech2", "ajcass", "jmsc", "ccj")
 
 
 def collect_journal(journal: Dict[str, Any], store: Dict[str, Any], since: date, http: Callable = _get) -> Dict[str, Any]:
@@ -588,15 +710,14 @@ def collect_journal(journal: Dict[str, Any], store: Dict[str, Any], since: date,
         log["error"] = f"{type(exc).__name__}: {exc}"[:300]
         return log
     log["found"] = len(found)
-    if journal["kind"] == "crossref":
-        # Crossref returns the whole window: a stored paper it no longer returns is outside it by
-        # the date rule (e.g. online more than a year ago, in print only now). Drop it.
-        ids = {r["id"] for r in found}
-        before = len(store["items"])
-        store["items"] = [it for it in store["items"] if it["src"] != journal["id"] or it["id"] in ids]
-        log["dropped"] = before - len(store["items"])
+    # A stored paper stays stored when it falls out of the window (or Crossref stops returning it):
+    # the window only says how far back to look for new papers, it never removes any (12-25).
     by_id = {it["id"]: it for it in store["items"]}
+    # An issue the journal's site did not list was filled in from elsewhere (item["via"]): the same paper is not taken twice.
+    filled = {re.sub(r"\W", "", it["title"]) for it in store["items"] if it["src"] == journal["id"] and it.get("via")}
     for record in found:
+        if re.sub(r"\W", "", record["title"]) in filled:
+            continue
         if record["id"] in known:
             old = by_id.get(record["id"])
             if old and old.get("date") != record["date"]:

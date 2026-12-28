@@ -35,7 +35,7 @@ const englishShort = (f) => (f.english >= f.total ? 'all' : f.english)
 
 /** Search-result description for the English home page (155 characters or fewer). */
 export const homeMeta = (f) =>
-  `Open-source quant tools, notes and FinPaperRadar: ${f.total} AI-in-finance papers (${englishShort(f)} with English summaries), updated daily, with RSS and JSON.`
+  `The financial data infrastructure for the agent era: ${f.total} AI-in-finance papers (${englishShort(f)} with English summaries), global news, reports and deals.`
 
 /** Search-result description for /en/arxiv/about (155 characters or fewer). */
 export const aboutMeta = (f) =>
@@ -85,7 +85,7 @@ export function faqEn(f) {
     },
     {
       q: 'Who maintains FinPaperRadar?',
-      a: 'The Hunan University FinTech Association, Quant Group, as part of the open-source site AI + Finance & Quant Research Resources. The code and the data pipeline are on GitHub.',
+      a: 'The Hunan University FinTech Association, Quant Group, as part of the open-source site AI + Finance Open Platform. The code and the data pipeline are on GitHub.',
       links: [['GitHub repository', 'https://github.com/Barca0412/Introduction-to-Quantitative-Finance']],
     },
   ]

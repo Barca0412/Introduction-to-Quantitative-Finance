@@ -113,6 +113,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.enrich --days "${{ inputs.days || '8' }}" --limit 300 | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Build the news page data
@@ -120,11 +125,22 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.site_data $([ "$REBUILD_ONLY" = "true" ] && echo --reuse) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Sources that failed today
         if: env.REBUILD_ONLY != 'true'
         run: python -m scripts.news.release report >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sources on trial (internal, never shown on the site)
+        # What each source on trial (sources.yaml, trial) would add; after a week, keep it or drop it.
+        if: env.REBUILD_ONLY != 'true'
+        continue-on-error: true
+        run: python -m scripts.news.trial >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compare with LLMQuant (internal check, never shown on the site)
         # Which of LLMQuant's recent posts we have covered and which outlets they use that we
@@ -135,6 +151,11 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
+          # Second upstream (Volcengine Ark, DeepSeek V4.1 Flash); LLM_PROVIDER picks the first.
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_BASE_URL: ${{ vars.ARK_BASE_URL }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.benchmark --days 14 >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the data in the news-data release

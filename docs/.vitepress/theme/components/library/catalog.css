@@ -99,6 +99,9 @@
 .content-view .ol-orig { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
 .content-view .ol-session { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control); }
 .content-view .ol-session:hover { color: var(--ink); text-decoration-color: currentColor; }
+/* An author who has a page of their own: the name on the row links to it. */
+.content-view .ol-author { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.content-view .ol-author:hover { text-decoration-color: currentColor; }
 .content-view .ol-tags span { border: 1px solid var(--control); color: var(--muted); }
 /* 顶刊新论文每篇概括下面的一行标签：领域实心浅底，方法、数据、地区描边；点一下按它筛选 */
 .content-view .ol-facets { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-block-start: 4px; font-size: 0.75rem; }

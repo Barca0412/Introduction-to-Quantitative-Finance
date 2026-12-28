@@ -30,7 +30,7 @@ export function homeNewsList(code) {
   const digest = code === 'zh' ? weeklyIndex().find((w) => w.current) : null
   return {
     day: day.day, label: day.label, count: day.events.length,
-    list: day.events.slice(0, NEWS_SHOWN).map((e) => ({ text: e.text, kind: e.kindName || '', sources: e.sources || 0 })),
+    list: day.events.slice(0, NEWS_SHOWN).map((e) => ({ id: e.id, text: e.text, kind: e.kindName || '', sources: e.sources || 0 })),
     week: week ? {
       issue: week.issue, events: week.events, papers: digest?.papers ?? null, range: digest?.range || week.range || '',
       tops: (week.top || []).slice(0, WEEK_TOPS).map((e) => e.text), href: digest ? weeklyPath(digest.id) : `/news/${week.id}/`,
