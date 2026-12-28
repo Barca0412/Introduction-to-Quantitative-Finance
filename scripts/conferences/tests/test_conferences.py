@@ -175,6 +175,7 @@ class Program(unittest.TestCase):
         self.assertEqual(e["presenter"], {"name": "Jiatao Liu", "org": "Xi'an Jiaotong-Liverpool University"})
         self.assertEqual(e["discussants"], [{"name": "Shen Zhao", "org": "The Chinese University of Hong Kong, Shenzhen"}])
         self.assertEqual(collect._cn_number("六十五"), 65)
+        self.assertEqual(collect._xs_person("Hui Ding 中央财经大学"), {"name": "Hui Ding", "org": "中央财经大学"})
 
 
 class Schools(unittest.TestCase):
@@ -197,6 +198,11 @@ class Schools(unittest.TestCase):
         self.assertEqual(school("CUHK Business School"), ("Chinese University of Hong Kong", True))
         self.assertEqual(school("Southern University of Finance, Chengdu"), ("Southern University of Finance", True))
         self.assertEqual(school(""), ("", False))
+        # Universities named after their province or city are in China; the US Northwestern is not.
+        self.assertEqual(school("Sichuan University"), ("Sichuan University", True))
+        self.assertEqual(school("ShanghaiTech University"), ("ShanghaiTech University", True))
+        self.assertEqual(display_zh("Tongji University"), "同济大学")
+        self.assertEqual(school("Northwestern University"), ("Northwestern University", False))
 
 
 class Describe(unittest.TestCase):

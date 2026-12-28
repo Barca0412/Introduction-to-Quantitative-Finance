@@ -117,6 +117,8 @@ ALIASES = [
     (r"Shanghai Stock Exchange", "Shanghai Stock Exchange"),
     (r"Shenzhen Stock Exchange", "Shenzhen Stock Exchange"),
     (r"People'?s Bank of China", "People's Bank of China"),
+    (r"ShanghaiTech", "ShanghaiTech University"),
+    (r"Tongji University", "Tongji University"),
     # Taiwan: counted with China (含港澳台), as Chinese-language pages count it.
     (r"National Taiwan University|^NTU,? Taiwan", "National Taiwan University"),
     (r"National Tsing Hua", "National Tsing Hua University"),
@@ -156,6 +158,7 @@ ZH = {
     "Southeast University": "东南大学", "Shanghai University of International Business and Economics": "上海对外经贸大学",
     "Shanghai Stock Exchange": "上海证券交易所", "Shenzhen Stock Exchange": "深圳证券交易所",
     "People's Bank of China": "中国人民银行", "NYU Shanghai": "上海纽约大学",
+    "ShanghaiTech University": "上海科技大学", "Tongji University": "同济大学",
 }
 _FROM_ZH = {zh: en for en, zh in ZH.items()}
 _FROM_ZH.update({"清华大学五道口金融学院": "Tsinghua University", "中国科学院大学": "Chinese Academy of Sciences",
@@ -191,7 +194,11 @@ def display_zh(name: str) -> str:
 
 # Other names that place a school in China (mainland, Hong Kong, Macau, Taiwan).
 _CHINA_WORDS = re.compile(r"\b(China|Chinese|Beijing|Shanghai|Shenzhen|Guangzhou|Hangzhou|Wuhan|Chengdu|Xi'?an|Tianjin|"
-                          r"Nanjing|Hong Kong|Macau|Macao|Taiwan|Taipei|Hsinchu|Tainan|Taichung|Kaohsiung)\b", re.I)
+                          r"Nanjing|Hong Kong|Macau|Macao|Taiwan|Taipei|Hsinchu|Tainan|Taichung|Kaohsiung|"
+                          # provinces and cities of other universities (12-28: Sichuan University was counted abroad)
+                          r"Sichuan|Guangdong|Guangxi|Hefei|Anhui|Jiangxi|Nanchang|Dalian|Liaoning|Zhejiang|Jiangsu|"
+                          r"Shandong|Qingdao|Fujian|Fuzhou|Xiamen|Shantou|Chongqing|Jilin|Harbin|Ningbo|Wenzhou|Suzhou|"
+                          r"Soochow|Hunan|Hubei|Henan|Hebei|Shanxi|Shaanxi|Yunnan|Guizhou|Hainan|Lingnan|Jiao ?tong)\b", re.I)
 
 
 def school(org: str) -> Tuple[str, bool]:

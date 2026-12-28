@@ -661,6 +661,9 @@ def _xs_person(text: str) -> Optional[Dict[str, str]]:
     if re.match(r"[A-Za-z]", text) and "," in text:
         name, _, org = text.partition(",")
         return {"name": name.strip(), "org": org.strip()}
+    latin = re.match(r"^([A-Za-z][A-Za-z .\-']*?)\s*([\u4e00-\u9fa5].*)$", text)  # 'Hui Ding 中央财经大学'
+    if latin:
+        return {"name": latin.group(1).strip(), "org": latin.group(2).strip()}
     return _cn_person(text)
 
 
