@@ -293,7 +293,19 @@ def _yicai(data: List[Dict[str, Any]]) -> List[tuple]:
     return out
 
 
-JSON_PARSERS = {"wallstreetcn": _wallstreetcn, "sina": _sina, "yicai": _yicai}
+def _nfra(data: Dict[str, Any]) -> List[tuple]:
+    """金融监管总局: the list its own pages load (cbircweb/DocInfo/SelectDocByItemIdAndChild)."""
+    out = []
+    for r in ((data.get("data") or {}).get("rows")) or []:
+        if not r.get("docId"):
+            continue
+        url = f"https://www.nfra.gov.cn/cn/view/pages/ItemDetail.html?docId={r['docId']}&generaltype={r.get('generaltype') or 0}"
+        title = re.sub(r"\s+", " ", r.get("docTitle") or r.get("docSubtitle") or "").strip()
+        out.append((title, url, parse_date(r.get("publishDate"), CST), r.get("docSummary") or ""))
+    return out
+
+
+JSON_PARSERS = {"wallstreetcn": _wallstreetcn, "sina": _sina, "yicai": _yicai, "nfra": _nfra}
 
 
 def fetch_json(source: Dict[str, Any], since: datetime, http: Callable = get) -> List[Dict[str, Any]]:
@@ -315,20 +327,43 @@ def fetch_json(source: Dict[str, Any], since: datetime, http: Callable = get) ->
 # HTML list pages
 # --------------------------------------------------------------------------
 
+def html_links(pattern: str, text: str, today: Optional[datetime] = None) -> List[tuple]:
+    """(url, title, date) from a list page. The pattern has either four plain groups (url, yyyymm, dd,
+    title), or the named groups url, title, m, d and an optional y (groups may nest). A list that shows
+    only month and day (证监会) gets the year that puts the date on or before today (Beijing time)."""
+    regex = re.compile(pattern, re.S)
+    today = (today or datetime.now(CST)).astimezone(CST)
+    out = []
+    for match in regex.finditer(text):
+        if "url" in regex.groupindex:
+            g = match.groupdict()
+            url, title, month, day = g["url"], g["title"], g["m"], g["d"]
+            year = int(g["y"]) if g.get("y") else today.year
+        else:
+            url, yyyymm, day, title = match.groups()
+            year, month = int(yyyymm[:4]), yyyymm[4:]
+        try:
+            published = datetime(year, int(month), int(day), 12, tzinfo=CST)
+            if "url" in regex.groupindex and not match.groupdict().get("y") and published > today + timedelta(days=1):
+                published = published.replace(year=year - 1)
+        except ValueError:
+            published = None
+        out.append((url, html.unescape(re.sub(r"\s+", " ", title)).strip(), published))
+    return out
+
+
 def fetch_html(source: Dict[str, Any], since: datetime, http: Callable = get) -> List[Dict[str, Any]]:
-    """A list page whose links carry the date: link_pattern groups = (url, yyyymm, dd, title)."""
+    """A list page whose links carry the date (see html_links). Relative links are resolved against
+    config.base, else the page itself."""
     config = source["config"]
     response = http(config["url"], source.get("delay", 0))
     response.encoding = response.encoding if "charset" in response.headers.get("content-type", "") else "utf-8"
     seen, items = set(), []
-    for url, yyyymm, dd, title in re.findall(config["link_pattern"], response.text):
-        if url in seen:
+    for url, title, published in html_links(config["link_pattern"], response.text):
+        url = urljoin(config.get("base", config["url"]), url)
+        if url in seen or len(title) < 4:
             continue
         seen.add(url)
-        try:
-            published = datetime(int(yyyymm[:4]), int(yyyymm[4:]), int(dd), 12, tzinfo=CST)
-        except ValueError:
-            published = None
         if published and published < since:
             continue
         items.append(make_item(source, title, url, published))
