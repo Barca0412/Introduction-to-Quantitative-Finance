@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, statSync } from 'node:fs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -28,6 +28,7 @@ function fakeUsers() {
       user.customData = { ...user.customData, ...(role !== undefined && { role }), ...(affiliation !== undefined && { affiliation }) }
       return user
     },
+    async setSite(id, site) { const user = accounts.get(id); if (!user) return null; user.customData = { ...user.customData, site }; return user },
   }
 }
 
@@ -314,4 +315,43 @@ test('the login-service adapter sends what the management API expects and reads 
   assert.deepEqual(by('PATCH /api/users/u9')[0].body, { name: 'R' })
   assert.deepEqual(by('PATCH /api/users/u9/custom-data')[0].body, { customData: { role: 'faculty' } })
   assert.ok(seen.filter(s => s.call.startsWith('GET /api') || s.call.startsWith('PATCH') || s.call.startsWith('POST /api')).every(s => s.auth === 'Bearer tok'))
+})
+
+test('the personal page keeps its settings under customData.site, field by field', async t => {
+  const { call, signIn, users, events } = await start(t)
+  const user = users.add('reader@example.com', { customData: { role: 'faculty', affiliation: 'Example University' } })
+  assert.equal((await call('/settings')).status, 401)
+  assert.equal((await call('/settings', { topics: ['d:trading'] })).body.error, 'signed_out')
+  await signIn('reader@example.com')
+  assert.deepEqual((await call('/settings')).body, { settings: {} })
+  const first = await call('/settings', { topics: ['d:trading|t:predict', 'd:trading|t:predict', 't:llm'], language: 'en' })
+  assert.deepEqual(first.body, { settings: { topics: ['d:trading|t:predict', 't:llm'], language: 'en' } })
+  // A later change replaces only the fields it sends.
+  const second = await call('/settings', { follows: { journals: ['jf'] }, reading: [{ href: '/library/read?f=a.pdf', title: ' A ', at: 1.5 }] })
+  assert.deepEqual(second.body.settings, { topics: ['d:trading|t:predict', 't:llm'], language: 'en', follows: { journals: ['jf'], events: [] }, reading: [{ href: '/library/read?f=a.pdf', title: 'A', at: 1 }] })
+  // Role and affiliation are not touched by settings.
+  assert.equal(users.accounts.get(user.id).customData.role, 'faculty')
+  assert.deepEqual((await call('/settings')).body.settings, second.body.settings)
+  assert.deepEqual(events.at(-1).fields, ['follows', 'reading'])
+})
+
+test('settings are checked: unknown fields, too many topics, other sites and bad shapes are refused', async t => {
+  const { call, signIn, users } = await start(t)
+  users.add('reader@example.com')
+  await signIn('reader@example.com')
+  const refused = async (body, field) => assert.deepEqual((await call('/settings', body)).body, { error: 'settings_invalid', ...(field && { field }) })
+  await refused({}, undefined)
+  await refused({ topic: ['d:trading'] }, 'topic')
+  await refused({ topics: Array.from({ length: 10 }, (_, i) => 'd:x' + i) }, 'topics')
+  await refused({ topics: ['<b>'] }, 'topics')
+  await refused({ language: 'fr' }, 'language')
+  await refused({ reading: [{ href: 'https://evil.example/x' }] }, 'reading')
+  await refused({ reading: [{ href: '//evil.example/x' }] }, 'reading')
+  await refused({ follows: ['jf'] }, 'follows')
+  await refused({ skills: 'all' }, 'skills')
+  assert.throws(() => cleanSettings({ feeds: Array(31).fill('a') }), { error: 'settings_invalid' })
+  // A long reading list fits; anything far beyond it does not.
+  const reading = Array.from({ length: 200 }, (_, i) => ({ href: '/paper/' + i, title: 'x'.repeat(200) }))
+  assert.equal((await call('/settings', { reading })).body.settings.reading.length, 200)
+  assert.equal((await call('/settings', { reading: [...reading, ...reading] })).status, 413)
 })

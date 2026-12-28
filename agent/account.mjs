@@ -12,6 +12,8 @@
 //   GET  /account/api/me                                  who the cookie says is signed in
 //   POST /account/api/profile   { name, role, affiliation }
 //   POST /account/api/logout
+//   GET  /account/api/settings                            what the reader chose on their personal page
+//   POST /account/api/settings  { topics, follows, reading, feeds, skills, language }   any of them
 //   GET  /account/api/keys                                the public key that checks a session
 //
 // Codes are made, mailed, checked and expired by the login service; accounts live only there.
@@ -41,6 +43,7 @@ import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwk
 import { isEntry } from './entry.mjs'
 
 const MAX_BODY = 8 * 1024
+const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
 export const COOKIE = 'iqf_session'
 export const SESSION_AUDIENCE = 'iqf-site'
 const SIGNUP_AUDIENCE = 'iqf-signup'
@@ -103,6 +106,47 @@ export function cleanProfile(body, { required = false } = {}) {
   }
   return out
 }
+
+// What the personal page (/account/) may keep, under customData.site. Each field is checked and
+// replaced whole; fields the page does not send are left as they were.
+const SITE_LIMITS = { topics: 9, follows: 100, reading: 200, feeds: 30, skills: 30 }
+const PICK = /^(?:d:[a-z0-9][a-z0-9-]{0,40}(?:\|t:[a-z0-9][a-z0-9-]{0,40})?|t:[a-z0-9][a-z0-9-]{0,40})$/   // a row, a column or a cell of the topic table
+const ID = /^[A-Za-z0-9._:-]{1,80}$/
+const plain = (value, limit) => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, limit) : ''
+const bad = field => new AccountError(400, 'settings_invalid', { field })
+function ids(value, limit, field, shape = ID) {
+  if (!Array.isArray(value) || value.length > limit || !value.every(v => typeof v === 'string' && shape.test(v))) throw bad(field)
+  return [...new Set(value)]
+}
+const SITE_FIELDS = {
+  topics: v => ids(v, SITE_LIMITS.topics, 'topics', PICK),
+  follows(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('follows')
+    return { journals: ids(v.journals ?? [], SITE_LIMITS.follows, 'follows'), events: ids(v.events ?? [], SITE_LIMITS.follows, 'follows') }
+  },
+  reading(v) {
+    if (!Array.isArray(v)) throw bad('reading')
+    return v.slice(0, SITE_LIMITS.reading).map(item => {
+      const href = plain(item?.href, 300)
+      if (!href.startsWith('/') || href.startsWith('//')) throw bad('reading')   // pages on this site only
+      return { href, title: plain(item.title, 300) || href, ...(Number.isFinite(item.at) && { at: Math.trunc(item.at) }) }
+    })
+  },
+  feeds: v => ids(v, SITE_LIMITS.feeds, 'feeds'),
+  skills: v => ids(v, SITE_LIMITS.skills, 'skills'),
+  language(v) { if (v !== 'zh' && v !== 'en') throw bad('language'); return v },
+}
+
+/** The settings a page sent, checked; unknown fields are refused so a typo is not silently dropped. */
+export function cleanSettings(body) {
+  const out = {}
+  for (const [name, value] of Object.entries(body)) {
+    if (!SITE_FIELDS[name]) throw bad(name)
+    out[name] = SITE_FIELDS[name](value)
+  }
+  return out
+}
+const siteOf = user => (user?.customData?.site && typeof user.customData.site === 'object' && !Array.isArray(user.customData.site)) ? user.customData.site : {}
 
 /** What the page gets to know about an account. */
 const viewOf = user => ({
@@ -183,6 +227,13 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       }
       return users.get(id)
     },
+    /** The personal page's settings, replaced as a whole (Logto merges customData one level deep). */
+    async setSite(id, site) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/custom-data', { method: 'PATCH', body: { customData: { site } } })
+      if (response.status === 404) return null
+      if (!response.ok) throw await failed('refused the settings', response)
+      return users.get(id)
+    },
   }
   return users
 }
@@ -249,11 +300,11 @@ export function createAccountApp(config, { key, users = config.management ? logt
       ...(origin && config.origins.has(origin) && { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }), ...headers })
     res.end(JSON.stringify(body))
   }
-  async function readJson(req) {
+  async function readJson(req, limit = MAX_BODY) {
     if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) throw new AccountError(400, 'bad_request')
     const chunks = []
     let size = 0
-    for await (const chunk of req) { size += chunk.length; if (size > MAX_BODY) throw new AccountError(413, 'bad_request'); chunks.push(chunk) }
+    for await (const chunk of req) { size += chunk.length; if (size > limit) throw new AccountError(413, 'bad_request'); chunks.push(chunk) }
     let body
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new AccountError(400, 'bad_request') }
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AccountError(400, 'bad_request')
@@ -339,6 +390,28 @@ export function createAccountApp(config, { key, users = config.management ? logt
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'profile', { account: user.id, fields: Object.keys(profile) })
       send(req, res, 200, { user: viewOf(user) })
+    },
+    async 'GET /settings'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const user = await profileOf(claims.sub)
+      if (!user || user.isSuspended) throw new AccountError(401, 'signed_out')
+      send(req, res, 200, { settings: siteOf(user) })
+    },
+    async 'POST /settings'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const changes = cleanSettings(await readJson(req, MAX_SETTINGS))
+      if (!Object.keys(changes).length) throw new AccountError(400, 'settings_invalid')
+      const current = await profileOf(claims.sub, true)
+      if (!current || current.isSuspended) throw new AccountError(401, 'signed_out')
+      const user = await users.setSite(claims.sub, { ...siteOf(current), ...changes })
+      if (!user) throw new AccountError(401, 'signed_out')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'settings', { account: user.id, fields: Object.keys(changes) })
+      send(req, res, 200, { settings: siteOf(user) })
     },
     async 'POST /logout'(req, res) {
       const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
