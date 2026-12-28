@@ -7,6 +7,8 @@ import { useData, useRoute } from 'vitepress'
 import GitHubStar from './GitHubStar.vue'
 import LangSwitch from './LangSwitch.vue'
 import HeaderAccount from './auth/HeaderAccount.vue'
+import { accountEnabled, auth } from '../auth.js'
+import { openSubscribe } from '../subscribe.js'
 import { useI18n } from '../i18n/index.js'
 import { pending } from '../navigationViews.js'
 import { useSectionItem } from '../useSectionItem.js'
@@ -63,6 +65,8 @@ function toggleDark() { isDark.value = !isDark.value }
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.2A9 9 0 0 1 9.8 3 9 9 0 1 0 21 14.2z" /></svg>
       </button>
       <HeaderAccount />
+      <!-- 登录关着时照旧是「一键订阅」 -->
+      <button v-if="!accountEnabled || auth.unavailable" type="button" class="sub-btn" :aria-label="t('site.subscribeButton')" @click="openSubscribe('header')"><i aria-hidden="true"></i><span class="sub-long">{{ t('site.subscribeButton') }}</span><span class="sub-short" aria-hidden="true">{{ t('site.subscribeShort') }}</span></button>
     </div>
   </div>
   <div v-if="pending" class="nav-progress" role="progressbar" :aria-label="t('site.loadingPage')"></div>

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onBeforeUnmount, useId } from 'vue'
 import { useI18n } from '../../i18n/index.js'
-import { findDemoUser, signIn, previewEnabled } from '../../auth.js'
+import { findDemoUser, signIn, previewEnabled, accountEnabled, sendCode, verifyCode, register } from '../../auth.js'
 
 const props = defineProps({tone:{type:String,default:'site'}, title:String, lead:String, headingId:String})
 const { t } = useI18n()
@@ -18,26 +18,57 @@ function change(s){
   step.value=s
   nextTick(focus)
 }
-function send(){
-  email.value=email.value.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {error.value=t('auth.badEmail');return}
-  change(2)
+const busy = ref(false)
+let ticket = ''
+function countdown(){
   clearInterval(interval)
-  wait.value=30
+  wait.value=60
   interval=setInterval(()=>{if(--wait.value<=0)clearInterval(interval)},1000)
 }
+async function send(){
+  email.value=email.value.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {error.value=t('auth.badEmail');return}
+  if (!previewEnabled) {
+    busy.value=true
+    const answer=await sendCode(email.value)
+    busy.value=false
+    if(!answer.ok){error.value=t('auth.'+answer.error);return}
+  }
+  if(step.value!==2) change(2); else error.value=''
+  countdown()
+}
 onBeforeUnmount(()=>clearInterval(interval))
-function submit(){
-  if (!previewEnabled) return
+async function submit(){
+  if (!accountEnabled || busy.value) return
   if(step.value===1) return send()
   if(step.value===2){
-    if(code.value.trim()!=='123456'){error.value=t('auth.invalidDemo');focus();return}
-    const user=findDemoUser(email.value)
-    if(user) return signIn(user)
+    const typed=code.value.replace(/\s/g,'')
+    if (previewEnabled) {
+      if(typed!=='123456'){error.value=t('auth.invalidDemo');focus();return}
+      const user=findDemoUser(email.value)
+      if(user) return signIn(user)
+      return change(3)
+    }
+    if(!/^\d{6}$/.test(typed)){error.value=t('auth.wrongCode');focus();return}
+    busy.value=true
+    const answer=await verifyCode(email.value, typed)
+    busy.value=false
+    if(!answer.ok){error.value=t('auth.'+answer.error);focus();return}
+    if(answer.user) return signIn(answer.user)
+    ticket=answer.ticket
     return change(3)
   }
   if(!role.value||!org.value.trim()||!accepted.value){error.value=t('auth.required');return}
-  signIn({ email:email.value, role:role.value, org:org.value.trim() })
+  if (previewEnabled) return signIn({ email:email.value, role:role.value, org:org.value.trim() })
+  busy.value=true
+  const answer=await register(ticket, role.value, org.value.trim())
+  busy.value=false
+  if(!answer.ok){
+    error.value=t('auth.'+answer.error)
+    if(answer.error==='ticketExpired') change(1)
+    return
+  }
+  signIn(answer.user)
 }
 </script>
 
@@ -49,7 +80,7 @@ function submit(){
       <input ref="first" class="lf-input" type="email" v-model="email" autocomplete="off" inputmode="email" :aria-label="t('auth.email')" :placeholder="t('auth.email')" maxlength="254" required />
     </template>
     <template v-else-if="step===2">
-      <p class="lf-lead">{{ email }}<br>{{ t('auth.demoCode') }}</p>
+      <p class="lf-lead">{{ email }}<br>{{ previewEnabled ? t('auth.demoCode') : t('auth.codeMailed') }}</p>
       <input ref="first" class="lf-input digits" type="text" v-model="code" maxlength="6" inputmode="numeric" autocomplete="off" :placeholder="t('auth.codePh')" :aria-label="t('auth.codeLabel')" required />
     </template>
     <template v-else>
@@ -62,10 +93,10 @@ function submit(){
       <label class="accept"><input type="checkbox" v-model="accepted" required> {{ t('auth.consent') }}</label>
     </template>
     <p v-if="error" class="lf-error" role="alert">{{error}}</p>
-    <button class="lf-btn" type="submit" :disabled="!previewEnabled || (step===3 && (!role || !org.trim() || !accepted))">{{ t(step===1?'auth.sendCode':step===2?'auth.verify':'auth.confirm') }}</button>
+    <button class="lf-btn" type="submit" :disabled="!accountEnabled || busy || (step===3 && (!role || !org.trim() || !accepted))">{{ t(step===1?'auth.sendCode':step===2?'auth.verify':'auth.confirm') }}</button>
     <div class="lf-alt" v-if="step>1">
       <button type="button" @click="change(1)">{{ t('auth.changeEmail') }}</button>
-      <button type="button" v-if="step===2" :disabled="wait>0" @click="send">{{ t('auth.resend') }}{{ wait?' ('+wait+'s)':'' }}</button>
+      <button type="button" v-if="step===2" :disabled="wait>0 || busy" @click="send">{{ t('auth.resend') }}{{ wait?' ('+wait+'s)':'' }}</button>
     </div>
   </form>
 </template>

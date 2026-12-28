@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { auth, closeLogin, loadAuth, openLogin, entryPrompt, requireLogin, signIn, previewEnabled, openAccount, findDemoUser, signOut } from '../../auth.js'
+import { auth, closeLogin, loadAuth, openLogin, entryPrompt, requireLogin, signIn, previewEnabled, accountEnabled, openAccount, findDemoUser, signOut } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import LoginForm from './LoginForm.vue'
 import art from './note-black.svg'
@@ -92,8 +92,9 @@ function onKey(event){
 onMounted(()=>{
   loadAuth()
   document.addEventListener('keydown',onKey)
+  if(!accountEnabled)return
+  Promise.resolve(loadAuth()).then(()=>nextTick(promptOnEntry))
   if(!previewEnabled)return
-  nextTick(promptOnEntry)
   const url=new URL(location.href)
   const view=url.searchParams.get('ui-preview')
   if(!['login','auto','timer','guest','profile','weekly','skills','reader'].includes(view))return

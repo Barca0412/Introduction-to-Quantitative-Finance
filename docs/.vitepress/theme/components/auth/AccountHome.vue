@@ -2,7 +2,7 @@
 // 个人主页：左栏导航的控制台（Claude 12-28 重做，原版备份在 reports/account-console-design-20261228/backup-codex-before）。
 // 关注 = 研究方向矩阵（user.topics，和周报订阅同一份，最多 9 个）+ 期刊 + 会议：概览按它筛新内容和截稿，周报按它挑论文。
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { auth, signedIn, signOut, updateReader } from '../../auth.js'
+import { auth, hasAccount, accountEnabled, previewEnabled, signOut, updateReader } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { data as feed } from '../../accountFeed.data.js'
 import { journalSitePath } from '../library/journalPaper.mjs'
@@ -125,15 +125,19 @@ const saved = ref('')
 function flash(id) { saved.value = id; setTimeout(() => { if (saved.value === id) saved.value = '' }, 2400) }
 const mailChanged = computed(() => draft.subscribed !== Boolean(user.value?.subscribed))
 const weeklyLabel = computed(() => (mailChanged.value ? (draft.subscribed ? pick('确认订阅', 'Subscribe') : pick('确认退订', 'Unsubscribe')) : draft.subscribed ? t('auth.save') : pick('仅保存偏好', 'Save preferences')))
-function saveWeekly() { updateReader({ subscribed: draft.subscribed, language: draft.language, feeds: [...draft.feeds] }); flash('weekly') }
-function saveSkills() { updateReader({ skills: [...draft.skills] }); flash('skills') }
-function saveProfile() { if (!draft.org.trim()) return; updateReader({ role: draft.role, org: draft.org.trim() }); flash('profile') }
+const pendingMail = computed(() => user.value?.weekly === 'pending' && !mailChanged.value)
+const mailUnknown = computed(() => user.value?.weekly === 'unknown')
+function save(id, fields) { updateReader(fields).then((ok) => { if (ok) flash(id) }) }
+// 订阅状态只在读者改了勾选时才发：登录本身和只改偏好都不碰订阅（12-28 定）
+function saveWeekly() { save('weekly', { ...(mailChanged.value && { subscribed: draft.subscribed }), language: draft.language, feeds: [...draft.feeds] }) }
+function saveSkills() { save('skills', { skills: [...draft.skills] }) }
+function saveProfile() { if (!draft.org.trim()) return; save('profile', { role: draft.role, org: draft.org.trim() }) }
 const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role) : ''))
 </script>
 
 <template>
   <main class="account-home page" id="main">
-    <div v-if="signedIn" class="cs">
+    <div v-if="hasAccount" class="cs">
       <aside class="cs-nav">
         <div class="cs-who">
           <p class="cs-name">{{ user.name || user.email }}</p>
@@ -233,7 +237,9 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <h1>{{ pick('周报', 'Weekly digest') }}</h1>
           <p class="cs-lead">{{ pick('每周一封邮件，把你关注的方向、期刊和会议里最值得看的挑出来。', 'One email a week with the best of what you follow.') }}</p>
           <label class="cs-check"><input type="checkbox" v-model="draft.subscribed"><span>{{ t('auth.mailOn') }}</span>
-            <small>{{ mailChanged ? pick('待确认', 'Pending') : t(user.subscribed ? 'auth.activeMail' : 'auth.inactiveMail') }}</small></label>
+            <small>{{ mailChanged ? pick('待保存', 'Not saved yet') : user.weekly === 'pending' ? pick('还没确认', 'Not confirmed') : t(user.subscribed ? 'auth.activeMail' : 'auth.inactiveMail') }}</small></label>
+          <p v-if="pendingMail" class="cs-note">{{ pick('你之前用这个邮箱提交过订阅，还没点确认信。勾选上面这项并点「确认订阅」就开始收，不用再去邮箱确认。', 'You signed up with this address before but never confirmed. Tick the box above and choose Subscribe to start; no need to confirm by email.') }}</p>
+          <p v-if="mailUnknown" class="cs-note">{{ t('auth.serviceDown') }}</p>
           <label class="cs-field cs-inline">{{ t('auth.language') }}<select v-model="draft.language"><option value="zh">中文</option><option value="en">English</option></select></label>
           <p class="cs-note">{{ pick('收件邮箱：', 'Sent to: ') }}{{ user.email }}</p>
           <section class="cs-block">
@@ -242,7 +248,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           </section>
           <p class="cs-note">{{ topics.length ? pick('论文按你在「关注」里选的 ' + topics.length + ' 个研究方向挑。', 'Papers follow the ' + topics.length + ' research areas you picked under Following.') : pick('还没选研究方向，论文部分会各个方向均衡推荐。', 'No research areas yet, so papers are a balanced mix.') }}
             <button type="button" class="cs-link" @click="go('follow')">{{ pick('改研究方向', 'Change areas') }}</button></p>
-          <div class="cs-save"><button type="submit" class="btn btn-accent">{{ weeklyLabel }}</button><span v-if="saved === 'weekly'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
+          <div class="cs-save"><button type="submit" class="btn btn-accent" :disabled="mailUnknown || auth.saving > 0">{{ weeklyLabel }}</button><span v-if="saved === 'weekly'" role="status">{{ pick('已保存', 'Saved') }}</span><span v-else-if="auth.error" role="alert" class="cs-bad">{{ t('auth.' + auth.error) }}</span></div>
         </form>
 
         <!-- Agent 与技能 -->
@@ -271,8 +277,11 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <p class="cs-out"><button type="button" @click="signOut">{{ t('auth.signOut') }}</button></p>
         </form>
 
-        <p class="cs-scope">{{ pick('本地预览：设置和收藏只存在当前标签页，不发邮件，也不授权外部客户端。', 'Local preview: settings stay in this tab. No emails are sent and no clients are authorized.') }}</p>
+        <p v-if="previewEnabled" class="cs-scope">{{ pick('本地预览：设置和收藏只存在当前标签页，不发邮件，也不授权外部客户端。', 'Local preview: settings stay in this tab. No emails are sent and no clients are authorized.') }}</p>
       </section>
+    </div>
+    <div v-else-if="auth.ready && (!accountEnabled || auth.unavailable)" class="account-entry">
+      <p class="cs-lead">{{ accountEnabled ? t('auth.serviceDown') : pick('登录暂时没有开放。', 'Sign-in is not open yet.') }}</p>
     </div>
     <div v-else-if="auth.ready" class="account-entry">
       <LoginForm :title="pick('登录个人主页', 'Sign in to your account')" :lead="pick('管理关注、周报、研究技能和收藏。', 'Manage what you follow, your digest, research skills and saved items.')" />
@@ -283,6 +292,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 <style scoped>
 .account-home { max-width:1160px; padding-block:clamp(28px,4vw,48px) 64px; color:var(--ink); }
 .account-entry { width:min(410px,100%); margin:6vh auto 12vh; }
+.cs-bad { color:#ac3e25; font-size:13px; }
 .cs { display:grid; grid-template-columns:200px minmax(0,1fr); gap:0 48px; align-items:start; }
 .cs-nav { position:sticky; top:96px; }
 .cs-name { font-size:16px; font-weight:600; line-height:1.5; overflow-wrap:anywhere; }

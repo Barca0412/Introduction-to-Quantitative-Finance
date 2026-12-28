@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { ArrowUpRight, SlidersHorizontal, Copy, Check } from 'lucide-vue-next'
-import { auth, openAccount, requireLogin, signedIn } from '../../auth.js'
+import { auth, openAccount, requireLogin, hasAccount as signedIn } from '../../auth.js'
 import { selectedSkills } from '../../../../../agent/reader-skills.mjs'
 import { useI18n } from '../../i18n/index.js'
 import { copyText } from './access.mjs'

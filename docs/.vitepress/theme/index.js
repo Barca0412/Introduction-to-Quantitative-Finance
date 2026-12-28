@@ -21,9 +21,11 @@ import { warmReaderOnIntent } from './components/library/pdfEngine.js'
 import { installNavigation } from './navigation.mjs'
 import { loaders, pending, ReportCatalog, view } from './navigationViews.js'
 import LoginDialog from './components/auth/LoginDialog.vue'
+import SubscribeCard from './components/SubscribeCard.vue'
+import { installSubscribeTimer } from './subscribe.js'
 import LessonPreview from './components/auth/LessonPreview.vue'
 import SaveReading from './components/auth/SaveReading.vue'
-import { signedIn } from './auth.js'
+import { accountEnabled, auth, signedIn } from './auth.js'
 import PageComments from './components/auth/PageComments.vue'
 import { installLoginTimer } from './loginTimer.js'
 import { splitLocale } from '../locales.mjs'
@@ -88,7 +90,8 @@ const Layout = {setup(){
  'doc-before':()=>tutorial.value?h(SaveReading,{title:frontmatter.value.title}):[resource.value?h(ResourceIntro):null,h(WikiMeta),rel.value.startsWith('resources/method-')?h(SaveReading,{title:frontmatter.value.title}):null],
  'aside-outline-before':()=>resource.value?h(ResourceOutline):null,
  'doc-after':()=>[h(WikiBacklinks),h(PageComments,{auto:true,place:'doc'})],
- 'layout-bottom':()=>[h(PageComments,{auto:true,place:'bottom'}),h(SiteFooter),h(TabBar)]
+ // 登录关着或账号服务连不上时，照旧挂订阅卡（见 subscribe.js 的 openSubscribe）
+ 'layout-bottom':()=>[h(PageComments,{auto:true,place:'bottom'}),h(SiteFooter),h(TabBar),...(accountEnabled&&!auth.unavailable?[]:[h(SubscribeCard)])]
  }), h(LoginDialog)]
 }}
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
@@ -99,7 +102,7 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
   warmReaderOnIntent(loadPdfReader)
   installNavigation(router, siteData.value.base, loaders, loading => { pending.value = loading })
  }
- if(typeof window!=='undefined') installLoginTimer()
+ if(typeof window!=='undefined') { installLoginTimer(); installSubscribeTimer() }
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
  for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,JournalPaperPage,JournalAuthorPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,NewsItemPage,EventsPage,RegulationPage,CapitalPage,IndustryPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,SubscribeLeaving,IconWrapper,RadarDatasetLinks,SectionOverview}))app.component(name,component)
 }}

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { auth, openAccount, openLogin, signOut, signedIn } from '../../auth.js'
+import { auth, accountEnabled, hasAccount, openAccount, openLogin, signOut } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 const { t, link, pick } = useI18n()
 const root=ref(null), open=ref(false), toggle=ref(null)
@@ -12,8 +12,8 @@ onMounted(()=>{document.addEventListener('pointerdown',outside);document.addEven
 onBeforeUnmount(()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('focusin',outside);document.removeEventListener('keydown',escape)})
 </script>
 <template>
-  <div class="hd-account" ref="root">
-    <button v-if="!signedIn" type="button" class="hd-login" @click="openLogin('header')">{{ t('auth.login') }}</button>
+  <div v-if="accountEnabled && !auth.unavailable" class="hd-account" ref="root">
+    <button v-if="!hasAccount" type="button" class="hd-login" @click="openLogin('header')">{{ t('auth.login') }}</button>
     <template v-else>
       <button ref="toggle" type="button" class="hd-avatar" :aria-label="t('auth.account')" :aria-expanded="open" @click="open=!open">{{initial}}</button>
       <div class="hd-menu" v-if="open">

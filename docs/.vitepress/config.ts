@@ -375,6 +375,29 @@ export default defineConfig({
         })
       },
     }, {
+      // 本机试真实登录（VITE_ACCOUNT=live）时，没登录读的代码预览：从线上取这个文件，交给 file_previews.py 截出预览，
+      // 和服务器上生成的一样。服务器上是静态文件（/code-previews/，见 scripts/site/account/README.md）。
+      name: 'iqf-dev-code-previews',
+      configureServer(server) {
+        server.middlewares.use(`${BASE}code-previews/`, async (req, res) => {
+          let rel = ''
+          try { rel = decodeURIComponent((req.url || '').split('?')[0]).replace(/^\/+/, '') } catch { rel = '' }
+          if (!/^资料\/研报复现代码\/.+\.(ipynb|py|ya?ml|json)\.json$/i.test(rel) || rel.split('/').some((x) => x === '..')) { res.statusCode = 404; res.end(); return }
+          const name = rel.slice(0, -'.json'.length)
+          try {
+            const live = await fetch('https://quant.hfthnu.com/files/' + name.split('/').map(encodeURIComponent).join('/'))
+            if (!live.ok) { res.statusCode = live.status; res.end(); return }
+            const text = await live.text()
+            const { spawnSync } = await import('node:child_process')
+            const out = spawnSync('python3', [resolve(DOCS_DIR, '../scripts/site/account/file_previews.py'), '--stdin', name], { input: text, maxBuffer: 64 << 20 })
+            if (out.status !== 0) { res.statusCode = 500; res.end(); return }
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(out.stdout)
+          } catch { res.statusCode = 502; res.end() }
+        })
+      },
+    }, {
       // Local preview only: the server's /api/geo (scripts/site/geo/) does not exist here.
       // Start the preview with IQF_DEV_COUNTRY=US (or CN, or - for "unknown") to try the
       // first-visit language; without it the lookup fails and nothing switches.
@@ -397,6 +420,8 @@ export default defineConfig({
         // The PDFs and reproduction code (/files/) live on the server only: start the preview with
         // SITE_FILES=1 to read them from the live site.
         [`${BASE}files/`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: (p) => p.slice(BASE.length - 1) },
+        // 本机试真实登录：账号服务（scripts/site/account/account_server.py）在 8733，背后是假的 Logto（fake-logto）
+        [`${BASE}api/account`]: { target: 'http://127.0.0.1:' + (process.env.IQF_ACCOUNT_PORT || '8733'), rewrite: (p) => p.slice(BASE.length - 1) },
       },
     },
     define: {

@@ -1,10 +1,10 @@
 import { afterClose, isReaderPath, makeStore, readState, saveState, KEYS } from './subscribeSchedule.mjs'
 import { countReading } from './loginSchedule.mjs'
-import { auth, entryPrompt, loadAuth, openLogin, previewEnabled } from './auth.js'
+import { auth, entryPrompt, loadAuth, openLogin, accountEnabled } from './auth.js'
 
 let uninstall
 export function installLoginTimer() {
-  if (!previewEnabled || uninstall) return
+  if (!accountEnabled || uninstall) return
   const storage = name => {
     try { return makeStore(window[name]) } catch { return makeStore() }
   }

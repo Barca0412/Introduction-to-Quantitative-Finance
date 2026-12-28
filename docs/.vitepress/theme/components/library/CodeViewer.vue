@@ -14,7 +14,7 @@ import { useI18n } from '../../i18n/index.js'
 import { codeQuery, filesHref, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import { escapeHtml, fileKind, parseCsv, renderCodeDocument } from './codeRender.mjs'
 import './code.css'
-import { openLogin, signedIn } from '../../auth.js'
+import { accountMode, openLogin, signedIn } from '../../auth.js'
 import LoginCover from '../auth/LoginCover.vue'
 import CommentsDrawer from '../auth/CommentsDrawer.vue'
 
@@ -36,6 +36,10 @@ const rank = (p) => (/\.ipynb$/i.test(p) ? 0 : /(^|\/)readme\.md$/i.test(p) ? 1 
 const depth = (p) => p.split('/').length
 const files = computed(() => (entry.value?.files || []).slice().sort((a, b) => rank(a.p) - rank(b.p) || depth(a.p) - depth(b.p) || a.p.localeCompare(b.p, 'zh-CN')))
 const fileUrl = (p) => withBase(filesHref(`${dir.value}/${p}`, '/'))
+// 登录上线后（VITE_ACCOUNT=live），服务器只给登录的读者完整的笔记本和脚本；没登录时读服务器上生成的预览：
+// 前 4 个代码格或前 70 行，外加总数（scripts/site/account/file_previews.py）。登录墙的规则不变，还是露 2 格、30 行。
+const previewUrl = (p) => withBase('/code-previews/' + `${dir.value}/${p}`.split('/').map(encodeURIComponent).join('/') + '.json')
+let total = null // the whole file's code cells or lines, when only the preview was read
 const reports = computed(() => (entry.value?.reports || []).map((p) => {
   const it = reportIndex.items.find((x) => x.p === p)
   return { title: it ? it.t : p.split('/').pop().replace(/\.pdf$/i, ''), href: link('/library/read') + readerQuery(p) }
@@ -53,7 +57,7 @@ function renderCurrent() {
   const base = p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : ''
   const resolve = (src) => fileUrl(`${base}${src}`.replace(/(^|\/)\.\//g, '$1'))
   try {
-    view.value = renderCodeDocument(p, source, signedIn.value, { ...tools, sanitize, sanitizeMarkdown, resolve })
+    view.value = renderCodeDocument(p, source, signedIn.value, { ...tools, sanitize, sanitizeMarkdown, resolve }, total)
     state.value = 'ready'
   } catch (error) {
     // Never leave the previous reader's full document visible if a render fails.
@@ -62,7 +66,8 @@ function renderCurrent() {
     console.error('Code rendering:', error)
   }
 }
-watch(signedIn, () => {
+watch(signedIn, (active) => {
+  if (active && total !== null && file.value) return open(file.value, { push: false }) // only the preview is here: read the whole file
   if (source !== null && (kind.value === 'notebook' || kind.value === 'code')) renderCurrent()
 })
 onBeforeUnmount(() => { pending?.abort() })
@@ -173,6 +178,7 @@ async function open(p, { push = true } = {}) {
   file.value = p
   view.value = null
   source = null
+  total = null
   csv.value = null
   if (push) {
     const q = new URLSearchParams(location.search)
@@ -185,9 +191,16 @@ async function open(p, { push = true } = {}) {
   if (f && f.s > SHOW_LIMIT) { state.value = 'big'; return }
   state.value = 'loading'
   try {
-    const res = await fetch(fileUrl(p), { signal: request.signal })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const text = await res.text()
+    let text = null
+    if (accountMode === 'live' && !signedIn.value && (k === 'notebook' || k === 'code')) {
+      const res = await fetch(previewUrl(p), { signal: request.signal })
+      if (res.ok) { const preview = await res.json(); text = preview.text; total = preview.total }
+    }
+    if (text === null) {
+      const res = await fetch(fileUrl(p), { signal: request.signal, redirect: 'error' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      text = await res.text()
+    }
     if (request.signal.aborted) return
     if (k === 'csv') { csv.value = parseCsv(text, 200); state.value = 'ready'; return }
     await loadTools()

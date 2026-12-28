@@ -5,7 +5,7 @@
 // 样稿里留言只存在这台电脑的浏览器里；正式做时评论在浏览器里向服务器取，不进页面的 HTML。
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
-import { auth, openLogin, openPhone, signedIn } from '../../auth.js'
+import { auth, openLogin, openPhone, previewEnabled, hasAccount as signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 
 const props = defineProps({
@@ -19,7 +19,8 @@ const isDoc = computed(() => !frontmatter.value.layout || frontmatter.value.layo
 const { t, path } = useI18n()
 const NO_COMMENTS = [/^\/$/, /^\/(subscribe|account)\//, /^\/library\/(read|code)$/, /^\/arxiv\/read$/]
 const rightPlace = computed(() => !props.place || (props.place === 'doc') === isDoc.value)
-const shown = computed(() => !props.auto || (rightPlace.value && !auth.cuts && !NO_COMMENTS.some((re) => re.test(path.value))))
+// 评论区还没有后端，也要先定实名认证和审核（P2），所以只在本地演示里出现。
+const shown = computed(() => previewEnabled && (!props.auto || (rightPlace.value && !auth.cuts && !NO_COMMENTS.some((re) => re.test(path.value)))))
 const key = computed(() => `iqf-comments-preview:${path.value}`)
 const items = ref([])
 const draft = ref('')

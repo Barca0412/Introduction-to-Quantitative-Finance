@@ -27,7 +27,7 @@ import { createReadTracker } from './readerTracking.mjs'
 import { loadPdfEngine } from './pdfEngine.js'
 import { openPdfSource, pdfDocumentSource } from './pdfSource.mjs'
 import './reader.css'
-import { auth, loadAuth, signedIn } from '../../auth.js'
+import { accountMode, auth, loadAuth, signedIn } from '../../auth.js'
 import LoginCover from '../auth/LoginCover.vue'
 import CommentsDrawer from '../auth/CommentsDrawer.vue'
 
@@ -265,10 +265,13 @@ onMounted(async () => {
   document.addEventListener('visibilitychange', onVisibility)
   beginTracking()
   // 没登录、这份 PDF 有第一页的图：先放图，PDF 等登录（watch(locked)）
-  if (locked.value && coverUrl.value) {
-    const available = await showCover()
+  // 登录上线后服务器不给没登录的人完整 PDF：先等知道登没登录，没登录就只放图（没有图时放一张白纸）。
+  if (accountMode === 'live') await loadAuth()
+  if (disposed) return
+  if (locked.value && (coverUrl.value || accountMode === 'live')) {
+    const available = coverUrl.value ? await showCover() : false
     if (disposed) return
-    if (available && locked.value) { pdfWaits = true; return }
+    if ((available || accountMode === 'live') && locked.value) { pdfWaits = true; return }
   }
   await openPdf()
 })

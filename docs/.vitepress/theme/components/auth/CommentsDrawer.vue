@@ -3,6 +3,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import PageComments from './PageComments.vue'
 import { useI18n } from '../../i18n/index.js'
+import { previewEnabled } from '../../auth.js'
 
 const props = defineProps({ buttonClass: { type: String, default: '' } })
 const { t } = useI18n()
@@ -14,7 +15,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <button type="button" :class="buttonClass" :aria-expanded="open" @click="open = true">{{ t('auth.commentsButton', { n: 0 }) }}</button>
+  <button v-if="previewEnabled" type="button" :class="buttonClass" :aria-expanded="open" @click="open = true">{{ t('auth.commentsButton', { n: 0 }) }}</button>
   <Teleport v-if="mounted" to="body">
     <div v-if="open" class="cd-overlay">
       <div class="cd-scrim" aria-hidden="true" @click="open = false"></div>
