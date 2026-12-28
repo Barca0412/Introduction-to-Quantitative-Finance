@@ -52,7 +52,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The build of both site paths took 13–28 minutes on 2026-12-28 (runner speed varies),
+    # and one run hit the old 30-minute limit while uploading. 60 leaves room to grow.
+    timeout-minutes: 60
     outputs:
       source_ref: ${{ steps.source.outputs.ref }}
       artifact_name: ${{ steps.source.outputs.artifact }}
