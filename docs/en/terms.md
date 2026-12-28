@@ -2,25 +2,29 @@
 layout: page
 sidebar: false
 title: Terms of Use
-description: The rules for signing in to this site with e-mail and for reaching its data through AI clients.
+description: The rules for signing in to this site with e-mail, for reading on the site, your personal page, and reaching the site’s data through AI clients.
 ---
 
 <SiteArticle>
 
-Last updated: 25 December 2026 (draft, not yet in effect)
+Last updated: 28 December 2026 (trial version)
 
-These terms apply to what you use **after signing in**: reaching this site’s data from AI clients (MCP). Browsing the site needs no sign-in.
+These terms apply to what you use **after signing in**: reading the parts of the site that need a sign-in, your personal page, and reaching this site’s data from AI clients (MCP).
 
 ## The service
 
-This site is maintained by the Hunan University FinTech Association, Quant Group. It collects papers, broker research reports, news and conference material on AI and finance for education and research. Once signed in, your AI tools can search it. The service is currently free.
+This site is maintained by the Hunan University FinTech Association, Quant Group. It collects papers, sell-side research, news and conference material on AI and finance for education and research. Reading the site is free; some parts need a sign-in.
 
 ## Your account
 
-- You sign in with a code sent to your e-mail. One e-mail address is one account;
-- Once your AI client signs in through the browser and you approve, it can call this site under your account;
+- You sign in with a code sent to your e-mail. One e-mail address is one account; signing up asks for your role and affiliation;
+- The site and your AI clients use the same account. Once your AI client signs in through the browser and you approve, it can call this site under your account;
 - Your account is for you alone. Do not lend or sell it or share it among several people. When one account is used in several places at once, earlier sign-ins may be asked to sign in again;
-- Calls made with your account count as your own.
+- What is done with your account counts as your own.
+
+## Points
+
+Each call from an AI client uses points. An account gets 1,000 points with its first call; a call uses 1 to 3 points, and a call that fails uses none. Points cannot be topped up yet and cannot be passed to others. Your AI client can tell you your balance and what each tool uses. Reading on the site uses no points.
 
 ## What you may do
 
@@ -34,7 +38,7 @@ This site is maintained by the Hunan University FinTech Association, Quant Group
 
 ## Limits and changes
 
-So that everyone can use it, each account has a limit on calls per minute. We may change tools, limits and coverage, and will explain important changes on the Agent page. If paid plans are introduced, prices and what they include will be stated separately; free features will not be withdrawn without notice.
+So that everyone can use it, each account has a limit on calls per minute. We may change tools, the points rules, limits and coverage, and will explain important changes on this page and the Agent page.
 
 ## Not investment advice
 
