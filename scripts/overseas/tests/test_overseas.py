@@ -103,7 +103,7 @@ class Describe(unittest.TestCase):
 
 
 class SiteData(unittest.TestCase):
-    def test_only_kept_items_in_the_window_newest_first(self):
+    def test_only_kept_items_however_old_newest_first(self):
         store = {"items": [
             {"id": "a", "src": "aqr", "title": "A", "url": "u1", "date": "2026-12-01", "keep": True, "kind": "paper", "zh": "甲", "en": "a"},
             {"id": "b", "src": "aqr", "title": "B", "url": "u2", "date": "2026-12-05", "keep": False},
@@ -112,10 +112,10 @@ class SiteData(unittest.TestCase):
         ], "seen": {}}
         sources = [{"id": "aqr", "name": "AQR", "name_en": "AQR", "home": "h"}]
         data = site_data.build(store, sources, date(2026, 12, 12))
-        self.assertEqual([it["t"] for it in data["items"]], ["A"])
-        self.assertEqual(data["sources"][0]["count"], 1)
+        self.assertEqual([it["t"] for it in data["items"]], ["A", "C"], "no window: an article from 2024 stays listed")
+        self.assertEqual(data["sources"][0]["count"], 2)
         preview = site_data.build(store, sources, date(2026, 12, 12), everything=True)
-        self.assertEqual([it["t"] for it in preview["items"]], ["D", "A"])
+        self.assertEqual([it["t"] for it in preview["items"]], ["D", "A", "C"])
 
 
 if __name__ == "__main__":

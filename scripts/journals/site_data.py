@@ -1,8 +1,8 @@
 """The page data for 研报库 → 学术论文 → 顶刊新论文: data/journals/site.json.
 
-    python -m scripts.journals.site_data [--days 365] [--all]
+    python -m scripts.journals.site_data [--all]
 
-Papers the model has written lines for (describe.py) and kept, published in the last N days, newest
+Papers the model has written lines for (describe.py) and kept, however old (no window), newest
 first. --all also lists papers not described yet (for a local preview only). Papers tagged by tag.py
 carry their tags in short keys (dz / de: the data description in Chinese / English), and "tags" lists the names of every id in use (tags.yaml).
 Every paper gets `p`, the address of its own page on the site (/library/paper/<p>/), and `al`, all
@@ -14,6 +14,14 @@ in the list ({s, se: the sample; t, te: the period; src: the sources' names; n: 
 controls]}); everything else about them goes to data/journals/detail.json (slug -> sample, period,
 selection steps, variables, controls, sources), which only the paper's own page reads at build
 time. The sentence quoted from the paper stays in items.json: the site shows no text of the paper.
+
+A paper whose journal published data, code or an appendix with it (attachments.py, files.json) carries
+`fl` in the list (1: data or code among them, 2: other files) and the files themselves in
+detail.json (`files`). `lk` says that the link leads to the issue's list or the journal's front page
+instead of the paper's own page, `dm` that only the month of publication is known.
+
+The same run writes data/journals/authors.json (scripts/journals/authors.py): the authors of the
+Chinese journals' papers who get a page of their own, worked out again from the papers each time.
 """
 
 from __future__ import annotations
@@ -27,7 +35,7 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from . import collect, tag
+from . import attachments, authors, collect, tag
 
 SITE_FILE = collect.DATA_DIR / "site.json"
 DETAIL_FILE = collect.DATA_DIR / "detail.json"
@@ -117,7 +125,18 @@ def study(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 ABSTRACT_KEYS = {"abstract": "ab", "abstract_zh": "abz", "abstract_en": "abe"}
 
 
-def details(store: Dict[str, Any], shown: List[Dict[str, Any]]) -> Dict[str, Any]:
+def load_files() -> Dict[str, List[Dict[str, Any]]]:
+    path = attachments.FILES_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def file_mark(files: List[Dict[str, Any]]) -> int:
+    """0: nothing to download; 1: data or code among the files; 2: other files (an appendix)."""
+    good = [f for f in files if not f.get("broken")]
+    return 0 if not good else 1 if any(f.get("has") or f["kind"] == "replication" for f in good) else 2
+
+
+def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
     """slug -> what only the paper's own page shows, for the papers on the page: the abstract (ab,
     abz, abe), the data read from the full text, without the quoted sentence and the page it is on, and
     what the paper studies, its theory and its methods (study)."""
@@ -136,9 +155,17 @@ def details(store: Dict[str, Any], shown: List[Dict[str, Any]]) -> Dict[str, Any
                 entry["period_zh"] = period(full)
         if study(item):
             entry["study"] = study(item)
+        if (files or {}).get(item["id"]):
+            entry["files"] = files[item["id"]]
         if entry:
             out[key] = entry
     return out
+
+
+def shown_papers(store: Dict[str, Any], site: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The papers on the page as items.json has them (authors, institutions, id), each with `p`, its slug."""
+    wanted = {it["p"] for it in site["items"]}
+    return [{**item, "p": slug(item)} for item in store["items"] if slug(item) in wanted]
 
 
 def tag_names(items: List[Dict[str, Any]], vocabulary: Dict[str, Any]) -> Dict[str, Any]:
@@ -154,22 +181,27 @@ def tag_names(items: List[Dict[str, Any]], vocabulary: Dict[str, Any]) -> Dict[s
     return out
 
 
-def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, days: int = 365, everything: bool = False) -> Dict[str, Any]:
-    # A journal with its own `since` in sources.yaml is shown from that day on, the others for the rolling window.
-    starts = {j["id"]: collect.window_start(j, today - timedelta(days=days)).isoformat() for j in journals}
+def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, everything: bool = False,
+          files: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
+    # Every stored paper is shown, however old: no rolling window (12-25). The window in collect.py
+    # only says how far back to look for new papers.
     # A conference program is out before the meeting: its papers carry the opening day, up to 60 days ahead.
     ahead = (today + timedelta(days=60)).isoformat()
     ids = {j["id"] for j in journals}
     vocabulary = tag.vocab()
     shown = [it for it in store["items"]
-             if it["src"] in ids and starts[it["src"]] <= it["date"] <= (ahead if it.get("conf") else today.isoformat())
+             if it["src"] in ids and it["date"] <= (ahead if it.get("conf") else today.isoformat())
              and (it.get("keep") is True or (everything and "keep" not in it))]
     shown.sort(key=lambda it: (it["date"], it["id"]), reverse=True)
-    items = [{"p": slug(it), "d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en", ""),
-              "u": it["url"], "a": ", ".join(it.get("authors", [])[:4]) + (" 等" if len(it.get("authors", [])) > 4 else ""),
+    items = [{"p": slug(it), "d": it["date"], "s": it["src"], "t": it["title"], "tz": it.get("title_zh", ""), "te": it.get("title_en_journal") or it.get("title_en", ""),  # the journal's own English title before the model's
+              # A page the journal has taken down is not linked ("u" empty); where the paper was printed stays ("ci").
+              "u": "" if it.get("offline") else it["url"], "a": ", ".join(it.get("authors", [])[:4]) + (" 等" if len(it.get("authors", [])) > 4 else ""),
               "z": it.get("zh", ""), "e": it.get("en", ""), **({"al": it["authors"]} if len(it.get("authors", [])) > 4 else {}),
               **({"ao": it["orgs"]} if any(it.get("orgs") or []) else {}),
               **({"ai": 1} if it.get("ai") else {}),
+              **({"ci": [it["cite"]["year"], it["cite"]["issue"], it["cite"].get("pages", "")]} if it.get("cite") else {}),
+              **({"lk": it["link"]} if it.get("link") and not it.get("offline") else {}), **({"dm": 1} if it.get("month_only") else {}),
+              **({"fl": file_mark(files[it["id"]])} if file_mark((files or {}).get(it["id"], [])) else {}),
               **tag_fields(it, vocabulary["version"]),
               **({"df": full_brief(full_data(it))} if full_data(it) else {})} for it in shown]
     sources = []
@@ -177,18 +209,18 @@ def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, da
         mine = [it for it in items if it["s"] == j["id"]]
         sources.append({"id": j["id"], "name": j["name"], "name_en": j["name_en"], "group": j["group"],
                         "home": j.get("home", ""), "count": len(mine), "latest": mine[0]["d"] if mine else ""})
-    return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "days": days,
+    return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "sources": sources, "tags": tag_names(items, vocabulary), "items": items}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--days", type=int, default=365)
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args(argv)
-    store = collect.load_store()
-    data = build(store, collect.load_sources(), datetime.now(timezone.utc).date(), args.days, args.all)
-    detail = details(store, data["items"])
+    store, journals = collect.load_store(), collect.load_sources()
+    files = load_files()
+    data = build(store, journals, datetime.now(timezone.utc).date(), args.all, files)
+    detail = details(store, data["items"], files)
     SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
     DETAIL_FILE.write_text(json.dumps(detail, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -196,7 +228,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     print(f"detail.json: {sum(1 for d in detail.values() if 'ab' in d)} papers with an abstract "
           f"({sum(1 for d in detail.values() if 'abz' in d)} with a Chinese translation), "
           f"{sum(1 for d in detail.values() if 'sample_zh' in d)} with data read from the full text, "
-          f"{sum(1 for d in detail.values() if 'study' in d)} with question, theory and methods")
+          f"{sum(1 for d in detail.values() if 'study' in d)} with question, theory and methods, "
+          f"{sum(1 for it in data['items'] if it.get('fl') == 1)} with data or code to download, {sum(1 for it in data['items'] if it.get('fl') == 2)} with other files")
+    print("\n".join(authors.summary(*authors.write(shown_papers(store, data), journals))))
     for s in data["sources"]:
         print(f"- {s['name']}: {s['count']} (latest {s['latest'] or '—'})")
     return 0

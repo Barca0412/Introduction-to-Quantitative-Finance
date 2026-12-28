@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
-import { abstractOf, authorsOf, fullData, richBlocks, studyOf, journalSitePath, journalSlugOfPath, journalView, relatedPapers } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalPaths, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
+import { packTags, unpackTags } from '../../../docs/.vitepress/theme/components/library/mathTags.mjs'
+import { abstractOf, authorsOf, fileSize, filesOf, fullData, journalSitePath, journalSlugOfPath, journalView, relatedPapers, richBlocks, studyOf } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 const SOURCES = [{ id: 'jf', name: 'Journal of Finance', name_en: 'Journal of Finance', group: 'overseas', count: 3 }, { id: 'jryj', name: '金融研究', name_en: 'Journal of Financial Research', group: 'domestic', count: 2 }]
@@ -243,6 +244,7 @@ test('what a paper studies, its theory and its methods: read from the full text,
   const [plain, read] = journalRoutes('zh', file, library).map((r) => r.params.journalPaper)
   assert.equal(plain.study, null)
   assert.equal(read.study.steps.length, 3)
+  assert.equal(journalPaths('zh', file, library).length, 2)
 })
 
 test('a text with paragraphs and equations: a block to a paragraph, an equation on a line of its own', () => {
@@ -277,3 +279,59 @@ test('the journal papers data: every equation of a paper read in full can be typ
   assert.deepEqual(failed, [])
 })
 
+
+test('a paper whose page the journal took down has no link and says where it was printed', () => {
+  const sources = [{ id: 'mwm', name: '管理世界', name_en: 'Journal of Management World', group: 'domestic' }]
+  const live = { p: 'mwm-11111111', d: '2026-12-04', s: 'mwm', t: '平台集团化与债务风险', u: 'http://www.mwm.net.cn/web/xq?leafId=226&docId=2', a: '甲某', z: '概括。', ci: [2026, 12, '57-72'] }
+  const view = journalView(live, { sources, items: [live] }, 'zh')
+  assert.equal(view.cite, '《管理世界》2026 年第 12 期，第 57–72 页')
+  assert.equal(view.gone, false)
+  assert.equal(journalView(live, { sources, items: [live] }, 'en').cite, 'Journal of Management World, 2026, No. 12, pp. 57–72')
+  const gone = journalView({ ...live, u: '', ci: [2026, 12, '93-109, 134'] }, { sources, items: [live] }, 'zh')
+  assert.deepEqual([gone.url, gone.gone, gone.cite], ['', true, '《管理世界》2026 年第 12 期，第 93–109, 134 页'])
+  assert.equal(journalView({ ...live, ci: [2026, 12, '5'] }, { sources, items: [live] }, 'en').cite, 'Journal of Management World, 2026, No. 12, p. 5')
+  const plain = journalView(ITEMS[0], { sources: SOURCES, items: ITEMS, tags: TAGS }, 'zh')
+  assert.deepEqual([plain.cite, plain.gone], ['', false], 'the other journals are as before')
+  assert.match(MESSAGES.zh['resources.jpGone']({ cite: view.cite }), /出处：《管理世界》2026 年第 12 期/)
+})
+
+test('the files a journal published with a paper: what they are, their size and a link to the copy on the main site', () => {
+  const got = filesOf({ files: [
+    { kind: 'replication', ext: 'zip', size: 98863104, path: 'sj/2026-12/21-replication.zip', entries: 12, has: ['data', 'code'] },
+    { kind: 'appendix', ext: 'pdf', size: 260448, path: 'sj/2026-12/21-appendix.pdf' },
+    { kind: 'replication', ext: 'rar', size: 5, path: 'sj/2026-05/172-replication.rar', broken: true },
+  ] })
+  assert.equal(got.heading, 'code')
+  assert.deepEqual(got.items.map((f) => [f.ext, f.size, f.url]), [
+    ['ZIP', '94 MB', 'https://quant.hfthnu.com/files/journals/sj/2026-12/21-replication.zip'],
+    ['PDF', '254 KB', 'https://quant.hfthnu.com/files/journals/sj/2026-12/21-appendix.pdf'],
+    ['RAR', '1 KB', ''],
+  ])
+  assert.equal(filesOf({ files: [{ kind: 'appendix', ext: 'pdf', size: 1, path: 'a.pdf' }] }).heading, 'appendix')
+  assert.equal(filesOf({ files: [{ kind: 'supplement', ext: 'docx', size: 1, path: 'a.docx' }] }).heading, 'files', 'what is inside is not known: not called data or code')
+  assert.equal(filesOf({ files: [{ kind: 'replication', ext: 'rar', size: 5, path: 'x.rar', broken: true }] }).heading, 'files')
+  assert.equal(filesOf(undefined), null)
+  assert.equal(fileSize(1.5 * 1024 ** 3), '1.5 GB')
+})
+
+test('a paper of which only the month is known, and whose link leads to the journal, says both', () => {
+  const sources = [{ id: 'jqte', name: '数量经济技术经济研究', name_en: 'JQTE', group: 'domestic' }]
+  const item = { p: 'jqte-11111111', d: '2025-03-05', dm: 1, s: 'jqte', t: '数字金融与风险', u: 'http://www.jqte.net', lk: 'home', a: '甲某', z: '概括。', ci: [2025, 3, '5-20'], fl: 2 }
+  const view = journalView(item, { sources, items: [item] }, 'zh')
+  assert.deepEqual([view.date, view.place, view.gone, view.hasFiles], ['2025-03', 'home', false, 2])
+  assert.deepEqual([journalView({ ...item, u: '' }, { sources, items: [item] }, 'zh').place, journalView(ITEMS[0], { sources: SOURCES, items: ITEMS, tags: TAGS }, 'zh').place], ['', ''])
+  for (const code of ['zh', 'en']) assert.match(MESSAGES[code]['resources.jpFind']({ cite: 'X' }), /X/)
+})
+
+test('a page carries its typeset equations packed, and gets back the very same HTML', () => {
+  const html = `权重 ${tex('w_{i,t} = \\frac{\\hat{\\sigma}_i^2}{\\sum_{j=1}^{N} \\hat{\\sigma}_j^2}', true)} 其中 ${tex('\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}', false)}`
+  const packed = packTags(html)
+  assert.equal(unpackTags(packed), html)
+  assert.ok(packed.length < html.length / 3, `${packed.length} of ${html.length}`)
+  assert.equal(unpackTags(packTags('私用字符 \uf101 <b>x</b>')), '私用字符 &#xf101; <b>x</b>')
+  // Every paper there is, when the data has been restored.
+  const texts = (study) => [study.model, ...study.theories.map((t) => t.use), ...study.steps.flatMap((g) => g.items.map((m) => m.how))].flat().map((b) => b.math || b.html)
+  const plain = existsSync(DETAIL_FILE) ? journalRoutes('zh') : []
+  const paths = plain.length ? journalPaths('zh') : []
+  plain.forEach(({ params }, i) => { if (params.journalPaper.study) assert.deepEqual(texts(paths[i].params.journalPaper.study).map(unpackTags), texts(params.journalPaper.study)) })
+})

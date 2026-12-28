@@ -42,7 +42,7 @@ const short = (ids) => (ids || []).filter((id) => id && id !== 'none').slice(0, 
 function story(event) {
   const view = eventView(event, 'zh')
   if (!view) return null
-  return { key: view.key, day: view.day, kind: view.kind, kindName: view.kindName, text: view.text, en: event.en || '',
+  return { key: view.key, id: view.id, day: view.day, kind: view.kind, kindName: view.kindName, text: view.text, en: event.en || '',
     domains: short(event.domains), links: view.links.slice(0, 3).map(({ name, url }) => ({ name, url })) }
 }
 

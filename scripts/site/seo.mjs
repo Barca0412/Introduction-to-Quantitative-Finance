@@ -23,13 +23,14 @@ const ROOT_PAGES = [
   ['FinPaperRadar 论文按月份', '/arxiv/archive/', '全部论文按月份分页列出，每篇附一句话总结和单独页面的链接'],
   ['FinPaperRadar 说明与数据下载', '/arxiv/about', '选文标准、数据来源、下载与引用方式'],
   // The news page is listed once its trial run is over (newsText.mjs).
-  ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期']] : []),
+  ...(newsIndexed('zh') ? [['AI × 金融资讯', '/news/', '每天收集监管、央行、金融机构、AI 公司和融资方面的 AI × 金融新闻，每个事件一句话概括附原文链接，每周一期；每个事件另有一页（/news/item/<编号>/），列出最原始的来源和其他报道']] : []),
   ['会议、征稿与竞赛', '/events/', '金融学、计算机和 AI × 金融方向的学术会议、专题研讨会与竞赛的截稿、报名和会期，取自主办方官网并写明核对日期，截稿时刻换算成北京时间，可订阅 .ics 日历'],
   ['监管原文与时间线', '/regulation/', '各地金融监管机构关于人工智能的原文（法律、规章、指引、通函、征求意见稿、报告），按议题串成时间线，标出约束力、生效日和征求意见截止日，附机构原文链接和核对日期'],
   ['资本：AI × 金融的融资与交易', '/capital/', 'AI 投研、量化与资管、银行与信贷、风控与合规、支付、保险六个方向的 AI 公司的股权融资、并购、上市、战略投资和 AI 专项基金，按季度、方向和地区统计，每笔附公告原文链接和核对日期'],
   ['产业专题', '/industry/', '做金融 AI 的科技企业与金融机构、实验室与行业人物、金融 AI 应用（标出依据是研究论文、供应商案例还是使用机构披露）、智能体商务与支付协议对照和样本指标，每条附原始出处和核对日期'],
   ['投稿与联系', '/contact', '推荐资源、投稿和合作的方式'],
   ['关于与引用', '/about', '谁在维护、内容授权、如何引用本项目和数据集'],
+  ['更新日志', '/changelog', '网站自 2026 年 11 月上线以来的主要功能更新，按版本记录'],
 ]
 export const LLMS_SECTIONS = {
   en: {
@@ -52,13 +53,14 @@ export const LLMS_SECTIONS = {
       ['About FinPaperRadar and its dataset', '/arxiv/about', 'Selection criteria, data sources, download and citation'],
       ['FinPaperRadar FAQ', '/arxiv/faq', 'Is there a daily digest of AI-in-finance papers, how papers are selected, update frequency, RSS and data, citation'],
       ['FinPaperRadar weekly digests', '/arxiv/weekly/', "One page per week with that week's core papers and their English summaries"],
-      ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week']] : []),
+      ...(newsIndexed('en') ? [['AI in finance news', '/news/', 'AI-in-finance news from regulators, central banks, financial firms, AI companies and the press, one line each with links to the original reports; one issue per week, and a page per story (/en/news/item/<id>/) with its most original source']] : []),
       ['Conferences, calls & competitions', '/events/', 'Paper deadlines, registration and event dates of conferences, workshops and competitions in finance, computer science and AI × finance, from the organizers’ websites with the date checked; deadlines also in Beijing time; .ics calendar'],
       ['Regulatory sources & timeline', '/regulation/', 'Financial regulators’ original documents on AI (laws, rules, guidance, circulars, consultations, reports), linked into timelines by topic, with how binding each is, effective dates, comment deadlines, the official link and the date checked'],
       ['Capital: AI × finance funding and deals', '/capital/', 'Equity rounds, acquisitions, IPOs, strategic investments and AI funds of AI companies in research, quant and asset management, banking, risk and compliance, payments and insurance, by quarter, area and region, each linked to the announcement and dated when checked'],
       ['Industry', '/industry/', 'Companies and financial institutions working on AI in finance, labs and people, financial AI applications marked by the kind of evidence (research, vendor case study or user disclosure), agentic commerce and payment protocols compared, and sample indicators, each with its source and the date checked'],
       ['Contribute and contact', '/contact', 'How to suggest resources, contribute or get in touch'],
       ['About and citation', '/about', 'Who maintains the site, licenses, and how to cite the project and the dataset'],
+      ['Changelog', '/changelog', 'Major updates to the site by version since its launch in November 2026'],
     ],
   },
 }
@@ -111,13 +113,13 @@ export function llmsText(origin, { facts = null, hfDataset = '', radar = null } 
     `- [Data releases on GitHub](${repo}/releases/tag/radar-data): 数据下载镜像 / download mirror`,
     `- [Source code](${repo}): 网站和流水线的源码 / site and pipeline source`,
   ]
-  return `# AI+金融与量化研究资源站 · AI + Finance & Quant Research Resources
+  return `# AI+金融开放平台 · AI + Finance Open Platform
 
-原名「量化研究入门与AI+金融」，2026 年 12 月更名。Formerly named 量化研究入门 (Introduction to Quantitative Finance); the GitHub repository keeps that name.
+曾用名「AI+金融与量化研究资源站」「量化研究入门与AI+金融」，2026 年 12 月改用现名。Formerly named AI + Finance & Quant Research Resources, and before that 量化研究入门 (Introduction to Quantitative Finance); the GitHub repository keeps the last name.
 
 ${radarLine(facts).map((line) => `> ${line}`).join('\n')}
 
-The site also has a library of research reports, papers and open-source quant projects, notes on research methods, and hands-on quant lectures, maintained by the Hunan University FinTech Association, Quant Group. 网站还有量化研究的开源资源、研报库，以及和 AI 一起学的量化研究教程，由湖南大学金融科技协会 Quant Group 维护。
+The site also has daily AI × finance news, a library of research reports, papers and open-source projects, notes on research methods, and hands-on quant lectures. 网站还有 AI × 金融要闻、资料库（研报、论文和开源项目），以及和 AI 一起学的量化教程。
 ${radar ? `\n${fivePoints(radar)} FAQ: ${origin}${localizePath('/arxiv/faq', 'en')}\n` : ''}
 FinPaperRadar 每篇论文有单独的页面 /arxiv/paper/<编号>/（arXiv 编号，其他来源如 nber-w34861），全部列在 sitemap.xml 里。Each FinPaperRadar paper has its own page at /en/arxiv/paper/<id>/ (the arXiv id, or e.g. nber-w34861 for other sources), listed in sitemap.xml once its English summary is written.
 

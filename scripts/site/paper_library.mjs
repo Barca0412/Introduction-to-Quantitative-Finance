@@ -99,8 +99,10 @@ export async function buildLibrary() {
     const note = notes[row.key] || {}
     const label = labels[row.key]
     const meeting = row.src === 'meeting'
+    // A workshop paper of the computer-conference list: a page, but no place on the research map.
+    const workshop = row.track === 'workshop'
     papers.push({
-      k: row.key, s: item.slug, src: row.src, v: row.venue, vn: venueName(row), y: row.year, ...(row.my && row.my !== String(row.year) ? { my: row.my } : {}),
+      k: row.key, s: item.slug, src: row.src, v: row.venue, vn: venueName(row) + (workshop ? ' Workshop' : ''), ...(workshop ? { tr: 'workshop' } : {}), y: row.year, ...(row.my && row.my !== String(row.year) ? { my: row.my } : {}),
       t: row.t, ...((meeting ? row.tz : note.tz) ? { tz: meeting ? row.tz : note.tz } : {}),
       a: (row.a || []).map(personName),
       ...(row.doi ? { doi: row.doi } : {}), ...(row.arxiv ? { ax: row.arxiv } : {}),
@@ -114,7 +116,7 @@ export async function buildLibrary() {
       ...(label?.fin === 1 ? { st: label.stage, sg: label.segment, as: label.assets?.length ? label.assets : undefined } : {}),
       ...(Number.isFinite(w?.cites) ? { c: w.cites } : {}),
       // The research map has the papers from 2020 on (scripts/site/atlas_map.mjs).
-      ...(row.year >= 2020 ? { map: 1 } : {}),
+      ...(row.year >= 2020 && !workshop ? { map: 1 } : {}),
       near: near[i].filter(([j]) => items[j].row.t.toLowerCase() !== row.t.toLowerCase()).slice(0, SIMILAR).map(([j]) => idOf(items[j])),
     })
   }
@@ -148,7 +150,7 @@ export function libraryView(paper, code, radarSlugs = null, built = '', lookup =
   }
   const doi = paper.doi ? `https://doi.org/${paper.doi}` : ''
   return {
-    slug: paper.s, key: paper.k, onMap: paper.map === 1, kind: paper.src, title: paper.t, titleZh: paper.tz || '', authors: paper.a || [],
+    slug: paper.s, key: paper.k, onMap: paper.map === 1, kind: paper.src, workshop: paper.tr === 'workshop', title: paper.t, titleZh: paper.tz || '', authors: paper.a || [],
     venue: paper.vn, venueId: paper.v, year: paper.y, meetingYear: paper.my || '',
     session: paper.se || '', sessionHref: paper.sp ? L(paper.sp) : '',
     summary: summaryIn(paper, code), generated: code === 'zh' ? Boolean(paper.gen) : Boolean(paper.gen_en),

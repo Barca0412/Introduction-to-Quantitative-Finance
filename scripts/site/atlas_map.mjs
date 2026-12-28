@@ -293,7 +293,8 @@ async function gather() {
   const items = [] // papers, then milestones
   const unlabelled = []
   for (const row of rows) {
-    if (row.year < 2020) continue
+    // Workshop papers have a page on the site but are not on the map (scripts/atlas/corpus.py).
+    if (row.year < 2020 || row.track === 'workshop') continue
     const label = labels[row.key]
     if (!label) { unlabelled.push(row); continue }
     if (label.fin !== 1) continue

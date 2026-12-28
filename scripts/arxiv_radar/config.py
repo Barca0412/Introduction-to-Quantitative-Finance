@@ -3,10 +3,12 @@ Configuration module for LLM-Finance-Radar.
 Contains all settings for arXiv categories, tags, LLM API, and data paths.
 """
 
+import logging
 import os
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, Mapping, Optional
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
@@ -563,28 +565,39 @@ def _env(*names: str, default: str = "") -> str:
             return value
     return default
 
-# Defaults follow whichever key is present: LLM_API_KEY -> Alibaba Cloud Model Studio
-# (Bailian), Singapore, DeepSeek V4.1 Flash; legacy DASHSCOPE_API_KEY only -> the
-# DashScope endpoint it was issued for. Set LLM_BASE_URL / LLM_MODEL to use another
-# provider, e.g. DeepSeek's own API: https://api.deepseek.com and deepseek-flash.
+# Two upstreams serve the same model, DeepSeek V4.1 Flash, 2026-12-14 snapshot.
+# Nothing has to be configured (默认不用配置): with the repository secrets LLM_API_KEY and
+# ARK_API_KEY in place, runs start on Bailian and move to Ark when Bailian refuses.
+#
+# - "bailian": Alibaba Cloud Model Studio (Bailian), Singapore. LLM_API_KEY, with
+#   LLM_BASE_URL / LLM_MODEL to point it elsewhere (e.g. DeepSeek's own API:
+#   https://api.deepseek.com and deepseek-flash). Legacy DASHSCOPE_* names still work.
+#   Default snapshot: deepseek-v4.1-flash-1214 (the 10-17 one is deepseek-v4.1-flash-1017).
+# - "ark": Volcengine Ark (火山方舟), Beijing. ARK_API_KEY, with ARK_BASE_URL / ARK_MODEL.
+#   Default snapshot: deepseek-v4-1-flash-261214, passed as the model ID directly (an
+#   account that must use endpoints puts its ep-... ID in ARK_MODEL).
+#
+# LLM_PROVIDER (bailian | ark, default bailian) picks the one tried first. When it refuses
+# for account reasons (overdue, bad key, quota used up) or keeps failing with 5xx, the
+# client moves to the other one for the rest of the run (llm_processor.LLMClient).
+# LLM_FAILOVER=false keeps every run on the first one. Upstreams without a key are skipped.
+#
 # The Singapore shared address takes a key from any workspace in that region; a key
 # from another region (or billing plan) gets HTTP 401.
 BAILIAN_SINGAPORE_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-_USING_LEGACY_DASHSCOPE = not _env("LLM_API_KEY") and bool(_env("DASHSCOPE_API_KEY"))
-LLM_API_KEY = _env("LLM_API_KEY", "DASHSCOPE_API_KEY")
-LLM_BASE_URL = _env(
-    "LLM_BASE_URL", "DASHSCOPE_BASE_URL",
-    default="https://coding.dashscope.aliyuncs.com/v1" if _USING_LEGACY_DASHSCOPE else BAILIAN_SINGAPORE_URL,
-).rstrip("/")
-LLM_API_URL = f"{LLM_BASE_URL}/chat/completions"
-MODEL_NAME = _env(
-    "LLM_MODEL", "DASHSCOPE_MODEL",
-    default="qwen3.5-plus" if _USING_LEGACY_DASHSCOPE else "deepseek-v4.1-flash-1017",
-)
+BAILIAN_DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
+ARK_BEIJING_URL = "https://ark.cn-beijing.volces.com/api/v3"
+ARK_DEFAULT_MODEL = "deepseek-v4-1-flash-261214"
+LLM_PROVIDERS = ("bailian", "ark")
+_PROVIDER_ALIASES = {
+    "bailian": "bailian", "dashscope": "bailian", "aliyun": "bailian", "alibaba": "bailian",
+    "ark": "ark", "volcengine": "ark", "volc": "ark", "doubao": "ark",
+}
+
 DISABLE_THINKING = _env("LLM_DISABLE_THINKING", "DASHSCOPE_DISABLE_THINKING", default="true").lower() == "true"
 # Tagging and summaries do not need thinking, and thinking tokens are billed as output.
 # How to switch it off depends on the provider:
-# - DeepSeek's own API and GLM: {"thinking": {"type": "disabled"}};
+# - DeepSeek's own API, Volcengine Ark and GLM: {"thinking": {"type": "disabled"}};
 # - Alibaba Cloud Model Studio (any *.aliyuncs.com address): top-level
 #   "enable_thinking": false, for its hybrid DeepSeek V3.1+/V4 and Qwen models.
 THINKING_TOGGLE_PREFIXES = ("glm-", "deepseek-")
@@ -601,7 +614,98 @@ def thinking_off_fields(base_url: str, model: str) -> Dict[str, object]:
     return {}
 
 
-THINKING_OFF_FIELDS = thinking_off_fields(LLM_BASE_URL, MODEL_NAME) if DISABLE_THINKING else {}
+@dataclass(frozen=True)
+class LLMUpstream:
+    """One OpenAI-compatible chat endpoint. The key is left out of repr, so logs never show it."""
+
+    name: str
+    base_url: str
+    model: str
+    api_key: str = field(repr=False, default="")
+    thinking_off: Dict[str, object] = field(default_factory=dict)
+
+    @property
+    def api_url(self) -> str:
+        return f"{self.base_url}/chat/completions"
+
+
+def _upstream(name: str, base_url: str, model: str, api_key: str) -> LLMUpstream:
+    base_url = base_url.rstrip("/")
+    thinking = thinking_off_fields(base_url, model) if DISABLE_THINKING else {}
+    return LLMUpstream(name, base_url, model, api_key, thinking)
+
+
+def parse_provider(value: str) -> str:
+    """bailian or ark; an unknown value falls back to bailian with a warning."""
+    value = (value or "").strip().lower()
+    if not value:
+        return "bailian"
+    if value not in _PROVIDER_ALIASES:
+        logging.getLogger(__name__).warning(
+            "LLM_PROVIDER=%r is not one of %s; using bailian first", value, ", ".join(LLM_PROVIDERS)
+        )
+        return "bailian"
+    return _PROVIDER_ALIASES[value]
+
+
+def build_llm_upstreams(
+    environ: Optional[Mapping[str, str]] = None, include_missing: bool = False
+) -> List[LLMUpstream]:
+    """The upstreams to try, in order: LLM_PROVIDER's first, then the other one.
+
+    Only upstreams that have a key are returned; with LLM_FAILOVER=false only the first.
+    ``include_missing`` returns both in that order, with or without a key (for llm_check).
+    """
+    source = os.environ if environ is None else environ
+
+    def get(*names: str, default: str = "") -> str:
+        for name in names:
+            value = (source.get(name) or "").strip()
+            if value:
+                return value
+        return default
+
+    legacy = not get("LLM_API_KEY") and bool(get("DASHSCOPE_API_KEY"))
+    slots = {
+        "bailian": _upstream(
+            "bailian",
+            get("LLM_BASE_URL", "DASHSCOPE_BASE_URL",
+                default="https://coding.dashscope.aliyuncs.com/v1" if legacy else BAILIAN_SINGAPORE_URL),
+            get("LLM_MODEL", "DASHSCOPE_MODEL", default="qwen3.5-plus" if legacy else BAILIAN_DEFAULT_MODEL),
+            get("LLM_API_KEY", "DASHSCOPE_API_KEY"),
+        ),
+        "ark": _upstream(
+            "ark",
+            get("ARK_BASE_URL", default=ARK_BEIJING_URL),
+            get("ARK_MODEL", default=ARK_DEFAULT_MODEL),
+            get("ARK_API_KEY"),
+        ),
+    }
+    first = parse_provider(get("LLM_PROVIDER"))
+    order = [first] + [name for name in LLM_PROVIDERS if name != first]
+    if include_missing:
+        return [slots[name] for name in order]
+    ready = [slots[name] for name in order if slots[name].api_key]
+    if ready and ready[0].name != first:
+        logging.getLogger(__name__).warning(
+            "LLM_PROVIDER=%s has no key; starting with %s", first, ready[0].name
+        )
+    if get("LLM_FAILOVER", default="true").lower() in ("false", "0", "no", "off"):
+        ready = ready[:1]
+    return ready or [slots[first]]  # no key at all: keep the defaults for messages
+
+
+LLM_UPSTREAMS = [u for u in build_llm_upstreams() if u.api_key]
+LLM_FAILOVER_OFF = _env("LLM_FAILOVER", default="true").lower() in ("false", "0", "no", "off")
+_PRIMARY = LLM_UPSTREAMS[0] if LLM_UPSTREAMS else build_llm_upstreams()[0]
+LLM_PROVIDER = _PRIMARY.name
+# The first upstream's settings, under the names the scripts have always imported.
+# LLM_API_KEY is non-empty whenever any upstream has a key.
+LLM_API_KEY = _PRIMARY.api_key
+LLM_BASE_URL = _PRIMARY.base_url
+LLM_API_URL = _PRIMARY.api_url
+MODEL_NAME = _PRIMARY.model
+THINKING_OFF_FIELDS = _PRIMARY.thinking_off
 
 MAX_CONCURRENT = 20
 MAX_RETRIES = 3

@@ -35,6 +35,7 @@ const prefix = (code) => (code === 'zh' ? '' : `/${code}`)
 export const newsPath = (code) => `${prefix(code)}/news/`
 export const newsWeekPath = (code, id) => `${prefix(code)}/news/${id}/`
 export const newsFeedPath = (code) => `${prefix(code)}/news/feed.xml`
+export const newsItemPath = (code, id) => `${prefix(code)}/news/item/${id}/`
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const md = (iso) => ({ y: iso.slice(0, 4), m: Number(iso.slice(5, 7)), d: Number(iso.slice(8, 10)) })

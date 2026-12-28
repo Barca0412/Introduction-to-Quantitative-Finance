@@ -62,6 +62,7 @@ docs/en/library/scholars.md
 .site-files/
 # PDF.js character maps and fonts, copied from node_modules by scripts/site/prepare_pdfjs.mjs
 docs/public/pdfjs/
+docs/public/assets/pdf.worker.*.js
 docs/public/library-data/
 # Data for the weekly e-mail, written by scripts/site/weekly_mail.mjs
 docs/public/weekly-mail/
@@ -107,6 +108,7 @@ data/research/scholars.json
 data/research/scholar-works.json
 data/research/cs-conferences.json
 data/research/manifest.json
+.arxiv-copies/
 
 # Full-text readings of radar papers (scripts/arxiv_radar/study.py); not in Git, like the radar data.
 data/arxiv_study/

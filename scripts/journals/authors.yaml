@@ -1,0 +1,441 @@
+# 作者核对记录：同名的作者到底是不是同一个人，查到什么都记在这里，按人名存。
+# 作者归并程序（scripts/journals/authors.py）先听这里的，再用自己的规则；这里没写的名字，
+# 程序只在"学校相同"或"有共同合作者"时才并成一个人。每次查完都往这里加一条，不要只改结论：
+# finding 写清凭什么下的结论，sources 写实际打开过的网页，checked 写查的日期。以后有人质疑
+# 某一页并错了人，先来这里看当时的依据。
+#
+# 程序用到的字段（别的字段只给人看）：
+#   name        姓名
+#   same        这些单位（学校一级，如 厦门大学）下的这个名字是同一个人。也可以写论文的网址。
+#   different   这几组不是同一个人，即使有共同合作者也不合并。每组是单位或论文网址的列表。
+#   orgs        论文网址 → 这位作者在这篇论文里的单位（官网没写、或程序没读到时补上）
+# 给人看的字段：verdict（结论）、confidence（把握）、finding（依据）、moves（任职经过）、
+#   open（还没查清的论文）、sources（出处）、checked（查的日期）、by（谁查的）。
+#
+# 2026-12-23 第一批：出现 3 篇以上、同名但单位不同的 12 个名字，由子代理查学校官网、
+# 论文页的作者简介和公开报道，主对话抽查了其中 6 页。
+
+people:
+  - name: 李志生
+    verdict: 同一个人，换了单位
+    confidence: high
+    same: [西南财经大学, 华中师范大学]
+    moves: "中南财经政法大学（2013-2022，金融学院副院长、教务部长等）-> 西南财经大学（2022-2026，党委常委、副校长）-> 2026年7月起华中师范大学（党委常委、副校长，经济与工商管理学院金融系教授）"
+    finding: "组1（西南财经大学，邮箱 lizs@swufe.edu.cn，哲学博士、教授）与组2（华中师范大学，邮箱 lizs@ccnu.edu.cn，哲学博士、教授）是同一个人：华中师范大学官网的简历写他 2022–2026 年任西南财经大学副校长，2026 年 7 月起任华中师范大学副校长。金融研究 2024 年第 7、12 期两篇的单位写在页面的通讯作者栏里（2026-12-23 另行核对过第 7 期那页）。"
+    open: "（第二批已查清，见文件后面这个名字的第二条）《中国工业经济》2025-04《同业存单市场竞争与银行主动负债成本》（合作者郁春浩、金凌）官网没写单位，没查到是不是这位李志生，暂不计入。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1673.shtml", what: "作者简介：李志生，哲学博士，教授，华中师范大学经济与工商管理学院，邮箱 lizs@ccnu.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1289.shtml", what: "作者简介：李志生，哲学博士，教授，西南财经大学金融学院，邮箱 lizs@swufe.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1349.shtml", what: "作者简介只列李好、梁释（华中师大），未列李志生"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1400.shtml", what: "作者简介只列刘周熠（中南财经政法大学），未列李志生"}
+      - {url: "https://econ.ccnu.edu.cn/info/1016/28289.htm", what: "华中师大官网李志生简历：RPI哲学博士；中南财大2013-2022；西南财大副校长2022-2026；2026年7月起华中师大"}
+      - {url: "https://econ.ccnu.edu.cn/sztd/jrx.htm", what: "华中师大经管学院金融系师资名单中有李志生（教授）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 李青原
+    verdict: 两个人，重名
+    confidence: high
+    different: [[武汉大学], [中国社会科学院]]
+    finding: "组1页面作者简介：李青原，管理学博士，教授，武汉大学经济与管理学院，邮箱 qyli@whu.edu.cn（两篇都一致）。组2页面作者简介：李青原，经济学博士，助理研究员，中国社会科学院民族学与人类学研究所，邮箱 liqingyuan@cass.org.cn。学位类别（管理学 vs 经济学）、职称（教授 vs 助理研究员）、邮箱、单位全不同，研究方向（会计信息披露 vs 家庭金融/宽带政策）也不同，且2025-06与2024-10只隔八个月，不可能是换单位，判两个人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1386.shtml", what: "武汉大学李青原，管理学博士，教授"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1671.shtml", what: "武汉大学李青原，管理学博士，教授，同一邮箱"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1493.shtml", what: "中国社科院民族所李青原，经济学博士，助理研究员，邮箱 cass.org.cn"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 张景静
+    verdict: 同一个人，博士毕业后换了单位
+    confidence: high
+    same: [山东大学, 山东财经大学]
+    moves: "山东大学经济学院博士生（2019.09-2024.12，硕博连读），毕业后到山东财经大学金融学院任预聘制副教授（约2025年起）"
+    finding: "山东财经大学金融学院官网的个人页写：2019.09–2024.12 在山东大学经济学院读博（硕博连读），现任山东财经大学金融学院预聘制副教授，代表作正是署山东大学的那两篇（世界经济 2024 年第 4 期、金融研究 2024 年第 11 期）。所以署山东大学的是读博期间的论文，署山东财经大学的是毕业后的论文。金融研究第 11 期那页的通讯作者栏写“张景静，博士研究生，山东大学经济学院”（2026-12-23 另行核对过）。"
+    sources:
+      - {url: "https://jinrong.sdufe.edu.cn/info/1162/8991.htm", what: "山财金融学院官网张景静个人页：教育背景、现职、代表论文列表"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1396.shtml", what: "作者简介未列张景静，列的是合作者张德涛等"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1657.shtml", what: "作者简介只列彭红枫（山东财经大学金融学院）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 姜富伟
+    verdict: 同一个人，换了单位
+    confidence: high
+    same: [中央财经大学, 厦门大学]
+    moves: "2024年初（深圳大学1月讲座时）仍为中央财经大学金融学院教授，2024年9月前后起以厦门大学经济学院/王亚南经济研究院身份发表，即2024年上半年前后由中央财经大学调入厦门大学"
+    finding: "金融研究两页作者简介：2023-10那篇（中财金融学院）和2024-09那篇（厦大经济学院/王亚南研究院）都写金融学博士、教授，且都使用同一个邮箱 jfuwei@gmail.com；2025-12那篇邮箱改为 fwjiang@xmu.edu.cn。厦大官网教师主页的毕业院校（厦大、新加坡管理大学）和研究方向（资产定价、机器学习、文本分析）与这些论文吻合；深圳大学2024年1月报道仍称他为中财教授，之后换到厦大，判为同一人换单位。具体调入月份没查到官方公告。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1238.shtml", what: "2023年：教授，中央财经大学金融学院，jfuwei@gmail.com"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1372.shtml", what: "2024年：教授，厦门大学经济学院/王亚南经济研究院，同一邮箱"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1561.shtml", what: "2025年：教授，厦门大学宏观经济研究中心/经济学院/王亚南经济研究院，fwjiang@xmu.edu.cn"}
+      - {url: "https://faculty.xmu.edu.cn/jiangfw/zh_CN/zdylm/1075643/list/index.htm", what: "厦大教师主页，教授、系主任，毕业于厦大和新加坡管理大学"}
+      - {url: "https://swift.szu.edu.cn/info/1024/1795.htm", what: "2024年1月深圳大学讲座仍称他为中央财经大学教授（来自搜索结果摘要，未单独打开）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 何青
+    verdict: 两个人，重名
+    confidence: high
+    different: [[中国人民大学], [南开大学]]
+    finding: "金融研究论文页的作者简介写得很清楚：组1的何青是“经济学博士，教授，中国人民大学财政金融学院”，邮箱 ruc.edu.cn；组2的何青是“管理学博士，教授，南开大学金融学院”，邮箱 nankai.edu.cn。南开金融学院教师页写明此人 2001-2004 在南开读博（管理学博士），2004 年起一直在南开，2020.12 起任教授，没有调动。人大的何青公开简历是 2009 年香港中文大学经济学博士、人大财金学院货币金融系，做国际金融和汇率，二人学位、履历、研究方向（ESG/公司金融 对 国际金融）都不同，是两个人。组3 的中国工业经济 2024 年论文讲外汇宏观审慎和汇率风险，与人大何青的国际金融方向一致，搜索结果显示署名人大财政金融学院，故归入组1；该条证据来自搜索摘要，把握中等。"
+    open: "（第二批已查清，见文件后面这个名字的第二条）《中国工业经济》2024-04《外汇宏观审慎政策与汇率风险敞口》官网没写单位；搜索结果的摘要显示署中国人民大学，方向也与人大的何青一致，但没有直接打开原文核对，暂不计入任何一位。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1546.shtml", what: "作者简介：何青，管理学博士，教授，南开大学金融学院（用 http 抓取，WebFetch 因证书问题打不开，改用 curl）"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1646.shtml", what: "作者简介：何青，经济学博士，教授，中国人民大学财政金融学院/中国财政金融政策研究中心"}
+      - {url: "https://finance.nankai.edu.cn/2020/0714/c34552a526630/page.htm", what: "南开金融学院何青：2004 南开管理学博士，2006 起副教授，2020.12 起教授，未见去过人大"}
+      - {url: "https://yz.kaoyan.com/ruc/daoshi/5534b9d944ff9.html", what: "人大财金学院何青：2009 香港中文大学经济学博士，2009 起在人大，国际金融方向"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 刘岩
+    verdict: 同一个人，换了单位
+    confidence: high
+    same: [武汉大学, 中山大学]
+    moves: "2025 年由武汉大学经济与管理学院金融系调入中山大学管理学院（创业学院）；该学院在论文页里有“商学院”“管理学院（创业学院）”两种写法，是同一单位"
+    finding: "刘岩个人主页 liuyanecon.com 写：2014-2024 在武汉大学经管学院金融系（助理教授→副教授），2025 起为中山大学管理学院（创业学院）副教授；研究方向是银行与金融中介、宏观金融，并主持“中国银行业数据库”项目。武大金融系的刘岩页面（石溪大学博士、研究银行和地方政府债务）与之吻合。西安交大页面也写他“现任中山大学商学院副教授、兼武汉大学大数据研究院金融大数据研究中心副主任”。组2（2023-12，武汉大学，邮箱 whu）和组1（2025-02 起，中山大学，邮箱 sysu）的论文都是银行、信贷题目，与这个履历对得上。清华经管的刘岩（资产定价）是另一个人，与这两组无关。"
+    sources:
+      - {url: "https://www.liuyanecon.com/", what: "本人主页：2014-2024 武汉大学，2025 起中山大学管理学院（创业学院），做银行与中介、CBD 数据库"}
+      - {url: "https://ems.whu.edu.cn/info/2271/21189.htm", what: "武汉大学金融系刘岩页：石溪大学出身，2014 起任教，研究银行、地方政府债务"}
+      - {url: "https://sef.xjtu.edu.cn/info/1198/32231.htm", what: "简介：中山大学商学院副教授，兼任武汉大学金融大数据研究中心副主任"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1422.shtml", what: "通讯作者刘岩：副教授，中山大学商学院，sysu 邮箱"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1221.shtml", what: "通讯作者刘岩：副教授，武汉大学经济发展研究中心，whu 邮箱"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 毛捷
+    verdict: 同一个人，换了单位
+    confidence: high
+    same: [对外经济贸易大学, 上海财经大学]
+    moves: "2025 年 9 月前后由对外经济贸易大学国际经济贸易学院（曾任教务处处长）调入上海财经大学财税投资学院"
+    finding: "澎湃新闻、新浪财经报道：对外经济贸易大学教授毛捷加盟上海财经大学，2025-09-23 在上财财税投资学院教职工大会上与大家见面，此前是对外经贸大学国际经济贸易学院教授、教务处处长。研究方向一直是地方政府债务、融资平台，与两组论文吻合。金融研究 2025-01 一文简介为对外经贸大学（邮箱 uibe），2026-06 一文通讯作者为上财财税投资学院（该文基金还提到对外经贸大学项目，是调动前的衔接）。"
+    sources:
+      - {url: "https://www.thepaper.cn/newsDetail_forward_31681201", what: "澎湃：毛捷自对外经贸大学加盟上财，2025-09-23 起在财税投资学院"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1414.shtml", what: "作者简介：毛捷，教授，对外经济贸易大学国际经济贸易学院"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1620.shtml", what: "通讯作者毛捷：教授，上海财经大学财税投资学院；作者简介里只有吴敏、冯帆、柏金春（均为对外经贸大学）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 方颖
+    verdict: 两个人，重名
+    confidence: high
+    different: [[厦门大学], [广东外语外贸大学]]
+    finding: "组2 那篇（外部需求冲击、数字要素投入与企业产能利用率）页面上，通讯作者方颖是“经济学博士，讲师，广东外语外贸大学国际经济贸易研究院”，邮箱 fangying95@foxmail.com，这篇的作者简介里把厦门大学教授彭水军也列了出来，说明这是另一个方颖。广外国贸研究院专职研究员名单里确有讲师方颖（出口管制、环境经济与贸易、数字经济方向）。组1 的方颖是厦门大学王亚南经济研究院教授，2014 年起任教，研究计量经济学，邮箱 xmu.edu.cn，论文页写“教授”，职称、邮箱、方向都不同。两人是同名的两个人。厦大页面 dsdc.xmu.edu.cn 打开返回 400，未能直接核实，厦大教授的信息来自搜索结果摘要和论文页。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1592.shtml", what: "通讯作者方颖：讲师，广东外语外贸大学国际经济贸易研究院，foxmail 邮箱"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1615.shtml", what: "作者简介：方颖，教授，厦门大学王亚南经济研究院，xmu 邮箱"}
+      - {url: "https://rcite.gdufs.edu.cn/zjtd/zzyjy.htm", what: "广外国贸研究院专职研究员名单中有讲师方颖"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 刘冲
+    verdict: 至少两个人，重名
+    confidence: high
+    different: [[上海财经大学], [北京大学]]
+    finding: "组1是上海财经大学金融学院教授刘冲（邮箱 liu.chong@mail.shufe.edu.cn，研究银行、利率、债券；金融研究1416、1564页作者简介直接写明）。组2是北京大学经济学院长聘副教授刘冲（邮箱 pkuliuchong@pku.edu.cn，财政学系，研究公共经济学；金融研究1588页写明）；北大官网简历显示他2015年起一直在北大任教，2021年起任长聘副教授，不可能在2025年初作为教授在上财。两篇相隔不到一年却署不同学校、不同邮箱、不同研究方向，是两个人。组3（世界经济，漂绿）页面没写单位，但同团队（万兆、蔡真、刘冲）的另一篇论文署刘冲为中国社会科学院大学应用经济学院，应是第三个人；这条是由合作者团队推断，非该篇页面直接证据，故把握中等。"
+    open: "（第二批已查清，见文件后面这个名字的第二条）《世界经济》2025-11《“漂绿”对绿色创新的挤出效应》（合作者万兆、蔡真、霍盈辰）页面没写单位；同一团队的另一篇论文署中国社会科学院大学应用经济学院，可能是第三位刘冲，这是推断，暂不计入任何一位。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1416.shtml", what: "作者简介：刘冲，教授，上海财经大学金融学院/上海国际金融与经济研究院，邮箱 shufe.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1564.shtml", what: "作者简介：刘冲，教授，上海财经大学金融学院、浦发银行金融创新研究院，邮箱 shufe.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1588.shtml", what: "通讯作者：刘冲，教授，北京大学经济学院，邮箱 pkuliuchong@pku.edu.cn；基金为西安交大"}
+      - {url: "https://econ.pku.edu.cn/szdw/zzjs/ybjs/sczxx/327555.htm", what: "北大经济学院官网刘冲简介（经搜索摘要读取，直接打开返回404）：2015-2021助理教授，2021起长聘副教授，财政学系，页面提示有重名"}
+      - {url: "https://zgncjj.ajcass.com/UploadFile/Issue/201606270007/2025/4//20250411035025WU_FILE_0.pdf", what: "万兆、蔡真、刘冲合著的姊妹篇PDF，作者信息写刘冲为中国社会科学院大学应用经济学院"}
+      - {url: "https://sjjj.magtech.com.cn/CN/Y2025/V48/I11/97", what: "世界经济漂绿论文页，只有作者名，单位栏为空模板"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 辛宇
+    verdict: 两个人，重名
+    confidence: high
+    different: [[中山大学], [中央财经大学]]
+    finding: "组2（金融研究1506页）作者简介明写：辛宇，博士研究生，中央财经大学金融学院，导师/通讯作者尹力博，做资产定价。组1是中山大学管理学院教授辛宇（2003年起在中大任教，公司治理与会计财务方向，与徐莉萍教授长期合作；中大官网有新闻佐证）。一个是2025年的在读博士生，一个是2003年就在中大的教授，研究方向也不同，判为两个人。组1内部两篇（世界经济、中国工业经济）合作者徐莉萍重合，应是同一位中大教授。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1506.shtml", what: "作者简介：辛宇，博士研究生，中央财经大学金融学院"}
+      - {url: "http://ciejournal.ajcass.com/Magazine/Show?id=121689", what: "中国工业经济页只列作者辛宇、乔梦瑶、徐莉萍，未写单位"}
+      - {url: "https://bus.sysu.edu.cn/article/9766", what: "中大管理学院新闻：辛宇教授与徐莉萍教授等合作成果（经搜索摘要读取，未逐页打开）"}
+      - {url: "https://bus.sysu.edu.cn/en/teacher/XinYu", what: "中大管理学院辛宇教授英文主页（经搜索摘要读取）：2003年起在中大任教，公司金融与公司治理"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 龚六堂
+    verdict: 同一个人，同时署两处单位
+    confidence: high
+    same: [北京大学, 武汉大学]
+    orgs:
+      "http://www.jryj.org.cn/CN/abstract/abstract1346.shtml": 武汉大学高级研究中心
+    moves: "北京大学光华管理学院应用经济学系教授（1999年起任职，2004年起教授），近两年论文同时署武汉大学高级研究中心（其母校和早年任职处，应为兼职/双聘）；2024年1月那篇另署北京工商大学国际商学院。"
+    finding: "三篇金融研究论文作者简介里龚六堂的邮箱完全相同（ltgong@gsm.pku.edu.cn，北大光华邮箱），职称都是教授，研究都是宏观/DSGE方向。差别只是署名单位：2024年1月署北京大学光华管理学院、北京工商大学国际商学院，2024年7月和2025年10月署武汉大学高级研究中心、北京大学数量经济与数理金融教育部重点实验室。公开简历显示他1999年起在北大光华任教授，武大高研中心是其兼职挂靠。组2页面其实写了单位，不是“未写”。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1531.shtml", what: "作者简介：龚六堂，武汉大学高级研究中心、北京大学数量经济与数理金融教育部重点实验室，邮箱 ltgong@gsm.pku.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1346.shtml", what: "作者简介：龚六堂，武汉大学高级研究中心、北京大学数量经济与数理金融教育部重点实验室，同一邮箱"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1288.shtml", what: "作者简介：龚六堂，北京大学光华管理学院、北京工商大学国际商学院，同一邮箱"}
+      - {url: "https://x-mol.com/university/faculty/216632", what: "公开简历（经搜索摘要读取）：武大数学博士，1999年起任北大光华教授"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+  - name: 李鑫
+    verdict: 两个人，重名
+    confidence: high
+    different: [[西南财经大学], [四川大学]]
+    finding: "组1（金融研究1350页）作者简介：李鑫，管理学博士，副教授，西南财经大学会计学院，邮箱 lxin@swufe.edu.cn，与佟岩（北京理工大学）、赵泽与合作，做会计/债券监管。组2（金融研究1355页）：李鑫，博士研究生，四川大学经济学院，导师陈学彬，研究汇率风险溢出。两人单位、身份、邮箱、方向都不同，且同一时间（2024年7月、8月）一个是副教授一个是博士生，判为两个人。组1的中国工业经济那篇合作者与金融研究那篇完全相同（佟岩、赵泽与），归西南财经大学会计学院。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1350.shtml", what: "作者简介：李鑫，副教授，西南财经大学会计学院"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1355.shtml", what: "通讯作者：李鑫，博士研究生，四川大学经济学院；陈学彬为导师级合作者"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索）
+
+  # 2026-12-23 第二批：够 3 篇、但有论文官网没写单位（或程序没读到）的 21 个名字。子代理查期刊论文页的
+  # 作者简介、国家学术搜索（search.napstic.cn，题录来自万方，每位作者后面有单位编号）的题录页和学校官网；
+  # 主对话把引用到的题录页全部重读了一遍，另抽查了 4 个金融研究论文页。题录库不是期刊官网，这里补的单位以它为据。
+  # 何青、刘冲、李志生在第一批已有一条，这里是补充，两条一起生效。
+  - name: 何青
+    verdict: 第二批补充：《中国工业经济》那篇是中国人民大学的何青的
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=90304": 中国人民大学财政金融学院、中国财政金融政策研究中心
+    finding: "组1的两篇《金融研究》论文页面（abstract1234、abstract1646）我亲自打开看了：作者简介写的是中国人民大学财政金融学院/中国财政金融政策研究中心的经济学博士、教授，邮箱是 qinghe@ruc.edu.cn。组2的《中国工业经济》2024年论文，官网不写单位，我在万方数据转载的国家学术搜索题录页（search.napstic.cn）上亲眼看到何青的单位是中国人民大学财政金融学院和中国人民大学中国财政金融政策研究中心，所以组2与组1是同一个人。组3的《金融研究》论文页（abstract1546）作者简介写的是南开大学金融学院教授、管理学博士，邮箱 heqing@nankai.edu.cn；组1是经济学博士。两人学位专业不同、邮箱不同，而且2025年11月她在南开、2026年8月组1的何青仍然在人大，时间上交叉，所以组3是另一个人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1234.shtml", what: "何青（通讯作者）：经济学博士，教授，中国人民大学财政金融学院、中国财政金融政策研究中心，邮箱 qinghe@ruc.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1646.shtml", what: "何青：经济学博士，教授，中国人民大学财政金融学院/中国财政金融政策研究中心"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1546.shtml", what: "何青：管理学博士，教授，南开大学金融学院，邮箱 heqing@nankai.edu.cn"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202403002", what: "《外汇宏观审慎政策与汇率风险敞口》题录：何青单位为中国人民大学财政金融学院、中国财政金融政策研究中心"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 余泳泽
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=121325": 南京财经大学国际经贸学院
+    finding: "组1的三篇《金融研究》论文页面我都打开看了，余泳泽都是南京财经大学国际经贸学院教授、经济学博士，邮箱同为 yongze125@126.com（abstract1220、1467、1681）。组2的《中国工业经济》2025年第10期论文，官网不写单位；我在万方数据转载的国家学术搜索题录页上亲眼看到，作者信息里余泳泽标注的是南京财经大学国际经贸学院。同时学院官网个人页（gmxy.nufe.edu.cn）也写他是南京财经大学国际经贸学院教授，所以两组是同一个人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1220.shtml", what: "余泳泽：经济学博士，教授，南京财经大学国际经贸学院，邮箱 yongze125@126.com"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1467.shtml", what: "同上，通讯作者余泳泽，南京财经大学国际经贸学院"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1681.shtml", what: "同上，余泳泽，南京财经大学国际经贸学院"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202510004", what: "《耐心资本与企业颠覆性创新》题录：余泳泽 单位1=南京财经大学国际经贸学院（胡鹏为2号单位，另有滁州学院）"}
+      - {url: "https://gmxy.nufe.edu.cn/info/1013/4503.htm", what: "学院官网个人页：余泳泽，南京财经大学国际经贸学院教授、院长（页面更新于2023年，没有列出这篇2025年论文）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 冯晨
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "https://sjjj.magtech.com.cn/CN/Y2025/V48/I2/138": 西安交通大学经济与金融学院
+    finding: "组1的《金融研究》2026年论文页（abstract1588）我亲自看了，冯晨是西安交通大学经济与金融学院教授、经济学博士。组2的《世界经济》2025年第2期论文，官网页面的作者单位栏是空模板；我在万方转载的国家学术搜索题录页上亲眼看到，冯晨和孙迎雪同属西安交通大学经济与金融学院（陶云清是上海财经大学，张欢是中南财经政法大学）。另外浙江财经大学地方财政研究院的网页说这篇论文是课题成果，负责人是西安交通大学的冯晨。三条证据一致，两组是同一个人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1588.shtml", what: "冯晨：经济学博士，教授，西安交通大学经济与金融学院"}
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202502006", what: "《以税增信、融资信息摩擦与企业投资结构》题录：冯晨、孙迎雪=西安交通大学经济与金融学院"}
+      - {url: "https://ciclf.zufe.edu.cn/info/1033/3813.htm", what: "课题成果介绍：负责人冯晨，西安交通大学，成果为《世界经济》2025年第2期这篇论文"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 刘冲
+    verdict: 第二批补充：一共三个人，重名
+    confidence: medium
+    different: [[上海财经大学], [北京大学], [中国社会科学院大学]]
+    orgs:
+      "https://sjjj.magtech.com.cn/CN/Y2025/V48/I11/97": 中国社会科学院大学应用经济学院
+    finding: "这个名字实际是三个人。组1的两篇《金融研究》论文页我亲自看了：2025年1月刘冲是上海财经大学金融学院/上海国际金融与经济研究院教授（邮箱 liu.chong@mail.shufe.edu.cn），2026年1月仍是上海财经大学金融学院教授。组3的《金融研究》2026年论文页（abstract1588）写的通讯作者是北京大学经济学院教授刘冲（邮箱 pkuliuchong@pku.edu.cn），与组1的上财刘冲邮箱和单位都不同，所以组1和组3是不同的人（把握高）。组2的《世界经济》2025年11月论文，官网不写单位；我在万方转载的国家学术搜索题录页上亲眼看到，刘冲和霍盈辰的单位是中国社会科学院大学应用经济学院（蔡真为社科院金融研究所，万兆为社科院大学）。另外，同一批合作者万兆、蔡真、刘冲合写的《中国流通经济》2025年第3期论文，我下载首页看到作者信息写刘冲是中国社会科学院大学应用经济学院，而同一时期（2025年1月）组1的刘冲在上海财经大学。组2与组1、组3的合作者没有任何重合，学科也不同（绿色创新、漂绿），因此判为不同的人，把握中等，因为没有找到这位社科院大学刘冲的个人主页。"
+    open: "社科院大学应用经济学院的刘冲没有找到个人主页，无法确认他的职称和其他论文。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1416.shtml", what: "通讯作者刘冲：经济学博士，教授，上海财经大学金融学院/上海国际金融与经济研究院"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1564.shtml", what: "刘冲：经济学博士，教授，上海财经大学金融学院、上海财经大学浦发银行金融创新研究院"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1588.shtml", what: "通讯作者刘冲：经济学博士，教授，北京大学经济学院，邮箱 pkuliuchong@pku.edu.cn"}
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202511005", what: "《漂绿对绿色创新的挤出效应》题录：蔡真=社科院金融研究所；万兆=社科院大学；霍盈辰、刘冲=中国社会科学院大学应用经济学院"}
+      - {url: "https://zgncjj.ajcass.com/UploadFile/Issue/201606270007/2025/4//20250411035025WU_FILE_0.pdf", what: "《中国流通经济》2025年第3期论文首页：刘冲，中国社会科学院大学应用经济学院；万兆，东南大学；蔡真，社科院金融研究所"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 刘津宇
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=97503": 对外经济贸易大学中国金融学院
+    finding: "组1的《金融研究》2025年论文页（abstract1428）我亲自看了：刘津宇是对外经济贸易大学中国金融学院教授、经济学博士。组2的《中国工业经济》2024年第10期论文官网不写单位；我在万方转载的国家学术搜索题录页上亲眼看到第一作者刘津宇的单位是对外经济贸易大学中国金融学院，论文研究城投债，与组1（融资平台）的主题一致。所以是同一个人。组1《世界经济》2023年那篇页面已写对外经济贸易大学，我没有另外核对。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1428.shtml", what: "刘津宇：经济学博士，教授，对外经济贸易大学中国金融学院"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202410003", what: "《非标违约与城投债发行定价》题录：刘津宇单位为对外经济贸易大学中国金融学院"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 刘贯春
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=119652": 中山大学岭南学院、中山大学中观经济学研究院
+    finding: "组1中2026年的两篇《金融研究》论文页（abstract1578、1643）我亲自看了：刘贯春是中山大学岭南学院教授、中观经济学与区域产业协同发展重点实验室。组2的《中国工业经济》2025年第7期论文，官网不写单位；我下载了该期论文PDF的首页，作者简介写刘贯春是中山大学岭南学院、中山大学中观经济学研究院教授，王琪红是中山大学岭南学院博士生；中山大学中观经济学实验室官网新闻也说刘贯春教授等在《中国工业经济》发表这篇论文。所以是同一个人。组1的《世界经济》2025年1月那篇我没有单独核对。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1578.shtml", what: "通讯作者刘贯春：教授，中山大学岭南学院、中观经济学与区域产业协同发展重点实验室"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1643.shtml", what: "刘贯春：教授，中山大学岭南学院、中观经济学与区域产业协同发展重点实验室"}
+      - {url: "https://ciejournal.ajcass.com/UploadFile/Issue/201606280001/2025/7//20250723092554WU_FILE_0.pdf", what: "《银行同业业务监管与企业创新》首页作者简介：刘贯春，中山大学岭南学院、中山大学中观经济学研究院教授"}
+      - {url: "https://lmid.sysu.edu.cn/article/189", what: "中山大学实验室新闻：刘贯春教授等在《中国工业经济》发表《银行同业业务监管与企业创新》"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 周颖刚
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://www.jryj.org.cn/CN/abstract/abstract1353.shtml": 厦门大学经济学院/王亚南经济研究院
+    finding: "组2的那篇《金融研究》2024年论文，页面的作者简介栏其实写了单位：周颖刚是厦门大学经济学院/王亚南经济研究院教授、经济学博士，邮箱 ygzhou@xmu.edu.cn（页面我亲自打开看了，单位写在作者简介里，程序没有抓到）。组1的两篇2025年论文页（abstract1422、1551）也是厦门大学教授，邮箱同为 ygzhou@xmu.edu.cn 或 yinggang.zhou@gmail.com，并同样是经济学博士。所以是同一个人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1353.shtml", what: "作者简介：周颖刚，经济学博士，教授，厦门大学经济学院/王亚南经济研究院，邮箱 ygzhou@xmu.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1422.shtml", what: "周颖刚：教授，厦门大学宏观经济研究中心/经济学院/王亚南经济研究院，邮箱 ygzhou@xmu.edu.cn"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1551.shtml", what: "周颖刚：教授，厦门大学经济学院、王亚南经济研究院"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 宋敏
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=90035": 武汉大学经济与管理学院
+      "https://sjjj.magtech.com.cn/CN/Y2025/V48/I1/3": 武汉大学经济与管理学院
+    finding: "组1（中国工业经济2024年第2期）的作者单位，是通过 napstic 的题录页（经 WebFetch 读取）看到的：宋敏，武汉大学经济与管理学院，与组2《金融研究》页面写的单位完全一致，题目是金融与并购方向，所以判为同一人。组3（世界经济2025年第1期）的论文页打不开（502/500），没有查到单位，也没有查到合作者与武汉大学的关系，不下结论。 《世界经济》2025 年第 1 期那篇子代理没查到（期刊官网打不开），主对话后来在国家学术搜索的题录页上读到：宋敏的单位编号对应“武汉大学经济与管理学院”，和另两篇一致，所以三篇是同一个人。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202402009", what: "组1论文题录，列出宋敏单位为武汉大学经济与管理学院（其余作者：周鹏、谭常春合肥工大，王卓上财）"}
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202501002", what: "《银行部门扩张、市场竞争与出口模式分化之谜》题录：司登奎=青岛大学，宋敏=武汉大学经济与管理学院，刘贯春=中山大学岭南学院，胡浩然=山东大学（主对话读取）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 张劲帆
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://www.jryj.org.cn/CN/abstract/abstract1374.shtml": 香港中文大学(深圳)经管学院
+    finding: "组2那篇《金融研究》论文页的作者简介栏我亲眼读到：张劲帆，金融学博士，副教授，香港中文大学(深圳)经管学院，邮箱 zhangjinfan@cuhk.edu.cn，与组1两篇的单位一致，合作者叶帅、郑凯轩也是同校。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1374.shtml", what: "用 curl 读到作者简介栏：叶帅、张劲帆、郑凯轩均为香港中文大学(深圳)经管学院"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 彭俞超
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=96831": 中央财经大学金融学院
+    finding: "组2（中国工业经济2024年第7期）的题录页（napstic，经 WebFetch 读取）写彭俞超单位为中央财经大学金融学院，与组1两篇《金融研究》的单位一致；研究方向（金融与财政政策）也接近。 题录页上作者姓名后的单位编号：彭俞超是 3 号，3 号单位是中央财经大学金融学院（主对话复核过；这一页的另一个字段把单位按作者顺序错位排列，以编号为准）。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202407012", what: "列出倪骁然（厦大）、黄琨皓（北大光华）、彭俞超（中央财经大学金融学院）、韩晗（北大经院）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 方意
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=96827": 中国人民大学国家发展与战略研究院
+    finding: "组2（中国工业经济2024年第7期）的题录页（napstic，经 WebFetch 读取）写方意单位为中国人民大学国家发展与战略研究院，与组1五篇完全一致，主题同为系统性风险与金融稳定。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202407008", what: "方意：中国人民大学国家发展与战略研究院；黄丽灵：前海开源基金；荆中博：中央财经大学管理工程学院"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 曹伟
+    verdict: 两个人，重名
+    confidence: medium
+    different: [[西南财经大学], [南京大学]]
+    orgs:
+      "https://sjjj.magtech.com.cn/CN/Y2024/V47/I8/133": 南京大学商学院
+    finding: "组2《世界经济》2024年第8期论文的题录页（napstic，经 WebFetch 读取）写曹伟单位为南京大学商学院，与柏淑嫄、耿修林同在南京大学商学院；组1两篇《金融研究》（2025年3月、11月）写的是西南财经大学中国金融研究院，合作者也是另一批人。两组单位不同、合作者无交集、时间只差几个月，更像是两个同名的人，但我没有查到两位各自的个人主页来直接证实，所以把握为中等。"
+    open: "没有找到南京大学或西南财大的个人主页来交叉印证；世界经济官网页面本身没有读取。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202408006", what: "列出柏淑嫄、曹伟、耿修林为南京大学商学院，潘子成为南京师范大学商学院"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 李志生
+    verdict: 第二批补充：《中国工业经济》那篇也是这位李志生的
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=118424": 西南财经大学金融学院、数字技术与现代金融学科创新引智基地
+    moves: "2013–2022 中南财经政法大学；2022–2026 西南财经大学副校长；2026年7月起华中师范大学副校长（用户已给出，本次未重查）"
+    finding: "子代理只读到期刊官网的作者名单（不写单位），凭研究方向和搜索摘要判为同一个人、把握中等。 主对话后来在国家学术搜索的题录页上读到这篇论文的作者单位：李志生的单位编号对应“西南财经大学金融学院、数字技术与现代金融学科创新引智基地”，发表在 2025 年第 4 期，正是他在西南财经大学任职期间，所以是同一个人。"
+    sources:
+      - {url: "https://ciejournal.ajcass.com/Magazine/show/?id=118424", what: "论文页：作者 金凌，郁春浩，李志生；2025年第4期；不写单位；摘要讲同业存单竞争与银行风险"}
+      - {url: "https://dtf.zuel.edu.cn/szjsyxdjr-szjs_xsfb/szjsyxdjr_cont_news/details-40713.html", what: "仅搜索摘要：中南财大引智基地列此文为李志生、金凌A类成果；页面本身403未打开"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202504006", what: "《同业存单市场竞争与银行主动负债成本》题录：金凌、郁春浩=中南财经政法大学金融学院，李志生=西南财经大学金融学院、数字技术与现代金融学科创新引智基地（主对话读取）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 柳建华
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://www.jryj.org.cn/CN/abstract/abstract1369.shtml": 中山大学岭南学院
+    finding: "组2《金融研究》论文页的作者简介栏我亲眼读到：柳建华，管理学博士，教授，中山大学岭南学院，邮箱 liujhua8@mail.sysu.edu.cn；与组1的中山大学岭南学院（2024、2025年两篇）一致。组1第三篇写的是中山大学管理学院，应是同校单位的另一种写法，没有单独核实。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1369.shtml", what: "用 curl 读到：衣昭颖（首都经贸大学）、柳建华（中山大学岭南学院），通讯作者马新啸（中国海洋大学）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 梅冬州
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://www.jryj.org.cn/CN/abstract/abstract1346.shtml": 中央财经大学国际经济与贸易学院
+    finding: "组2 的《金融研究》2024 年论文（abstract1346）论文页的「作者简介」栏直接写着「梅冬州，经济学博士，教授，中央财经大学国际经济与贸易学院」，我用 curl 亲眼读到。该单位与组1（2026 年两篇）完全一致，且论文主题同属开放宏观，因此判定为同一人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1346.shtml", what: "作者简介栏：温兴春（对外经贸大学）、梅冬州（教授，中央财经大学国际经济与贸易学院）、龚六堂（武汉大学高级研究中心、北大）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 王雅琦
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=96676": 中央财经大学金融学院
+      "https://sjjj.magtech.com.cn/CN/Y2025/V48/I2/109": 中央财经大学金融学院、国际金融研究中心
+    finding: "组1 的《中国工业经济》论文官网不写单位，但国家学术搜索（napstic.cn）的题录页写明作者「张坷坷、王雅琦」单位为中央财经大学（谭小芬为北京航空航天大学），我亲眼读到该页面。组3 的《世界经济》论文官网页面单位栏是空模板，同样在 napstic 题录中查到王雅琦单位为「中央财经大学金融学院 国际金融研究中心」，合作者张礼卿也是中央财经大学。组2 本来就写中央财经大学金融学院。三组单位一致，合作者圈子（谭小芬、张礼卿都在汇率与跨境资本领域）也连得上，判定同一人。napstic 是聚合题录库，不是期刊官网，证据强度算强中偏下，但三处互相吻合。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202406001", what: "《数字金融发展与跨境贸易人民币结算》题录：谭小芬（北航经管）、张坷坷与王雅琦（中央财经大学）、杨措（青海）"}
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202502005", what: "《人民币汇率变动对企业投资的影响》题录：王瑶（社科院金融所）、张礼卿与王雅琦（中央财经大学金融学院 国际金融研究中心）"}
+      - {url: "https://sjjj.magtech.com.cn/CN/Y2025/V48/I2/109", what: "世界经济官网页面，作者栏有姓名但单位是空模板，没有单位信息"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 谭小芬
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=96676": 北京航空航天大学经济管理学院
+      "http://ciejournal.ajcass.com/Magazine/Show?id=118076": 北京航空航天大学经济管理学院
+      "http://ciejournal.ajcass.com/Magazine/Show?id=118273": 北京航空航天大学经济管理学院
+    moves: "中央财经大学金融学院教授（2014-10 至 2022-12），北京航空航天大学经济管理学院教授（2023-01 起）。来自北航经管学院官网个人页的搜索摘要，未能逐字打开原页。"
+    finding: "组2（数字金融，2024 年 10 月）：napstic 题录页写明谭小芬单位为北京航空航天大学经济管理学院，亲眼读到。组3（跨境资本流入与加成率，2025 年）：napstic 题录写谭小芬为北京航空航天大学经济管理学院，合作者王睿贤是中国人民大学博士生（清华五道口中心页面也说她是人大博士生，该页未提谭小芬）。另外《房地产企业美元债融资》（不在这 3 组里，但同属组1 的合作圈）的 napstic 题录也写谭小芬在北航。她 2023 年 1 月才从中央财经大学转到北航，这几篇都发表在 2024 年 10 月之后，署名全是北航，与组1 其余 7 篇一致；跨境资本、汇率研究方向和合作者（王雅琦、朱菲菲等）也与组1 重合。国内做跨境资本流动的谭小芬只有这一位，判定同一人。"
+    open: "组3 的合作者王睿贤与谭小芬的关系只来自题录，未找到师承证据，但不影响结论。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202406001", what: "数字金融那篇：谭小芬，北京航空航天大学经济管理学院"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202503006", what: "加成率那篇：谭小芬（北航经管）、王睿贤（中国人民大学经济学院）"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202502010", what: "房地产美元债那篇：朱菲菲、张怡宁（中央财经大学金融学院）、谭小芬（北航经管）"}
+      - {url: "https://sem.buaa.edu.cn/info/1202/13681.htm", what: "北航经管个人页，工作经历只列单位职称；论文列表中没有这三篇（也就是说该页不能作为这三篇的证据）"}
+      - {url: "https://cifer.pbcsf.tsinghua.edu.cn/info/1234/3232.htm", what: "王睿贤是人大经济学院博士生、UC Davis 联合培养，2024-12 在会上报告该文"}
+      - {url: "搜索摘要（未打开原页）：sem.buaa.edu.cn/info/1089/10698.htm", what: "搜索摘要称 2023-01 起任北航教授，2014-10 至 2022-12 任中央财经大学金融学院教授；原页后来打开返回 404"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 陆毅
+    verdict: 同一个人；其中《金融研究》那篇是推断
+    confidence: medium
+    same: [清华大学, "http://www.jryj.org.cn/CN/abstract/abstract1303.shtml"]
+    orgs:
+      "https://sjjj.magtech.com.cn/CN/Y2024/V47/I2/93": 清华大学经济管理学院
+    moves: "2017 年起任清华大学经济管理学院经济系教授，2019 至 2025-11 任经济系系主任；同时是清华五道口金融学院讲席教授、清华大学中国经济社会数据研究中心主任（五道口个人页）。"
+    finding: "组1 的《世界经济》综述：napstic 题录写四位作者（陆毅、董丰、王思卿、孙浩宁）都在清华大学经济管理学院。组2 的《金融研究》论文：官网作者简介只写了方嘉宇（清华经管博士后），没写陆毅，但基金项目是方嘉宇的青年基金，陆毅是合作者，清华经管是页面上唯一出现的单位。组3 的《中国工业经济》论文页面写清华大学五道口金融学院。清华五道口官网的陆毅个人页（我亲眼读到）同时列出他的经管学院经济系教授身份和五道口讲席教授身份，所以「经管」和「五道口」是同一个人的两个任职。这位陆毅研究中国经济与财政金融，与三篇的主题（泡沫、融资平台、司法与商业信用）都对得上。 注意：《金融研究》2024 年第 4 期那篇，论文页只写了合作者方嘉宇的单位（清华大学经济管理学院博士后），没有写陆毅的；题录库里也没找到这一篇。把它算作清华的陆毅是推断（合作者同在清华经管），所以这里没有给它补单位，只标成同一个人，把握记为中等。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202402005", what: "四位作者均为清华大学经济管理学院"}
+      - {url: "https://sjjj.magtech.com.cn/CN/Y2024/V47/I2/93", what: "世界经济官网，单位为空模板"}
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1303.shtml", what: "金融研究论文页：作者方嘉宇、陆毅；作者简介只有方嘉宇，清华大学经济管理学院"}
+      - {url: "https://www.pbcsf.tsinghua.edu.cn/info/1018/9396.htm", what: "清华五道口陆毅个人页：讲席教授，同时任经管经济系教授、系主任"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 陆瑶
+    verdict: 两个人，重名
+    confidence: medium
+    different: [[清华大学], [安徽大学]]
+    orgs:
+      "https://sjjj.magtech.com.cn/CN/Y2024/V47/I5/151": 清华大学经济管理学院金融系
+      "http://ciejournal.ajcass.com/Magazine/Show?id=118947": 安徽大学经济学院
+    finding: "组1 的《世界经济》论文：napstic 题录写陆瑶、武家和单位为清华大学经济管理学院，组3 的《金融研究》官网也写清华大学经济管理学院，同一位金融系教授，主题（公司金融、资本市场）一致，同一人。组2 的《中国工业经济》论文：napstic 题录写杨仁发、陆瑶两人单位都是安徽大学经济学院；杨仁发是安徽大学经济学院教授、副院长。搜索摘要显示，另一篇署名「郑媛媛、杨仁发、陆瑶」的论文里陆瑶被介绍为安徽大学博士研究生，研究数字经济与企业韧性，这与清华经管的陆瑶教授（公司治理、并购）不是一个人。所以组2 是另一位同名的安徽大学陆瑶，判定为不同人。把握为中等，因为 napstic 只是聚合题录库，且「博士研究生」一说只在搜索摘要里看到，没有亲自打开原页。"
+    open: "组2 的论文原页（《中国工业经济》官网）不写单位，PDF 超过 5MB 没下载，所以没能直接看到论文首页脚注。建议如有条件再核对 PDF 首页脚注。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010sjjj202405007", what: "陆瑶、武家和：清华大学经济管理学院"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202506009", what: "杨仁发、陆瑶：安徽大学经济学院"}
+      - {url: "搜索摘要（未打开原页）：关于陆瑶是安徽大学博士生的说法来自搜索摘要，出处为快懂百科/百度类页面与「数字经济、市场分割与国内大循环」一文", what: "仅为搜索摘要"}
+      - {url: "搜索摘要（未打开原页）：清华经管师资页", what: "陆瑶为清华经管金融系教授，研究公司治理、并购"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 陈运森
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://ciejournal.ajcass.com/Magazine/Show?id=96502": 中央财经大学会计学院
+    finding: "组2 的《中国工业经济》论文：napstic 题录页写陈运森、周金泳、彭嘉续三人单位均为中央财经大学会计学院，亲眼读到。组1 两篇也写中央财经大学会计学院，主题（公司披露、分红）一致，判定同一人。"
+    sources:
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202405010", what: "分红论文题录：三位作者均为中央财经大学会计学院"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页
+  - name: 黄先海
+    verdict: 同一个人
+    confidence: high
+    orgs:
+      "http://www.jryj.org.cn/CN/abstract/abstract1259.shtml": 浙江大学经济学院
+      "http://ciejournal.ajcass.com/Magazine/Show?id=97508": 浙江大学经济学院
+    finding: "组1 的《金融研究》论文官网虽然在页面分类上显示「未写」，但我读了页面：作者简介栏写「黄先海，经济学博士，教授，浙江大学经济学院」，亲眼读到。组2 的《中国工业经济》论文：napstic 题录写黄先海、孙涌铭单位为浙江大学经济学院，陈梦涛为浙江财经大学金融学院。组3 本来就是浙江大学经济学院。三组单位一致，主题都是开放与创新，判定同一人。"
+    sources:
+      - {url: "http://www.jryj.org.cn/CN/abstract/abstract1259.shtml", what: "作者简介：诸竹君（浙江工商大学）、黄先海（教授，浙江大学经济学院）；通讯作者陈航宇（浙大）"}
+      - {url: "https://search.napstic.cn/literature/periodical/010zggyjj202410008", what: "颠覆性技术创新论文题录：黄先海、孙涌铭（浙大经济学院），陈梦涛（浙江财经大学金融学院）"}
+    checked: 2026-12-23
+    by: Claude 子代理（网络检索），主对话复核题录页

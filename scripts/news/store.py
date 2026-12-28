@@ -10,7 +10,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import yaml
 
@@ -100,3 +100,15 @@ def gate_pass(item: Dict[str, Any], gate: str) -> bool:
     text = f"{item.get('title', '')} {item.get('summary', '')}"
     ai, fin = bool(AI_WORDS.search(text)), bool(FINANCE_WORDS.search(text))
     return {"none": True, "ai": ai, "finance": fin, "both": ai and fin}[gate]
+
+
+_CLS_EN = re.compile(r"\b(?:Caixin(?: Global)?|Cailian ?She)\b", re.I)
+
+
+def outlet_names(summary_en: str, *source_texts: Optional[str]) -> str:
+    """财联社 is Cailian Press (as in sources.yaml). The model has called it Caixin, which is another outlet
+    (财新), and spelled it "Cailianshe". Left alone when the source or the Chinese summary names 财新 too."""
+    text = " ".join(t for t in source_texts if t)
+    if "财联社" not in text or "财新" in text or "caixin" in text.lower():
+        return summary_en
+    return _CLS_EN.sub("Cailian Press", summary_en)

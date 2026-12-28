@@ -10075,6 +10075,54 @@
 "en": "Position paper arguing AI benchmarks need sealed, community-governed, rolling item banks; proposes PeerBench, with no experimental results.",
 "date": "2026-12-19"
 },
+"v:admlatthefineval2026versionawareretrievalandgroundedsparseeditingformultilingualfinancialqa": {
+"tz": "多语言金融问答中的版本感知检索与有据稀疏编辑",
+"zh": "该系统参加 FinEval 2026 的 PolyFiQA 子任务，要求结合财务报表与新闻，用五种语言作答。系统采用确定性事实编译器、严格的数字溯源和稀疏答案编辑，只复用与查询精确匹配的参考答案。公开榜 ROUGE-1 F1 为 0.9994，私有榜为 0.3726，排名第二。",
+"en": "Presents a second-place multilingual financial QA system that grounds concise answers in statements and news, showing a sharp gap between public and private scores.",
+"date": "2026-12-23"
+},
+"v:afinegrainedannotatedcorpusfortargetbasedopinionanalysisofeconomicandfinancialnarratives": {
+"tz": "面向经济与金融叙事的目标导向观点分析细粒度标注语料",
+"zh": "研究问题是如何对经济与金融文本中针对特定目标的观点进行细粒度标注，以支持基于方面的情感分析。作者从1986年至2021年的专业媒体与专业信息渠道文本中抽取句子，标注含有领域术语主观表达的句子，并评估了用现有NLP技术进行自动预标注以减轻标注工作量的效果。作者发布了语料的第一版，可用于训练与评估。",
+"en": "Presents the first version of a fine-grained corpus for target-based opinion analysis of economic and financial texts, with automatic pre-annotation to reduce workload.",
+"date": "2026-12-23"
+},
+"v:agenticllmsforanalyststylefinancialinsightsanllmpipelineforpersuasivefinancialanalysis": {
+"tz": "面向分析师式金融洞察的智能体大模型：一种有说服力的金融分析流水线",
+"zh": "Earnings2Insights 2025共享任务要求把冗长的财报电话会议文字转写为简明的分析师式洞察与投资建议。作者的参赛团队SigJBS采用多阶段大模型流水线，先抽取关键财务指标，再生成研究报告，并加入大模型自评循环以提升说服力、逻辑与可读性。官方评测中，系统平均李克特分为4.60（满分7分），对专业分析师报告的胜率为52.6%。",
+"en": "Presents team SigJBS's multistage LLM pipeline for earnings-call analyst reports, reaching a 4.60 average Likert score and a 52.6% win rate against professional analysts.",
+"date": "2026-12-23"
+},
+"v:ahsanblahatthefineval2026groundedtwostagefinancialqawithllmjudgeverification": {
+"tz": "基于 LLM 裁判校验的两阶段有据金融问答",
+"zh": "面向多语言金融问答（PolyFiQA）任务，提出两阶段流程：先用少样本提示抽取事实并综合新闻，再由 LLM 裁判检查格式、去除冗余并核验引用，但不改写内容。在训练兼开发集上宏平均 ROUGE-1 F1 达 48.19%，在官方盲测私有榜上为 37.02%。",
+"en": "Presents a two-stage LLM pipeline with an LLM-judge formatting guard for multilingual financial QA, reporting 37.02% private macro ROUGE-1 F1 on the blind test.",
+"date": "2026-12-23"
+},
+"v:aiaiatfinsbdtasksentenceboundarydetectioninnoisytextsfromfinancialdocumentsusingdeepattentionmodel": {
+"tz": "aiai参加FinSBD任务：基于深度注意力模型的噪声金融文本句子边界检测",
+"zh": "介绍aiai团队参加FinSBD-2019共享任务的方法，该任务针对金融文档中含噪声的英文和法文文本检测句子边界。方法采用基于词嵌入的深度注意力模型，分别预测句子的起始和结束位置。英文任务中，起始与结束位置的F1分别为0.88和0.91；法文任务中分别为0.91和0.92。",
+"en": "Uses a word-embedding deep attention model to detect sentence boundaries in noisy English and French financial documents, reaching F1 up to 0.92 in French.",
+"date": "2026-12-23"
+},
+"v:aibluesatfinsbdsharedtaskcrfbasedsentenceboundarydetectioninpdfnoisytextinthefinancialdomain": {
+"tz": "AI Blues参加FinSBD任务：基于条件随机场的金融PDF噪声文本句子边界检测",
+"zh": "介绍AI Blues团队参加FinSBD 2019共享任务的方法，该任务针对金融领域PDF噪声文本进行句子边界检测。作者将问题建模为序列标注任务，采用条件随机场（CRF）方法处理英语和法语金融文本，并加入标点嵌入作为附加特征。系统在英语和法语数据集上分别取得84.5%和86.5%的F1值。",
+"en": "Models sentence boundary detection in noisy English and French financial text as CRF sequence labeling with punctuation embeddings, reporting F1 of 84.5% and 86.5%.",
+"date": "2026-12-23"
+},
+"v:aiginvestmentsaiatthefinsbdtasksentenceboundarydetectionthroughsequencelabellingandbertfinetuning": {
+"tz": "AIG Investments.AI参加FinSBD任务：基于序列标注与BERT微调的句子边界检测",
+"zh": "介绍AIG Investments.AI团队参加FinSBD-2019共享任务的方法，任务是从含噪声的金融PDF文本中提取规范的完整句子。作者把句子边界检测视为序列标注任务，比较了双向LSTM（BiLSTM）与BERT两种神经网络，发现经过定制超参数微调的BERT模型（BERT-SBD）在多项评价指标上优于BiLSTM。其提交结果在英文测试集的联合起止测试中以平均F1值排名第一。",
+"en": "Presents BERT-SBD, a fine-tuned BERT sequence-labeling model for sentence boundary detection in noisy financial PDF text, ranking first on the English test set.",
+"date": "2026-12-23"
+},
+"v:aimlatthefinnlp2022eraitaskcombiningclassificationandregressiontasksforfinancialopinionmining": {
+"tz": "aiML参加FinNLP-2022 ERAI任务：结合分类与回归的金融观点挖掘",
+"zh": "研究问题是从业余投资者的观点中识别高质量帖子，包括成对比较任务与无监督排序任务。作者先将任务建模为文本分类与回归问题，再提出结合金融领域预训练模型与多个线性分类器的多学习方法，以整合训练数据之间的关系。官方结果显示，成对任务中MPP与ML的准确率分别为48.28%与52.87%。",
+"en": "Combines financial pre-trained models with linear classifiers and regression to rank investor posts by MPP and ML, reporting 48.28% and 52.87% pairwise accuracy.",
+"date": "2026-12-23"
+},
 "v:alphaagentevoevolutionorientedalphaminingviaselfevolvingagenticreinforcementlearning": {},
 "v:alphabenchbenchmarkinglargelanguagemodelsinformulaicalphafactormining": {},
 "v:alphaparetoformulaicalphadiscoverywithllmguidedmultiobjectivereinforcementlearning": {
@@ -10089,16 +10137,442 @@
 "en": "Proposes AlphaSAGE, which combines a structure-aware encoder, GFlowNets and dense multi-faceted rewards to mine more diverse and predictive alpha portfolios than baselines.",
 "date": "2026-12-23"
 },
+"v:alqaheraatthefineval2026gepapromptevolutionforgreekfinancialnerandjapaneseimplicitcommunicationrecognition": {
+"tz": "面向希腊语金融实体识别与日语隐性表达识别的 GEPA 提示词进化",
+"zh": "该系统参加 FinNLP 2026 的希腊语金融数值实体识别与日语隐性表达识别两个子任务，使用 GEPA 反思式提示词进化方法优化一个冻结的任务模型，模型本身不作改动。留出集上，数值实体 F1 从种子提示的 0.473 提升到 0.978，日语意图分类准确率从 0.38 提升到 0.692。",
+"en": "Optimizes prompts for a frozen model with GEPA on Greek financial entity recognition and Japanese implicit communication, raising held-out entity F1 from 0.473 to 0.978.",
+"date": "2026-12-23"
+},
+"v:anexplorationofautomatictextsummarizationoffinancialreports": {
+"tz": "金融年度报告自动摘要的探索",
+"zh": "研究如何对金融年度报告的定性章节进行自动摘要，以减轻人工阅读长文档的负担。作者比较了抽取式摘要的多种方法，分别定义了基于句子和基于章节两类任务，并用无监督聚类技术对章节按语义分组。在英国上市公司年报及2020 FNS共享任务的人工摘要上，最佳模型取得了36%的ROUGE-L分数。",
+"en": "Explores extractive summarization of qualitative sections of annual reports, with section clustering as the best model, reaching a ROUGE-L score of 36%.",
+"date": "2026-12-23"
+},
+"v:ascalableandadaptivesystemtoinfertheindustrysectorsofcompaniespromptmodeltuningofgenerativelanguagemodels": {
+"tz": "可扩展的自适应公司行业归类系统：生成式语言模型的提示与模型调优",
+"zh": "私募股权（PE）基金需要判断大量公司所属行业以挖掘主题投资机会，行业归类因此十分关键。作者统一了行业框架，并提出基于中等规模生成式语言模型、采用提示与模型调优相结合方法的行业推断系统。部署模型的表现优于常见基线，系统已为PE专业人员服务一年多，并能适应数据量和行业框架的变化。",
+"en": "Describes a generative language model system, tuned with prompts and model tuning, that infers company industry sectors for private equity professionals and outperforms common baselines.",
+"date": "2026-12-23"
+},
+"v:aselfimprovingmethodforgeneratingdescriptionsoffinancialdataqualitygradingusingllms": {
+"tz": "基于大模型的金融数据质量等级描述自我改进生成方法",
+"zh": "为金融数据质量等级（如差、中、优）生成描述，有助于数据质量评估，也能提升人工智能模型的可信度。研究提出一个自动迭代改进的框架，先训练金融分类器划分质量等级，再利用收集的金融上位词列表，通过两种搜索策略优化各等级的描述。在留出测试集上，知识感知的编辑器使描述准确率和QWK相关分数均提高超过10个点。",
+"en": "Proposes a self-improving framework that generates descriptions for financial data quality grades, improving description accuracy and QWK by over 10 points on a held-out set.",
+"date": "2026-12-23"
+},
+"v:asentimentandemotionannotateddatasetforbitcoinpriceforecastingbasedonredditposts": {
+"tz": "基于Reddit帖子的比特币价格预测情感与情绪标注数据集",
+"zh": "研究问题是社交媒体舆论能否改进加密货币价格变化的预测。作者构建了比特币Reddit情感数据集，收录多个相关子版块经预处理的帖子与评论，并标注了先进的情感与情绪识别结果，同时附上比特币金融数据。对多种神经网络模型的评估表明，情感与情绪特征的收益存在争议，需要更复杂的社交媒体整合方法。数据集已公开提供。",
+"en": "Introduces a Bitcoin Reddit sentiment dataset with emotion annotations and finds mixed benefits of sentiment features for crypto price forecasting.",
+"date": "2026-12-23"
+},
+"v:assessingragsystemcapabilitiesonfinancialdocuments": {
+"tz": "评估RAG系统在金融文档上的能力",
+"zh": "金融机构越来越多地使用检索增强生成（RAG）系统处理文档，但针对行业内容的系统评估仍然有限。研究用一个包含600余组问答、取自某银行46份文档的基准FinDoc-RAG，评估了四种先进RAG架构。结果显示，领先系统在事实抽取上的准确率达0.91，而在跨文档综合任务上降至0.44。",
+"en": "Evaluates four RAG architectures on FinDoc-RAG, a banking-document benchmark, where leading systems reach 0.91 accuracy on factual extraction but only 0.44 on cross-document synthesis.",
+"date": "2026-12-23"
+},
+"v:astbertenablinglanguagemodelforfinancialcodeunderstandingwithabstractsyntaxtrees": {
+"tz": "AstBERT：利用抽象语法树理解金融代码的语言模型",
+"zh": "研究问题是如何让预训练语言模型更好地理解金融场景中的源代码，这类代码与金融风险发现密切相关。方法是提出AstBERT，借助代码解析器把抽象语法树（AST）中的语法与语义信息纳入模型，并用支付宝代码库中的Java和Python源代码训练。模型在代码问答、代码克隆检测和代码修正三项任务上表现较好。",
+"en": "Presents AstBERT, a pre-trained model that uses abstract syntax trees to understand financial source code, evaluated on code question answering, clone detection and refinement.",
+"date": "2026-12-23"
+},
+"v:astockanewdatasetandautomatedstocktradingbasedonstockspecificnewsanalyzingmodel": {
+"tz": "Astock：基于个股新闻分析模型的新数据集与自动股票交易",
+"zh": "研究问题是如何利用个股新闻与因子数据进行自动股票交易，并建立更贴近实际的评测环境。作者搭建平台并构建数据集，提出语义角色标注池化（SRLP）方法压缩新闻段落，再结合其他股票因子预测，并设计自监督策略提升泛化能力。实盘结果显示，该方法的年化收益率与最大回撤均优于基线，并优于沪深300与XIN9指数。",
+"en": "Builds a stock-specific news dataset and an SRLP-based trading system that beats baselines on annualized return and maximum drawdown in real trading.",
+"date": "2026-12-23"
+},
+"v:ataxonomicalnlpblueprinttosupportfinancialdecisionmakingthroughinformationcentredinteractions": {
+"tz": "面向金融决策的分类学NLP蓝图：以信息为中心的交互方式",
+"zh": "研究问题是投资管理专业人士如何使用央行会议与业绩说明会文字记录辅助决策，以及现有工具的不足。研究通过十一位专业人士的情境访谈了解其信息实践，提出用户需求与可用性标准的分类框架，并经四位专业人士的参与式设计工作坊验证。结果显示，从业者主要把可视化与NLP视为节省时间的工具，现有软件远低于前沿水平。",
+"en": "Interviews eleven investment professionals about transcripts of central bank and earnings calls and proposes a taxonomy of user requirements for NLP-supported decision tools.",
+"date": "2026-12-23"
+},
+"v:auditingbankstatementpdfsamultitierparseranddesignchoicesforthenltosqlquerylayeraboveit": {
+"tz": "审计银行对账单 PDF：多层解析器及其上层的自然语言转 SQL 查询设计",
+"zh": "该系统面向金融审计场景，把银行对账单 PDF 转换为结构化数据库，并支持用自然语言查询。解析流程按页面类型分别用 PyMuPDF 和 LlamaParse 抽取表格，再用余额平衡对账修复错误。在 23 份真实对账单上，交易级准确率为 0.9952。",
+"en": "Describes a deployed bank statement parser with balance reconciliation and a natural-language-to-SQL layer, reporting 0.9952 transaction-level accuracy on 23 real statements.",
+"date": "2026-12-23"
+},
+"v:automatictermandsentenceclassificationviaaugmentedtermandpretrainedlanguagemodelinesgtaxonomytexts": {
+"tz": "FinSim4-ESG共享任务中术语与句子的自动分类：增强术语与预训练语言模型",
+"zh": "研究问题是把ESG分类体系中的术语归入最相关概念，并判断ESG文本句子是否可持续。方法是结合增强术语数据，分别使用TF-IDF、word2vec以及BERT、DistilBERT、ALBERT、RoBERTa等模型训练分类器。该方法在子任务2中排名第一，在子任务1平均排名中位列第二。",
+"en": "Describes classifiers using augmented terms and pre-trained language models for FinSim4-ESG, ranking first in sentence classification and second in term mean rank.",
+"date": "2026-12-23"
+},
+"v:bagsofwordsbagsofanalyststwoeventspacesforindustryclassification": {
+"tz": "词袋与分析师袋：用两类事件空间做行业分类",
+"zh": "研究如何根据文本推断公司的 GICS 行业分类，比较两类证据：年报第一部分的词语，以及覆盖该公司的分析师集合。作者用多项式朴素贝叶斯模型测试 426 家标普 500 成分股，词语方法的一位命中率为 83.7%，分析师方法为 73.7%。标准化两类对数似然后相加，一位命中率提高到 86.5%。",
+"en": "Infers S&P 500 GICS sectors from 10-K text and analyst coverage with naive Bayes, reaching 86.5% top-1 accuracy after standardising the two evidence streams.",
+"date": "2026-12-23"
+},
+"v:baiargllmatthefinllmchallengetaskearnwhileyouarguefinancialargumentidentification": {
+"tz": "BAI-Arg大语言模型在FinLLM挑战赛论点识别任务中的应用",
+"zh": "针对业绩电话会议句子中的金融论点识别任务，作者提出BAI-Arg Alpha和Beta两个大语言模型，采用上下文零样本、相似少样本学习和QLoRA微调等方法。BAI-Arg Alpha在FinLLM挑战赛排行榜上获第一名，BAI-Arg Beta的micro-F1与macro-F1分别达76.68%和76.66%。论文的研究对象是业绩电话会议文字稿中的句子，目的是让利益相关方更清楚地理解金融情绪并据此做出决策。",
+"en": "Presents BAI-Arg Alpha and Beta, LLMs for financial argument identification in earnings call sentences; Alpha ranks first on the FinLLM Challenge leaderboard.",
+"date": "2026-12-23"
+},
+"v:bankshieldfairnessawaresafetyguardrailsforindianlanguagebankingai": {
+"tz": "BankShield：面向印度语种银行 AI 的公平性感知安全护栏",
+"zh": "针对印度语种银行 AI 的安全防护，检验防护模型是否会因客户身份不同而改变判断，即是否存在歧视。作者提出 GuardAudit 评测方案并发布两个银行基准。最强系统对配对的歧视性拒贷样本只有 37.5% 能正确识别，BankShield 为 20.0%，并误报了 75.0% 的合规控制样本。",
+"en": "Introduces a fairness audit protocol for Indian-language banking safety guards, finding the best system flags matched discriminatory denials on only 37.5% of pairs.",
+"date": "2026-12-23"
+},
+"v:beyondclassificationfinancialreasoninginstateoftheartlanguagemodels": {
+"tz": "超越分类：前沿语言模型中的金融推理能力",
+"zh": "作者系统考察了大语言模型的金融推理能力，比较了参数规模2.8B至13B、有无指令微调的GPT类模型。研究发现，连贯的金融推理能力在6B参数时首次出现，并随指令微调和数据增多而提升。论文还公开了包含11,802条合成投资论点样本的sFIOG数据集。",
+"en": "Benchmarks GPT variants from 2.8B to 13B parameters on financial reasoning, finding coherent reasoning emerges at 6B, and releases the sFIOG synthetic dataset.",
+"date": "2026-12-23"
+},
+"v:beyondcompressibilitytransferablelowdimensionalstructureandthelimitsofcompressioninfinancialretrieval": {
+"tz": "超越可压缩性：金融检索中可迁移的低维结构与压缩的局限",
+"zh": "考察长文档金融检索中，嵌入向量能否在删去大量维度后仍保持效果。论文在三个金融检索基准、八种检索器上测试，发现在一个语料上学到的主成分投影可以迁移到其他语料，效果接近针对该语料拟合的结果。检索失败则与表格片段之间的局部竞争有关，全局几何指标无法解释这一点。",
+"en": "Tests whether PCA projections learned on one financial corpus transfer to others, finding transfer works while retrieval failures stem from local competition among table chunks.",
+"date": "2026-12-23"
+},
+"v:beyondsummariesmultiagentgenerationofinvestmentreportswithtexttablesandcharts": {
+"tz": "超越摘要：结合文本、表格与图表的投资报告多智能体生成",
+"zh": "研究将数据集扩充与多智能体报告生成框架结合，参加Earnings2Insights共享任务。作者通过爬取公开来源的额外季度数据，将官方的64份电话会议文字稿扩充至207份，并基于AutoGen构建由撰写、审阅、润色与图表四类智能体组成的系统。该系统生成的报告整合了文本、表格和图表，并显著提升事实准确性与决策效用。",
+"en": "Presents a multi-agent AutoGen system that writes investment reports with text, tables and charts, with dataset expansion from 64 to 207 earnings calls.",
+"date": "2026-12-23"
+},
+"v:breakingthebankwithchatgptfewshottextclassificationforfinance": {
+"tz": "花费大：用ChatGPT进行金融领域少样本文本分类",
+"zh": "作者以Banking77数据集为例，用GPT-3.5和GPT-4的上下文学习进行金融少样本文本分类，无需昂贵的GPU计算。作者还用SetFit微调其他掩码语言模型作为对照。结果显示，即使样例更少，GPT模型的表现也可优于经微调的非生成式模型；但订阅费用对小机构可能偏高，由专家挑选的代表性样例效果优于随机样例。",
+"en": "Shows that few-shot prompting of GPT-3.5 and GPT-4 on Banking77 can outperform fine-tuned models, though subscription costs may be high for small organizations.",
+"date": "2026-12-23"
+},
+"v:cangptmodelsbefinancialanalystsanevaluationofchatgptandgpt4onmockcfaexams": {
+"tz": "GPT模型能否成为金融分析师？基于模拟CFA考试的ChatGPT与GPT-4评测",
+"zh": "作者使用特许金融分析师（CFA）模拟考题，在零样本、思维链和少样本三种设置下评测ChatGPT与GPT-4的金融推理能力。文章分析了两者的表现与局限，估计其是否有机会通过正式CFA考试，并提出提升大语言模型金融应用效果的若干思路。",
+"en": "Evaluates ChatGPT and GPT-4 on mock CFA exam questions under zero-shot, chain-of-thought and few-shot settings, and estimates their chance of passing.",
+"date": "2026-12-23"
+},
+"v:canllmscatchariggedbacktestacleancontrolcalibrationbenchmark": {
+"tz": "大模型能抓出被操纵的回测吗？干净对照校准基准",
+"zh": "构建了一个 96 项的配对评测集，用于检验大模型能否发现回测方法中的缺陷，同时不误判对应的干净对照策略。每个有缺陷的回测都配有只改动一处方法细节的干净对照。主审计器的缺陷召回率达 100.0%，但开放式提示会把 93.8% 的干净代码对照误判为有缺陷。",
+"en": "Builds a paired benchmark of flawed backtests and clean controls to test whether LLM auditors detect methodology flaws without falsely flagging clean strategies.",
+"date": "2026-12-23"
+},
+"v:capturinganalystsquestioningstrategiesinearningscallsviaaquestioncorneringscoreqcs": {
+"tz": "业绩电话会议中分析师提问策略的追问度评分（QCS）",
+"zh": "分析师在业绩电话会议中既要追问又要维持与管理层的良好关系，常通过调整提问的追问程度获取信息。作者提出一种衡量提问追问度（cornering）的方法，自动提取特征分数，并与人工标注的金标准进行比较。结果支持沿此方向继续研究，尤其是回答的应答程度与提问追问度之间的关系。",
+"en": "Proposes a Question Cornering Score that automatically measures how pointedly analysts question management in earnings calls, compared against a manually annotated gold standard.",
+"date": "2026-12-23"
+},
+"v:castaninterpretableevidencebasedconfidenceestimationtoolforragwithhumanintheloopverification": {
+"tz": "CAST：面向人在回路核验的 RAG 可解释证据型置信度工具",
+"zh": "该方法面向金融分析中的检索增强生成（RAG）问答，给出可解释的答案置信度，让人工复核者看到支持与反对的证据。CAST 将生成答案与一个合理的竞争答案对比，评估检索段落对两种假设的支持程度，并给出引用级证据。在 MMDocRAG 的 1,286 个财报问题上，其 AUROC 为 0.634，高于最强基线的 0.598。",
+"en": "Proposes CAST, an evidence-based confidence method for retrieval-augmented financial QA that compares an answer with a competing alternative, reaching 0.634 AUROC.",
+"date": "2026-12-23"
+},
+"v:catmemoijcai2024finllmchallengefinetuninglargelanguagemodelsusingdatafusioninfinancialapplications": {
+"tz": "CatMemo参加IJCAI 2024 FinLLM挑战赛：基于数据融合微调大语言模型的金融应用",
+"zh": "作者参加IJCAI-2024 FinLLM挑战赛，考察大语言模型在金融分类、金融文本摘要和单只股票交易三类任务上的能力。方法上以Llama3-8B和Mistral-7B为基座，通过参数高效微调（PEFT）和低秩适应（LoRA）进行训练，并合并任务一与任务二的数据集。通过数据融合，作者希望以统一方式处理多种金融任务，展示大语言模型应对复杂金融任务的能力。",
+"en": "Fine-tunes Llama3-8B and Mistral-7B with LoRA on fused data for financial classification, summarization and single-stock trading tasks in the FinLLM Challenge.",
+"date": "2026-12-23"
+},
+"v:characterizingambiguityinfinancialdocumentquestionanswering": {
+"tz": "金融文档问答中的歧义特征分析",
+"zh": "考察金融文档问答中的歧义问题，重点是同时包含文本和表格的混合财报。作者标注了 MultiHiertt 数据集中的 200 个问题，发现 77% 存在不同程度的歧义，其中 52% 至少部分源于数据本身。前沿大模型在歧义检测中准确率随歧义程度增加而明显下降，且误报率较高。",
+"en": "Annotates 200 MultiHiertt financial questions, finding 77% ambiguous and frontier LLMs showing sharp accuracy drops and high false positive rates in ambiguity detection.",
+"date": "2026-12-23"
+},
+"v:clairfinanadversarialmultiagentframeworkforclaimlevelverificationandadaptivedebateincrossmodalfinancialqa": {
+"tz": "CLAIR-Fin：跨模态金融问答中面向论断级核验与自适应辩论的对抗多智能体框架",
+"zh": "针对金融问答中的幻觉问题，提出由九个智能体组成的 CLAIR-Fin 框架，把问题拆成原子论断并逐条核验。在基于孟加拉国银行年报构建的 500 题跨模态评测集上，忠实性从 0.780 提升到 0.889，证据不足时对 5.4% 的问题选择弃答。",
+"en": "Presents CLAIR-Fin, a nine-agent framework that verifies individual claims in cross-modal financial QA, raising faithfulness from 0.780 to 0.889 over a single-pass RAG baseline.",
+"date": "2026-12-23"
+},
+"v:cofifacorpusoffinancialreportsinfrenchlanguage": {
+"tz": "CoFiF：法语金融报告语料库",
+"zh": "提出CoFiF，这是首个法语企业报告语料库，包含2655份报告，超过188 million个词元，时间跨度为1995年至2018年。语料主要来自CAC40和CAC Next 20指数中的60家大型法国上市公司，涵盖参考文件、年报、半年报和季报。作者用该语料训练了前向和后向字符级语言模型，以展示其在法语商业、经济和管理研究中的潜力。",
+"en": "Introduces CoFiF, a French corpus of 2655 company reports covering 1995 to 2018, and demonstrates its use with character-level language models.",
+"date": "2026-12-23"
+},
+"v:contextualizingemergingtrendsinfinancialnewsarticles": {
+"tz": "金融新闻中新兴趋势的情境化分析",
+"zh": "研究问题是如何从正式金融新闻中识别并追踪新兴趋势，尤其是新冠疫情前后的变化。研究收集了2019年7月至2020年7月关于微软的金融新闻并公开数据集，提出基于主题建模与词频的基线方法Contextual Leap2Trend。结果以谷歌趋势（Google Trends）作为标准进行对照，并分析了疫情对微软的影响。",
+"en": "Introduces a dataset of Microsoft financial news and a topic-modeling baseline that tracks keyword similarity dynamics, evaluated against Google Trends.",
+"date": "2026-12-23"
+},
+"v:continuousfinancialknowledgegraphconstructionwithcitationgroundedagenticquestionanswering": {
+"tz": "持续构建的金融知识图谱与引用约束的智能体问答",
+"zh": "该系统持续构建金融知识图谱，把市场数据、新闻与监管文件、预测市场和用户持仓分开存储，并通过智能体工具调用回答问题，要求每条引用都对应同一会话中检索到的段落。在 284 道基准题中，251 道给出了非失败回答。引入检索段落后，实体描述中无法核实的论断由每条 1.83 个降至 0.17 个。",
+"en": "Presents a continuously updated financial knowledge graph with citation-grounded agentic QA, cutting unverifiable claims per entity description from 1.83 to 0.17 in a sample evaluation.",
+"date": "2026-12-23"
+},
+"v:corporatebankruptcypredictionwithdomainadaptedbert": {
+"tz": "基于领域自适应BERT的企业破产预测",
+"zh": "研究问题是如何利用企业披露文本提高破产预测的准确性。作者用BERT对MD&A披露文本做情感分析，在逻辑回归、k近邻和线性核支持向量机中，调整R方均优于基于词典和Word2Vec的预测方法。通过对10-K数据进行置信度过滤的自学习实现领域自适应，准确率达到91.56%。",
+"en": "Adapts BERT to corporate disclosures through confidence-filtered self-learning, achieving 91.56% accuracy and outperforming dictionary and Word2Vec bankruptcy predictors.",
+"date": "2026-12-23"
+},
+"v:cryptocurrencydaytradingandframingpredictioninmicroblogdiscourse": {
+"tz": "基于推文讨论的加密货币日内交易与框架预测",
+"zh": "研究问题是如何从社交媒体讨论中预测加密货币的日内交易行为（买入、卖出或持有），并识别交易讨论中的框架模式。方法是构建结合语言与社交网络行为的双重建模流程，并用无监督深度聚类自动识别框架。实验中日内交易行为预测准确率为88.78%，框架在新冠疫情前后均出现波动。",
+"en": "Predicts cryptocurrency day trading actions from tweets using a dual language and social network pipeline, reporting 88.78% accuracy and detecting framing patterns.",
+"date": "2026-12-23"
+},
+"v:daikokuatthefineval2026multistagelabellingwithforcedchoiceadjudication": {
+"tz": "Daikoku 参加 FinEval 2026：多阶段标注与强制选择裁决",
+"zh": "该系统参加 FinEval 2026 的日语金融隐性表达识别子任务，判断企业问答中承诺程度的五级标签。作者先用开放权重大模型逐条打标签，再依据组织方公布的标签分布做审计，并对超额类别用强制选择方式重新判定。系统在公开集得 15/15，私有集得 33/35，在 10 支队伍中排名第四。",
+"en": "Labels Japanese investor-relations answers on a five-point commitment scale with audited forced-choice adjudication, scoring 33 of 35 private items and ranking fourth of ten.",
+"date": "2026-12-23"
+},
+"v:dcumlatthefinnlp2022eraitaskinvestigatingthetransferabilityofsentimentanalysisdataforevaluatingrationalesofinvestors": {
+"tz": "DCU-ML参加FinNLP-2022 ERAI任务：探究情感分析数据对投资者理由评估的可迁移性",
+"zh": "研究问题是评估业余投资者发布的观点，预测其最大潜在收益（MPP）与最大损失（ML）。方法是把任务构造为文本对分类，假设更积极的文本会带来更高的MPP或ML，因此利用情感分析数据并结合ERAI训练数据训练系统。在ERAI盲测集上，该系统在ML与MPP成对比较任务中分别排名第1与第8。",
+"en": "Frames investor opinion ranking as text-pair classification and transfers sentiment data, ranking first on ML and eighth on MPP pairwise comparison.",
+"date": "2026-12-23"
+},
+"v:dealtracelocalizingandinterveningonfailuresinagenticfinancialreasoning": {
+"tz": "DealTrace：定位并干预智能体金融推理中的失败环节",
+"zh": "提出 DealTrace 基准，用真实交易资料（保密信息备忘录及配套财务模型）评测大模型的多步金融分析过程。流程包括抽取、核对、预测、市场评估和给出建议五个阶段，每条建议都可追溯到产生它的阶段。在六个前沿模型上，预测阶段是决定质量的关键，模型常标出数据矛盾却很少用于最终结论。",
+"en": "Presents DealTrace, a benchmark scoring each stage of LLM agents analysing real deal packages, finding forecasting decisive and flagged discrepancies rarely used in verdicts.",
+"date": "2026-12-23"
+},
+"v:definitionalorcomputationaldecomposingllmnumericfidelityinfinancialstatementanalysiswithanxbrlcascadeoracle": {
+"tz": "定义性还是计算性？利用 XBRL 级联预言机分解大模型在财报分析中的数值忠实度",
+"zh": "针对大模型分析财务报表时数字出错的问题，用 SEC EDGAR 的 XBRL 数据构建确定性校验器，逐项重算中间管理余额和比率。论文在 729 个公司年度样本上测试六个模型，发现简单比率基本可靠，复杂复合指标才能区分模型能力。提供准确公式能帮助较强模型，引用来源事实的能力则与计算正确性可以分离。",
+"en": "Builds an XBRL-based oracle that recomputes financial ratios from SEC filings to separate definitional divergence from numeric error across six LLMs on 729 firm-years.",
+"date": "2026-12-23"
+},
+"v:deriskaneffectivedeeplearningframeworkforcreditriskpredictionoverrealworldfinancialdata": {
+"tz": "DeRisk：基于真实金融数据的信用风险预测深度学习框架",
+"zh": "工业风控模型仍主要依赖梯度提升和随机森林等经过精细调参的统计学习工具。针对真实金融数据高维、稀疏、噪声大且极度不平衡的特点，作者提出DeRisk深度学习信用风险预测框架。该框架是首个在作者公司生产系统中超越既有统计学习方法的深度风险预测模型，并通过消融实验分析了其成功的关键因素。",
+"en": "Proposes DeRisk, a deep learning framework for credit risk prediction that outperforms the statistical learning models deployed in the company's production system.",
+"date": "2026-12-23"
+},
+"v:detectingevasiveanswersinfinancialqaapsychologicaldiscoursetaxonomyandlightweightbaselines": {
+"tz": "金融问答中的回避性回答检测：心理话语分类体系与轻量基线",
+"zh": "财报电话会议和央行新闻发布会的问答环节常出现回避问题的回答。研究提出金融问答中回避性回答检测任务，依据话语语用学与欺骗心理学构建多层分类体系，并在财报电话会议转写文本的标注子集上评估表层线索、模糊语检测、时态与嵌入对齐等简单可解释基线。结果显示，回避回答呈现一致的语言与语义特征，如现在时偏多、问答语义对齐度较低。",
+"en": "Introduces evasive answer detection for financial Q&A and shows that simple interpretable baselines pick up consistent signals such as present-tense bias and low question-answer alignment.",
+"date": "2026-12-23"
+},
+"v:dexposureclawanagentsystemfordefirisksupervision": {
+"tz": "DeXposure-Claw：面向去中心化金融风险监管的智能体系统",
+"zh": "该系统面向去中心化金融（DeFi）的风险监管，把未来风险敞口网络的预测转化为有边界、可审计的复核工单。预测模型输出未来图分布，确定性监控和压力情景整理成证据包，再由大模型生成带证据理由的排序工单。证据不足时，系统限制干预级别的输出，最终决定权仍归监管人员。",
+"en": "Describes DeXposure-Claw, an agent system that turns DeFi exposure-network forecasts into ranked, evidence-linked supervisory review tickets while supervisors keep final authority.",
+"date": "2026-12-23"
+},
+"v:dicoefinsim3financialhypernymdetectionusingaugmentedtermsanddistancebasedfeatures": {
+"tz": "DICoE@FinSim-3：利用增广术语与基于距离的特征进行金融上位词检测",
+"zh": "介绍DICoE团队参加FinSim-3共享任务的系统，该任务要求把金融术语归入金融本体中最相关的上位词。系统先用Investopedia定义扩充术语，再用逻辑回归分类器结合金融词向量、人工设计特征和基于距离的特征进行分类，并对词表外术语采用多种替换方法。其最佳提交结果在排行榜上排名第4。",
+"en": "Describes the DICoE system for FinSim-3 hypernym detection, using augmented terms and logistic regression, which ranked 4th on the leaderboard.",
+"date": "2026-12-23"
+},
+"v:digicallabenchmarkformeasuringthematurityofdigitalstrategythroughcompanyearningcalls": {
+"tz": "DigiCall：通过企业业绩说明会衡量数字战略成熟度的基准",
+"zh": "研究问题是如何通过企业业绩说明会文字记录衡量企业数字战略的成熟度。研究利用先进NLP模型分析非结构化的业绩说明会记录，在该任务上达到94%的水平，并发布了3.691份业绩说明会文本及由语言学家标注的数字战略成熟度数据集。作者认为，该工作为产业与管理学研究提供了实证基线。",
+"en": "Benchmarks digital strategy maturity by applying NLP models to earnings call transcripts and releases 3.691 transcripts with expert-annotated labels.",
+"date": "2026-12-23"
+},
+"v:disentangledvariationaltopicinferencefortopicaccuratefinancialreportgeneration": {
+"tz": "用于主题准确的金融报告生成的解耦变分主题推断",
+"zh": "研究问题是如何从一组新闻自动生成金融报告，并解决报告所需的专业推断知识在新闻中呈现不足、输入新闻主题与报告输出主题不匹配的难题。方法是提出解耦变分主题推断，分别为新闻与报告学习两个潜变量，并在公开数据集上评估。结果表明，该方法提升了生成报告的语言信息量与主题准确性。",
+"en": "Proposes a disentangled variational topic inference method that learns separate latent variables for news and reports, improving topic accuracy of generated financial reports.",
+"date": "2026-12-23"
+},
+"v:docompaniesrevealtheirownfraudanoveldatasetforfrauddetectionbasedon10kreports": {
+"tz": "公司会自曝欺诈吗？基于10-K报告的欺诈检测新数据集",
+"zh": "研究收集并分析美国证券交易委员会10-K报告中管理层讨论与分析（MD&A）部分的文本，用于文本型欺诈检测。作者说明了数据集构建流程，并将其作为开源资源发布，同时在该文本上训练多种机器学习与深度学习分类器，提供可供后续研究参考的基线。",
+"en": "Releases an open MD&A dataset from SEC 10-K reports for text-based fraud detection and reports baselines from machine learning and deep learning classifiers.",
+"date": "2026-12-23"
+},
+"v:dotoolsmatterorjusttheirdescriptions": {
+"tz": "工具重要还是只是工具描述？",
+"zh": "比较工具增强的大模型在财务长文档数值推理中的作用。六种配置使用同一个 GPT-5 基座，只改变工具界面；完整配置在 DocMath-Eval 的 oracle 上下文设定下比受限基线高 3.6 分（p=0.0028）。但系统工具的实际使用率不足 0.2%，只描述工具而不执行的对照配置表现几乎相同。",
+"en": "Shows that a GPT-5 tool-augmented configuration's gain on DocMath-Eval comes from tool descriptions rather than executed tools, since a description-only control performs almost identically.",
+"date": "2026-12-23"
+},
+"v:earnings2insightsanalystreportgenerationforinvestmentguidance": {
+"tz": "Earnings2Insights：面向投资指引的分析师报告生成",
+"zh": "研究介绍Earnings2Insights共享任务，要求参与者依据财报电话会议文字稿生成可操作的投资报告，强调决策支持而非单纯摘要。共有45支团队注册，12支提交报告，9支提交解决方案论文。评估包括人工和自动两部分，结果显示，自动评分高的系统与最有效支持人工投资决策的系统并不一致。",
+"en": "Describes the Earnings2Insights shared task, where automatic scores diverge from human judgments of which investment reports best support decisions.",
+"date": "2026-12-23"
+},
+"v:easyguideesgissueidentificationframeworkleveragingabilitiesofgenerativelargelanguagemodels": {
+"tz": "EaSyGuide：利用生成式大语言模型能力的ESG议题识别框架",
+"zh": "作者参加FinNLP-2023多语言ESG议题识别（ML-ESG）共享任务，该任务要求依据MSCI ESG评级的35个关键议题对新闻分类。论文采用CerebrasGPT、OPT、Pythia等生成模型，结合零样本与GPT3Mix数据增强方法，并结合编码器模型进行知识蒸馏与再训练。其英语子任务以F1-score 0.69获第一名，法语子任务以0.78获第二名。",
+"en": "Classifies multilingual ESG news into 35 MSCI issues using generative LLMs with zero-shot and GPT3Mix augmentation, ranking first in English with F1 0.69.",
+"date": "2026-12-23"
+},
+"v:edgarcorpusbillionsoftokensmaketheworldgoround": {
+"tz": "EDGAR-CORPUS：数十亿词元让世界运转",
+"zh": "作者发布了EDGAR-CORPUS，收录美国上市公司25年以上的年度报告，并按章节整理为易用的JSON格式。利用该语料训练的金融领域Word2Vec词向量EDGAR-W2V，在多项金融自然语言处理任务中优于通用GloVe词向量及现有金融词向量。作者还开源了用于下载和抽取年报的工具EDGAR-CRAWLER。",
+"en": "Introduces EDGAR-CORPUS, a large corpus of annual reports from US public companies, and financial word embeddings that outperform generic GloVe vectors.",
+"date": "2026-12-23"
+},
 "v:editableneuralnetworks": {
 "tz": "可编辑神经网络",
 "zh": "深度神经网络的单个错误可能造成严重后果，因此需要快速修正特定样本的错误，同时不影响其他样本。该研究提出可编辑训练（Editable Training），一种与模型无关的训练技术，使训练后的模型便于快速编辑。在大规模图像分类和机器翻译任务上，实验验证了该方法的有效性。",
 "en": "Proposes Editable Training, a model-agnostic method that makes trained networks quick to patch on individual mistakes without disturbing other predictions, shown on image classification and translation.",
 "date": "2026-12-19"
 },
+"v:effectiveuseofgraphconvolutionnetworkandcontextualsubtreeforcommoditynewseventextraction": {
+"tz": "面向商品新闻的事件抽取：图卷积网络与上下文子树的应用",
+"zh": "研究商品新闻中的事件抽取问题，这类事件与通用事件的特征不同，对价格预测和事件链分析有用。作者提出结合剪枝依存句法树（上下文子树）的图卷积网络（GCN），并使用在商品新闻语料上预训练的ComBERT特征进行训练。实验中该方法的F1值最高达0.90，在论元角色分类上比GloVe高23%，比BERT和RoBERTa高7%。",
+"en": "Proposes a graph convolutional network over contextual sub-trees to extract events from commodity news, reaching F1 up to 0.90 with ComBERT features.",
+"date": "2026-12-23"
+},
+"v:enhancingfinancialragwithagenticaiandmultihydeanovelapproachtoknowledgeretrievalandhallucinationreduction": {
+"tz": "基于智能体AI与Multi-HyDE的金融RAG增强：面向知识检索与幻觉抑制的新方法",
+"zh": "金融问答需要从持续更新且结构复杂的监管文件和多年报告中检索准确信息。研究提出一种金融RAG框架，结合智能体AI与Multi-HyDE方法生成多个非等价查询，以提高检索覆盖面，并辅以关键词与表格检索工具。作者报告，该组合使准确率提高11.2%，幻觉减少15%，并在标准金融问答基准上得到评估。",
+"en": "Combines agentic AI with Multi-HyDE query generation for financial RAG, reporting 11.2% higher accuracy and 15% fewer hallucinations on standard financial QA benchmarks.",
+"date": "2026-12-23"
+},
+"v:enhancingpostearningsannouncementdriftmeasurementwithlargelanguagemodels": {
+"tz": "利用大模型改进财报公告后漂移的测量",
+"zh": "财报公告后漂移（PEAD）是指股价在预期收益水平之后继续偏移的现象。研究比较了编码-解码架构BART与纯编码器FinBERT在PEAD预测中的表现，并检验纳入公告后三日早期市场信号是否能增强文本分析。结果显示，编码-解码架构在个股层面的漂移幅度检测中表现更好，早期收益信号在所有模型架构中都显示出统计显著的正向效果。",
+"en": "Compares BART and FinBERT for post-earnings announcement drift prediction and finds that a three-day early return signal has significant positive effects across architectures.",
+"date": "2026-12-23"
+},
+"v:examiningtheeffectofnewscontextonalgorithmictrading": {
+"tz": "新闻语境对算法交易的影响研究",
+"zh": "作者提出一个强化学习框架，用文本嵌入模型刻画新闻的上下文信息，并与价格数据结合进行期货交易，以替代新闻情绪表示。研究比较了不同文本嵌入模型的影响，并在NIFTY 50指数上评估，结果显示新闻语境表示提升了交易表现。",
+"en": "Proposes a reinforcement learning agent that combines news context embeddings with price data for futures trading, evaluated on NIFTY 50 with improved performance.",
+"date": "2026-12-23"
+},
+"v:exploitingnetworkstructurestoimprovesemanticrepresentationforthefinancialdomain": {
+"tz": "利用网络结构改进金融领域语义表示：FinSim-3参赛方法",
+"zh": "介绍MiniTrue团队参加FinSim-3共享任务的方法，该任务要求学习金融领域术语的语义相似性。方法把基于Transformer的语言模型上下文嵌入与外部知识源上提取的网络结构嵌入结合，使用两个基于BERT的语言模型和一个知识图谱嵌入模型，再通过投票函数整合三个基础模型。实验显示，结合知识图谱嵌入的模型优于仅用上下文嵌入的模型，投票函数还带来额外收益。",
+"en": "Combines transformer contextual embeddings with knowledge-graph network embeddings and a voting function for FinSim-3 term similarity, with graph embeddings performing best.",
+"date": "2026-12-23"
+},
 "v:exploringextremeparametercompressionforpretrainedlanguagemodels": {
 "tz": "面向预训练语言模型的极端参数压缩探索",
 "zh": "研究BERT等预训练语言模型的参数压缩问题。作者提出张量分解及两种分解与重构方案，将Transformer层参数压缩至原来的1/7，并在GLUE基准上与原模型表现相当，部分任务略优。微型版本在不含嵌入层时仅使用不到2M参数，即达到BERT-base的96.7%性能，推理速度提升2.7倍。",
 "en": "Proposes tensor decomposition protocols that compress BERT to one-seventh of its Transformer-layer parameters while keeping GLUE performance on par.",
+"date": "2026-12-23"
+},
+"v:exploringrobustnessofprefixtuninginnoisydataacasestudyinfinancialsentimentanalysis": {
+"tz": "金融情感分析中前缀微调在噪声数据下的稳健性研究",
+"zh": "研究问题是前缀微调（prefix tuning）这种轻量级方法在含噪声的金融数据上是否稳健。实验比较了前缀微调与普通微调在多种噪声破坏数据集上的表现，发现随着噪声增加，前缀微调的性能明显下降，并且在许多破坏方式下其F1分数的方差较大。作者建议，将该方法用于噪声数据时应格外谨慎。",
+"en": "Examines how robust prefix tuning is for financial sentiment analysis on noisy data, finding that it degrades more than fine-tuning as noise increases.",
+"date": "2026-12-23"
+},
+"v:extractingeconomicsignalsfromcentralbankspeeches": {
+"tz": "从央行讲话中提取经济信号",
+"zh": "研究如何利用央行讲话刻画货币政策冲击，并估计其对市场的影响。作者基于有监督主题模型，从讲话中构建了围绕GDP、CPI和失业率三个维度的货币政策信号分散度指数，频率高于依据政策公告日的传统序列。针对美国的初步发现显示，FOMC会议前政策表态越分散、越不一致，之后在政策公告时出现的市场意外可能越强。",
+"en": "Builds a supervised topic-model signal index from central bank speeches, finding that dispersed policy messages before FOMC meetings relate to larger market surprises.",
+"date": "2026-12-23"
+},
+"v:finagentatfineval2026taskawaremethodsformultilingualfinancialnlp": {
+"tz": "Fin_Agent 参加 FinEval 2026：面向多语言金融自然语言处理的任务定制方法",
+"zh": "该系统参加 FinEval 2026 的多语言金融任务，用数字规则结合零样本 Qwen2.5-32B 完成希腊语金融实体识别，公开集 F1 为 0.9521，私有集为 0.8884。日语隐性表达任务采用线索评分器，测试准确率为 98.0%。金融问答采用 BGE-M3 检索与 Qwen3-32B 生成，私有集 ROUGE-1 F1 为 0.3419。作者指出方法依赖数据集特定规则和手工线索，监督信号有限。",
+"en": "Describes Fin_Agent's FinEval 2026 system, combining numeric rules with zero-shot Qwen classification for Greek entity recognition and reaching 0.8884 private F1.",
+"date": "2026-12-23"
+},
+"v:finairaatthefineval2026denseretrievalandvalidatedpromptengineeringforcrosslingualfinancialquestionanswering": {
+"tz": "Finaira 参加 FinEval 2026：跨语言金融问答的稠密检索与提示词校验",
+"zh": "该系统参加 FinEval 2026 的多语言金融问答子任务，比较四种检索策略后，选用稠密向量检索，因为它能跨语言匹配语义相同的内容。最终方案结合长度约束、少样本提示和对英文引用偏差的校正，在开发集五折交叉验证中达到 0.412 ROUGE-1。测试集公开榜 F1 为 0.3275，私有榜为 0.3593。",
+"en": "Reports a dense-retrieval pipeline with cross-validated prompt choices for multilingual financial QA, scoring 0.3593 private F1 on the shared-task test set.",
+"date": "2026-12-23"
+},
+"v:finalefinancedomaininstructiontuningdatasetwithhighqualityrationalesviachainofthoughtprompting": {
+"tz": "FINALE：基于思维链提示生成高质量推理依据的金融指令微调数据集",
+"zh": "为提升金融大模型输出的可理解性，作者构建了FINALE金融指令微调数据集，利用思维链（CoT）提示生成并过滤高质量推理依据。基于该数据集训练的模型在九个子任务上平均提升9%，人工评估的输出可理解性高出四倍。",
+"en": "Introduces FINALE, a finance instruction-tuning dataset with chain-of-thought rationales, whose training improves nine sub-tasks by 9% on average.",
+"date": "2026-12-23"
+},
+"v:financewizardatthefinllmchallengetaskfinancialtextsummarization": {
+"tz": "“Finance Wizard”参加FinLLM挑战赛：金融文本摘要",
+"zh": "作者参加FinNLP-AgentScen 2024共享任务二（金融文本摘要），采用三步流程：先通过持续预训练将Llama3 8B适配到金融领域，再进行多任务指令微调，最后微调为任务专用模型FinLlama3_sum。该模型以ROUGE-1得分0.521在摘要类别中获第三名。该任务要求把金融文本压缩为简明摘要，以便读者快速把握要点。",
+"en": "Adapts Llama3 8B to finance through continued pre-training and instruction tuning, producing FinLlama3_sum, which ranks third in financial text summarization with ROUGE-1 of 0.521.",
+"date": "2026-12-23"
+},
+"v:financialtextdataanalyticsframeworkforbusinessconfidenceindicesandinterindustryrelations": {
+"tz": "面向银行经营信心指数与行业关联的金融文本数据分析框架",
+"zh": "提出一个分析行业间关系的框架，利用地方银行的接触记录，即员工与客户交流时留下的记录。通过分析这些记录并结合附带的行业数据，可以判断地区的商业信心水平并分析行业间的关联。针对银行从业人员难以自行编写分析程序的问题，作者构建了便于银行人员使用的分析框架，并据此生成了地区商业信心指数。",
+"en": "Proposes a banker-friendly framework that turns local bank contact histories into regional business confidence indices for analyzing inter-industry relations.",
+"date": "2026-12-23"
+},
+"v:fincotgroundingchainofthoughtinexpertfinancialreasoning": {
+"tz": "FinCoT：以专家金融推理为基础的思维链提示",
+"zh": "大模型在金融推理中常直接作答或使用自由形式的思维链，结构化思维链研究较少且缺乏领域专业知识。研究在十个CFA风格金融领域比较三种提示方式，并提出FinCoT，即嵌入领域专家推理框架的结构化思维链提示。结果显示，FinCoT使通用模型Qwen3-8B-Base的准确率从63.2%提高到80.5%，使金融专用模型Fin-R1（7B）从65.7%提高到75.7%。",
+"en": "Proposes FinCoT, an expert-blueprint structured chain-of-thought prompting method that raises Qwen3-8B-Base accuracy from 63.2% to 80.5% on CFA-style finance questions.",
+"date": "2026-12-23"
+},
+"v:findebatemultiagentcollaborativeintelligenceforfinancialanalysis": {
+"tz": "FinDebate：面向金融分析的多智能体协同智能系统",
+"zh": "研究提出FinDebate多智能体框架，将协同辩论与领域检索增强生成相结合。五个专门智能体分别负责财报、市场、情绪、估值和风险，并行运行以整合多维证据。为减轻过度自信，框架设计了安全辩论协议，使智能体能够质疑并修正初始结论。基于大模型和人工的评估表明，该框架能生成质量较高、置信度校准的分析。",
+"en": "Presents FinDebate, a five-agent framework with safe debate protocols that produces calibrated financial analysis, judged by both LLM and human evaluators.",
+"date": "2026-12-23"
+},
+"v:findramultiagentfinancialreasoningunderasymmetricinformationandunequalauthority": {
+"tz": "FinDRA：非对称信息与权威不对等下的多智能体金融推理",
+"zh": "提出 FinDRA 多智能体框架，把财务报告按区域分配给不同智能体，它们只交换答案、简短推理和置信度，再通过验证反馈修正。在 MultiHiertt 上，非对称验证设置的 EM 为 0.284，大模型裁判的平均分为 0.753（0–2 分）。收益取决于证据结构，问题证据位于单个智能体可见区域内时最明显。",
+"en": "Presents FinDRA, a multi-agent QA framework splitting a financial report across agents, showing asymmetric access helps most when question evidence stays within one agent's region.",
+"date": "2026-12-23"
+},
+"v:finevalchallengeemnlp2026finnlpworkshopmultilingualfinanciallanguageunderstanding": {
+"tz": "FinEval 2026：FinNLP 研讨会多语言金融语言理解共享任务",
+"zh": "FinEval 2026 是 FinNLP 研讨会上的共享任务，涵盖希腊语金融命名实体识别、日语隐性表达识别和多语言金融问答三个子任务。报名队伍经核对共 35 支，其中 14 支提交了系统论文，三个子任务的最终排行榜分别有 7、10、15 个条目。领先成绩为实体 F1 0.9676、准确率 0.9714 和 ROUGE-1 F1 0.3827。",
+"en": "Describes the FinEval 2026 shared task on multilingual financial language understanding, with 35 registered teams and leading scores of 0.9676 entity F1 and 0.9714 accuracy.",
+"date": "2026-12-23"
+},
+"v:finevalkrafinancialdomainevaluationframeworkforlargelanguagemodelsknowledgeandreasoning": {
+"tz": "FinEval-KR：面向大模型知识与推理能力的金融领域评估框架",
+"zh": "现有金融评测常把知识与推理能力混在单一任务成绩中，难以诊断失败原因。研究提出FinEval-KR框架，分别量化大模型的知识得分与推理得分，并依据布卢姆分类法提出认知得分，分析不同认知层级的推理表现。作者还发布了覆盖22个子领域的中文金融推理数据集，结果显示推理能力与高阶认知能力是影响准确率的核心因素。",
+"en": "Introduces FinEval-KR, a Chinese financial benchmark that separately scores knowledge and reasoning and finds specialized financial LLMs lag general top models.",
+"date": "2026-12-23"
+},
+"v:finevofinanciallanguageagentsshapethemarketsthatevaluatethem": {
+"tz": "FinEvo：金融语言智能体如何塑造评测它们的市场",
+"zh": "提出 FinEvo，一个闭环评测框架，让金融语言智能体在连续双向拍卖市场中与技术、预测、强化学习等策略竞争，并随资本重新分配而变化。作者用 128 次运行的市场冲击和历史新闻情景测试，发现语言智能体的表现强烈依赖市场环境和其他策略的构成。去掉创新机制后，平均 HHI 由 0.189 升至 0.477。",
+"en": "Introduces FinEvo, a closed-loop market simulator where financial language agents compete in a double auction, showing performance depends on market regime and rival population.",
+"date": "2026-12-23"
+},
+"v:finlcrscalingfinanciallongcontextreasoningviacurriculumreinforcementlearning": {
+"tz": "FinLCR：通过课程强化学习扩展金融长文本推理能力",
+"zh": "针对小语言模型处理金融长文档推理的困难，提出分阶段、按难度采样的课程强化学习方法。作者构建了按难度分级的金融语料 Fin-Ladder，并用它训练了 40 亿参数的 FinLCR 模型。该方法在金融数值推理基准上表现更优。",
+"en": "Trains a 4-billion-parameter model with curriculum reinforcement learning on a difficulty-graded financial corpus, reporting superior results on numerical reasoning benchmarks.",
+"date": "2026-12-23"
+},
+"v:finnlpagentscen2024sharedtaskfinancialchallengesinlargelanguagemodelsfinllms": {
+"tz": "FinNLP-AgentScen-2024共享任务：金融大语言模型挑战（FinLLMs）",
+"zh": "为评估大语言模型在金融领域的能力，作者在IJCAI FinNLP-AgentScen-2024上介绍了FinLLMs共享任务，包括金融分类、金融文本摘要和单只股票交易三个子任务。论文概述了任务与数据集，总结了参赛者的方法与实验评估，并提出对未来发展的观察与结论。",
+"en": "Overviews the FinLLMs shared task at IJCAI FinNLP-AgentScen-2024, covering financial classification, summarization and single stock trading, and summarizes participant methods.",
+"date": "2026-12-23"
+},
+"v:finsim3the3rdsharedtaskonlearningsemanticsimilaritiesforthefinancialdomain": {
+"tz": "FinSim-3：第三届金融领域语义相似性学习共享任务",
+"zh": "介绍第三届FinSim共享任务，该任务旨在学习金融领域的语义相似性模型，与FinNLP-2021研讨会一同在IJCAI 2021线上会议举办。本届任务提供了概念更丰富的扩展数据集，5个团队共提交11个系统运行结果，排名依据为准确率和平均排名两项指标。多数系统明显超过两个基线，最佳系统也超过了往届的最佳成绩。",
+"en": "Reports the third FinSim shared task on financial semantic similarity, where five teams submitted eleven runs and most systems beat both baselines.",
+"date": "2026-12-23"
+},
+"v:finsim4esgsharedtasklearningsemanticsimilaritiesforthefinancialdomainextendededitiontoesginsights": {
+"tz": "FinSim4-ESG共享任务：学习金融领域的语义相似性并扩展至ESG洞察",
+"zh": "FinSim4-ESG共享任务于第4届FinNLP研讨会举办，是FinSim系列任务的ESG扩展版，与IJCAI-ECAI-2022会议同期进行。任务包括ESG分类体系扩充与可持续句子预测两个子任务。共有28支团队报名，8支团队提交了结果，6支团队提交了方法论文。两个子任务的获胜团队准确率分别为0.85%和0.95%。",
+"en": "Describes the FinSim4-ESG shared task on ESG taxonomy enrichment and sustainable sentence prediction, summarizing participating teams and winning accuracy.",
+"date": "2026-12-23"
+},
+"v:fredsembenchevaluatingsemanticreliabilityinllmaccesstomacroeconomicdata": {
+"tz": "FRED-SemBench：评测大模型获取宏观经济数据时的语义可靠性",
+"zh": "提出 FRED-SemBench，评测大模型调用美联储经济数据库（FRED）宏观数据时的语义可靠性，区分检索失败与语义取数失败。论文还实现了本体语义层 Iris，把用户意图绑定到数据序列、单位和时间口径。试点结果显示，直接检索提高了数值回答能力，却降低了拒答与澄清能力。",
+"en": "Introduces FRED-SemBench, a candidate 200-question benchmark testing whether LLMs select correct macroeconomic series, units and timing, with an ontology layer improving strict accuracy.",
+"date": "2026-12-23"
+},
+"v:fromcreditworthinesstotrustworthinesswithalternativenlpnluapproaches": {
+"tz": "从信用可得性到可信度：替代性自然语言处理与理解方法",
+"zh": "讨论如何借助自然语言处理与自然语言理解方法，为缺乏银行信用记录的人群提供金融服务。文章指出，基于收入和支出等金融信息的传统统计方法，会把新兴市场中大量没有银行记录的人排除在外。作者回顾了现有及创新的自然语言方法，认为它们可以在不泄露借款人隐私的前提下支持较好的风险量化。",
+"en": "Reviews NLP and NLU approaches for credit risk assessment of unbanked borrowers in emerging markets, aiming to move from creditworthiness to trustworthiness without privacy loss.",
+"date": "2026-12-23"
+},
+"v:fromearningscallstoinvestmentreportsevaluatingrolebasedmultiagentllmsystems": {
+"tz": "从财报电话会议到投资报告：基于角色的多智能体大模型系统评估",
+"zh": "传统金融分析难以应对日益增长的非结构化数据。研究提出一个由分析师、撰稿人与编辑三类角色构成的多智能体系统，并配以财务数据检索和情感分析工具。通过在Prolific平台上的大规模人工评估，系统在十二个评估系统中具有竞争力，在实用性方面表现突出；自动评估中，系统大多数情况下优于专业分析师报告。",
+"en": "Proposes a role-based multi-agent LLM system with Analyst, Writer and Editor agents that outperforms professional analyst reports in most automatic evaluations.",
+"date": "2026-12-23"
+},
+"v:fromstockpredictiontofinancialrelevancerepurposingattentionweightstoassessnewsrelevancewithoutmanualannotations": {
+"tz": "从股价预测到金融相关性：复用注意力权重评估新闻相关度（无需人工标注）",
+"zh": "研究如何自动识别与金融相关的新闻，且不依赖人工标注的训练数据。方法复用一个用于股价预测的神经网络的注意力权重，为每条新闻标题打出相关性分数。在美国四个最相关股指和1.5M条新闻标题上的实验显示，该方法能把相关新闻排在前列，且分数与股价预测的准确率呈正相关。",
+"en": "Repurposes attention weights from a stock price prediction network to score news headline relevance without manual labels, on four US stock indices and 1.5M headlines.",
 "date": "2026-12-23"
 },
 "v:globalmergerarbitrageforecastingwithlanguagemodels": {
@@ -10107,10 +10581,214 @@
 "en": "Presents a language-model system that forecasts outcomes of announced mergers, reducing class-balanced Brier score to 0.151 on more than 400 out-of-sample deals.",
 "date": "2026-12-23"
 },
+"v:gptsignalgenerativeaiforsemiautomatedfeatureengineeringinthealpharesearchprocess": {
+"tz": "GPT-Signal：用于Alpha研究流程中半自动特征工程的生成式AI",
+"zh": "Alpha研究通过构造超额收益的信号辅助交易决策，特征工程是其中的关键步骤，但耗时费力。作者提出利用GPT-4生成具有收益预测能力的公式化Alpha因子，使Alpha挖掘成为半自动过程，从而节省投资者和交易员的时间与精力。",
+"en": "Uses GPT-4 to generate return-predictive formulaic alphas, turning alpha mining into a semi-automated feature engineering process for traders.",
+"date": "2026-12-23"
+},
 "v:healthcareinsurancefrauddetectionviacontinualfiedlervectorgraphmodel": {
 "tz": "ConFVG：用于医疗保险欺诈检测的持续Fiedler向量图模型",
 "zh": "研究标签稀缺且欺诈模式随时间变化的医疗保险欺诈检测问题。作者提出ConFVG框架，包括由Fiedler向量引导的图自编码器（用于在无标签情况下识别结构异常节点），以及子图注意力融合模块和Mean Teacher机制，以适应新型欺诈并防止遗忘。在真实医疗欺诈数据集上，该模型在低标签和分布漂移场景中优于基线。",
 "en": "Proposes ConFVG, a continual graph model that pairs a Fiedler-vector autoencoder with Mean Teacher updates to detect healthcare insurance fraud under label scarcity and drift.",
+"date": "2026-12-23"
+},
+"v:helpingcustomersindistressanllmpoweredagentthatconversesprobesandroutes": {
+"tz": "帮助陷入困境的客户：一个通过对话、追问并分派案件的大模型智能体",
+"zh": "为银行的欺诈、诈骗和争议交易报告开发了一个面向客户的大模型分诊智能体，它通过多轮对话追问信息，并依据政策把案件分派给合适的专业团队。作者用合成的数字客户对历史案例进行评测，分类准确率提高了 30.6%。专家报告对该系统的满意度较高。",
+"en": "Develops an LLM triage agent that asks follow-up questions and routes bank fraud reports, improving classification accuracy by 30.6% on historical cases in synthetic evaluation.",
+"date": "2026-12-23"
+},
+"v:hiddenbelowthelandingpagetrackinglinkedpagesandrelationcentereddomsummariesforfinancialphishingdetection": {
+"tz": "藏在落地页之下：面向金融钓鱼检测的链接页面追踪与关系中心 DOM 摘要",
+"zh": "针对韩语金融钓鱼网站，提出站点级检测流程：不仅检查首页，还追踪页面中的链接，并让大模型读取以关系为中心的 DOM 摘要。在 70 个经人工核验的首页上，摘要使 Gemini 2.5 Flash-Lite 的 F1 从 0.621 提升到 0.925。在六个站点的案例中，数据收集行为只在链接页面中被发现。",
+"en": "Presents a site-level phishing detection workflow that tracks linked pages and relation-centered DOM summaries, raising one Gemini model's F1 from 0.621 to 0.925 on 70 pages.",
+"date": "2026-12-23"
+},
+"v:hitssbdatthefinsbdtaskmachinelearningvsrulebasedsentenceboundarydetection": {
+"tz": "HITS-SBD参加FinSBD任务：机器学习与基于规则的句子边界检测对比",
+"zh": "介绍两种提交至FinSBD-2019共享任务的句子边界检测方法：一种是基于TF-IDF上下文窗口的有监督机器学习方法，另一种是无监督的规则方法。由于规则方法在开发集上效果更好，作者提交了该方法，在英文测试中，句子起始边界和结束边界的F值分别为0.80和0.86。",
+"en": "Compares a supervised TF-IDF classifier with an unsupervised rule-based method for FinSBD sentence boundary detection, submitting the rule method with F scores 0.80 and 0.86.",
+"date": "2026-12-23"
+},
+"v:hkesgatthemlesgtaskexploringtransformerrepresentationsformultilingualesgissueidentification": {
+"tz": "HKESG参加ML-ESG任务：探索用于多语言ESG议题识别的Transformer表示",
+"zh": "作者报告了FinSim4-ESG共享任务（英语和法语多语言ESG议题识别）的实验。ESG报告是负责任投资者的重要参考，因此自动识别其中的ESG议题具有实际价值。实验表明，即使是在多语言数据上训练的简单分类器，只要使用跨语言Transformer表示，也能在该任务上取得较强的表现。",
+"en": "Reports experiments on FinSim4-ESG multilingual ESG issue identification, showing simple classifiers on cross-lingual Transformer representations achieve strong performance.",
+"date": "2026-12-23"
+},
+"v:howllmfinancialagentsrespondtostatedaffectdependsontheirassignedrole": {
+"tz": "金融大模型智能体对所陈述情绪的反应取决于其角色设定",
+"zh": "检验金融大模型智能体在看到事实、预测和建议相同、仅结尾情绪表述不同的报告时，回应是否变化。结果显示，高唤醒语气会提高读者的语言唤醒度，并改变其他智能体的用语。但行为效应不稳定：在主模型中，警示语气降低了对买入和卖出建议的遵从度，在另外两个模型族中则未检测到相应效应。",
+"en": "Tests whether financial LLM agents change responses to reports differing only in an affect sentence, finding linguistic shifts robust while recommendation effects vary across models.",
+"date": "2026-12-23"
+},
+"v:humanagreementandreturnassociationarenotinterchangeablecriteria": {
+"tz": "人工一致性与收益关联并非可互换的标准",
+"zh": "比较了五种情感分析工具（包括 VADER、Loughran–McDonald 和 FinBERT）与人工标注的一致性，以及它们与异常股价收益的关联。研究使用 2002 至 2025 年证券集体诉讼相关的 70,500 条 X（原 Twitter）消息。结果显示，人工一致性与预测能力并不等同：在常规抽样下，一致性更接近同日关联而非次日领先。",
+"en": "Shows that human agreement with sentiment tools does not guarantee predictive ranking, using 70,500 X messages linked to abnormal stock returns in securities class actions.",
+"date": "2026-12-23"
+},
+"v:hxfinatfineval2026precisionanchoredanswerrefinementandmultimodelevidenceselectionformultilingualfinancialquestionanswering": {
+"tz": "HX-Fin 参加 FinEval 2026：精确锚定的答案精炼与多模型证据选择",
+"zh": "该系统参加多语言金融问答任务，采用免训练的模块化流程，把答案生成与证据选择分开。答案模块先用成对选择建立高精度核心，再综合多个候选视图补充内容，并通过删减无依据论断修正。在 76 个样本上，由评分大模型按 0–4 分评判，成对选择把平均答案分从 2.316 提高到 2.540。",
+"en": "Presents a training-free modular pipeline for multilingual financial QA that separates answer and evidence generation, raising average judged answer score from 2.316 to 2.540.",
+"date": "2026-12-23"
+},
+"v:isdomainadaptationworthyourinvestmentcomparingbertandfinbertonfinancialtasks": {
+"tz": "领域适应是否值得投入？在金融任务上比较BERT与FinBERT",
+"zh": "研究金融领域预训练模型是否值得投入，比较通用BERT与金融领域的FinBERT在多种金融文本处理任务上的表现。研究发现，从原始模型继续预训练的效果优于从零开始进行领域预训练，后者看起来效果较差。",
+"en": "Compares continual pretraining of BERT for finance with domain-specific pretraining from scratch across financial text tasks, finding continual pretraining more beneficial.",
+"date": "2026-12-23"
+},
+"v:itstimetoreasonannotatingargumentationstructuresinfinancialearningscallsthefinargdataset": {
+"tz": "It's Time to Reason：金融业绩说明会中论证结构的标注，FinArg数据集",
+"zh": "研究问题是如何对金融业绩说明会文字记录中的论证、论证成分及其关系进行标注，以支持金融文本推理。作者以论证理论为基础设计标注方案，由四名标注员对136份文档开展人工标注，论证成分与论证关系的标注者一致性分别为0.70与0.81。最终发布了804份文档组成的语料及标注指南。",
+"en": "Presents FinArg, an argumentation annotation scheme and a corpus of 804 earnings call documents, with guidelines publicly released for finance and argumentation research.",
+"date": "2026-12-23"
+},
+"v:jetsonsatthefineval2026minimalpairaugmentationandlabelroutedensemblingforgreekandjapanesefinancialnlp": {
+"tz": "Jetsons 参加 FinEval 2026：希腊语与日语金融自然语言处理的最小配对增强与标签路由集成",
+"zh": "该系统参加 FinEval 2026 的希腊语金融实体识别和日语隐性承诺识别两个子任务。针对只有约 400 和 253 条标注样本的小数据，作者按错误多样性选择模型，并按标签路由组合。日语任务使用最小配对数据增强，风格匹配贡献最大（+0.17）。排行榜上实体 F1 为 0.8879，准确率为 0.8571。",
+"en": "Describes Jetsons' FinEval 2026 system using label-routed ensembles and minimal-pair augmentation, reaching 0.8879 entity F1 on Greek NER and 0.8571 accuracy on Japanese.",
+"date": "2026-12-23"
+},
+"v:jetsonsatthefinnlp2022eraitaskbertchineseformininghighmppposts": {
+"tz": "Jetsons参加FinNLP-2022 ERAI任务：使用中文BERT挖掘高MPP帖子",
+"zh": "研究问题是在ERAI共享任务的成对比较子任务中，判断两条金融观点哪一条能带来更高的最大潜在收益（MPP）。方法是使用中文BERT模型对观点对进行预测，准确率为62.07%。作者还分析了该方法在MPP与最大损失（ML）问题上的表现，以及其优于其他模型的原因。",
+"en": "Uses a Chinese BERT model to compare pairs of investor posts, reporting 62.07% accuracy in predicting which post yields a higher maximal potential profit.",
+"date": "2026-12-23"
+},
+"v:jetsonsatthefinnlp2023usingsyntheticdataandtransferlearningformultilingualesgissueclassification": {
+"tz": "Jetsons参加FinNLP-2023：利用合成数据与迁移学习进行多语言ESG议题分类",
+"zh": "作者介绍了Jetsons团队在多语言ESG议题识别任务中的方法，即将新闻文章划分到相应的ESG议题。英文和法文文章上，作者使用合成数据对多语言BERT进行单标签分类微调；中文文章上，则利用迁移学习借助多语言训练数据。其方法在法语上获第一名，在英语和中文上均获第五名。",
+"en": "Fine-tunes multilingual BERT on synthetic data for English and French ESG issue classification and uses transfer learning for Chinese, ranking first in French.",
+"date": "2026-12-23"
+},
+"v:jetsonsatthefinnlp2025earnings2insightspersuasiveinvestmentreportgenerationusingsingleandmultiagentframeworks": {
+"tz": "Jetsons在FinNLP-2025 Earnings2Insights中的报告：单智能体与多智能体框架",
+"zh": "研究提出四种基于ReAct范式的智能体框架，包括两个单智能体和两个模块化多智能体系统，用于Earnings2Insights共享任务的报告生成。多智能体框架通过反馈智能体迭代改进报告，并引入集成六项指标的大模型评判框架。集成方法的人工评估平均金融准确率为0.571（第3名），平均李克特分为5.90（第2名），可读性排名第1。",
+"en": "Presents four ReAct-based single- and multi-agent systems for Earnings2Insights, with an ensemble reaching 0.571 financial accuracy and ranking first in readability.",
+"date": "2026-12-23"
+},
+"v:knowledgeinformedsustainabilitydetectionfromshortfinancialtexts": {
+"tz": "基于知识增强的短金融文本可持续性检测",
+"zh": "研究问题是如何自动判断短金融文本中的句子属于可持续还是不可持续，这对负责任投资中的ESG分析有现实意义。方法是提出一种基于知识的潜在异构表示，融合分类体系与知识图谱中的知识以及多种文档表示，并比较分类器集成与表示层融合策略。作者认为该方法优于传统文档表示，准确率具有竞争力，但与最佳成绩仍有差距。",
+"en": "Proposes knowledge-based latent representations combining taxonomies, knowledge graphs and document embeddings to classify sustainability in short financial sentences.",
+"date": "2026-12-23"
+},
+"v:l3itcatthefinllmchallengetaskquantizationforfinancialtextclassificationsummarization": {
+"tz": "L3iTC在FinLLM挑战赛中的应用：面向金融文本分类与摘要的量化方法",
+"zh": "作者参加FinLLM挑战赛2024，分别处理金融文本分类与金融文本摘要两项任务。方法上采用4位量化与LoRA微调大语言模型，加快了微调速度，并使模型能在低显存GPU上运行。其模型在分类任务上以F1-score 0.7543获第三名，在摘要任务中获第六名。",
+"en": "Fine-tunes LLMs with 4-bit quantization and LoRA for financial text classification and summarization, ranking third in classification with an F1-score of 0.7543.",
+"date": "2026-12-23"
+},
+"v:langkgatthefineval2026answercontractknowledgeoverinstructionengineering": {
+"tz": "LangKG 参加 FinEval 2026：答案约定知识优先于指令工程",
+"zh": "该系统参加 FinEval 2026 的多语言金融问答子任务，针对 SEC 财报与五种语言新闻的对齐问题，提出答案约定策略，约束证据边界、数值保留、报告期区分和无法回答时的处理。作者用思维链验证与提示词集成两种生成方式实现该策略，集成方案在训练集上的 ROUGE-1 F1 由 0.41 提高到 0.49。排行榜得分为 0.324，15 支队伍中排第 11。",
+"en": "Describes an answer-contract prompting strategy with ensembling for multilingual financial QA, reaching 0.324 ROUGE-1 F1 and ranking eleventh of fifteen teams.",
+"date": "2026-12-23"
+},
+"v:langkgatthefinnlp2025earnings2insightstaskadaptivellmstogeneratehumanpersuasiveinvestmentreports": {
+"tz": "LangKG在FinNLP 2025 Earnings2Insights中的参赛系统：面向人工说服的任务自适应大模型",
+"zh": "研究针对FinNLP 2025共享任务Earnings2Insights，提出两阶段框架，先从电话会议文字稿中分析投资相关情绪与人格特征，再结合认知推理框架由大模型生成准确且有说服力的报告。在人工评估的平均李克特分中，该系统在12支队伍中排名第1，在自动评估中排名第2。",
+"en": "Presents a two-stage LLM framework for Earnings2Insights that ranked 1st of 12 teams on human Likert scores and 2nd on automated scores.",
+"date": "2026-12-23"
+},
+"v:ldppatthefinnlp2022eraitaskdeterminantalpointprocessesandvariationalautoencodersforidentifyinghighqualityopinionsfromapoolofsocialmediaposts": {
+"tz": "LDPP参加FinNLP-2022 ERAI任务：用行列式点过程与变分自编码器从社交媒体帖子中筛选高质量观点",
+"zh": "研究问题是从大量投资相关的社交媒体帖子中，找出最可能带来较高最大潜在收益（MPP）、较低最大损失的优质观点。方法是结合行列式点过程（DPP）与变分自编码器（VAE）进行帖子筛选。实验表明，该方法筛选出的帖子质量优于随机选择，并且潜变量建模进一步提高了所选帖子的质量。",
+"en": "Selects high-quality investment posts using determinantal point processes and variational autoencoders, outperforming random selection in the ERAI task.",
+"date": "2026-12-23"
+},
+"v:learningbetterintentrepresentationsforfinancialopenintentclassification": {
+"tz": "面向金融开放意图分类的更优意图表示学习",
+"zh": "研究问题是银行等金融机构的虚拟客服如何识别训练中未出现过的开放意图。方法是对意图表示进行两类监督预训练，即前缀微调与仅微调大语言模型的最后一层，并以此改进自适应决策边界（ADB）方法。在Banking77等基准上，准确率比此前最优的ADB方法高出1.63%至2.07%，且仅增加0.1%的可训练参数。",
+"en": "Improves open intent classification for banking virtual agents by pre-training intent representations with prefix tuning and last-layer fine-tuning, adding only 0.1% parameters.",
+"date": "2026-12-23"
+},
+"v:leveragingbertlanguagemodelsformultilingualesgissueidentification": {
+"tz": "利用BERT语言模型进行多语言ESG议题识别",
+"zh": "作者探索了多种借助BERT语言模型对新闻文档进行35类ESG议题分类的策略。结果显示，RoBERTa分类器是效果较好的方法之一，在英语测试集上获第二名，在法语测试集上与他人并列第五名。针对中文，作者基于SVM的二分类模型在测试集上获得第二名。",
+"en": "Compares BERT-based classifiers for 35-label multilingual ESG news classification; RoBERTa ranks second on English and an SVM model ranks second on Chinese.",
+"date": "2026-12-23"
+},
+"v:leveragingberttoimprovethefearsindexforstockforecasting": {
+"tz": "利用BERT改进FEARS指数以预测股票走势",
+"zh": "研究如何改进反映投资者关注与情绪的FEARS指数，以提高股票收益预测能力。作者利用BERT刻画FEARS搜索词的语义，并将改进后的指数输入自注意力深度学习模型，预测股票收益率。与基线方法相比，该方法显示出实际应用价值。",
+"en": "Enhances the FEARS search-term index with BERT semantics and feeds it to a self-attention model, showing practical gains over baseline stock return forecasts.",
+"date": "2026-12-23"
+},
+"v:leveragingcontrastivelearningwithbertforesgissueidentification": {
+"tz": "利用BERT对比学习进行ESG议题识别",
+"zh": "作者以CheryFS团队参加多语言ESG议题识别的中文赛道，目标是预测每篇新闻对应的ESG标签。方法是将有监督与无监督数据纳入基于MacBERT并经过继续预训练的对比学习框架。该方法在验证集上取得0.412的Micro-F1得分，作者还分析了模型的优化策略。",
+"en": "Applies contrastive learning on a further-pretrained MacBERT to classify Chinese ESG news, reaching a validation Micro-F1 of 0.412 in the multilingual ESG task.",
+"date": "2026-12-23"
+},
+"v:lipiatthefinnlp2022eraitaskensemblingsentencetransformersforassessingmaximumpossibleprofitandlossfromonlinefinancialposts": {
+"tz": "LIPI参加FinNLP-2022 ERAI任务：集成句子转换器评估在线金融帖子的最大潜在收益与损失",
+"zh": "研究问题是从海量在线金融帖子中识别高质量观点，并评估其最大潜在收益（MPP）与最大损失（ML）。方法是集成多种句子转换器（Sentence Transformers）对帖子进行量化。作者指出，与一些在不同指标上表现波动较大的队伍不同，该系统在各项指标上表现稳定。",
+"en": "Ensembles multiple Sentence Transformers to score online financial posts for maximal potential profit and loss, with consistent performance across metrics.",
+"date": "2026-12-23"
+},
+"v:lokimoneylaunderingreportgenerationvialogicaltabletotextusingmetalearning": {
+"tz": "LoKI：基于元学习与逻辑表格到文本生成的洗钱报告自动生成",
+"zh": "反洗钱（AML）报告是金融机构的关键合规义务。作者提出逻辑关键推断（LoKI）方法，利用元学习实现表格到文本的报告生成，可动态选择相关属性、减少属性到取值映射中的幻觉，并能在无需额外训练的情况下纳入新属性。实验显示其优于现有生成方法。",
+"en": "Introduces LoKI, a meta-learning table-to-text method that generates anti-money laundering reports, outperforming existing generative methods for compliance reporting.",
+"date": "2026-12-23"
+},
+"v:maddiesnlpatthefineval2026propositionawaretaggedreasoningforjapaneseimplicitcommunicationrecognition": {
+"tz": "Maddies NLP 参加 FinEval 2026：面向日语隐性交流识别的命题感知标注推理",
+"zh": "该系统参加 FinNLP 2026 的日语金融隐性表达识别任务，采用两阶段流程：先抽取目标命题、语态、行为主体、否定范围、条件和制度依据等证据，再据此重读原文输出标签。在 253 条开发样本上准确率为 60.08%，高于单次调用对照的 56.92%。正式提交版公开集得 14/15，私有集得 33/35。",
+"en": "Describes a two-stage proposition-aware pipeline for Japanese implicit commitment recognition that scores 33 of 35 private items, with compact decomposition beating deeper trees.",
+"date": "2026-12-23"
+},
+"v:marketsignalinjectionadversarialcontextmanipulationofllmpricingagents": {
+"tz": "市场信号注入：大模型定价智能体的对抗性上下文操纵",
+"zh": "提出市场信号注入攻击，在不下达明确指令的情况下，通过改变数值格式、竞争者排序或定性市场评论，操纵大模型定价智能体。作者在模拟的伯川德双寡头与三寡头市场中测试了九个开放权重模型和三个闭源模型，情绪类攻击造成的行为偏移最大，并会影响其他企业的利润和消费者剩余。",
+"en": "Introduces market signal injection, showing that formatting and sentiment cues without explicit instructions shift LLM pricing agents' behaviour in simulated Bertrand markets.",
+"date": "2026-12-23"
+},
+"v:metapromptingforanalystreportgenerationturningearningscallsintoinvestmentguidance": {
+"tz": "分析师报告生成的元提示：将财报电话会议转化为投资指引",
+"zh": "研究介绍团队DataLovers参加FinNLP @ EMNLP-2025 Earnings2Insights共享任务的方法。系统采用智能体提示，让大模型分别扮演财务、情绪和战略分析师，生成日、周、月三个周期的结构化投资报告，并通过自我反思模块增强事实依据。官方评估中，该系统在金融决策准确率上排名第2，人工评估排名第6。",
+"en": "Describes Team DataLovers' agentic prompting system, which ranked 2nd in financial decision accuracy on Earnings2Insights with role-based analyst personas.",
+"date": "2026-12-23"
+},
+"v:mhiranoatthefinsbdtaskpointwisepredictionbasedonmultilayerperceptronforsentenceboundarydetection": {
+"tz": "mhirano参加FinSBD任务：基于多层感知机的逐点预测句子边界检测",
+"zh": "提出一种用于句子边界检测的逐点预测方法，将其与原创词嵌入方法和三层感知机结合，判断目标词是否为句子的起始或结束。通过集成多组参数的模型，测试数据上英文与法文的平均F1分别为0.88和0.84，最终提交结果为英文0.84、法文0.86。作者同时构建了基于规则的基线模型，该方法在所有指标上均优于基线。",
+"en": "Proposes pointwise prediction with a three-layer perceptron and ensembling for FinSBD sentence boundary detection, outperforming a rule-based baseline on all indices.",
+"date": "2026-12-23"
+},
+"v:mirceaandreirazvanatthefineval2026aunifiedpromptingapproachformultilingualfinancialqa": {
+"tz": "Mircea Andrei Razvan 参加 FinEval 2026：多语言金融问答的统一提示方法",
+"zh": "该系统参加 FinNLP 2026 的多语言金融问答子任务，要求依据财务报表证据与新闻，回答四类模板问题。作者使用 Qwen3-VL-30B-A3B-Instruct 模型，采用模板感知的统一生成调用，减少了证据字段为空的情况。数字格式、期间表述等约定则用规则后处理强制执行。正式测试集 ROUGE-1 F1 为 36.53%。",
+"en": "Describes a unified-prompt pipeline with rule-based post-processing for multilingual financial QA, reaching 36.53% ROUGE-1 F1 on the official test set.",
+"date": "2026-12-23"
+},
+"v:modelagnosticmetalearningfornaturallanguageunderstandingtasksinfinance": {
+"tz": "模型无关元学习在金融自然语言理解任务中的应用",
+"zh": "金融领域标注数据少、专业语言特殊，直接微调容易过拟合。作者研究模型无关元学习（MAML）在低资源金融自然语言理解任务中的表现，覆盖GLUE、SNLI、SciTail、Financial PhraseBank等多类任务，以及基于推特文本的股价预测任务。实验显示该方法能快速适应低资源场景，并取得当前最优结果。",
+"en": "Applies model-agnostic meta-learning to low-resource financial NLU tasks, including GLUE, Financial PhraseBank and tweet-based stock prediction, reporting state-of-the-art results.",
+"date": "2026-12-23"
+},
+"v:multiagentcollaborationforinvestmentguidanceearnings2insightsreportgeneration": {
+"tz": "投资指引的多智能体协作：Earnings2Insights报告生成",
+"zh": "研究提出一个从财报电话会议文字稿生成分析师报告的多智能体大模型框架，由撰写、分析、心理、编辑与客户五类智能体迭代起草和修改报告。系统还整合利润表、资产负债表和现金流量表等外部公司数据，生成五部分的标准化报告。共享任务中，系统（SI4Fin）获得最高的自动李克特分，并在与专业分析师报告的胜率上位居前列。",
+"en": "Presents a five-agent LLM framework, SI4Fin, that adds external financial statements to earnings-call transcripts and achieves the top automatic Likert score in Earnings2Insights.",
+"date": "2026-12-23"
+},
+"v:multilingualesgissueidentification": {
+"tz": "多语言ESG议题识别任务",
+"zh": "作者介绍了在FinNLP-2023研讨会上实施的多语言ESG议题识别（ML-ESG）共享任务。该任务依据MSCI ESG评级方法，要求系统将新闻分类到35个关键ESG议题，并识别目标公司及其所属行业，因为各议题的权重因行业而异。论文概述了数据集、方法和参赛者表现。",
+"en": "Overviews the ML-ESG shared task at FinNLP-2023, where systems classify news into 35 MSCI ESG issues and identify the target company and its industry.",
+"date": "2026-12-23"
+},
+"v:mxxfinsim3anlstmbasedapproachwithcustomwordembeddingsforhypernymdetectioninfinancialtexts": {
+"tz": "MXX@FinSim3：基于LSTM与定制词嵌入的金融文本上位词检测",
+"zh": "介绍MXX团队参加FinSim3共享任务的方法，该任务涉及金融文本中的术语分类。方法采用经过规范预处理并扩大训练语料范围的领域词嵌入，训练堆叠循环神经网络处理完整的词序列，而不是对平均词向量训练浅层分类器。官方结果显示，这些改进相比基线有显著提升，并优于其他所有参赛算法。",
+"en": "Presents an LSTM-based FinSim3 hypernym detection system with custom domain embeddings and stacked recurrent layers, reported to outperform all competing systems.",
 "date": "2026-12-23"
 },
 "v:nasdaqnormalizedobservationspacedynamicsaugmentedqlearning": {
@@ -10119,10 +10797,52 @@
 "en": "Proposes NASDAQ, an observation-predictive Q-learning framework with a normalized observation space that balances reconstruction losses across low- and high-dimensional inputs.",
 "date": "2026-12-23"
 },
+"v:naturallanguageinferenceasajudgedetectingfactualityandcausalityissuesinlanguagemodelselfreasoningforfinancialanalysis": {
+"tz": "以自然语言推理作为评判者：检测金融分析中语言模型自我推理的事实与因果错误",
+"zh": "语言模型在金融分析中可能产生幻觉事实和非因果推理路径，进而带来风险。研究采用自然语言推理（NLI）范式检测模型推理要点中的事实与因果错误，并基于领域专家标注的数据集进行评估。结果显示，无论以预训练编码器还是大模型为骨干，NLI都具有统计显著的检测能力；大模型存在自评偏差，而微调能有效减轻这一偏差。",
+"en": "Uses natural language inference as a judge to detect factual and causal errors in LLM self-reasoning for financial analysis, with fine-tuning reducing self-evaluation bias.",
+"date": "2026-12-23"
+},
 "v:neuralpseudolabeloptimismforthebankloanproblem": {
 "tz": "银行贷款问题中的神经伪标签乐观方法",
 "zh": "研究一类分类问题，典型例子是银行放贷：放贷方只能观察到已发放贷款的还款结果，模型可能因此陷入自我实现的错误判断。作者提出神经伪标签乐观方法（PLOT），为当前决策点添加乐观伪标签并训练深度神经网络，在三个基准问题上取得有竞争力的结果。作者还在若干假设下证明了对数级的后悔（regret）保证。",
 "en": "Proposes Pseudo-Label Optimism, a deep-network method that adds optimistic labels to decision points to avoid self-fulfilling errors in selective-label classification.",
+"date": "2026-12-23"
+},
+"v:nextyearbankruptcypredictionfromtextualdatabenchmarkandbaselines": {
+"tz": "基于文本数据的次年破产预测：基准与基线模型",
+"zh": "研究问题是如何利用非结构化文本数据预测企业次年是否破产，并解决缺乏统一基准数据与评估策略的问题。作者提出了基于新旧数据集的基准，评估了多种经典与神经网络基线模型。结果显示，基于静态领域词向量的轻量级词袋模型表现出意想不到的好结果，尤其是在纳入多年文本时。",
+"en": "Introduces a benchmark for predicting next-year bankruptcy from textual data, finding that a lightweight bag-of-words model with in-domain word vectors performs well.",
+"date": "2026-12-23"
+},
+"v:nlpforcrowdfundingsuccesspredictionasystematicmappingreviewexposesanunderexploredequitydomain": {
+"tz": "面向众筹成功预测的自然语言处理：系统映射综述及未充分研究的股权领域",
+"zh": "这项系统映射综述考察用自然语言处理预测众筹成功的研究。作者使用自动化数据库检索与双重大模型筛选，从 726 篇去重后的论文中纳入 49 项直接对众筹项目文本应用 NLP 的研究。仅有一项研究直接使用美国 Reg CF 众筹文本，且只用了可读性指标，现有证据不足以支持普遍结论。",
+"en": "Maps NLP studies of crowdfunding success, finding only one of 49 included studies analysing U.S. Regulation Crowdfunding campaign text directly.",
+"date": "2026-12-23"
+},
+"v:nostockisanislandlearninginternalandrelationalattributesofstockswithcontrastivelearning": {
+"tz": "没有股票是孤岛：利用对比学习学习股票的内在属性与关联属性",
+"zh": "研究问题是如何学习能够代表个股特征的分布式向量（股票嵌入），同时刻画个股的时间不变属性及其与市场的关联走势。方法是基于财经新闻和交易数据，设计多个对比学习训练目标，以分离长期信息与暂时信息。组合优化实验表明，该方法能从多种数据源中提取较为全面的股票信息。",
+"en": "Learns stock embeddings that separate internal and relational attributes via contrastive learning on financial news and transactions, evaluated on portfolio optimization.",
+"date": "2026-12-23"
+},
+"v:nuigatthefinsbdtasksentenceboundarydetectionfornoisyfinancialpdfsinenglishandfrench": {
+"tz": "NUIG参加FinSBD任务：面向英法语金融PDF噪声文本的句子边界检测",
+"zh": "介绍一种从无结构词元列表中提取完整句子的边界检测方法，适用于英语和法语金融PDF文件。方法基于语言模型与序列分类器的组合。结果显示，法语任务的F1值为0.855，团队排名第3；英语任务的F1值为0.91，团队排名第5。",
+"en": "Describes a language model and sequence classifier for sentence boundary detection in English and French financial PDF text, placing 3rd in French and 5th in English.",
+"date": "2026-12-23"
+},
+"v:onachatbotconductingavirtualdialogueinfinancialdomain": {
+"tz": "金融领域虚拟对话聊天机器人演示",
+"zh": "演示了一个个人理财领域的聊天机器人，它把从文档中抽取并筛选出的文本自动生成为虚拟对话形式的内容。用户给出初始查询后，系统检索文档、提取主题并按相互冲突的观点聚类，再请用户选择与其观点最相关的一类，最后以虚拟对话的形式呈现该类内容。",
+"en": "Demonstrates a personal finance chatbot that answers queries with virtual dialogues generated from documents, organizing topics into clusters of conflicting viewpoints.",
+"date": "2026-12-23"
+},
+"v:oneadvisormanyfaceshowuserpersonasshapellmstockrecommendations": {
+"tz": "同一位顾问，多副面孔：用户画像如何影响大模型的股票推荐",
+"zh": "审计了六个大模型在股票组合推荐中是否因用户画像而区别对待，共使用 2,396 条单轮查询。结果显示，低尽责性画像会使推荐组合的波动率提高 10–25%、贝塔系数提高 40–96%，而资本规模基本被忽略，即与适当性原则相背离。神经质效应在不同厂商间方向不一，说明模型内化的是各自的刻板印象。",
+"en": "Audits LLM stock recommendations for persona effects, finding low conscientiousness raises portfolio volatility by 10–25% while capital size is largely ignored.",
 "date": "2026-12-23"
 },
 "v:onlineportfolioselectionwithmlpredictions": {},
@@ -10132,25 +10852,397 @@
 "en": "Proposes CV-UCB and CV-TS Bayesian optimization algorithms for maximizing conditional value-at-risk of black-box functions, with a no-regret guarantee for CV-UCB.",
 "date": "2026-12-23"
 },
+"v:overviewofthefinnlp2022eraitaskevaluatingtherationalesofamateurinvestors": {
+"tz": "FinNLP-2022 ERAI共享任务综述：评估业余投资者的投资理由",
+"zh": "研究问题是从社交平台中筛选出能带来更高收益的投资观点。ERAI共享任务吸引了19支注册团队，其中9支提交了最终结果，8支提交了方法论文。讨论的方向包括提示学习、微调、翻译系统比较以及定制神经网络结构。作者提供了任务设置、数据统计、参赛结果及细粒度分析。",
+"en": "Summarizes the FinNLP-2022 ERAI shared task on ranking amateur investors' opinions by expected profit, covering nineteen registered teams and diverse methods.",
+"date": "2026-12-23"
+},
+"v:perceivedprofessionalisminfinancialinquiryaninterpretableandempiricallygroundedlinguisticmodelingoftextualpreference": {
+"tz": "金融问答中专业性感知的可解释语言建模：基于文本偏好的研究",
+"zh": "研究探讨在财报电话会议问答语境中，能否用计算方法对感知专业性进行建模，以及非专家的偏好能否作为标注依据。作者构建了由真实与合成问题组成的混合数据集，并使用可解释的语言学特征进行回归与分类实验。结果显示，这些特征能有效捕捉评估者偏好，使简单模型优于纯文本模型和大模型基线。",
+"en": "Models perceived professionalism in financial Q&A with interpretable linguistic features that match evaluator preferences and outperform LLM baselines.",
+"date": "2026-12-23"
+},
+"v:pioatthefineval2026anopenrouterapipipelineformultilingualfinancialunderstanding": {
+"tz": "PIO 参加 FinEval 2026：面向多语言金融理解的 OpenRouter 接口流水线",
+"zh": "该系统参加 FinEval 2026 的三个子任务，全部通过 OpenRouter 调用 meta-llama/llama-3.3-70b-instruct 模型，并结合提示词、高精度规则和模式约束。公开排行榜上，希腊语实体微平均 F1 为 0.9748，日语隐性表达准确率为 0.9333，多语言金融问答 ROUGE-1 为 1.0000。作者指出简单的后处理修正在第一子任务上带来较大提升。",
+"en": "Presents PIO's FinEval 2026 pipeline using Llama-3.3-70B via OpenRouter with rules and schema constraints, reporting 0.9748 public micro-F1 on Greek NER.",
+"date": "2026-12-23"
+},
+"v:plutoadeeplearningbasedwatchdogforantimoneylaundering": {
+"tz": "Pluto：用于反洗钱的深度学习负面新闻筛查系统",
+"zh": "针对银行反洗钱工作中人工筛查负面新闻耗时费力的问题，提出了Pluto系统。该系统采用分布式、可扩展的批处理架构，结合深度学习自然语言处理技术，完成文本预处理、段落嵌入和聚类，并为从业人员提供带关键词与相似度的聚类结果。作者报告，该系统使负面新闻筛查的工作量减少了67%。",
+"en": "Presents Pluto, a scalable deep-learning NLP system that clusters negative news for banks' anti-money laundering screening, reporting a 67% reduction in effort.",
+"date": "2026-12-23"
+},
+"v:polyucbscfaatthefinsbdtasksentenceboundarydetectionoffinancialdatawithdomainknowledgeenhancementandbilingualtraining": {
+"tz": "PolyU_CBS-CFA参加FinSBD任务：领域知识增强与双语训练的句子边界检测",
+"zh": "介绍PolyU_CBS-CFA团队参加FinSBD任务的系统，该任务针对扫描版金融招股说明书进行英法双语句子边界检测。系统融合标点、数字、大小写、缩写、字母和词性标注等特征，分别采用随机森林分类器与神经网络，并通过从测试数据中提取关键词词典进行规则验证。英文赛道的F1均值为0.835，法文为0.86。",
+"en": "Describes a bilingual sentence boundary detection system with random forest and neural classifiers and knowledge enrichment, reporting F1-means of 0.835 (English) and 0.86 (French).",
+"date": "2026-12-23"
+},
+"v:predictinggmestockpricemovementusingsentimentfromredditrwallstreetbets": {
+"tz": "利用r/wallstreetbets论坛情绪预测GME股价走势",
+"zh": "研究如何利用Reddit论坛r/wallstreetbets的帖子情绪，预测GameStop（GME）股票每日价格的涨跌方向。作者使用VADER进行情感分析，并结合word2vec与BERT语义表示，比较了传统机器学习与深度学习等多类分类模型。",
+"en": "Predicts the daily direction of GME stock price movements from r/wallstreetbets sentiment, combining VADER, word2vec and BERT features with several classifiers.",
+"date": "2026-12-23"
+},
+"v:preliminarystudyonllmasajudgeevaluationofcausalmechanismexplanationsinfinancialnewsanditsbiasanalysis": {
+"tz": "金融新闻因果机制解释的大模型裁判式评估与偏差分析",
+"zh": "研究针对生成式金融新闻中股价变动因果解释的评估难题，提出一个无需参考答案的大模型评判框架，从相关性、完整性和经济合理性三个维度打分。研究以200篇基于中国股市数据生成的文章为样本，比较三种大模型与人工标注的一致性，并未发现统计显著的系统性偏差。结果显示，一致性为中等至较高，完整性一致性普遍高于相关性。",
+"en": "Evaluates LLM judges for causal explanations in generated financial news, finding moderate to high human agreement and no significant systematic bias in the examined data.",
+"date": "2026-12-23"
+},
+"v:privacyenabledfinancialtextclassificationusingdifferentialprivacyandfederatedlearning": {
+"tz": "基于差分隐私与联邦学习的隐私保护金融文本分类",
+"zh": "研究在保护金融数据隐私的前提下训练文本分类模型，应用场景包括客户反馈情感分析、发票实体识别和金融文件分类。作者提出融合差分隐私（DP）与联邦学习（FL）的BERT和RoBERTa文本分类模型，并在Financial Phrase Bank数据集上评估隐私与效用之间的权衡。",
+"en": "Proposes BERT and RoBERTa text classifiers combined with differential privacy and federated learning, evaluating privacy-utility trade-offs on the Financial Phrase Bank dataset.",
+"date": "2026-12-23"
+},
+"v:probingnumericalconceptsinfinancialtextwithbertmodels": {
+"tz": "基于BERT模型的金融文本数值概念探测",
+"zh": "数字是金融文本的重要组成部分，正确理解数字对自动信息抽取至关重要。作者通过有监督与无监督的探测任务，分析不同BERT类模型的嵌入表示在金融数字理解和数值排序上的能力。结果显示，不同训练方式的语言模型各有优势，因此结合其嵌入表示有望在各类任务上获得更稳定的表现。",
+"en": "Probes embeddings of several BERT-based models on financial numeral understanding and value ordering, suggesting that combining them gives more stable task performance.",
+"date": "2026-12-23"
+},
+"v:promptshotsatthefinnlp2022eraitaskpairwisecomparisonandunsupervisedranking": {
+"tz": "PromptShots参加FinNLP-2022 ERAI任务：成对比较与无监督排序",
+"zh": "研究问题是在ERAI共享任务的成对比较与无监督排序两个子任务中评估业余投资者观点。方法包括基于T5-small与OpenAI InstructGPT的指令模型，以及利用多种语言模型和贝叶斯词典的无监督方法。用中文数据少样本训练的InstructGPT在最大损失（ML）成对比较中排名第3，无监督排序的MPP排名为第1至第3名。",
+"en": "Describes PromptShots submissions to the ERAI shared task, combining instruction-based models for pairwise comparison with unsupervised lexicon methods for ranking.",
+"date": "2026-12-23"
+},
+"v:prospectuslanguageandipoperformance": {
+"tz": "招股说明书语言与IPO表现",
+"zh": "研究问题是招股说明书中的语言特征如何影响企业IPO的首日交易表现与撤回概率。研究使用词嵌入技术量化招股说明书中的情感与语言特征，检验相关理论。结果显示，积极、诉讼性与不确定性语言会降低撤回概率，而强模态语言会提高撤回概率；后续申报中强模态语言的频繁或大幅调整，与较小的首日收益相关。",
+"en": "Uses word embeddings to show that positive, litigious and uncertain prospectus language lowers IPO withdrawal probability, while strong modal language raises it.",
+"date": "2026-12-23"
+},
+"v:raccoonrealworldadvancedfinanccialanalysisthroughcomprehensivenaturallanguagedataset": {
+"tz": "RACCOON：面向真实金融分析的综合自然语言认知评测数据集",
+"zh": "作者提出RACCOON基准数据集，评估大语言模型在金融分析中的认知能力。与只检查输出正确性的传统基准不同，它通过规划和推理任务模拟人类思维过程，并将大模型的规划与推理过程与人类分析师比较。研究发现，大模型倾向采用更细致的解题方式，这有时会削弱其通过推理得出结论的能力。",
+"en": "Presents RACCOON, a benchmark testing LLM planning and reasoning in financial analysis against human analysts, finding more detailed but sometimes less conclusive approaches.",
+"date": "2026-12-23"
+},
+"v:rankingenvironmentsocialandgovernancerelatedconceptsandassessingsustainabilityaspectoffinancialtexts": {
+"tz": "ESG相关概念排序与金融文本可持续性评估",
+"zh": "研究问题是两项FinNLP共享任务：对未知术语进行ESG概念排序，并判断金融文本是否具有可持续性。方法是训练基于句子转换器的排序模型，并微调RoBERTa模型进行文本分类。作者所在团队在26支注册团队中，子任务1排名第4，子任务2排名第3。",
+"en": "Ranks ESG concepts with sentence transformers and classifies financial texts as sustainable with fine-tuned RoBERTa in FinNLP-2022 shared tasks.",
+"date": "2026-12-23"
+},
+"v:rationaleclassificationforeducationaltradingplatforms": {
+"tz": "教育性交易平台中的交易理由分类",
+"zh": "针对股票交易模拟教学平台中学生填写的交易理由，提出“有思考的理由”分类问题。作者通过对2,622条理由的定性研究，并结合观察研究发现，记录了外部研究、具体策略或技术分析的理由，与较高的交易素养评价相关。研究使用卷积神经网络（CNN）将标注过程自动化，并与基于简单特征和支持向量机的基线进行比较。",
+"en": "Introduces thoughtful-rationale classification for student trade orders on trading education platforms, automating labels with CNNs over 2,622 rationales.",
+"date": "2026-12-23"
+},
+"v:reducingtokenizerstokensperwordratioinfinancialdomainwithtmufinberttokenizer": {
+"tz": "基于T-MuFin BERT分词器降低金融领域分词器的每词词元数",
+"zh": "多数领域专用BERT模型针对短句设计，默认分词器的每词词元数（fertility）较高时，长文本会超出512个词元的限制。作者提出术语型多语言金融（T-MuFin）BERT分词器，将常见金融术语加入基础词表，使长文本序列的fertility至少降低40%。研究表明，该方法使下游任务微调效果提升约4%。",
+"en": "Extends a BERT tokenizer's vocabulary with common financial terms, reducing token fertility by at least 40% on long texts and improving downstream fine-tuning by about 4%.",
+"date": "2026-12-23"
+},
+"v:regressionawarestatisticallygatedpolicyupdatingforkoreanfinancialllminputguardrails": {
+"tz": "面向韩语金融大模型输入防护的回归感知统计门控策略更新",
+"zh": "金融机构需要防止个人身份信息和对抗性指令进入大模型。研究针对韩语金融大模型输入防护，采用正则、命名实体识别与大模型组成的分级检测级联，并以配对McNemar检验、误报率约束和回归检查决定大模型生成的策略补丁是否接受。在1,000条合成攻击与200条常规请求的受控集上，四轮人工迭代将域内攻击成功率从8.9%降至0.3%。",
+"en": "Proposes regression-aware gating for updating Korean financial LLM input guardrails, cutting in-distribution attack success from 8.9% to 0.3% on a controlled synthetic set.",
+"date": "2026-12-23"
+},
+"v:relevantisnotenoughexpertauditeddecisiongradewebevidenceforfinancialfactverification": {
+"tz": "相关不等于足够：面向金融事实核查的专家审核决策级网络证据",
+"zh": "事实核查系统通常按相关性对网络证据排序，但相关段落未必包含裁决所需的关键事实。研究以150条金融主张对应的750组专家审核的主张—段落配对为数据，比较相关性监督与决策级监督在两种重排序模型上的效果。结果显示，相关配对中66.5%的证据不充分，相关性因此不能可靠替代裁决充分性。",
+"en": "Shows that relevance is an unreliable proxy for verdict sufficiency in financial fact verification, with 66.5% of relevant evidence pairs found insufficient.",
+"date": "2026-12-23"
+},
+"v:revelataatthefinllmchallengetaskimprovingfinancialtextsummarizationbyrestrictedpromptengineeringandfinetuning": {
+"tz": "Revelata参加FinLLM挑战赛：通过受限提示工程与微调改进金融文本摘要",
+"zh": "针对金融标题生成这一文本摘要任务，作者研究了指令复杂度与提示设计对微调指令大模型的影响。研究发现，仅修改提示中助手角色的引导语这一特定部分，就能显著影响生成质量，效果甚至优于基于更复杂指令微调的模型。这说明在训练数据有限时，精心设计提示的特定部分也可能带来明显提升。",
+"en": "Shows that restricting prompt edits to the assistant lead-in phrase during fine-tuning improves financial headline generation, even beating more complex instructions.",
+"date": "2026-12-23"
+},
+"v:samefinancialsdifferentidentityacounterfactualauditofdemographicsensitivityinllmbasedcreditriskscoring": {
+"tz": "财务相同、身份不同：基于LLM的信用风险评分人口统计敏感性反事实审计",
+"zh": "研究考察大模型在信用风险评分中是否对与财务记录无关的人口统计描述作出反应。作者对同一批100份信贷与支票支付档案进行配对反事实审计，每次只改变一个描述词，覆盖性别、教育和国籍，共涉及7个模型变体和3种提示策略。结果显示，教育程度与风险呈单调下降关系，最多使42%的批准或拒绝决定翻转，且模型理由中将教育列为风险因素。",
+"en": "Audits LLM credit-risk scores under paired demographic changes, finding that education descriptors shift risk monotonically and flip up to 42% of decisions.",
+"date": "2026-12-23"
+},
+"v:samemeaningdifferentwordingevaluatingparaphraserobustnessinfinancialnaturallanguageinference": {
+"tz": "同义不同表述：金融自然语言推理中的改写稳健性评估",
+"zh": "研究提出金融自然语言推理数据集FinNLI的改写版本FinNLI-Para，考察模型预测对假设措辞的依赖程度。每条假设生成三个改写句，在11种模型与提示配置下检验预测一致性。结果显示，尽管98.35%的改写保持原有推理标签，模型仍有7.9%至12.3%的改写样本改变了预测，说明金融推理系统对措辞敏感。",
+"en": "Presents FinNLI-Para, a paraphrased financial NLI dataset showing that models change 7.9–12.3% of predictions despite label-preserving rewording.",
+"date": "2026-12-23"
+},
+"v:scriptedhesitationinafinancialcustomerservicechatbotabrazilianportuguesecasestudy": {
+"tz": "金融客服聊天机器人中的脚本化迟疑：一项巴西葡萄牙语案例研究",
+"zh": "研究以一家巴西金融公司约3,000条WhatsApp客服对话为样本，比较客户、人工客服与一个商用脚本化聊天机器人的语言迟疑表现。作者采用基于规则的流程，把会话分析的类型体系改编用于书面聊天，共识别出20,938次模式出现。结果显示，人工客服的迟疑多出现在敏感语境，聊天机器人则主要依赖3至5种重复表层形式，结论仅限于单公司、单标注者的语料。",
+"en": "Compares hesitation patterns among clients, human agents and a scripted chatbot in Brazilian Portuguese financial customer-service chats using a rule-based pipeline.",
+"date": "2026-12-23"
+},
+"v:secqaasystematicevaluationcorpusforfinancialqa": {
+"tz": "SEC-QA：面向金融问答的系统化评测语料库",
+"zh": "针对金融长文档问答缺乏贴近实际的评测数据、且公开文档可能已被大模型训练过的问题，作者提出可持续更新的SEC-QA数据生成框架，半自动构造跨多篇长文档的问答对。实验显示现有检索增强生成方法难以回答这些多文档问题，作者据此提出基于程序化思维（program-of-thought）的问答系统，提升了问答准确率。",
+"en": "Proposes SEC-QA, a continually refreshable dataset of multi-document financial QA pairs, plus a program-of-thought QA system that improves accuracy over retrieval-augmented baselines.",
+"date": "2026-12-23"
+},
+"v:selectivecomplianceinfinancialrulereasoningasolververifiedchinesebenchmarkandempiricalanalysis": {
+"tz": "金融规则推理中的选择性合规：可由求解器验证的中文基准与实证分析",
+"zh": "研究关注金融大模型应用中的选择性合规问题，即适用的上下文规则应覆盖模型自身的参数化规则，不适用的规则则应忽略。作者基于CFLUE数据集构建了可控的中文基准，用一阶逻辑保证新推导答案的正确性，并设计干净输入、含噪输入与多跳推理三种评测设置。实验表明，单次整合推理方法在较新的大模型上优于先路由后作答的方法。",
+"en": "Builds a solver-verified Chinese benchmark for selective rule compliance in financial LLMs and compares routing and joint reasoning strategies across models.",
+"date": "2026-12-23"
+},
+"v:shamikkunduatthefineval2026zeroparameterconfidenceelicitationforjapaneseimplicitcommunicationrecognition": {
+"tz": "shamikkundu在FinEval 2026的参赛系统：面向日语隐含交流识别的零参数置信度提取",
+"zh": "研究描述了作者提交给FinEval 2026子任务2（日语金融隐含交流识别，JF-ICR）的系统。该任务将投资者问答中公司回答的交流态度分为+2至−2的五级有序分类。系统不训练参数，而是让一个通过OpenRouter调用的14B指令模型接收共享任务的标注指南，并对每个标签输出受结构约束的置信度，取归一化分布的最大值作为预测。该系统在留出测试集上准确率为0.9429，排名第5。",
+"en": "Describes a parameter-free system for FinEval 2026 Japanese implicit communication recognition that uses a 14B instruction model and ranked 5th with 0.9429 accuracy.",
+"date": "2026-12-23"
+},
 "v:signatureinformedtransformerforassetallocation": {
 "tz": "面向资产配置的签名感知Transformer",
 "zh": "研究资产配置中预测与优化相分离的问题。作者提出签名感知Transformer，将特征提取与决策统一为一个策略，以路径签名编码路径依赖，并直接最小化条件风险价值（CVaR）。在多个股票池的实验中，该方法显著优于传统策略与先进的预测基线。",
 "en": "Proposes the Signature-Informed Transformer, a single policy that encodes path signatures and directly minimizes CVaR to allocate assets across equity universes.",
 "date": "2026-12-23"
 },
+"v:spendsightprivacypreservingpersonalfinanceqawithsub2bllms": {
+"tz": "SpendSight：基于亚2B参数大模型的隐私保护个人理财问答",
+"zh": "人们常想了解自己的消费情况，但云端大模型会把敏感财务数据传到外部服务器。研究提出一种完全在设备端运行、数据保留在本地的个人理财问答工具，通过工具调用完成分析。作者在115个测试用例上评估了七个量化模型，比较单智能体与双智能体架构。结果显示，Qwen3.5-0.8B在双智能体模式下正确率为61.7%，任务准确率为89.1%。",
+"en": "Evaluates seven quantized models, six under 2B parameters, for on-device personal finance Q&A with tool calling, where dual-agent routing gives the largest speedups for Qwen3.5.",
+"date": "2026-12-23"
+},
 "v:stablealphaadversarialinvariantrepresentationlearningfornonlinearassetpricingundertemporaldistributionshifts": {},
+"v:stockgencharastudyontheevaluationoflargevisionlanguagemodelsonstockchartcaptioning": {
+"tz": "StockGenChaR：大型视觉语言模型在股票图表描述生成上的评测研究",
+"zh": "技术分析依赖对股票走势图的解读，非专业投资者可借助图表描述工具获益。作者构建了StockGenChaR数据集，用于评测大型视觉语言模型对股票图表的图像描述能力，目标是生成信息丰富的图表描述，帮助读者判断市场对特定股票的情绪。",
+"en": "Introduces the StockGenChaR dataset to evaluate large vision-language models on generating informative captions for stock charts, helping readers gauge market sentiment.",
+"date": "2026-12-23"
+},
+"v:stockpricevolatilitypredictionacasestudywithautoml": {
+"tz": "股价波动率预测：基于AutoML的案例研究",
+"zh": "研究问题是利用企业业绩说明会文字记录预测股价波动率，并解决全文中无关信息带来噪声、降低预测效果的问题。作者将该问题视为分类任务，比较了多种去噪方法，并使用AutoML系统自动探索多种模型。初步结果显示，面向金融领域的去噪方法优于通用方法，AutoML系统也表现出良好前景。",
+"en": "Compares denoising approaches for predicting stock price volatility from earnings call transcripts, finding finance-specific denoising outperforms general methods.",
+"date": "2026-12-23"
+},
+"v:structuredadversarialsynthesisamultiagentframeworkforgeneratingpersuasivefinancialanalysisfromearningscalltranscripts": {
+"tz": "结构化对抗合成：面向业绩电话会议文字稿生成有说服力金融分析的多智能体框架",
+"zh": "针对如何由业绩电话会议文字稿生成有说服力的金融分析，作者提出结构化对抗合成（SAS）多智能体框架，模拟投资委员会的辩论流程：专家智能体先形成情报简报，多空智能体进行多轮对抗辩论，再由判断委员会综合出分析报告。该系统以团队finnlp-iiserb参加FinNLP-2025共享任务，获第五名。",
+"en": "Describes a multi-agent debate framework that turns earnings call transcripts into analyst reports, ranking fifth in the Earnings2Insights FinNLP-2025 shared task.",
+"date": "2026-12-23"
+},
+"v:synthesizingbehaviorallygroundedreasoningchainsadatagenerationframeworkforpersonalfinancellms": {
+"tz": "面向个人理财大模型的行为基础推理链数据生成框架",
+"zh": "面向个人理财建议，作者提出结合金融背景与行为金融学的可复现数据构建框架，生成19k条推理样本并微调Qwen-3-8B模型。在留出测试集与盲评陪审团研究中，该8B模型在事实准确性、流畅度和个性化上与14-32B的基线相当，成本低80%。",
+"en": "Presents a reproducible framework that builds behaviorally informed reasoning data for personal finance advice, with an 8B model matching 14-32B baselines at lower cost.",
+"date": "2026-12-23"
+},
+"v:tcswitm2022finsim4esgaugmentingbertwithlinguisticandsemanticfeaturesforesgdataclassification": {
+"tz": "TCS WITM 2022@FinSim4-ESG：用语言与语义特征增强BERT的ESG数据分类",
+"zh": "研究问题是在FinSim4-ESG共享任务中，如何把领域术语归入固定类别，并判断句子是否可持续。方法是把BERT嵌入与Word2Vec、余弦相似度、Jaccard相似度等语义特征结合，用于术语分类；句子分类则把多种语言特征与BERT嵌入一同作为分类特征。文中给出了较详细的消融实验。",
+"en": "Augments BERT embeddings with semantic similarity and linguistic features to classify ESG taxonomy terms and sustainable sentences, supported by an ablation study.",
+"date": "2026-12-23"
+},
+"v:teamhhuatthefinnlp2023mlesgtaskamultimodelapproachtoesgkeyissueclassification": {
+"tz": "HHU团队在FinNLP-2023 ML-ESG任务中的表现：面向ESG关键议题分类的多模型方法",
+"zh": "研究问题是把新闻文章归入MSCI定义的ESG关键议题，属于MLESG 2023共享任务。方法采用基于适配器（adapter）的模型并比较多种配置，先将文章划分为环境、社会、治理三类，再确定具体子议题。结果表明，使用多个模型分层分类优于单一模型方案。",
+"en": "Classifies ESG news articles into MSCI key issues with adapter-based models, showing that first assigning E, S or G classes improves subissue prediction.",
+"date": "2026-12-23"
+},
+"v:termexpansionandfinbertfinetuningforhypernymandsynonymrankingoffinancialterms": {
+"tz": "术语扩展与FinBERT微调：金融术语上位词与同义词排序",
+"zh": "介绍一组参加FinSim-3共享任务的系统，任务是对金融术语进行上位词和同义词匹配。系统对多种预训练Transformer嵌入进行微调，并用招股说明书中的缩写、DBpedia、Investopedia及FIBO的术语定义扩充数据。最佳系统结合FinBERT与数据增广，并依据FIBO的标签层级构建扩展标注集来微调SentenceBERT，取得准确率0.917、排名1.156的成绩。",
+"en": "Fine-tunes SentenceBERT with FinBERT and FIBO-derived augmented labels for FinSim-3 term matching, achieving accuracy 0.917 and rank 1.156.",
+"date": "2026-12-23"
+},
+"v:textualevidenceextractionforesgscores": {
+"tz": "ESG评分的文本证据抽取",
+"zh": "研究问题是如何从日本年度有价证券报告书中找出支撑ESG评分高低的文字依据。方法是构建日文ESG标注语料，基于金融文档预训练的BERT分别训练ESG标注与ESG情感标注模型，再抽取高置信度句子。两项宏平均F1分别为0.874和0.797，高于仅用维基百科预训练的对比模型，对训练集外的公司同样有效。",
+"en": "Extracts textual evidence for ESG scores by fine-tuning a BERT model pre-trained on Japanese financial documents to label ESG and sentiment sentences.",
+"date": "2026-12-23"
+},
+"v:thefinsbd2019sharedtasksentenceboundarydetectioninpdfnoisytextinthefinancialdomain": {
+"tz": "FinSBD-2019共享任务：金融领域PDF噪声文本的句子边界检测",
+"zh": "报告FinSBD-2019共享任务的结果与发现，该任务旨在从金融招股说明书的PDF噪声文本中检测句子的起止边界，以提取规范的完整句子。这是金融领域句子边界检测的首个共享任务，共有来自7个国家的9个团队参加，采用了多种系统与技术。",
+"en": "Reports results of the FinSBD-2019 shared task on sentence boundary detection in noisy financial PDF text, which drew nine teams from seven countries.",
+"date": "2026-12-23"
+},
+"v:theglobalbankingstandardsqadatasetgbsqa": {
+"tz": "全球银行业标准问答数据集（GBS-QA）",
+"zh": "面向银行监管领域构建了问答数据集GBS-QA，用于提升领域内的机器理解性能。数据中的问题来自市场参与者，答案来自全球规则制定者巴塞尔银行监管委员会（BCBS），问答对由金融监管专家在标注过程中分析和核验。该数据集与现有金融数据集不同，可用于银行监管领域的迁移学习研究。",
+"en": "Introduces GBS-QA, a banking regulation question-answering dataset pairing real market questions with Basel Committee answers, verified by regulation experts.",
+"date": "2026-12-23"
+},
 "v:thesecfilingsdatasetreconstructinguscorporateandfinancialdisclosuresintolayoutfaithfulandtokenefficientpretrainingdata": {},
 "v:timeawarehyperboliclstmforfinancialstreammodeling": {},
+"v:tokencritatthefineval2026rolespecializedvalidationgatedllmworkflowsforjficrandmultilingualfinancialqa": {
+"tz": "FinEval 2026中的Token Crit：面向JF-ICR与多语言金融问答的验证门控大模型工作流",
+"zh": "多阶段大模型工作流可能因中间分析无约束地修改共享状态而损害正确输出。作者为FinEval 2026的日语金融隐含交流识别（JF-ICR）和多语言金融问答（PolyFiQA）两项任务提交了验证门控系统，由专门角色生成结构化提议，再由验证器限定可接受的变更。在253例JF-ICR公开开发集上，最终工作流准确率为62.1%。",
+"en": "Presents validation-gated LLM workflows for two FinEval 2026 tasks, reaching 62.1% accuracy on JF-ICR against 51.0% for a direct LLM baseline.",
+"date": "2026-12-23"
+},
+"v:topicembeddingregressionmodelanditsapplicationtofinancialtexts": {
+"tz": "主题嵌入回归模型及其在金融文本中的应用",
+"zh": "研究如何利用金融新闻文本预测股票收益率。作者将回归引入主题嵌入模型，提出TopicVec-Reg，联合建模每篇文档及其关联的响应变量，并用于预测未见过的金融文章对应的收益率。使用路透社新闻和东京证券交易所股价的实验表明，该方法在封闭测试中优于在TopicVec之后做线性回归的做法，开放测试中准确率也有统计意义上的显著提升。",
+"en": "Proposes TopicVec-Reg, a topic embedding regression model that predicts stock return rates from financial news and outperforms TopicVec with post-hoc linear regression.",
+"date": "2026-12-23"
+},
+"v:topoledgerberttopologicallearningofledgerdescriptionembeddingsusingsiamesebertnetworks": {
+"tz": "TopoLedgerBERT：基于孪生BERT网络的分类账户描述拓扑嵌入学习",
+"zh": "会计领域的一个长期问题是把企业自定义的分类账科目映射到标准会计科目表。作者提出TopoLedgerBERT句向量方法，将会计科目表的层级结构融入嵌入过程，并引入数据增强策略扩充训练数据。与基准方法相比，该模型在准确率和平均倒数排名上表现更优。",
+"en": "Presents TopoLedgerBERT, a Siamese BERT embedding method for mapping company ledger accounts to standard charts of accounts, outperforming baselines in accuracy and mean reciprocal rank.",
+"date": "2026-12-23"
+},
+"v:towardsdisambiguatingcontractsfortheirsuccessfulexecutionacasefromfinancedomain": {
+"tz": "面向成功执行的合同消歧：金融领域案例",
+"zh": "针对金融服务中合同语言复杂、可能含有歧义和不完整指导的问题，提出通用架构R3，将合同消歧分为三步：识别合同中的关键信息要素，推理各要素之间的关系并发现歧义与不一致，最后以消息序列图等可视化形式呈现合同义务。该架构旨在减少因歧义造成的意外违规及高昂的法律纠纷。",
+"en": "Proposes R3, an architecture that recognizes contract information, reasons over it to find ambiguities, and renders obligations as visual charts for financial contracts.",
+"date": "2026-12-23"
+},
+"v:towardsefficientfinbertviaquantizationandcoresetforfinancialsentimentanalysis": {
+"tz": "基于量化与核心集选择的高效FinBERT金融情绪分析",
+"zh": "针对FinBERT等模型难以部署到边缘设备的问题，作者提出结合核心集选择与训练后量化的框架，用于社交媒体金融情绪分类。方法可将训练数据减少多达90%，模型体积压缩多达4倍（8位量化），同时在基准金融情绪数据集上保留90%以上的原始分类准确率。",
+"en": "Combines coreset selection with 8-bit post-training quantization to compress FinBERT for financial sentiment classification, retaining over 90% of the original accuracy.",
+"date": "2026-12-23"
+},
+"v:transformerbasedcapsulenetworkforstockmovementprediction": {
+"tz": "基于Transformer胶囊网络的股票走势预测",
+"zh": "针对社交媒体文本在股票走势预测中难以有效编码语义与关系的问题，提出CapTE模型。该模型先用Transformer编码器提取社交媒体文本的深层语义特征，再通过胶囊网络捕捉文本之间的结构关系。作者在多个基准数据集上评估该方法，结果显示其提升了股票走势预测的表现。",
+"en": "Introduces CapTE, a capsule network over Transformer encoder features from social media text, improving stock movement prediction across several benchmarks.",
+"date": "2026-12-23"
+},
+"v:trustbenchasyntheticjapanesefinancialgroupbenchmarkforenterprisedocumentaccessincodingagents": {
+"tz": "TRUST-BENCH：面向编码智能体企业文档访问的合成日本金融集团基准",
+"zh": "大型金融机构的代码行为往往依赖内部业务文档，而编码智能体难以获取这些文档。研究提出TRUST-BENCH，这是一个完全合成的日本金融集团基准，包含1,105个程序、287k行代码、149份业务文档和93项维护任务。作者比较了仅有代码、原始文档、混合检索工具和知识图谱工具四种条件，结果显示图谱方式使检索任务正确率从0.68提高到0.94。",
+"en": "Introduces TRUST-BENCH, a synthetic Japanese financial-group benchmark showing that knowledge-graph document access raises coding-agent build pass rate from 27% to 91%.",
+"date": "2026-12-23"
+},
+"v:trustthequerynottheanswerauditabletexttosparqloverthegleifregister": {
+"tz": "相信查询而非答案：基于GLEIF登记册的可审计文本转SPARQL",
+"zh": "在合规与监管场景中，大模型列出的集团子公司名单可能看似合理却难以核实。研究让本地开源权重模型把每个问题翻译成针对GLEIF登记册的SPARQL查询，同时返回查询语句与对应来源记录，便于审计。结果显示，一个20B参数模型对留出问题的回答正确率为86.7%，且始终给出有效查询，并能拒答无法回答的问题。",
+"en": "Translates questions into auditable SPARQL queries over the GLEIF register, with a 20B model answering 86.7% of held-out questions correctly.",
+"date": "2026-12-23"
+},
+"v:tweetfinsentadatasetofstocksentimentsontwitter": {
+"tz": "TweetFinSent：推特上的股票情绪数据集",
+"zh": "研究问题是传统情感分析无法准确反映公众对特定股票的看法，因此提出股票情绪分析这一新任务。作者发布了TweetFinSent数据集，依据推文作者是否认为可从某只股票获得正收益或负收益进行标注。实验显示，该数据集具有挑战性，从基于词典的方法到基于Transformer的模型都仍有较大提升空间。",
+"en": "Introduces TweetFinSent, a dataset annotating tweets by expected stock returns, and shows that stock sentiment analysis remains challenging for existing models.",
+"date": "2026-12-23"
+},
 "v:uncertaintyawarelookaheadfactormodelsforquantitativeinvesting": {
 "tz": "面向量化投资的不确定性感知前瞻因子模型",
 "zh": "上市公司定期披露营收、利润、负债等基本面数据，量化研究据此构建因子。模拟显示，若能用未来基本面计算因子选股，组合表现会远超标准因子模型。为此，研究用深度网络根据过去5年历史预测未来基本面，提出前瞻因子模型，并结合不确定性估计调整组合以规避风险。回溯分析中，该模型模拟年化收益为17.7%（标准因子模型为14.0%）。",
 "en": "Predicts future fundamentals with deep nets and uses uncertainty estimates in lookahead factor models, raising simulated annualized return to 17.7% from 14.0% for a standard model.",
 "date": "2026-12-23"
 },
+"v:universityofglasgowatthefinllmchallengetaskadaptingllamaforfinancialnewsabstractivesummarization": {
+"tz": "格拉斯哥大学参加FinLLM挑战赛：面向金融新闻抽象式摘要的Llama适配",
+"zh": "作者针对金融新闻抽象式摘要任务，探索了使大语言模型适应该任务的三种策略，即少样本学习、微调和强化学习，目标是让模型把新闻压缩为简明摘要。论文指出，其中经过微调的模型在排行榜上排名第一。",
+"en": "Compares few-shot learning, fine-tuning and reinforcement learning for adapting Llama to financial news summarization, with the fine-tuned model ranking first on the leaderboard.",
+"date": "2026-12-23"
+},
+"v:uoaatthefinnlp2022eraitaskleveragingtheclasslabeldescriptionforfinancialopinionmining": {
+"tz": "UOA参加FinNLP-2022 ERAI任务：利用类别标签描述进行金融观点挖掘",
+"zh": "研究问题是从社交媒体中挖掘专家式的投资观点，并对最大潜在收益（MPP）与最大损失（ML）进行排序。子任务一采用基于BERT的预训练模型，将观点对映射到同一空间进行分类；子任务二采用回归方法结合多层感知机进行无监督排序。成对比较任务中，ML与MPP的准确率分别为54.02%与51.72%。",
+"en": "Applies BERT-based pairwise classification and regression-based ranking to mine expert-like investment opinions, reporting 54.02% ML and 51.72% MPP accuracy.",
+"date": "2026-12-23"
+},
+"v:upayaatthefinllmchallengetask1and2distfindistillationbasedfinetuningforfinancialtasks": {
+"tz": "Upaya参加FinLLM挑战赛任务一和任务二：DistFin，面向金融任务的蒸馏微调",
+"zh": "作者提出蒸馏式微调方法，让Llama-3（8B）学习Llama-3（70B）生成的推理步骤与标签，以完成金融论点分类和金融文本摘要两项任务，即让小模型学会大模型生成的判断依据，而不只是学习标签。论文报告论点分类的F1-score为0.4166，摘要任务中Rouge-1得分为0.5294，排名第二。",
+"en": "Distills rationales from Llama-3 70B into an 8B model for financial argument classification and summarization, reporting F1 0.4166 and second place in summarization.",
+"date": "2026-12-23"
+},
+"v:usingcontextualsentenceanalysismodelstorecognizeesgconcepts": {
+"tz": "使用上下文句子分析模型识别ESG概念",
+"zh": "研究问题是如何在FinSim-4评测中扩充ESG分类体系，并判断句子是否可持续。第一项子任务采用基于Sentence-BERT的模型表示ESG概念；第二项子任务结合RoBERTa与前馈多层感知机进行分类。官方结果显示，第一项子任务优于所有其他提交，第二项子任务准确率超过92%，排名前五。",
+"en": "Uses Sentence-BERT for ESG concept enrichment and RoBERTa for sentence classification, outperforming all submissions on enrichment and exceeding 92% accuracy on classification.",
+"date": "2026-12-23"
+},
+"v:usingdeeplearningtofindthenextunicornapracticalsynthesisonoptimizationtargetfeatureselectiondatasplitandevaluationstrategy": {
+"tz": "用深度学习寻找下一家独角兽：优化目标、特征选择、数据划分与评估策略的实践综述",
+"zh": "研究问题是风险投资如何更早、更系统地识别可能成功的初创企业。方法是对基于深度学习的相关研究做文献回顾与综合，重点梳理优化目标、特征选择、数据划分和评估策略四个方面，并归纳对各方面的理解与实践经验。",
+"en": "Reviews deep learning approaches for predicting startup success, synthesizing practical guidance on optimization targets, feature selection, data splitting and evaluation.",
+"date": "2026-12-23"
+},
+"v:usingpretrainedlanguagemodelforaccurateesgprediction": {
+"tz": "利用预训练语言模型进行精准ESG预测",
+"zh": "为解决ESG文本分类缺少专门模型与数据集的问题，作者提出用关键词检索和大语言模型API自动标注数据的流程，并在构建的数据集上对BERT、DistilRoBERTa和RoBERTa等预训练模型进行持续预训练。作者还基于Llama2提出ESGLlama和FinLlama，结果显示其分类效果明显优于既有基线。",
+"en": "Builds an ESG dataset via keyword search and LLM-based labeling, then continues pre-training BERT-family models and Llama2-based ESGLlama and FinLlama, surpassing baselines.",
+"date": "2026-12-23"
+},
+"v:usingtransformerbasedmodelsfortaxonomyenrichmentandsentenceclassification": {
+"tz": "基于Transformer模型的分类体系扩充与句子分类",
+"zh": "研究问题是为FinSim4-ESG任务扩充ESG分类体系，并判断金融句子是否可持续。分类体系扩充方面，利用句子BERT复述检测器构造正负样本对并接逻辑回归分类器；句子分类以预训练RoBERTa为编码器、前馈神经网络为分类器。测试集准确率为0.6，平均排名为1.97；句子分类最佳准确率为0.92。",
+"en": "Fine-tunes a Sentence-BERT paraphrase detector for ESG taxonomy enrichment and uses RoBERTa for sentence classification, reaching accuracy 0.92 on the latter.",
+"date": "2026-12-23"
+},
+"v:usingwordembeddingtorevealmonetarypolicyexplanationchanges": {
+"tz": "利用词嵌入揭示货币政策解释的变化",
+"zh": "研究如何分析政策文件中的语义变化，以理解政策制定者的沟通方式。由于货币政策文本包含大量专业术语且较少使用情感表达，通用的情感分析和主题模型方法并不适用。作者利用词嵌入技术提取货币政策文件中的语义变化，发现政策制定者在调整政策时，会根据文件类型的不同使用不同的语义。",
+"en": "Applies word embeddings to monetary policy documents to track semantic changes, showing policymakers use different semantics across document types when policies change.",
+"date": "2026-12-23"
+},
+"v:validbutwrongdomaininvariantsandacrossmodelplanvaliditybenchmarkforhouseholdfinancellms": {
+"tz": "有效但错误：面向家庭理财大模型的领域不变量与跨模型计划有效性基准",
+"zh": "大模型生成的家庭理财计划可能在语法、结构和执行上都有效，却在财务上不合理，例如同一笔钱被重复使用，或放弃雇主匹配的免费资金。研究提出有效性层级与一组家庭理财领域不变量，并用11个大模型对585份计划进行评估。结果显示，所有计划都通过形式检查，但仍有一定比例违反领域不变量，且形式检查无法发现这些问题。",
+"en": "Benchmarks household-finance LLM plans for domain validity, showing that plans passing schema and execution checks still break financial invariants at nonzero rates.",
+"date": "2026-12-23"
+},
 "v:valueatriskoptimizationwithgaussianprocesses": {
 "tz": "基于高斯过程的风险价值优化",
 "zh": "研究如何在随机环境因素下最大化黑箱目标函数的风险价值（VaR）。作者提出VaR上置信界（V-UCB）算法，并首次为其给出无悔（no-regret）保证。该算法在合成基准函数、组合优化问题及模拟机器人任务上均表现出最优性能。",
 "en": "Proposes V-UCB, a Gaussian process algorithm that maximizes black-box value-at-risk with a no-regret guarantee, including on a portfolio task.",
+"date": "2026-12-23"
+},
+"v:wealthguideasophisticatedlanguagemodelsolutionforfinancialtradingdecisions": {
+"tz": "Wealth Guide：面向金融交易决策的复杂语言模型方案",
+"zh": "作者参加FinNLP-AgentScen-IJCAI 2024的单只股票交易任务，考察大语言模型能否基于股票与ETF数据做出买入、卖出或持有的决策。方法上，作者将新闻及其情绪得分与当日股价相关联，以LLaMA-2 13 billion为核心模型，并尝试Mistral、Gemma等模型的知识迁移与微调。其模型以0.926的夏普比率在该任务中获得第一名。",
+"en": "Combines news sentiment with daily stock prices to drive LLM buy-sell-hold decisions, reaching a Sharpe ratio of 0.926 and first place in single stock trading.",
+"date": "2026-12-23"
+},
+"v:whatdeterministicverificationactuallyfixesinfinancialqaadiagnosticanalysisofruleheterogeneityacrossdatasets": {
+"tz": "金融问答中确定性验证究竟修正了什么：跨数据集规则异质性的诊断分析",
+"zh": "确定性、无参数的事后修正规则常被用于处理金融问答中的数值错误。研究在FinQA和TAT-QA上评估了由scale_mul100与scale_div100构成的两规则验证层，所用模型为Mistral-7B-Instruct-v0.3。结果显示，该配置使FinQA准确率由37.34%降至16.04%，却使TAT-QA准确率由26.32%提高到30.64%，规则更接近依数据集而定的数值规范化器。",
+"en": "Finds that a two-rule deterministic correction layer helps on TAT-QA but harms FinQA, suggesting it normalizes representations rather than correcting reasoning.",
+"date": "2026-12-23"
+},
+"v:whatensemblebrierscoreshideevidenceroutingatafixedarticleexposurebudgetinllmpredictionmarketforecasting": {
+"tz": "集成Brier分数掩盖了什么：固定文章暴露预算下的LLM预测市场证据路由",
+"zh": "研究在文章暴露总数固定的条件下，检验把不同证据分配给不同大模型预测者能否带来有益的多样性。作者以708个已结算预测市场合约为样本，比较两篇文章共享与均匀分配到三组文章两种路由方式。结果显示，证据路由稳定提高了集成成员之间的离散程度，但只有Qwen的集成Brier分数降低在多重检验校正后仍然成立。",
+"en": "Shows that routing different articles to LLM forecasters reliably increases prediction dispersion, but only Qwen's ensemble Brier improvement survives multiplicity correction.",
+"date": "2026-12-23"
+},
+"v:whatthewindowdoesnotcontainauditingprovenanceinadocumentgroundedinstabilitybenchmark": {
+"tz": "窗口之外的内容：文档依据型不稳定性基准中的来源审计",
+"zh": "同一文档被反复提问时，大模型有时会给出不同答案。研究构建了Probity基准，包含60项任务和470个来自真实创投融资文件的条目，并审计发现36个条目的证据不在模型所见的文本窗口内。被标记条目的答案变化明显更频繁，摇摆值为0.255，清洁条目为0.087。预先登记的修复实验未能降低不稳定性，研究仅将结果报告为相关性。",
+"en": "Audits the Probity benchmark of venture-financing filings and finds 36 items whose evidence lies outside the shown window, which changes answers more often.",
+"date": "2026-12-23"
+},
+"v:whenfevermeetsfinanceacontrolledbenchmarkrevealsoverlapdrivenfinancialclaimverification": {
+"tz": "当FEVER遇上金融：受控基准揭示的重叠驱动金融主张核查",
+"zh": "真实的金融误导信息通常只是对真实陈述做单个词的修改，但缺少针对此类修改的公开数据集。研究基于SEC 10-K文件的受控扰动构建了1,489组主张—证据配对，并评估了十一种模型。结果显示，最强模型对原文主张的准确率为98.8%，但对单词级伪造的检测准确率仅为33%或更低；在Fin-Fact真实主张上，学习型模型都未能超过调优后的词汇重叠启发式方法。",
+"en": "Introduces a controlled benchmark of 1,489 SEC-derived claim-evidence pairs and finds that verification models detect single-token falsifications at 33% accuracy or below.",
+"date": "2026-12-23"
+},
+"v:whenwordsmovemarketssentimentandsemanticcomplexityincentralbankcommunicationandequityvolatility": {
+"tz": "当词语推动市场：央行沟通的情绪与语义复杂度及股票波动率",
+"zh": "研究以印度储备银行2010至2025年的337份货币政策委员会文件为样本，考察文本特征与NIFTY指数波动率的关系。预先设定的检验族中，负面情绪概率与事件窗口股票波动相关，基于CLS的情绪指标与印度VIX的事件窗口波动相关，两者在多重检验校正后仍然显著。研究所用的情绪模型为微调后的FinBERT，在人工标注文本上准确率为81.3%。",
+"en": "Links sentiment in Reserve Bank of India policy documents to NIFTY equity volatility, finding negative-sentiment effects that survive multiple-testing correction.",
+"date": "2026-12-23"
+},
+"v:yetatthefinnlp2022eraitaskmodifiedmodelsforevaluatingtherationalesofamateurinvestors": {
+"tz": "Yet参加FinNLP-2022 ERAI任务：改进的ERAI评估模型",
+"zh": "研究问题是如何量化投资观点带来较高最大潜在收益（MPP）与较低最大损失（ML）的可能性，以帮助业余投资者选择合理策略。方法是对RoBERTa-wwm模型进行多种改进并尝试不同策略。改进前的模型在MPP标签预测任务中排名第二，加入若干技巧后，修改后的模型在ML排序任务中优于其他所有模型。",
+"en": "Modifies RoBERTa-wwm for ERAI tasks, ranking second on MPP prediction and outperforming all other models on ML ranking after adding tuning tricks.",
+"date": "2026-12-23"
+},
+"v:yseopatfinsim3sharedtask2021specializingfinancialdomainlearningwithphraserepresentations": {
+"tz": "Yseop参加FinSim-3共享任务：利用短语表示细化金融领域学习",
+"zh": "介绍Yseop团队参加FinSim-3共享任务的方法，任务是把金融术语归入外部本体中最相关的上位概念。方法评估了在自建语料上预训练的Sentence-RoBERTa嵌入模型，以及在其基础上用FastText改进词嵌入构建的双重词句嵌入模型。该系统在两项指标上总体排名第2，平均准确率为0.917，平均排名为1.141。",
+"en": "Describes Yseop's FinSim-3 system using Sentence-RoBERTa and dual word-sentence embeddings, ranking second overall with 0.917 accuracy and 1.141 mean rank.",
+"date": "2026-12-23"
+},
+"v:zeroshotextractionofstockrelationshipgraphswithllms": {
+"tz": "基于大语言模型零样本抽取股票关系图",
+"zh": "基于图神经网络的股票收益预测常受制于预定义的静态图结构，这些图依赖行业分类或知识库，难以刻画企业间复杂的业务关系。作者利用大语言模型零样本抽取其先验知识，构建多关系的静态企业关系图，用于图神经网络预测。作者称这是首次利用大语言模型零样本生成图结构用于金融建模。",
+"en": "Uses prompted large language models to extract multi-relational corporate graphs zero-shot, providing graph structures for GNN-based stock return prediction.",
 "date": "2026-12-23"
 }
 }

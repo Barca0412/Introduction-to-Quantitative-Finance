@@ -5,7 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paperSitePath } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
 import { codeQuery, isHosted, readerQuery } from './library_files.mjs'
-import { newsWeekPath } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
+import { newsItemPath, newsWeekPath } from '../../docs/.vitepress/theme/components/news/newsText.mjs'
 import { recordDate } from '../../docs/.vitepress/theme/components/agent/research.mjs'
 
 export const SITE = 'https://quant.hfthnu.com'
@@ -97,6 +97,8 @@ export function newsDataset(news, origin = SITE) {
       id: 'news:' + e.week + ':' + e.key, date: e.day, kind: e.kind,
       title: e.links[0].title || e.zh || e.en, summary: { zh: e.zh, en: e.en },
       url: e.links[0].url, week_url: origin + newsWeekPath('zh', e.week),
+      // The story's own page; `origin`: whether links[0] is the organisation's own release or only the earliest report.
+      page_url: origin + newsItemPath('zh', e.id), origin: e.origin === 'official' ? 'official' : 'earliest',
       links: e.links.map(({ name, name_en, url, title, official, paywall }) => ({
         name, name_en, url, title, official: Boolean(official), paywall: Boolean(paywall),
       })),

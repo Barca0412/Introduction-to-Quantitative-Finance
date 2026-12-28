@@ -47,7 +47,7 @@ export const TEXT = {
     library: '资料库',
     papers: {
       title: '金融经济期刊与工作论文',
-      description: '海外期刊近一年、国内期刊 2023 年 10 月以来发表的金融学与经济学新论文，以及按主题整理、可在本站在线阅读的精选论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向。',
+      description: '海外期刊 2025 年 12 月以来、国内期刊 2023 年 10 月以来发表的金融学与经济学新论文，以及按主题整理、可在本站在线阅读的精选论文：投资者情绪、行为金融学、因子挖掘与 AI 量化等方向。',
     },
     conferences: {
       title: '会议论文',
@@ -75,7 +75,7 @@ export const TEXT = {
     papers: {
       title: 'Finance & economics journals',
       seoTitle: 'New Finance Journal Papers & Selected Quant Papers',
-      description: 'New finance and economics papers from international journals over the past year and from Chinese journals since October 2023, and selected papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, readable online on this site.',
+      description: 'New finance and economics papers from international journals since December 2025 and from Chinese journals since October 2023, and selected papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, readable online on this site.',
     },
     conferences: {
       title: 'Conference papers',

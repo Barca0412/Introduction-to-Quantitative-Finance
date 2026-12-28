@@ -41,22 +41,45 @@ CREATE TABLE event_data (event_data_id uuid PRIMARY KEY, website_id uuid NOT NUL
 
 WEBSITE = "ed0af5b9-1111-4553-a42e-54cc0ddaeeca"
 PAGES = [
-    ("/", "AI+金融与量化研究资源站", 30),
-    ("/arxiv/", "论文雷达", 18),
+    ("/", "AI+金融开放平台", 30),
+    ("/research/", "研究", 4),
+    ("/arxiv/", "AI × 金融论文雷达", 18),
     ("/arxiv/papers", "全部论文 | 论文雷达", 8),
     ("/arxiv/paper/2412.01234", "用大模型做因子挖掘的新方法", 6),
     ("/arxiv/paper/2412.04567", "高频交易中的强化学习执行", 5),
+    ("/arxiv/read", "arXiv 阅读器", 3),
     ("/arxiv/trends", "研究趋势", 3),
-    ("/library/", "研报库", 14),
+    ("/library/papers", "金融经济期刊与工作论文", 6),
+    ("/library/paper/jf-2026-ai-analysts/", "AI 分析师的盈利预测", 3),
+    ("/library/author/zhang-wei/", "张伟 | 期刊作者", 2),
+    ("/library/conferences", "会议论文", 4),
+    ("/paper/icaif-2025-llm-trading/", "大模型交易智能体评测", 2),
+    ("/library/scholars", "学者名录", 2),
+    ("/library/", "卖方投研报告", 14),
     ("/library/read", "华泰人工智能系列之10：宏观周期指标应用于随机森林选股", 7),
-    ("/library/code", "基于鳄鱼线的指数择时及轮动策略 · 复现代码", 3),
-    ("/news/", "AI × 金融资讯", 9),
+    ("/library/overseas", "海外机构研究", 2),
+    ("/capital/", "融资与交易", 5),
+    ("/industry/", "产业专题", 2),
+    ("/news/", "每日资讯", 9),
     ("/weekly/", "周报", 3),
+    ("/regulation/", "监管原文与时间线", 2),
+    ("/events/", "会议征稿与竞赛", 2),
+    ("/atlas/", "全景图", 3),
+    ("/open/", "开源与数据", 2),
+    ("/library/opensource", "开源项目", 3),
+    ("/library/code", "基于鳄鱼线的指数择时及轮动策略 · 复现代码", 3),
     ("/tutorials/", "教程", 6),
-    ("/resources/", "学习资源", 4),
+    ("/resources/", "学习资源", 1),  # an old address: counts with 开源项目
     ("/agent/", "Agent 接入", 2),
     ("/about", "关于", 2),
-    ("/en/", "AI + Finance & Quant Research Hub", 3),
+    ("/en/", "AI + Finance Open Platform", 5),
+    ("/en/arxiv/", "FinPaperRadar", 4),
+    ("/en/arxiv/paper/2412.01234", "A new way to mine factors with LLMs", 2),
+    ("/en/library/papers", "Finance & economics journals", 2),
+    ("/en/capital/", "Deals & funding", 2),
+    ("/en/news/", "Daily news", 1),
+    ("/en/agent/", "Agents", 1),
+    ("/old-campaign-page/", "一个看板还没归类的页面", 1),
 ]
 REPORTS = ["资料/卖方金工研报/华泰人工智能/华泰证券-华泰人工智能系列之10：宏观周期指标应用于随机森林选股.pdf",
            "资料/卖方金工研报/券商研报合集/东兴证券/20180803-东兴证券-金融工程多因子系列：价值投资的逻辑~高质量+低估值.pdf",
@@ -153,7 +176,14 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                         rev("reader-abandon", rt + timedelta(seconds=20), waited=rng.choice(["5-15s", "15-60s", ">60s"]))
                     else:
                         load = rng.choice(["5-15s", "15-60s", ">60s"]) if slow else rng.choice(["<2s", "<2s", "2-5s"])
-                        rev("reader-ready", rt + timedelta(seconds=8), pages=rng.choice([11, 18, 24, 32, 45]), load=load)
+                        n_pages, tag = rng.choice([11, 18, 24, 32, 45]), "%06x" % rng.randrange(1 << 24)
+                        rev("reader-ready", rt + timedelta(seconds=8), pages=n_pages, load=load, view=tag)
+                        at, steps = 1, []
+                        for _ in range(rng.randint(2, 30)):
+                            steps.append(f"{at}:{rng.choice([0, 1, 6, 14, 25, 48, 90])}")
+                            at = min(n_pages, max(1, at + rng.choice([1, 1, 1, 1, 2, -1, -3])))
+                        rev("reader-pages", rt + timedelta(seconds=280), view=tag, seq=1, trail=" ".join(steps),
+                            secs=sum(int(s.split(":")[1]) for s in steps))
                         for k, mark in enumerate((25, 50, 75, 100)):
                             if rng.random() > 0.62:
                                 break

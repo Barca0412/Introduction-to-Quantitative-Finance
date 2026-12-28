@@ -1,0 +1,6410 @@
+{
+ "2201.03092": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2201.04207": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 5
+ },
+ "2201.07998": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2202.02765": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2202.03212": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2202.09182": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2202.12019": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2202.12578": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2202.12780": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2203.14159": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2204.05265": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2204.05746": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2204.05782": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2204.06122": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2204.07134": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2204.10400": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2204.12365": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2204.13422": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2205.04616": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2205.04646": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2205.04678": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2205.10293": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2206.01413": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2206.04803": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2206.08093": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2206.12463": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2206.13152": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2207.04539": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2207.10931": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2207.11466": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2208.02389": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2208.07963": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2208.10943": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2208.11900": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2208.11904": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2209.00562": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2209.02057": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2209.02762": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2209.04512": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2209.09362": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2209.11763": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2209.14738": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2209.15010": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2210.01099": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2210.02516": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2210.04118": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2210.06968": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2210.07648": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2210.08668": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2210.12464": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2210.13193": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2210.14408": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2210.15051": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2211.00004": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2211.02273": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2211.06360": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2211.08604": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 7
+ },
+ "2212.00148": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2212.05866": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2212.07632": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2212.07802": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2212.08660": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2212.14641": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2301.07526": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2301.08412": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2301.11697": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2301.13492": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2302.02101": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2302.02455": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2302.03654": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2302.05780": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2302.10612": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2302.12959": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2302.13536": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2303.04946": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2303.08355": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2303.14221": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2304.00731": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2304.07619": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 6
+ },
+ "2304.11503": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2304.12605": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2304.13240": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2305.05827": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2305.06523": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2305.08073": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2305.08807": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2305.11001": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2305.18430": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2306.01618": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2306.03052": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2306.03985": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2306.06108": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2306.07974": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2306.12912": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2307.03908": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2307.05633": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2307.07771": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2307.09377": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2307.13124": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2307.13408": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2307.13499": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2307.13616": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2307.15677": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2308.01729": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2308.02680": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2308.08762": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2308.10201": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2308.11659": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2308.12820": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2309.14880": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2310.01148": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2310.01232": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2310.02090": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2310.02402": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2310.09229": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2310.09413": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2310.12144": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2310.13369": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2310.14720": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2310.18706": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2310.19304": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2311.00580": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2311.11900": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2311.14137": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2312.07730": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2401.00965": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2401.01641": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2401.01846": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2401.02450": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2401.03530": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2401.04632": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2401.08691": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2401.10765": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2401.15604": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2401.16985": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2402.01811": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2402.07365": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2402.07790": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2402.08202": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2403.06011": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2403.17081": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2403.18322": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2403.19530": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2404.11100": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2404.14276": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2404.18251": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2405.07068": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2405.11230": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2405.11795": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2405.17170": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2405.19383": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2405.20794": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2406.00459": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2406.13427": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2406.16206": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2407.00719": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2407.07916": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2407.08758": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2407.11786": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2407.12440": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2407.13009": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2407.17333": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2408.00652": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2408.00713": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2408.09995": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2408.12408": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2408.12991": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2408.14331": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2408.14552": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2408.16707": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2409.04373": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2409.06255": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 5
+ },
+ "2409.09792": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2409.12376": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2409.13406": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2409.15988": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2409.18168": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2409.18544": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2409.20536": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2410.00256": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2410.01008": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 5
+ },
+ "2410.04283": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2410.04684": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2410.05177": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2410.06815": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2410.06935": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2410.07932": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2410.09066": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2410.10182": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2410.13493": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2410.17294": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2410.19067": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2410.19211": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2410.19241": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2411.00354": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2411.02926": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2411.05857": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2411.10982": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2411.11838": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2411.13881": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2411.15190": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2411.17495": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2411.19457": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2412.02097": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2412.03158": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2412.04183": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2412.04262": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2412.07437": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2412.08366": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2412.09468": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2412.09769": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2412.11378": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2412.14730": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2412.14916": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2412.19441": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2412.20298": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2501.00757": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2501.01067": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2501.04421": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2501.07033": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2501.09683": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2501.10348": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2501.10451": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2501.10784": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2501.12723": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2501.14750": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2501.17676": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2501.18158": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 5
+ },
+ "2502.03386": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2502.04737": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2502.05155": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2502.05403": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2502.06707": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2502.08728": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2502.15073": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2502.17694": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2502.19952": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2503.04386": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2503.04850": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2503.11861": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2503.16901": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2503.21160": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2503.21321": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2503.22629": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2503.22730": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2503.23979": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2503.24259": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2504.00287": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2504.02275": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2504.03750": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2504.05758": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2504.05881": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2504.08183": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2504.09664": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2504.11601": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2504.11874": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2504.12828": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2504.15491": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2504.17079": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2504.17664": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2504.19632": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2504.21438": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 3
+ },
+ "2505.00137": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2505.00257": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2505.00303": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2505.01639": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2505.02880": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2505.03949": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2505.07078": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 6
+ },
+ "2505.08594": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2505.12759": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2505.16099": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2505.18570": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2505.19804": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2505.20815": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2505.21807": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 3
+ },
+ "2505.23084": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2505.24622": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2505.24835": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2506.00044": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2506.00505": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2506.00654": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2506.04358": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2506.05799": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2506.10842": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2506.19383": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2506.20518": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2506.22055": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2507.00600": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2507.05441": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2507.05470": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 7
+ },
+ "2507.06921": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2507.07854": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2507.09385": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2507.12787": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2507.13685": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2507.16182": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2507.18983": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2507.19639": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2508.00415": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2508.01419": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2508.02183": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2508.02292": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2508.02758": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2508.09237": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2508.09399": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2508.12565": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2508.13174": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2508.14757": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2508.15202": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2508.15678": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2508.16915": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2508.20829": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.00095": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.00550": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2509.00876": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.00931": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2509.01409": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2509.02171": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2509.03673": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.04921": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.07766": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2509.08001": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.08385": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.09176": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2509.09855": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.10698": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2509.11982": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2509.12048": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.12262": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.12286": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2509.13374": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2509.13818": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.15493": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2509.16393": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.17176": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2509.17250": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.18499": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.19032": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2509.20239": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2509.20244": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.20339": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.22381": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2509.23668": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2509.23712": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2509.23976": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2509.24151": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2510.00014": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2510.01874": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2510.04787": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2510.05167": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2510.05676": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2510.07663": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2510.08886": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2510.09294": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2510.10617": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2510.10695": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2510.10775": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2510.10828": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2510.12416": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 7
+ },
+ "2510.12967": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2510.13868": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2510.14184": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2510.15044": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2510.19306": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2510.22287": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2510.24074": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2510.26076": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2510.26353": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2510.27537": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2511.01570": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2511.02593": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2511.03046": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2511.03631": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2511.04094": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2511.04980": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2511.04988": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2511.06448": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2511.10494": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2511.12122": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2511.12951": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2511.14865": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2511.19150": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2511.19330": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2511.20105": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2511.23205": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.02386": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2512.02418": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2512.03464": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2512.06432": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2512.06630": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2512.09506": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 6
+ },
+ "2512.09850": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2512.12735": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.12922": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.14717": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2512.17660": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.19744": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2512.21572": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2512.22305": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.22599": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.22606": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2512.23773": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2512.24903": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2601.01970": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2601.03149": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2601.03654": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2601.03802": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2601.07276": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2601.11073": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2601.12704": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2601.12706": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2601.13082": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2601.14633": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2601.15597": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2601.17008": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2601.17025": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2601.17935": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2601.18342": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2601.18803": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2601.21153": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.00120": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2602.01877": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2602.03395": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 5
+ },
+ "2602.03776": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2602.06955": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2602.07023": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.07294": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2602.09288": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2602.14506": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.14670": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.16990": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.18481": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.22045": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2602.23599": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.01353": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.01620": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2603.01820": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.01863": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.02620": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.02702": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2603.04370": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.04663": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.05327": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.07223": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2603.07600": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 5
+ },
+ "2603.07825": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2603.07864": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.08262": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2603.08267": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2603.08553": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.08704": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.09301": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.09303": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.09789": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2603.10137": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2603.10299": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.10385": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.10559": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.10807": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2603.11358": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.11701": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.11750": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2603.12487": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.13566": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.14313": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2603.14463": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.14592": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.15459": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.15713": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.16080": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.16112": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.16365": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2603.16434": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2603.16985": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2603.17151": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.17692": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.18190": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.18927": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.19314": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.21330": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.22567": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.22651": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.22880": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.23300": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.23584": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2603.24051": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.24137": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.24215": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2603.24236": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.26797": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.27510": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.27539": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.28257": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2603.29086": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2603.29593": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2603.29861": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2603.29994": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.00064": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.00195": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.00472": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2604.00987": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2604.01315": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.02899": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.03946": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.03976": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2604.04300": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.04812": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.05135": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.05387": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.05398": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2604.05872": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2604.05912": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.05966": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.07952": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.10996": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.11304": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.11477": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2604.12047": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.12659": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.13260": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2604.13458": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2604.14333": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.14583": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.15882": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.16411": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.16862": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.17251": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.17327": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2604.17420": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2604.17593": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.17622": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.17979": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.18046": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.18272": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.18373": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.18500": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.19026": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.19098": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2604.19298": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2604.19476": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.19514": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.19633": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.19832": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.20204": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.20374": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2604.21993": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.23437": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2604.23585": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.23588": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.23837": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.23975": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.24486": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.24590": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2604.24668": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2604.25186": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.25224": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2604.26747": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.00501": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.01892": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.02300": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2605.02463": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.02656": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.02868": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.03092": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.03147": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.03289": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.03310": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.03460": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 5
+ },
+ "2605.04004": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2605.06433": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.06822": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.10241": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.10896": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.11640": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.11645": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.12189": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.12782": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.13110": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.13330": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.13407": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.13743": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2605.14067": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.17724": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.17937": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.17962": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.18147": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2605.18635": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.19278": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.19584": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.19685": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.19714": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2605.20142": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2605.20684": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.21164": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.21490": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.21975": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2605.24422": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.24878": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.25030": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2605.25527": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.25894": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.25958": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.26074": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.26076": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.26135": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.26890": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.27113": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.27182": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.27333": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.28198": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2605.28359": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2605.28520": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.28714": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.29427": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.29523": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2605.29526": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2605.30652": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2605.31064": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.00143": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2606.00939": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.01886": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2606.03031": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2606.03184": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.03457": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.03704": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.03829": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.03918": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 3
+ },
+ "2606.05138": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2606.06986": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.08379": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.08586": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.08930": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.09104": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.09420": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.09478": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.10297": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2606.10333": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.10658": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.11537": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2606.11769": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.11798": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.12210": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.12435": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.13100": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.14268": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2606.14533": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.15640": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.15701": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.15881": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.16663": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2606.16961": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.17423": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.17458": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2606.17545": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.17555": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2606.18479": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 3
+ },
+ "2606.18875": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.19212": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.19416": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2606.19772": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2606.20010": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.22385": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.22485": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2606.22664": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.22719": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.22743": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.23032": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2606.23048": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.23070": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2606.23158": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.24309": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2606.24575": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2606.24747": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2606.25007": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.25358": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.25808": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2606.25811": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.25986": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 2
+ },
+ "2606.27561": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.29142": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2606.29251": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2606.29556": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2606.29771": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2606.29793": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2606.30037": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.31251": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2606.31461": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2606.31522": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2607.00475": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.00581": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.00856": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.01023": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.02864": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.05101": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.05141": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.05291": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.06121": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.06166": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2607.06340": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.09528": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.09704": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.09712": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2607.09955": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2607.10960": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.11141": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2607.11414": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.12067": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.12233": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.12248": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.12252": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.12455": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2607.13353": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2607.13469": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.13929": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.16028": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.16050": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.16194": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.17112": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.17427": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.17555": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2607.17952": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.18001": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.18102": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.18867": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.19238": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.19259": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2607.19385": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.19453": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2607.19794": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.19856": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.19867": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.22491": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2607.23165": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.23682": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.23813": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.24072": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.24131": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2607.24273": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.24410": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.24875": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.24889": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2607.25199": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2607.25258": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.25459": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.25877": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.26245": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.26368": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2607.26642": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2607.26792": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.26952": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.27063": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2607.27188": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2607.27853": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.00616": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2608.01208": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.01322": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.01494": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 3
+ },
+ "2608.01599": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.01607": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.02100": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.02168": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.02311": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2608.02424": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.02778": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.03063": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.03715": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.04374": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.06469": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.06618": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2608.07349": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2608.08202": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.08634": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.09019": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.09433": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.09790": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.09834": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.09880": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.10050": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.10175": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.10213": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2608.10375": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.10693": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.11047": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.11327": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.11683": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.11753": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.11785": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.11787": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.12251": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.12259": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.12283": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.12424": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2608.12583": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.12594": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.13024": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 5
+ },
+ "2608.13082": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.13096": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.13913": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.14014": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.14106": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.14134": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.14323": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2608.14859": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.15181": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.15429": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.15667": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2608.15770": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.15841": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.16386": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.16635": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.16763": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.17223": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.17342": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.17355": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.17684": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.17715": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2608.17808": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2608.17933": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.18033": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.18195": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.18534": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.18911": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.19389": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.19394": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.19447": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.19526": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.19558": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2608.19801": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2608.19974": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.20343": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.20661": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.20842": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2608.21629": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.21792": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.22135": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.22389": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.22478": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.22607": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.22724": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.22770": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.22852": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.23308": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2608.23393": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.23761": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.24069": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2608.24551": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.24582": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.24631": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2608.24703": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.24786": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2608.24842": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.25369": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2608.26706": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.26990": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.27076": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.27295": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.27734": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.28040": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2608.28060": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2608.28155": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.28252": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.28399": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2608.28402": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2608.29025": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.29093": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.29669": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2608.29692": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2608.30192": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.30364": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.30446": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.30867": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2608.31041": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.00187": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.00332": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.00460": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.00731": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.00999": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.01176": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.01188": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.01198": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2609.01737": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.01942": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2609.02014": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.02677": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.02797": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.03218": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.03654": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.03960": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2609.04917": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.05235": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.05663": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.06085": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.07675": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.08106": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.08581": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.08719": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.08869": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.08970": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.10113": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.10350": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.10505": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.11008": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.11144": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.11206": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.11607": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2609.11614": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.11993": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.12137": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.12536": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.12793": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.13402": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2609.13825": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2609.13893": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.14733": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.15319": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.15434": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.15727": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2609.15744": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.16930": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.17788": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.18270": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.19680": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.19705": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2609.20110": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.20198": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.20989": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2609.21427": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.22785": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.22893": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2609.23659": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.23703": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.24175": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.24644": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.24658": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2609.24677": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.25192": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.25542": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.25617": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.26241": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.26242": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.26303": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2609.26652": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.26822": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.27024": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2609.27051": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.27632": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.27636": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.27936": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.27994": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.28547": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2609.29014": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.30009": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.30396": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.30684": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.31013": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.31260": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.31263": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.31390": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.31491": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.31870": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.32106": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.32379": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.32741": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.32746": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.32773": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.33376": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.33470": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2609.33524": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.33767": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.34031": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.34169": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2609.34474": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2609.34507": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.35086": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.35559": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.35744": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2609.35867": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2609.36061": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2609.36856": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.36914": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2609.37108": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2609.37155": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.37223": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.37715": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2609.38545": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2609.38869": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2609.39025": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.39420": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2609.39569": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.00417": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.00619": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.00969": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.01213": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.01325": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.01897": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.02863": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.02866": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.02917": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.03019": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.03076": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.03080": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.03174": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.03369": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.03598": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.04040": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.04959": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.05077": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.05825": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.06495": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.06587": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.06947": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.06948": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.07006": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.07162": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.07760": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2610.07825": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.08443": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2610.08675": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.09048": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.09529": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.09613": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.09641": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.09654": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.09671": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.09872": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.10038": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.10256": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2610.10323": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.10407": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.12148": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.12537": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.12988": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.13126": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.13162": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.13304": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.13432": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.13574": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.14376": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.14584": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.14948": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.14959": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2610.15144": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.15256": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.16131": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.16151": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2610.16524": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.16587": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.18054": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.18435": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.19240": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.19254": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.19432": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.20037": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.20104": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.20424": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2610.20860": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.21081": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.21659": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.22043": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.22522": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.22727": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.22745": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2610.23060": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.23466": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.23744": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.24384": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.24386": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.24544": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.24822": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.25468": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.25495": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.25604": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.25671": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.25710": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.25756": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.25802": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.25822": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.25847": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.25854": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.26036": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.26066": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.26101": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.26324": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.26438": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.26456": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.26516": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2610.26662": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.26789": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.26797": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.27100": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.27107": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.27488": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.27746": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 6
+ },
+ "2610.27751": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 4
+ },
+ "2610.27904": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.28753": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.29578": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.29663": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.29667": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.30113": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.30557": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.30564": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.30758": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.30891": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.31711": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.31718": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.32237": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.32970": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.33109": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.33438": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.33453": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2610.34153": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.34459": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.34746": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.34754": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.34887": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.34930": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.34936": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.34950": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.36082": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.36083": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.36405": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.36491": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.36835": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2610.36878": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.37166": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.37448": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.37705": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.38056": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.38631": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.38838": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.39205": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.39556": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.40482": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.41019": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.41228": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2610.41405": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2610.41689": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2610.41888": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2610.41988": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2611.00337": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.00484": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.00515": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.00700": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.01566": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.01621": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.01647": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.01799": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.02001": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.02091": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.02258": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.02312": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.02530": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.02616": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.02640": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2611.02866": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.02895": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.03022": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.03213": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.03222": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.03302": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.03384": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.03391": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2611.03463": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.03747": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.03755": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.03985": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.03993": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.04000": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.04070": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2611.04116": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.04119": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.04217": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.04348": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.04354": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.04375": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.04508": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.04555": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.04747": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.04813": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.04819": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.04826": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.05166": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.05218": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.05586": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.05728": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.05749": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.05778": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.06035": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.06116": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.06476": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2611.06495": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.06514": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.06607": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.06623": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2611.06808": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.06989": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2611.07110": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.07249": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.07282": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.07287": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.07464": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.07534": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.07667": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.07746": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2611.07750": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.08643": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.08701": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2611.08706": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.08714": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.08921": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.08995": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.09012": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.09176": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.09528": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.09751": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.10333": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.10373": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.10414": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.10586": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.10801": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.10891": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.10926": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.10956": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.10972": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.11234": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.11263": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.11373": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.11487": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.11588": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.11657": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.12189": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.12269": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.12389": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.12966": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.13069": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.13212": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.13215": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2611.13365": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.13388": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.13550": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.13572": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.13595": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.13765": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.13882": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.14117": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.14244": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2611.14245": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.14325": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.14542": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2611.14564": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.14699": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.15102": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.15298": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.15408": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.15646": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.15657": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.15814": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.16058": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.16471": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2611.16484": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.16704": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2611.16831": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.16992": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.17072": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.17170": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.17308": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.17329": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.17515": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.17939": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18130": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18150": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18227": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18367": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18493": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18599": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18785": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.18802": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.18872": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.18914": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.18934": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.19068": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.19299": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.19311": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.19530": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.19783": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2611.19792": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.19849": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.19900": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.19903": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.19937": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.19956": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 2
+ },
+ "2611.20348": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.20423": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.20746": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.20794": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2611.20811": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2611.20901": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.20924": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.21326": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.21554": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.21777": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.21952": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.22085": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.22177": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.22277": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.22338": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.22382": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.22480": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.22730": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.22841": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.22958": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.23045": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.23057": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.23126": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.23533": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.23723": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.24028": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2611.24039": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.24845": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.24990": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.25071": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25184": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25238": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.25388": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25403": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25420": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25557": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25566": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25597": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2611.25732": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25860": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.25870": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.26649": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.26673": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.26716": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.26948": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.26968": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2611.26988": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.26998": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2611.26999": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.27094": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.27273": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.27286": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.27319": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.27616": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2611.27635": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.27809": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.27835": {
+  "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "version": 1
+ },
+ "2611.27978": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.28239": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.28610": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.28876": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.28881": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.28914": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.29079": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.29442": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.29576": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.29679": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.29716": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.29744": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.29747": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.29829": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.30020": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.30035": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.30052": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.30112": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.30119": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.30202": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.30353": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.30584": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.30737": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.30839": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.31319": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.31439": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.31491": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.32446": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 3
+ },
+ "2611.32790": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.32864": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.32957": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.33458": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.33584": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.33652": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.34068": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.34120": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.34171": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.34209": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.34423": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.34858": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.35157": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.35494": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.35631": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.36371": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.36709": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.36771": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.36856": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.37177": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.37293": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.37296": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.37390": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.37610": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.37669": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.38133": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2611.38337": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.38494": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.38503": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.38545": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.38951": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.39098": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.39172": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.39297": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.39301": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.39911": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.40358": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.40394": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2611.40519": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.40576": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.40654": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.40989": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.41053": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.41189": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2611.41315": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.41373": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2611.41377": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2611.41804": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2611.41813": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.00531": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.01126": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.01127": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.01811": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.02021": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 3
+ },
+ "2612.02096": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.02218": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.02996": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03106": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.03130": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03221": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03456": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03582": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03736": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03947": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.03979": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.04137": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.04322": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.04452": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.04538": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.04764": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.04972": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.05014": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.05081": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.05165": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.05357": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.05359": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.05503": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.05829": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.05866": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 2
+ },
+ "2612.06476": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.06555": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.06883": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.07148": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2612.07186": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.07863": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.07868": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.08332": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.08470": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.08550": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.08633": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.08821": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.08834": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.08878": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.08991": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 2
+ },
+ "2612.09011": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.09376": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.09395": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.09404": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.09638": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.09800": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.09851": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.09879": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.09951": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.10154": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.10174": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.10511": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.10760": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.10949": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 4
+ },
+ "2612.11667": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.11965": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.12087": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.12578": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.13003": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.13142": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.13278": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.13402": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.13449": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.14092": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.14463": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.14486": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.14819": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.14920": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.15075": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.15329": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.15333": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.15884": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.15892": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.16098": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.16166": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.16198": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.16401": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.16415": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.16507": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.16795": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.17914": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.17923": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.18072": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.18702": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.18797": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.18915": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2612.19173": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.19340": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.19432": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.19711": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.19729": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.19908": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.19943": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.19974": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.20338": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21061": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21195": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21306": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.21344": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.21397": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21442": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.21541": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21640": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 2
+ },
+ "2612.21695": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21755": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21811": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.21946": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.22068": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.22546": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.22657": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2612.22999": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 2
+ },
+ "2612.23208": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.23219": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.23417": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.23469": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.23566": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.23676": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.23681": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.23744": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.23970": {
+  "license": "http://creativecommons.org/licenses/by-nc-nd/4.0/",
+  "version": 1
+ },
+ "2612.25475": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.25560": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.25729": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.25869": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.26143": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.26148": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.26164": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2612.27668": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.27852": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.27857": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.28139": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.28321": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.28362": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.28838": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.29093": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.29821": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.29837": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.29895": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.29968": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.30145": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.30442": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.30481": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.30542": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.30728": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.31123": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.31148": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.31168": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.31368": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.32292": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.32316": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.32445": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.32501": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.32516": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.32551": {
+  "license": "http://creativecommons.org/licenses/by-sa/4.0/",
+  "version": 1
+ },
+ "2612.32824": {
+  "license": "http://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "version": 1
+ },
+ "2612.33508": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.33512": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.33636": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.33978": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.34046": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.34981": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.35158": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.35709": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.35728": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.36065": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.36228": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.36300": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.36412": {
+  "license": "http://creativecommons.org/licenses/by/4.0/",
+  "version": 1
+ },
+ "2612.36511": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ },
+ "2612.36543": {
+  "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+  "version": 1
+ }
+}

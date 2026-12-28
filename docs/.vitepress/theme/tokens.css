@@ -1,4 +1,4 @@
-/* AI+金融与量化研究资源站 · 全站预览（第二轮）的共用样式：配色、字体、顶栏、雷达标签页、按钮、页脚。
+/* AI+金融开放平台 · 全站预览（第二轮）的共用样式：配色、字体、顶栏、雷达标签页、按钮、页脚。
    用户定稿：C 的配色和黄色小球；界面和数字用 A 的 Jost；英文论文标题用 C 的 Source Serif 4；选中文字变黄。
    taste 规则：不用渐变、不给静止的元素加阴影、不用小标签压标题、颜色只在动作和数据上。
    所有页面只引用这里的变量，不写死颜色。 */
@@ -216,6 +216,8 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   #site-header.on-home .site-nav .lang-switch, #site-header.on-home .site-nav .lang-switch:hover, #site-header.on-home .site-nav .lang-menu[open] > .lang-switch { color: var(--bg); }
   #site-header.on-home .gh-star, #site-header.on-home .gh-star:hover { background: none; color: var(--accent); }
 }
+/* 最窄的手机（约 320px）：英文站名较长，15px 时会把右边的图标挤到第二行，字号收一档。 */
+@media (max-width: 340px) { html:not([lang="zh-CN"]) .site-name { font-size: 0.875rem; gap: 6px; } }
 /* 文档页顶上那条「菜单 / 回到顶部」只在 959px 以下出现：这时「回到顶部」一律不显示；只剩它时整条不显示，
    带侧栏的页面留下「菜单」（打开侧栏导航）。用户 12-12 定：手机端整体都不要出现「回到顶部」。 */
 @media (max-width: 959px) {

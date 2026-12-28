@@ -8,7 +8,8 @@ map a reader saw last week stays recognisable. Run from the repository root:
    download `https://quant.hfthnu.com/arxiv-data/manifest.json` and the paper files it lists
    into `data/atlas/.cache/radar-live/`. Copy the live computer-conference list the same way:
    `https://quant.hfthnu.com/library-data/cs-conferences.json` to
-   `data/atlas/.cache/cs-conferences.json` (its AI papers, workshop papers apart, get pages too).
+   `data/atlas/.cache/cs-conferences.json` (its AI papers get pages too; its workshop papers get
+   a page that says so, and stay off the map and the lineage figure).
 2. Gather the papers and ask OpenAlex for their abstracts and references (only new ones are
    fetched; the rest come from `data/atlas/.cache/`):
 

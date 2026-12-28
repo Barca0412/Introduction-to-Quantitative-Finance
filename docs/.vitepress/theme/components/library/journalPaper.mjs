@@ -2,7 +2,7 @@
 // Used in the browser (OverseasLatest.vue, JournalPaperDrawer.vue) and at build time
 // (scripts/site/journal_pages.mjs), so it must stay free of vitepress and node imports.
 // The data is data/journals/site.json (scripts/journals/site_data.py): items carry p (the page's
-// slug), d, s, t, tz / te, u, a, al, z, e, ai and, once tagged, f / m / dt / r, th / the, ds, nd, dz / de.
+// slug), d, s, t, tz / te, u, a, al, ap (the authors' own pages, journalAuthor.mjs), z, e, ai and, once tagged, f / m / dt / r, th / the, ds, nd, dz / de.
 // A paper whose data was read from its full text also carries df ({ s, se, t, te, src, n }); the
 // rest of it is in data/journals/detail.json, which only the paper's own page gets (fullData), as
 // is the abstract (abstractOf) and what the paper studies, its theory and its methods (studyOf).
@@ -60,6 +60,38 @@ export function abstractOf(detail, code = 'zh') {
   if (zh(code)) return chinese || !detail.abz ? [original] : [{ kind: 'translation', lang: 'zh', text: detail.abz }, original]
   return chinese && detail.abe ? [{ kind: 'journal', lang: 'en', text: detail.abe }] : [original]
 }
+
+// The files stand on the main site's own disk: the GitHub Pages copy of the site links there too.
+export const JOURNAL_FILES = 'https://quant.hfthnu.com/files/journals/'
+
+/** 260448 -> '254 KB', 98863104 -> '94 MB' */
+export function fileSize(bytes) {
+  if (!bytes) return ''
+  const mb = bytes / 1024 ** 2
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`
+  return mb >= 10 ? `${Math.round(mb)} MB` : mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/**
+ * The files a journal published with a paper (`files` of one entry of detail.json), as its page
+ * lists them: { heading, items: [{ kind, ext, size, entries, has, url, name, broken }] }. heading is
+ * 'code' when there is data or code among them, 'appendix' when there are only appendices, else
+ * 'files'. A file that is damaged at the journal has no url. null without files.
+ */
+export function filesOf(detail) {
+  const files = detail?.files || []
+  if (!files.length) return null
+  const items = files.map((f) => ({
+    kind: f.kind, ext: f.ext.toUpperCase(), size: fileSize(f.size), entries: f.entries || 0, has: f.has || [], broken: Boolean(f.broken),
+    url: f.broken ? '' : JOURNAL_FILES + f.path.split('/').map(encodeURIComponent).join('/'), name: f.path.replace(/\//g, '-'),
+  }))
+  const good = items.filter((f) => !f.broken)
+  const heading = good.some((f) => f.has.length || f.kind === 'replication') ? 'code' : good.length && good.every((f) => f.kind === 'appendix') ? 'appendix' : 'files'
+  return { heading, items }
+}
+
+/** The day a paper came out, or only its month ('2025-03') when the record gives no day. */
+export const dateOf = (item) => (item.dm ? item.d.slice(0, 7) : item.d)
 
 // The order variables are shown in, by the part they play in the paper.
 export const ROLE_ORDER = ['dependent', 'explanatory', 'mechanism', 'moderator', 'instrument', 'other']
@@ -147,6 +179,13 @@ export function studyOf(detail, code = 'zh', tex = null) {
  * Everything the page and the drawer show for one paper, in the page's language.
  * `data` is the whole site.json content ({ sources, items, tags }).
  */
+/** 《管理世界》2026 年第 12 期，第 57–72 页 / Journal of Management World, 2026, No. 12, pp. 57–72 */
+export function citeLine(journal, [year, issue, pages], code = 'zh') {
+  const range = String(pages || '').replace(/-/g, '–')
+  if (zh(code)) return `《${journal}》${year} 年第 ${issue} 期${range ? `，第 ${range} 页` : ''}`
+  return `${journal}, ${year}, No. ${issue}${range ? `, ${/[–,]/.test(range) ? 'pp.' : 'p.'} ${range}` : ''}`
+}
+
 export function journalView(item, data, code = 'zh') {
   const source = (data.sources || []).find((s) => s.id === item.s) || { id: item.s, name: item.s, name_en: item.s }
   const sourceName = (s) => (zh(code) ? s.name : s.name_en)
@@ -158,15 +197,22 @@ export function journalView(item, data, code = 'zh') {
   const doi = /^https:\/\/doi\.org\//.test(item.u || '') ? item.u.slice('https://doi.org/'.length) : ''
   const nameOf = new Map((data.sources || []).map((s) => [s.id, sourceName(s)]))
   return {
-    slug: item.p, date: item.d, journalId: item.s, journal: sourceName(source), journalEn: source.name_en,
+    slug: item.p, date: dateOf(item), journalId: item.s, journal: sourceName(source), journalEn: source.name_en,
     title, original: title !== item.t ? item.t : '', rawTitle: item.t,
     authors: authorsOf(item), people: item.ao?.some(Boolean) ? peopleOf(item) : [], summary: summaryIn(item, code), ai: Boolean(item.ai),
+    // The pages of the authors who have one, in the authors' order ('' for the others); absent when none has (journalAuthor.mjs).
+    ...(item.ap?.some(Boolean) ? { authorPages: item.ap } : {}),
     url: item.u || '', doi,
+    // Where the paper was printed, for a journal whose site keeps only the current issue: when the
+    // article page is gone there is no link (url is ''), and this line says where to find the paper.
+    cite: item.ci ? citeLine(sourceName(source), item.ci, code) : '', gone: Boolean(item.ci && !item.u),
+    // Where the link leads when it is not the paper's own page: 'issue' (the issue's list) or 'home' (the journal's site).
+    place: item.u ? item.lk || '' : '', hasFiles: item.fl || 0,
     tagged: Boolean(data.tags && item.f),
     // The data row also carries the description (which sample, period and source), when the abstract gave one.
     facets: data.tags && item.f ? FACET_KEYS.map(([key, param]) => ({ key, param, note: key === 'dt' ? dataNote : '', values: shownTags(item, key).map((id) => ({ id, name: names(key).get(id) || id })) })).filter((x) => x.values.length || x.note) : [],
     theory: (zh(code) ? item.th : item.the) || '', datasets: item.ds || [], newData: Boolean(item.nd),
     brief,
-    related: relatedPapers(item, data.items || []).map((other) => ({ slug: other.p, title: titleIn(other, code), journal: nameOf.get(other.s) || other.s, date: other.d })),
+    related: relatedPapers(item, data.items || []).map((other) => ({ slug: other.p, title: titleIn(other, code), journal: nameOf.get(other.s) || other.s, date: dateOf(other) })),
   }
 }

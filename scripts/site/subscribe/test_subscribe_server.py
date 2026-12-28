@@ -307,8 +307,8 @@ class FlowTest(unittest.TestCase):
         self.assertNotRegex(text + page, "你|我们会|点下面")  # formal throughout: 您, not 你
         self.assertRegex(page, r'<table role="presentation" align="center"[^>]*><tr>\s*<td align="center" bgcolor')  # the button, centred
         # the sign-off closes the mail at the bottom right: the site's name, then its address on a line of its own
-        self.assertTrue(text.endswith("\nAI+金融与量化研究资源站\nhttps://site.test\n"))
-        self.assertRegex(page, r'<td class="px" align="right"[^>]*>\s*<p[^>]*>AI\+金融与量化研究资源站</p>\s*<p[^>]*><a href="https://site.test"[^>]*>site.test</a></p>\s*</td></tr>\s*</table>')
+        self.assertTrue(text.endswith("\nAI+金融开放平台\nhttps://site.test\n"))
+        self.assertRegex(page, r'<td class="px" align="right"[^>]*>\s*<p[^>]*>AI\+金融开放平台</p>\s*<p[^>]*><a href="https://site.test"[^>]*>site.test</a></p>\s*</td></tr>\s*</table>')
 
     def test_confirm_mail_without_picks_says_papers_are_spread_evenly(self):
         mail = ss.confirm_mail(self.cfg, "tok")
