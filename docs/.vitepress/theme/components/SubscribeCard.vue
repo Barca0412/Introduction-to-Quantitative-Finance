@@ -20,7 +20,7 @@ const LANGS = [{ code: 'zh', name: '中文' }, { code: 'en', name: 'English' }]
 // the page's own language first
 const langChoices = computed(() => (isZh.value ? LANGS : [...LANGS].reverse()))
 
-// 公众号二维码：图片放到 docs/public/subscribe/wechat-qr.png 后把这里改成 true
+// 公众号二维码：图片放到 docs/public/subscribe/wechat-qr.png 后把这里改成 true；只在中文页面显示
 const HAS_WECHAT_QR = false
 
 const email = ref('')
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
         <button v-if="!centered" type="button" class="sub-more" @click="expanded = true">{{ t('subscribe.more') }}</button>
         <TopicGrid v-else v-model="picks" class="sub-pick-in-card" />
 
-        <div v-if="HAS_WECHAT_QR" class="sub-wechat">
+        <div v-if="HAS_WECHAT_QR && isZh" class="sub-wechat">
           <img :src="withBase('/subscribe/wechat-qr.png')" :alt="t('subscribe.wechatAlt')" width="88" height="88">
           <p>{{ t('subscribe.wechatA') }}<br>{{ t('subscribe.wechatB') }}</p>
         </div>

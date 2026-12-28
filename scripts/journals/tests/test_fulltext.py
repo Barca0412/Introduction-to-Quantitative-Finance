@@ -82,6 +82,12 @@ class Text(unittest.TestCase):
         # The journal's own glyphs for the decimal point and the asterisk: 24.06%, not 2406%; *ST, not ST.
         self.assertEqual(fulltext.tidy(fulltext.clean("份额为 24\n\ue010\n06%,剔除 ST、\ue012ST公司")), "份额为 24.06%,剔除 ST、*ST公司")
 
+    def test_numbers_that_the_management_sciences_journal_sets_with_gaps_are_joined(self):
+        for printed, plain in (("外的 2 250 点( 0. 75 × 3 000)", "外的 2250 点( 0.75 × 3000)"), ("P值 0. 018 5", "P值 0.0185"),
+                               ("系数为0. 05. 2019 年", "系数为0.05. 2019 年"), ("2015 2016 2017 年", "2015 2016 2017 年"), ("1 2 3 100", "1 2 3 100"),
+                               ("曹\ufffd裕", "曹 裕")):
+            self.assertEqual(fulltext.spaced_numbers(printed), plain)
+
     def test_the_model_reads_from_the_research_design_to_the_conclusion(self):
         text = fulltext.design_text(pages())
         head, body = text.rsplit("\n\n[…]\n\n", 1)
@@ -95,6 +101,16 @@ class Text(unittest.TestCase):
             self.assertIn(inside, body)   # mechanism variables are defined after the design
         for outside in ("六、结论与政策建议", "参考文献", "王某"):
             self.assertNotIn(outside, body)
+        # A heading found late is a later section, the data came before it: the paper is read from its beginning.
+        late = pages()
+        late[0] += "\n1 期限结构\n" + "本节用到的数据是场外交易的合约价格。" * 900
+        self.assertIn("本节用到的数据是场外交易的合约价格", fulltext.design_text(late))
+        self.assertNotIn("[…]", fulltext.design_text(late))
+        # "2 研究设计 / 2.1 变量 / 2.3 数据说明": read from the numbered section, not from the heading that says 数据.
+        numbered = ["题目\n摘要\n0 引 言\n" + "引言的文字。\n" * 400,
+                    "2 研究设计\n2.1 对基准问题的识别\n" + "被解释变量是银行风险承担。\n" * 700 + "2.3 数据说明与描述性统计\n样本为商业银行。\n",
+                    "3 实证结果\n" + "结果的文字。\n" * 3000]
+        self.assertTrue(fulltext.design_text(numbered).rsplit("[…]\n\n", 1)[1].startswith("[PDF 第 2 页]\n2 研究设计\n2.1"))
         # A wrapped line of the body that happens to begin with 结论 is not the conclusion.
         wrapped = pages()
         wrapped[2] = wrapped[2].replace("五、作用机制检验\n", "这表明本文\n研究结论具有较强稳健性。\n五、作用机制检验\n")

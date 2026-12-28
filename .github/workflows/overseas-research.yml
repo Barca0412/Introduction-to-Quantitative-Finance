@@ -102,7 +102,9 @@ jobs:
           python -m scripts.journals.abstracts --english | tee -a "$GITHUB_STEP_SUMMARY"
           python -m scripts.journals.abstracts --translate --limit 200 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the journal page data
-        run: python -m scripts.journals.site_data | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          python -m scripts.journals.attachments | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m scripts.journals.site_data | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the journal data in the journals-data release
         env:
           GH_TOKEN: ${{ github.token }}

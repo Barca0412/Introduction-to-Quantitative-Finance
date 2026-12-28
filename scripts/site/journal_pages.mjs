@@ -2,7 +2,8 @@
 // (/library/paper/<slug>/, /en/library/paper/<slug>/), built from data/journals/site.json
 // (scripts/journals/site_data.py, restored from the journals-data release before a build).
 //
-//   journalRoutes(code)        one page per paper (docs/<lang>/library/paper/[id]/index.paths.mjs)
+//   journalRoutes(code)        what each paper's page shows
+//   journalPaths(code)         the same, smaller, for docs/<lang>/library/paper/[id]/index.paths.mjs
 //   journalIndex()             slug -> languages with a summary (config.ts: sitemap, noindex, hreflang)
 //   journalPageContents(codes) what each page shows, for its "last changed" date (page_dates.mjs)
 //
@@ -16,7 +17,8 @@ import katex from 'katex'
 import { ROOT } from './lib.mjs'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 import { localizePath } from '../../docs/.vitepress/locales.mjs'
-import { abstractOf, fullData, journalView, studyOf, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { abstractOf, filesOf, fullData, journalView, studyOf, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { packStudy } from '../../docs/.vitepress/theme/components/library/mathTags.mjs'
 import { attachAuthorPages } from '../../docs/.vitepress/theme/components/library/journalAuthor.mjs'
 
 export const JOURNALS_FILE = join(ROOT, 'data', 'journals', 'site.json')
@@ -66,7 +68,7 @@ export function journalDescription(view, code) {
   return clip(view.summary || translate(code, 'resources.jpFallbackDescription', { journal: view.journal, title: view.title }), max)
 }
 
-/** Routes for docs/<lang>/library/paper/[id]/index.md. */
+/** Every paper's page in one language. */
 export function journalRoutes(code, file = JOURNALS_FILE, libraryFile = LIBRARY_FILE, detailFile = file === JOURNALS_FILE ? DETAIL_FILE : join(file, '..', 'detail.json')) {
   const data = loadJournals(file)
   const atlas = atlasPages(libraryFile)
@@ -74,10 +76,14 @@ export function journalRoutes(code, file = JOURNALS_FILE, libraryFile = LIBRARY_
   return data.items.map((item) => {
     const view = journalView(item, data, code)
     const same = view.doi ? atlas.get(view.doi.toLowerCase()) : ''
-    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), data: fullData(detail[item.p], code), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
+    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), files: filesOf(detail[item.p]), data: fullData(detail[item.p], code), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
     return { params: { id: item.p, journalPaper, description: journalDescription(journalPaper, code) } }
   })
 }
+
+/** The same routes as the build takes them: the typeset equations packed (mathTags.mjs), which the page undoes. */
+export const journalPaths = (code, ...files) => journalRoutes(code, ...files).map(({ params }) => (
+  { params: { ...params, journalPaper: { ...params.journalPaper, study: packStudy(params.journalPaper.study) } } }))
 
 /** slug -> { languages } for config.ts: a language is listed when the page has a summary in it. */
 export function journalIndex(file = JOURNALS_FILE) {

@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import hashlib
 import io
 import json
 import os
@@ -111,6 +112,10 @@ def _site_stats():
 
 ss = _site_stats()
 EXA_PATTERN = getattr(ss, "EXA_PATTERN", EXA_FALLBACK)
+
+
+# The site name at the end of a page title. Views from before 2026-12-25 carry the old name.
+SITE_SUFFIX = re.compile(r"\s*\|\s*AI\+金融(?:开放平台|与量化研究资源站).*$")
 
 
 # ---------------------------------------------------------------- small helpers
@@ -204,7 +209,7 @@ SITE_SECTIONS: List[Tuple[str, List[str]]] = [
     ("全景图", ["全景图"]),
     ("开源与数据", ["开源与数据总览", "开源项目", "复现代码页", "教程与方法笔记"]),
     ("Agent 接入", ["Agent 接入页"]),
-    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系"]),
+    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系", "更新日志"]),
     ("其他页面", ["其他页面"]),
 ]
 TOP_OF: Dict[str, str] = {sub: top for top, subs in SITE_SECTIONS for sub in subs}
@@ -261,6 +266,7 @@ SECTIONS: List[Tuple[str, str]] = [
     ("/subscribe", "订阅页面"),
     ("/about", "关于"),
     ("/contact", "投稿与联系"),
+    ("/changelog", "更新日志"),
 ]
 # Old addresses whose whole page moved to another part than their prefix says (exact matches, checked
 # first): /resources/ and /wiki/ were the open-source list before it joined the library (routes.mjs).
@@ -668,6 +674,12 @@ def _num(text: str) -> Optional[float]:
         return None
 
 
+def _read_mark(value: Any) -> str:
+    """Umami stores numeric milestones as e.g. 50.0000. Reject fractional or unknown marks."""
+    match = re.fullmatch(r"(25|50|75|100)(?:[.]0+)?", str(value).strip())
+    return match[1] if match else ""
+
+
 def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, str]]],
                   titles: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """The site's PDF reader (PdfReader.vue, readerTracking.mjs): how PDFs loaded and how far people read.
@@ -711,7 +723,9 @@ def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, s
             elif kind == "abandon":
                 sr["waited"][props.get("waited") or "?"] += 1
         elif kind == "progress":
-            mark = props.get("pct") or ""
+            mark = _read_mark(props.get("pct"))
+            if not mark:
+                continue
             marks[mark] += 1
             if mark == "50":
                 fr["p50"] += 1
@@ -727,16 +741,6 @@ def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, s
 
     tried = total["ready"] + total["error"] + total["abandon"]
 
-    def title_of(f: str) -> str:
-        stem = re.sub(r"\.pdf$", "", f, flags=re.I)
-        if re.fullmatch(r"\d{4}\.\d{4,5}(v\d+)?", stem):
-            base = re.sub(r"v\d+$", "", stem)
-            for path in (f"/arxiv/paper/{base}/", f"/arxiv/paper/{base}", f"/en/arxiv/paper/{base}/", f"/en/arxiv/paper/{base}"):
-                if titles.get(path):
-                    return titles[path].split(" | ")[0]
-            return f"arXiv {stem}"
-        return stem
-
     file_rows = sorted(files.values(), key=lambda r: (-r["ready"], -r["abandon"], r["file"]))[:40]
     return {
         "tried": tried,
@@ -751,10 +755,156 @@ def reading_stats(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, s
                         "load": [[b, v["load"][b]] for b in LOAD_BANDS],
                         "waited": [[b, v["waited"][b]] for b in LOAD_BANDS]}
                     for k, v in sorted(by_source.items())},
-        "files": [{"file": r["file"], "title": title_of(r["file"]), "from": r["from"], "ready": r["ready"],
+        "files": [{"file": r["file"], "title": _file_title(r["file"], titles), "from": r["from"], "ready": r["ready"],
                    "readers": len(r["readers"]), "abandon": r["abandon"], "error": r["error"],
                    "p50": r["p50"], "p100": r["p100"], "t2m": r["t2m"]} for r in file_rows],
     }
+
+
+TRAIL_READERS = 100  # newest readers shown (with_content); the events themselves stay in Umami
+TRAIL_SECONDS = {"30s": 30, "2m": 120, "5m": 300, "10m": 600}
+
+
+def _file_title(f: str, titles: Dict[str, str]) -> str:
+    """A PDF's title: an arXiv paper's from its page on the site, else the file name."""
+    stem = re.sub(r"\.pdf$", "", f, flags=re.I)
+    if re.fullmatch(r"\d{4}\.\d{4,5}(v\d+)?", stem):
+        base = re.sub(r"v\d+$", "", stem)
+        for path in (f"/arxiv/paper/{base}/", f"/arxiv/paper/{base}", f"/en/arxiv/paper/{base}/", f"/en/arxiv/paper/{base}"):
+            if titles.get(path):
+                return titles[path].split(" | ")[0]
+        return f"arXiv {stem}"
+    return stem
+
+
+def parse_trail(parts: List[Tuple[float, str]]) -> List[List[int]]:
+    """The `trail` of a view's reader-pages events, [(seq, '1:32 2:45')], joined: [[page, seconds], ...]."""
+    out: List[List[int]] = []
+    for _seq, text in sorted(parts, key=lambda p: p[0]):
+        for step in text.split():
+            m = re.fullmatch(r"(\d{1,5}):(\d{1,6})", step)
+            if not m:
+                continue
+            page, secs = int(m[1]), int(m[2])
+            if out and out[-1][0] == page:
+                out[-1][1] += secs
+            else:
+                out.append([page, secs])
+    return out
+
+
+def reader_trails(custom: List[Dict], data_by_event: Dict[str, List[Tuple[str, str]]],
+                  sessions: Dict[str, Dict], titles: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Who read what in the PDF reader, newest first: each reader's openings of a file, in order, with
+    every page turned to and the seconds on it (reader-pages, readerTracking.mjs). Openings before
+    reader-pages existed have only the marks reached. A reader is an Umami session: one browser within
+    a calendar month, nobody's name. Openings with no reading at all are left out."""
+    by_reader: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    open_views: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    by_tag: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for e in sorted(custom, key=lambda e: e["_t"]):
+        name = e.get("event_name") or ""
+        if name not in ("reader-ready", "reader-progress", "reader-time", "reader-pages"):
+            continue
+        props = dict(data_by_event.get(e["event_id"], []))
+        sid, f, tag = e["session_id"], props.get("file") or "（未知）", props.get("view")
+        view = by_tag.get((sid, tag)) if tag else open_views.get((sid, f))
+        if name == "reader-ready" or view is None:
+            view = {"t": e["_t"], "last": e["_t"], "file": f, "from": props.get("from") or "arxiv",
+                    "pages": None, "pct": 0, "at_least": 0, "parts": []}
+            by_reader[sid].append(view)
+            open_views[(sid, f)] = view
+            if tag:
+                by_tag[(sid, tag)] = view
+        view["last"] = max(view["last"], e["_t"])
+        if name == "reader-ready":
+            view["pages"] = int(_num(props.get("pages", "")) or 0) or None
+        elif name == "reader-progress":
+            view["pct"] = max(view["pct"], int(_read_mark(props.get("pct")) or 0))
+        elif name == "reader-time":
+            view["at_least"] = max(view["at_least"], TRAIL_SECONDS.get(props.get("t") or "", 0))
+        else:
+            view["parts"].append((_num(props.get("seq", "")) or 0, props.get("trail") or ""))
+    readers = []
+    for sid, views in by_reader.items():
+        rows = []
+        for v in views:
+            trail = parse_trail(v["parts"])
+            if not (trail or v["pct"] or v["at_least"]):
+                continue
+            rows.append({"t": iso(v["t"]), "file": v["file"], "title": _file_title(v["file"], titles), "from": v["from"],
+                         "pages": v["pages"], "pct": v["pct"], "at_least": v["at_least"],
+                         "trail": trail, "seconds": sum(s for _p, s in trail) if trail else None,
+                         "furthest": max((p for p, _s in trail), default=None),
+                         "back": sum(1 for a, b in zip(trail, trail[1:]) if b[0] < a[0])})
+        if not rows:
+            continue
+        s = sessions.get(sid, {})
+        readers.append({
+            "id": hashlib.sha256(sid.encode()).hexdigest()[:6], "last": iso(max(v["last"] for v in views)),
+            "place": _place(s), "device": DEVICE_NAMES.get(s.get("device") or "", s.get("device") or ""),
+            "os": s.get("os") or "", "browser": s.get("browser") or "",
+            "files": len({r["file"] for r in rows}), "views": rows})
+    readers.sort(key=lambda r: r["last"], reverse=True)
+    return readers
+
+
+def with_content(result: Dict[str, Any], content: Dict[str, Any]) -> Dict[str, Any]:
+    """Join reader_trails to what is on each page (reading_content.py, page-content.json): topics and
+    sections on every opening, and over all readers, where reading time went: `reading_topics` and
+    `reading_sections`. Then keeps the newest TRAIL_READERS readers."""
+    from reading_content import NOT_CONTENT, section_of_page
+    topics: Dict[str, Dict[str, Any]] = {}
+    sections: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    trails = result.get("reader_trails") or []
+    for r in trails:
+        for v in r["views"]:
+            entry = content.get(v["file"]) or {}
+            pages = entry.get("pages") or []
+            v["topics"] = entry.get("topics") or []
+            v["sections"] = []  # one per page turn in the trail: an index into section_names
+            v["section_names"] = []
+            v["figures"] = {}
+            for t in v["topics"]:
+                row = topics.setdefault(t, {"topic": t, "seconds": 0, "readers": set(), "files": set()})
+                row["seconds"] += v["seconds"] if v["seconds"] is not None else v["at_least"]
+                row["readers"].add(r["id"])
+                row["files"].add(v["file"])
+            if not pages:
+                continue
+            for page, secs in v["trail"]:
+                about = pages[page - 1] if 0 < page <= len(pages) else {}
+                name = section_of_page(about)
+                if name not in v["section_names"]:
+                    v["section_names"].append(name)
+                v["sections"].append(v["section_names"].index(name))
+                if about.get("f"):
+                    v["figures"][str(page)] = about["f"][:4]
+                if name and secs and not NOT_CONTENT.match(name):
+                    row = sections.setdefault((v["file"], name), {"file": v["file"], "title": v["title"], "section": name,
+                                                                  "seconds": 0, "readers": set()})
+                    row["seconds"] += secs
+                    row["readers"].add(r["id"])
+
+    def rows(table: Dict[Any, Dict[str, Any]], n: int) -> List[Dict[str, Any]]:
+        out = [dict(x, readers=len(x["readers"]), **({"files": len(x["files"])} if "files" in x else {})) for x in table.values()]
+        return sorted((x for x in out if x["seconds"]), key=lambda x: (-x["seconds"], -x["readers"]))[:n]
+    result["reading_topics"] = rows(topics, 30)
+    result["reading_sections"] = rows(sections, 40)
+    result["reader_trails"] = trails[:TRAIL_READERS]
+    return result
+
+
+def all_trails(cfg: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Every real visitor's trails since the counting began, for reading_content.py."""
+    q = umami_sql(cfg["WEBSITE_ID"], 3650)
+    rows = (run_psql(cfg, q["events"], 300), run_psql(cfg, q["sessions"], 300), run_psql(cfg, q["event_data"], 300))
+    return analyse_real(*rows, datetime.now(timezone.utc), int(cfg["UMAMI_DAYS"]))["reader_trails"]
+
+
+def _place(s: Dict) -> str:
+    region = region_name(s.get("region")) if (s.get("region") or "").startswith("CN-") else ""
+    return " ".join(x for x in (country_name(s.get("country")), region, s.get("city") or "") if x and x != "未知")
 
 
 def _on_english(e: Dict) -> bool:
@@ -876,7 +1026,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             page_views[p] += 1
             page_visitors[p].add(e["session_id"])
             if e.get("page_title") and p not in titles:
-                titles[p] = re.sub(r"\s*\|\s*AI\+金融与量化研究资源站.*$", "", e["page_title"])
+                titles[p] = SITE_SUFFIX.sub("", e["page_title"])
             lang[site] += 1
             if sec == "研报阅读页":
                 f = query_value(e.get("url_query"), "f")
@@ -972,7 +1122,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("雷达论文页", lambda e: _is_page(e, "雷达论文页")),
                 ("去看原文", lambda e: e.get("event_name") in ("outbound", "pdf-open")),
                 ("在站内读到一半", lambda e: e.get("event_name") == "reader-progress"
-                 and any(k == "pct" and v in ("50", "75", "100") for k, v in data_by_event.get(e["event_id"], []))),
+                 and any(k == "pct" and _read_mark(v) in ("50", "75", "100") for k, v in data_by_event.get(e["event_id"], []))),
             ])},
         ]
 
@@ -1045,7 +1195,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
         recent.append({
             "start": iso(evs[0]["_t"]),
             "seconds": round((evs[-1]["_t"] - evs[0]["_t"]).total_seconds()),
-            "place": " ".join(x for x in (country_name(s.get("country")), region_name(s.get("region")) if (s.get("region") or "").startswith("CN-") else "", s.get("city") or "") if x and x != "未知"),
+            "place": _place(s),
             "device": DEVICE_NAMES.get(s.get("device") or "", s.get("device") or ""),
             "os": s.get("os") or "", "browser": s.get("browser") or "", "screen": s.get("screen") or "",
             "language": s.get("language") or "",
@@ -1059,8 +1209,11 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                       for e in evs[:60]],
         })
 
+    all_titles = {clean_path(e["url_path"]): SITE_SUFFIX.sub("", e["page_title"])
+                  for e in events if e["event_type"] == "1" and e.get("page_title")}
+    trails = reader_trails([e for e in events if e["event_type"] != "1"], data_by_event, sessions, all_titles)
     return {"daily": daily, "cards": cards, "tables": tables, "retention": _retention(events, today),
-            "recent_visits": recent, "events_in_window": len(events), "days": days}
+            "recent_visits": recent, "reader_trails": trails, "events_in_window": len(events), "days": days}
 
 
 def analyse_realtime(rows: List[Dict], now: datetime) -> Dict[str, Any]:
@@ -1741,6 +1894,9 @@ def run(cfg: Dict[str, str], now: Optional[datetime] = None, force_umami: bool =
             rows = (run_psql(cfg, q["events"], 120), run_psql(cfg, q["sessions"]), run_psql(cfg, q["event_data"]))
             result = analyse_umami(*rows, now, int(cfg["UMAMI_DAYS"]))
             result["real"] = analyse_real(*rows, now, int(cfg["UMAMI_DAYS"]))
+            content = read_json(data_dir / "page-content.json", {}) or {}
+            with_content(result, content)
+            with_content(result["real"], content)
             totals = run_psql(cfg, q["totals"])
             result["all_time"] = {"visitors": int(totals[0]["visitors"]), "since": totals[0]["since"]} if totals else None
             write_private(umami_path, result)

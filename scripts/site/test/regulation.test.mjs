@@ -105,9 +105,14 @@ test('news links only for stories that exist, in the right week and language', (
   console.warn = () => {}
   try {
     const out = loadRegulation(file, newsFile)
-    assert.deepEqual(out.newsLinks.zh, { ok: { week: '2026-w51', day: '2026-12-17', key: 'speech' } })
+    assert.deepEqual(out.newsLinks.zh, { ok: { week: '2026-w51', day: '2026-12-17', key: 'speech', id: '2026-12-17-speech' } })
     assert.deepEqual(out.newsLinks.en, {})
   } finally { console.warn = warn }
+  // The same event key came back a week later as a new story: the link goes to the week the file names.
+  const again = join(dir, 'again.json')
+  writeFileSync(again, JSON.stringify({ weeks: [{ id: '2026-w52' }, { id: '2026-w51' }], events: [{ ...story, week: '2026-w52', day: '2026-12-22', id: '2026-12-22-speech' }, story] }))
+  writeFileSync(file, JSON.stringify(fixture([doc({ id: 'ok', news: { key: 'speech', week: '2026-w51', day: '2026-12-17' } })])))
+  assert.equal(loadRegulation(file, again).newsLinks.zh.ok.id, '2026-12-17-speech')
   const moved = join(dir, 'moved.json')
   writeFileSync(moved, JSON.stringify(fixture([doc({ id: 'ok', news: { key: 'speech', week: '2026-w50', day: '2026-12-10' } })])))
   assert.throws(() => loadRegulation(moved, newsFile), /is in 2026-w51/)

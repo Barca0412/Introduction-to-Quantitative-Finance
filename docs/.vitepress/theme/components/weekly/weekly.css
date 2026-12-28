@@ -106,3 +106,6 @@
   .wk-issues a { grid-template-columns: minmax(0, 1fr); }
   .wk-issue-head { grid-column: 1; }
 }
+/* 每条概括链到它的单独页（/news/item/<编号>/）：平时和正文一样，悬停才加下划线 */
+.weekly a.wk-story { color: inherit; text-decoration: none; }
+.weekly a.wk-story:hover { text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 4px; }

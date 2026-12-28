@@ -1,9 +1,9 @@
 // Header, footer, page frame and other text shared by every page. Keys: 'site.<key>'.
 export default {
   zh: {
-    siteName: 'AI+金融与量化研究资源站',
+    siteName: 'AI+金融开放平台',
     // Phone-width header: the name on one line with the buttons.
-    siteShort: 'AI+金融与量化研究',
+    siteShort: 'AI+金融开放平台',
     navHome: '首页',
     loadingPage: '正在加载页面…',
     pageLoadFailed: '页面加载失败，请检查网络后重试。',
@@ -78,6 +78,7 @@ export default {
     footOrg: '湖南大学金融科技协会 Quant Group',
     footRepo: 'GitHub 仓库',
     footAboutCite: '关于与引用',
+    footChangelog: '更新日志',
     footArxiv: 'Thank you to arXiv for use of its open access interoperability. 感谢 arXiv 开放接口。',
     radarOverview: '总览',
     radarPapers: '论文',
@@ -89,8 +90,8 @@ export default {
     fullData: '完整数据：',
   },
   en: {
-    siteName: 'AI + Finance & Quant Research Resources',
-    siteShort: 'AI + Finance & Quant',
+    siteName: 'AI + Finance Open Platform',
+    siteShort: 'AI + Finance Open Platform',
     navHome: 'Home',
     loadingPage: 'Loading page…',
     pageLoadFailed: 'Could not load this page. Check your connection and try again.',
@@ -162,6 +163,7 @@ export default {
     footOrg: 'Hunan University FinTech Association, Quant Group',
     footRepo: 'GitHub repository',
     footAboutCite: 'About & citation',
+    footChangelog: 'Changelog',
     footArxiv: 'Thank you to arXiv for use of its open access interoperability.',
     radarOverview: 'Overview',
     radarPapers: 'Papers',

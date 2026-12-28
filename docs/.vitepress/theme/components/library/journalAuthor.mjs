@@ -8,7 +8,7 @@
 // ([[slug, the author's place among the paper's authors]], newest first) and co ([[name, papers
 // together, id of that co-author's page or '']]).
 import { localizePath } from '../../../locales.mjs'
-import { authorsOf, FACET_KEYS, shownTags, titleIn } from './journalPaper.mjs'
+import { authorsOf, FACET_KEYS, shownTags, titleIn, dateOf } from './journalPaper.mjs'
 
 /** The page of one author inside the site, without the base: '/en/library/author/<id>/'. */
 export const authorSitePath = (id, code = 'zh') => localizePath(`/library/author/${id}/`, code)
@@ -52,7 +52,7 @@ export function authorView(person, data, code = 'zh') {
     const item = bySlug.get(slug)
     if (!item) return null
     const title = titleIn(item, code)
-    return { slug, title, original: title !== item.t ? item.t : '', journalId: item.s, journal: journal.get(item.s) || item.s, date: item.d,
+    return { slug, title, original: title !== item.t ? item.t : '', journalId: item.s, journal: journal.get(item.s) || item.s, date: dateOf(item),
       with: authorsOf(item).filter((_, i) => i !== place), item }
   }
   const home = (person.papers || []).map(row).filter(Boolean)

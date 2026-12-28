@@ -111,3 +111,10 @@ python3 -m unittest scripts/site/admin/test_collect.py scripts/site/admin/test_a
   | 其他页面里的新页面 | `/research/` → 研究总览；`/library/paper/…` → 期刊论文页；`/library/author/…` → 期刊作者页；`/library/session` → 会议场次页；`/paper/…` → 会议论文页；`/capital/` → 融资与交易；`/industry/…` → 产业专题；`/regulation/` → 监管原文与时间线；`/events/` → 会议征稿与竞赛；`/atlas/` → 全景图；`/open/` → 开源与数据总览 |
 
   漏斗也跟着改名：「研报」漏斗叫「卖方投研报告」，第二步是卖方投研报告列表；「论文」漏斗叫「论文雷达」，第二步是雷达论文页。
+
+## What readers read (`reading_content.py`)
+
+Joins the page-by-page trails of the PDF reader to what is on each page. Put it next to `collect.py`; it needs `pdftotext` (poppler-utils), and uses `PyPDF2`/`pypdf` for bookmarks when installed.
+
+- `python3 reading_content.py index`: reads the files that appear in reader events, once each, into `DATA_DIR/page-content.json`. Run it hourly from cron, 20 files a run. `PRIVATE_PDFS` in config.env names a folder outside the web root with arXiv papers the site may not republish (`<id>.pdf`); it is read there and must never be served. The next Umami query of `collect.py` picks it up.
+- `python3 reading_content.py export --out trails.csv`: every trail ever recorded, one row per page turn, with topic, section, figures and seconds. The dashboard itself shows the newest 100 readers of the last `UMAMI_DAYS`.

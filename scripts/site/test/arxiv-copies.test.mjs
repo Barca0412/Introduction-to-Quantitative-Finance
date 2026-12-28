@@ -13,16 +13,16 @@ test('only Creative Commons and CC0 papers may be copied', () => {
   }
 })
 
-test('the Chinese pages of the main site read the copy; everything else reads arXiv', () => {
+test('the main site reads the copy, in either language; everything else reads arXiv', () => {
   const copy = { v: 2, l: 'http://creativecommons.org/licenses/by/4.0/' }
   const filesUrl = (p) => `/files/${p}`
-  const site = readerSource({ id: '2612.16415', copy, hosting: true, zh: true, filesUrl })
+  const site = readerSource({ id: '2612.16415', copy, hosting: true, filesUrl })
   assert.equal(site.url, '/files/arxiv/2612.16415.pdf')
   assert.equal(site.from, 'site')
   assert.equal(site.version, 2)
   assert.equal(site.license.label, 'CC BY 4.0')
-  for (const opts of [{ zh: false, hosting: true, copy }, { zh: true, hosting: false, copy }, { zh: true, hosting: true, copy: undefined },
-    { zh: true, hosting: true, copy: { v: 1, l: 'http://arxiv.org/licenses/nonexclusive-distrib/1.0/' } }]) {
+  for (const opts of [{ hosting: false, copy }, { hosting: true, copy: undefined },
+    { hosting: true, copy: { v: 1, l: 'http://arxiv.org/licenses/nonexclusive-distrib/1.0/' } }]) {
     const s = readerSource({ id: '2612.16415', filesUrl, ...opts })
     assert.deepEqual([s.url, s.from], ['https://arxiv.org/pdf/2612.16415', 'arxiv'])
   }

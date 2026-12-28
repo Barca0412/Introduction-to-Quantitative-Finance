@@ -11,6 +11,15 @@
 # Meta AI、挪威主权基金 NBIM、Citadel、AQR、Two Sigma（没有能用的订阅地址）；Man Group、Bridgewater
 # （只有网页列表，没有发布日期，会把旧文章当新的）。
 #
+# 2026-12-28 停用：卫报科技栏目（RSS 连续返回 403，按规矩不抓）；贝莱德（站点地图里所有页面的更新日期都一样，
+# 分不出哪篇是新的，投资者关系网站返回 403）。两家都记在仓库外 HFT/tasks/2026-12-27-news-sources-blocked.md，待研究正规渠道。
+#
+# 试跑：写了 trial（开始日期）的来源照常抓取、预筛、打分，但不出现在网站上，也不算进页面上的信源数。
+# 每天的运行摘要里有试跑报告（python -m scripts.news.trial）：每个来源抓了多少、过了预筛多少、
+# 判定相关多少、会新增几件事、给已有的事多几条报道、有几件会多出机构原文。试跑满一周后看报告定去留：
+# 留下的把 trial 改成 added（转正那天），网站只显示 added 当天及以后的条目，
+# 免得已经定稿的旧周里突然冒出新事件；不留的整条删掉。
+#
 # 每个来源：
 #   id        唯一，也用在数据文件里
 #   name      中文页面上显示的来源名
@@ -23,6 +32,8 @@
 #   type      rss / sitemap / json / html / browser（抓法，见 fetchers.py）
 #   gate      预筛（省大模型调用）：ai = 标题或摘要要提到 AI；finance = 要提到金融；both；none
 #   config    抓法需要的参数
+#   trial     可选。试跑开始日期：照常抓取打分，但不上网站（见上面「试跑」）
+#   added     可选。转正日期：网站只显示这天及以后的条目
 #   delay     两次请求的间隔秒数（robots.txt 有 Crawl-delay 的照办）
 #
 # 规矩：每天每个来源只请求一次；robots.txt 不允许的、被拦截的、要登录或付费的不抓；
@@ -138,6 +149,37 @@ sources:
     gate: ai
     config: {url: https://www.esma.europa.eu/rss.xml}
 
+
+  # 2026-12-28 第一批扩充（试跑，见开头「试跑」）
+  - id: boj
+    name: 日本央行
+    name_en: Bank of Japan
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.boj.or.jp/en/rss/whatsnew.xml'}
+
+  - id: frbsf
+    name: 旧金山联储
+    name_en: Federal Reserve Bank of San Francisco
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.frbsf.org/feed/'}
+
+  - id: eba
+    name: 欧洲银行管理局
+    name_en: European Banking Authority
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.eba.europa.eu/rss.xml'}
   # ---------------- 1. 金融机构 ----------------
   - id: jpmorgan
     name: 摩根大通
@@ -158,16 +200,6 @@ sources:
     gate: ai
     config: {url: https://www.goldmansachs.com/sitemap-1.xml, path: /pressroom/press-releases/, page_meta: true}
 
-  - id: blackrock
-    name: 贝莱德
-    name_en: BlackRock
-    group: institution
-    lang: en
-    type: sitemap
-    gate: ai
-    config: {url: https://www.blackrock.com/corporate/sitemap.xml, path: /corporate/newsroom/, page_meta: true,
-             exclude: ['/newsroom/?$', '/newsroom/media/press-releases/?$', '/newsroom/statement/?$']}
-
   - id: hsbc
     name: 汇丰
     name_en: HSBC
@@ -186,6 +218,17 @@ sources:
     gate: ai
     config: {url: https://stripe.com/blog/feed.rss}
 
+
+  # 公司自己发的新闻稿（发稿平台），算机构原文。「银行」栏目和这个 20 条里重 19 条，只收这一个
+  - id: prn-financial
+    name: PR Newswire（金融服务新闻稿）
+    name_en: PR Newswire (financial services)
+    group: institution
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.prnewswire.com/rss/financial-services-latest-news/financial-services-latest-news-list.rss'}
   # ---------------- 1.5 量化机构与量化媒体 ----------------
   - id: jane-street
     name: Jane Street
@@ -234,6 +277,27 @@ sources:
     gate: ai
     config: {url: https://www.hedgeweek.com/feed/}
 
+
+  - id: waterstechnology
+    name: WatersTechnology
+    name_en: WatersTechnology
+    group: quant
+    lang: en
+    type: rss
+    gate: ai
+    paywall: true
+    trial: 2026-12-28
+    config: {url: 'https://www.waterstechnology.com/feeds/rss'}
+
+  - id: markets-media
+    name: Markets Media
+    name_en: Markets Media
+    group: quant
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.marketsmedia.com/feed/'}
   # ---------------- 2. AI 公司和云厂商 ----------------
   - id: openai
     name: OpenAI
@@ -389,6 +453,17 @@ sources:
     gate: ai            # 金融科技媒体，本身都和金融有关
     config: {url: https://www.weiyangx.com/feed}
 
+
+  # 综合新闻，娱乐体育都有：预筛要同时提到 AI 和金融
+  - id: jiemian
+    name: 界面新闻
+    name_en: Jiemian
+    group: news_cn
+    lang: zh
+    type: rss
+    gate: both
+    trial: 2026-12-28
+    config: {url: 'https://a.jiemian.com/index.php?m=article&a=rss'}
   # ---------------- 5. 海外媒体 ----------------
   - id: fintech-times
     name: Fintech Times
@@ -434,15 +509,6 @@ sources:
     type: rss
     gate: ai
     config: {url: https://feeds.bbci.co.uk/news/business/rss.xml}
-
-  - id: guardian-tech
-    name: 卫报
-    name_en: The Guardian
-    group: news_global
-    lang: en
-    type: rss
-    gate: both
-    config: {url: https://www.theguardian.com/uk/technology/rss}
 
   - id: cna-business
     name: 亚洲新闻台（CNA）
@@ -529,3 +595,43 @@ sources:
     type: rss
     gate: finance
     config: {url: https://www.theinformation.com/feed}
+
+  - id: banking-dive
+    name: Banking Dive
+    name_en: Banking Dive
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.bankingdive.com/feeds/news/'}
+
+  - id: payments-dive
+    name: Payments Dive
+    name_en: Payments Dive
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.paymentsdive.com/feeds/news/'}
+
+  - id: scmp-business
+    name: 南华早报（商业）
+    name_en: South China Morning Post (business)
+    group: news_global
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2026-12-28
+    config: {url: 'https://www.scmp.com/rss/92/feed'}
+
+  - id: scmp-tech
+    name: 南华早报（科技）
+    name_en: South China Morning Post (tech)
+    group: news_global
+    lang: en
+    type: rss
+    gate: finance
+    trial: 2026-12-28
+    config: {url: 'https://www.scmp.com/rss/36/feed'}

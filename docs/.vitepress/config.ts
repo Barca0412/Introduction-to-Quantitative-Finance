@@ -28,7 +28,7 @@ import { authorIdOfPath, authorSitePath } from './theme/components/library/journ
 import { fivePoints, homeMeta, aboutMeta, faqEn, feedPath } from './theme/components/radar/radarFacts.mjs'
 import { weekTitle, weekDescription } from './theme/components/radar/weekText.mjs'
 // The news pages (docs/<lang>/news/), from data/news/site.json; on trial until NEWS_LIVE.
-import { newsFeedXml, newsPageContents } from '../../scripts/site/news_pages.mjs'
+import { newsFeedXml, newsPageContents, newsRedirectPaths } from '../../scripts/site/news_pages.mjs'
 import { newsFeedPath, newsIndexed, newsWeekDescription } from './theme/components/news/newsText.mjs'
 import { weeklyDescription } from '../../scripts/site/weekly_digest.mjs'
 // 会议、征稿与竞赛的 .ics 日历（每种语言一份），从 data/events/events.json 生成。
@@ -48,14 +48,14 @@ const DOCS_DIR = join(dirname(new URL(import.meta.url).pathname), '..')
 // A language added to locales.mjs needs an entry here too.
 const TEXT: Record<string, Record<string, any>> = {
   zh: {
-    siteName: 'AI+金融与量化研究资源站',
-    // Names the site went by before (renamed 2026-12-12): alternateName in the structured data,
+    siteName: 'AI+金融开放平台',
+    // Names the site went by before (renamed 2026-12-12 and 2026-12-25): alternateName in the structured data,
     // so search engines and AI assistants that know the old name find the same site.
-    formerNames: ['量化研究入门与AI+金融资源站', '量化研究入门与AI+金融', '量化研究入门'],
-    description: '量化研究的开源资源与研报论文、AI × 金融前沿论文，以及和 AI 一起学的量化研究教程。',
-    ogAlt: 'AI+金融与量化研究资源站：量化研究资源与 AI × 金融论文雷达',
+    formerNames: ['AI+金融与量化研究资源站', '量化研究入门与AI+金融资源站', '量化研究入门与AI+金融', '量化研究入门'],
+    description: 'Agent 时代的金融数据基础设施。汇集全球 AI × 金融领域从学术前沿到业界动态的论文、研报、资讯、投融资与监管信息，论文与资讯每日更新。接入 Claude、ChatGPT，就能直接查论文、研报和资讯，每条附原文链接。',
+    ogAlt: 'AI+金融开放平台：论文、研报、资讯、融资、监管与开源项目',
     org: '湖南大学金融科技协会 Quant Group',
-    sections: { tutorials: '教程', wiki: '知识库', library: '资料库', arxiv: '论文雷达', resources: '研究方法', contact: '投稿与联系', about: '关于', careers: '求职' },
+    sections: { tutorials: '教程', wiki: '知识库', library: '资料库', arxiv: '论文雷达', resources: '研究方法', contact: '投稿与联系', about: '关于', changelog: '更新日志', careers: '求职' },
     all: '全部栏目', tutorials: '教程', methods: '研究方法', library: '资料库', radar: 'FinPaperRadar 论文雷达', aboutCite: '关于与引用',
     reports: '卖方投研报告', papers: '金融经济期刊与工作论文', overseas: '海外机构研究', conferences: '会议论文', scholars: '学者名录', opensource: '开源项目', overview: '总览', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     credits: '致谢与来源',
@@ -65,14 +65,14 @@ const TEXT: Record<string, Record<string, any>> = {
     notFound: { title: '页面不存在', quote: '这个地址没有对应的页面，可能已经改名或删除。', linkText: '回到首页', linkLabel: '回到首页' }
   },
   en: {
-    siteName: 'AI + Finance & Quant Research Resources',
-    // The English name until 2026-12-19, and still the name of the GitHub repository: alternateName
+    siteName: 'AI + Finance Open Platform',
+    // The English names until 2026-12-25 and until 2026-12-19; the second is still the name of the GitHub repository: alternateName
     // in the structured data, as for the Chinese former names above.
-    formerNames: ['Introduction to Quantitative Finance'],
-    description: 'Open-source resources, research reports and papers for quantitative research, a daily AI × finance paper radar, and hands-on quant tutorials to work through with AI.',
-    ogAlt: 'AI + Finance & Quant Research Resources: quant research resources and the AI × finance paper radar',
+    formerNames: ['AI + Finance & Quant Research Resources', 'Introduction to Quantitative Finance'],
+    description: 'The financial data infrastructure for the agent era: global AI × finance papers, reports, news, deals and regulation, open to Claude and ChatGPT.',
+    ogAlt: 'AI + Finance Open Platform: papers, research reports, news, deals, regulation and open-source projects',
     org: 'Hunan University FinTech Association, Quant Group',
-    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Research methods', contact: 'Contribute and contact', about: 'About', careers: 'Careers' },
+    sections: { tutorials: 'Tutorials', wiki: 'Knowledge base', library: 'Library', arxiv: 'Paper Radar', resources: 'Research methods', contact: 'Contribute and contact', about: 'About', changelog: 'Changelog', careers: 'Careers' },
     all: 'All sections', tutorials: 'Tutorials', methods: 'Research methods', library: 'Library', radar: 'FinPaperRadar', aboutCite: 'About & citation',
     reports: 'Chinese broker reports', papers: 'Finance & economics journals', overseas: 'International research', conferences: 'Conference papers', scholars: 'Scholar directory', opensource: 'Open-source projects', overview: 'Overview', radarPapers: 'Papers', trends: 'Trends', radarAbout: 'About',
     credits: 'Credits & sources',
@@ -152,6 +152,9 @@ const ARCHIVE_MONTHS = new Set(archiveSummaries().map((m) => m.id))
 const isArchiveMonth = (inside: string) => ARCHIVE_MONTHS.has(String(inside).match(/^\/?arxiv\/archive\/([^/]+)\/$/)?.[1] || '')
 // News pages (/news/, /news/<week>/) inside a language: indexed only after the trial run.
 const isNewsPage = (inside: string) => /^\/?news(\/|$)/.test(String(inside))
+// Story ids merged into another story (scripts/news/site_data.py): their pages forward to it,
+// carry its canonical address, are noindex and stay out of the sitemap. Site path -> story path.
+const NEWS_REDIRECTS = new Set([...newsRedirectPaths(LOCALE_CODES).keys()].map((p) => p.replace(/\/$/, '')))
 const weekOf = (inside: string) => WEEKS.get(String(inside).match(/^\/?arxiv\/weekly\/([^/]+)\/?(?:index(?:\.md)?)?$/)?.[1] || '') || null
 
 // docs/wiki/factors/index.md -> 'wiki/factors/', docs/about.md -> 'about' (cleanUrls form)
@@ -469,6 +472,7 @@ export default defineConfig({
       if (journalPageOf(rest) && !journalIndexedIn(locale.code, rest)) return false
       if (weekOf(rest) && !weekOf(rest)!.indexable) return false
       if (isNewsPage(rest) && !newsIndexed(locale.code)) return false
+      if (NEWS_REDIRECTS.has(`/${item.url.replace(/^\//, '')}`.replace(/(\.html)?\/?$/, ''))) return false
       return !SITEMAP_SKIP.some((re) => re.test(rest))
     }).map((item) => {
       const url = item.url.replace(/^\//, '')
@@ -505,6 +509,23 @@ export default defineConfig({
     // The English home and radar-about pages: the five points, with this build's numbers.
     if (FACTS && pageData.relativePath === 'en/index.md') pageData.description = homeMeta(FACTS)
     if (FACTS && pageData.relativePath === 'en/arxiv/about.md') pageData.description = aboutMeta(FACTS)
+    // One news story (/news/item/<id>/): the title is our summary, cut where a search result cuts it.
+    const story = pageData.params?.newsItem
+    if (story) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      const max = code === 'zh' ? 40 : 90
+      const short = story.text.length > max ? `${story.text.slice(0, max - 1).trimEnd()}…` : story.text.replace(/[。.]$/, '')
+      pageData.title = code === 'zh' ? `${short} | AI × 金融资讯` : `${short} | AI in Finance News`
+      pageData.description = pageData.params!.description
+      pageData.titleTemplate = false
+      return
+    }
+    if (pageData.params?.newsRedirect) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = code === 'zh' ? 'AI × 金融资讯' : 'AI in Finance News'
+      pageData.titleTemplate = false
+      return
+    }
     const issue = pageData.params?.news
     if (issue) {
       const code = splitLocale(pageData.relativePath).locale.code
@@ -573,6 +594,12 @@ export default defineConfig({
   },
   transformHead: ({ pageData, title, description }) => {
     if (pageData.isNotFound) return []
+    // A merged-away story id: forward to the story it joined, which is the canonical page.
+    const moved = pageData.params?.newsRedirect
+    if (moved) {
+      const target = `${SITE}${moved.path.replace(/^\//, '')}`
+      return [['link', { rel: 'canonical', href: target }], ['meta', { name: 'robots', content: 'noindex, follow' }], ['meta', { 'http-equiv': 'refresh', content: `0; url=${target}` }]]
+    }
     const path = pagePath(pageData.relativePath)
     const url = `${SITE}${path}`
     const { locale, rest } = splitLocale(pageData.relativePath)
@@ -818,6 +845,28 @@ export default defineConfig({
           ...(journalPaper.doi ? { identifier: `doi:${journalPaper.doi}` } : {}),
           isPartOf: { '@type': 'Periodical', name: journalPaper.journalEn || journalPaper.journal },
         },
+      })
+    }
+    // A news story page is our one-line summary of a story, not the story: a WebPage by this site
+    // about a NewsArticle, the most original report we link (isBasedOn), with the other reports.
+    const story = pageData.params?.newsItem
+    if (story && newsPage) {
+      const report = (r: { url: string, title: string, name: string, published: string }) => ({
+        '@type': 'NewsArticle', '@id': r.url, url: r.url, headline: r.title.length > 110 ? `${r.title.slice(0, 109)}…` : r.title,
+        publisher: { '@type': 'Organization', name: r.name }, ...(r.published ? { datePublished: r.published } : {}),
+      })
+      graph.push({
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: title,
+        description,
+        inLanguage: locale.lang,
+        datePublished: story.day,
+        isPartOf: { '@id': `${home}#website` },
+        publisher: { '@id': `${SITE}#org` },
+        isBasedOn: report(story.origin),
+        ...(story.reports.length ? { citation: story.reports.map(report) } : {}),
       })
     }
     // An author's page: a profile page about a person, with the institutions the papers name.
