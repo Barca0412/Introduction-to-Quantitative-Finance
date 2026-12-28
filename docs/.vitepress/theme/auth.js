@@ -17,16 +17,32 @@ const flag = import.meta.env.VITE_ACCOUNT
 export const accountMode = flag === 'live' ? 'live' : flag === 'off' ? 'off' : local ? 'demo' : 'off'
 export const previewEnabled = accountMode === 'demo'
 export const accountEnabled = accountMode !== 'off'
-export const auth = reactive({ user: null, ready: false, dialog: null, covers: 0, cuts: 0, unavailable: false, saving: 0, error: '' })
+export const auth = reactive({ user: null, ready: false, dialog: null, covers: 0, cuts: 0, unavailable: false, saving: 0, error: '', onboarding: null, resume: null, requests: false })
 // Whether the page may show what readers see after signing in. With accounts off (or out of reach) that is
 // everyone, as before accounts; `hasAccount` is for what needs a real account (menu, reading list, settings).
 export const signedIn = computed(() => !accountEnabled || auth.unavailable || Boolean(auth.user))
 export const hasAccount = computed(() => Boolean(auth.user))
+// The three pages asked once after the first sign-in (Onboarding.vue, 12-29). An account whose settings hold no
+// `purposes` has not been asked; `[]` means asked, nothing chosen. Settings that could not be read are not "not asked".
+const notAsked = (user) => Boolean(user) && user.purposes === undefined && !user.settingsUnknown
+export const onboardingDue = computed(() => accountEnabled && notAsked(auth.user))
+/** 'first' while the reader has not been asked, 'edit' when they reopened it from the personal page, else null. */
+export const onboardingMode = computed(() => (onboardingDue.value ? 'first' : auth.onboarding === 'edit' && auth.user ? 'edit' : null))
+export function editPurposes() { if (auth.user) auth.onboarding = 'edit' }
+export function closeOnboarding() { auth.onboarding = null }
+/** The request form (RequestForm.vue), one for the whole site: signed out, the login form comes first. */
+export function openRequests() {
+  if (!accountEnabled) return
+  if (hasAccount.value) { auth.requests = true; return }
+  if (auth.unavailable) return
+  requireLogin('request', () => { auth.requests = true })
+}
+export function closeRequests() { auth.requests = false }
 
 const ROOT = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
 const API = ROOT + '/account/api'
 const WEEKLY = ROOT + '/api/subscribe/account'
-async function api(path, body, base = API) {
+export async function api(path, body, base = API) {
   const response = await fetch(base + path, {
     method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin', cache: 'no-store',
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
@@ -52,7 +68,12 @@ export function previewWrite(key, value) {
 export function findDemoUser(email) {
   const address = email.toLowerCase()
   return previewRead('reader:' + address) || (address === 'reader@example.com'
-    ? { email: address, name: 'Reader', role: 'faculty', org: '示例研究院' } : null)
+    ? { email: address, name: 'Reader', role: 'faculty', org: '示例研究院', purposes: [] }
+    // A reader of the weekly digest from before accounts, to try what they see on their first sign-in.
+    : address === 'subscriber@example.com'
+      ? { email: address, name: 'Subscriber', role: 'industry', org: '示例资管', weekly: 'subscribed', subscribed: true, language: 'zh', topicsFrom: 'mail',
+        topics: ['d:asset-pricing', 'd:trading', 'd:derivatives|t:pricing', 'd:fin-nlp|t:forecasting', 'd:macro-policy|t:forecasting', 'd:credit-banking|t:risk-assessment'] }
+      : null)
 }
 
 // ---- other tabs of the same reader follow sign-in, sign-out and changes ----
@@ -76,6 +97,7 @@ async function fullUser(account) {
     ...LISTS, ...site,
     // Topics chosen when subscribing, before there was an account, until the reader picks some here.
     topics: site.topics || (mail?.topics?.length ? mail.topics : []),
+    topicsFrom: site.topics ? 'site' : mail?.topics?.length ? 'mail' : '',
     language: mail?.lang || site.language || 'zh',
     weekly: mail ? mail.weekly : 'unknown',
     subscribed: Boolean(mail?.subscribed),
@@ -107,8 +129,9 @@ export function loadAuth() {
 // ---- the three steps of the login form (live mode); demo mode answers in LoginForm itself ----
 // The account service's error codes (agent/account.mjs) as the words of auth.mjs.
 const ERRORS = { password_wrong: 'wrongPassword', password_weak: 'weakPassword', too_many: 'tooMany', code_wrong: 'wrongCode', code_expired: 'wrongCode', email_invalid: 'badEmail',
-  ticket_invalid: 'ticketExpired', terms_required: 'required', profile_invalid: 'required', suspended: 'suspended', signed_out: 'signedOut' }
-const failed = (answer) => ({ ok: false, error: ERRORS[answer.error] || 'serviceDown' })
+  ticket_invalid: 'ticketExpired', terms_required: 'required', profile_invalid: 'required', suspended: 'suspended', signed_out: 'signedOut',
+  request_daily: 'requestDaily', request_open: 'requestOpen', request_locked: 'requestLocked', request_missing: 'requestLocked', request_invalid: 'requestInvalid' }
+export const failed = (answer) => ({ ok: false, error: ERRORS[answer.error] || 'serviceDown' })
 export async function sendCode(email) {
   try {
     const answer = await api('/code', { email })
@@ -239,10 +262,19 @@ export function signIn(fields, method = 'code') {
     tell()
   }
   auth.dialog = null
+  // Not asked yet: the three pages come first and the reader ends on the page they were reading. What they
+  // clicked is not clicked for them afterwards (12-29), except the request form, which they asked to open.
+  if (notAsked(auth.user)) { auth.resume = intent === 'request' && action ? { action, path } : null; return }
   if (action) nextTick(() => {
     if (signedIn.value && location.pathname === path) action()
   })
   if (intent === 'weekly') openAccount('weekly')
+}
+/** After the three pages: what was held back by them. */
+export function resumeAfterOnboarding() {
+  const held = auth.resume
+  auth.resume = null
+  if (held && location.pathname === held.path) nextTick(held.action)
 }
 
 // Changes from the personal page, one at a time, in order. The page shows them at once; the answer of
@@ -263,7 +295,7 @@ export function updateReader(fields) {
   const profile = {}, settings = {}, weekly = {}
   if ('role' in fields) profile.role = fields.role
   if ('org' in fields) profile.affiliation = fields.org
-  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language']) if (key in fields) settings[key] = fields[key]
+  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note']) if (key in fields) settings[key] = fields[key]
   if ('subscribed' in fields) weekly.subscribed = fields.subscribed
   const hasRow = fields.subscribed === true || (auth.user.weekly && !['none', 'unknown'].includes(auth.user.weekly))
   if (hasRow && 'topics' in fields) weekly.topics = fields.topics
@@ -293,6 +325,9 @@ export function updateReader(fields) {
 }
 export async function signOut() {
   auth.dialog = null
+  auth.onboarding = null
+  auth.resume = null
+  auth.requests = false
   if (previewEnabled) previewWrite('current', null)
   if (accountMode === 'live') {
     try { await api('/logout', {}) } catch { /* the cookie stays until it expires; the page forgets it now */ }

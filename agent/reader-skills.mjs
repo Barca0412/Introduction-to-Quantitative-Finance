@@ -30,9 +30,16 @@ export const packs = [
 
 export const skills = packs.flatMap(pack => pack.items)
 export const defaults = packs[0].items.map(s => s.id)
+// What a reader has before choosing skills themselves: the basics, plus the pack of each purpose they
+// named when first signing in (`purposes`, the pack ids; 'learning' has no pack of its own).
+export function defaultSkillIds(reader) {
+  const purposes = Array.isArray(reader?.purposes) ? reader.purposes : []
+  return [...defaults, ...packs.slice(1).filter(pack => purposes.includes(pack.id)).flatMap(pack => pack.items.map(s => s.id))]
+}
+// A saved `skills` list wins, an empty one too: the reader turned everything off.
 export function selectedSkills(reader) {
   if (!reader) return []
-  const ids = new Set(Array.isArray(reader.skills) ? reader.skills : defaults)
+  const ids = new Set(Array.isArray(reader.skills) ? reader.skills : defaultSkillIds(reader))
   return skills.filter(s => ids.has(s.id))
 }
 

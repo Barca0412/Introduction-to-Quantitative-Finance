@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ArrowUpRight, SlidersHorizontal, Copy, Check } from 'lucide-vue-next'
+import { SlidersHorizontal, Copy, Check } from 'lucide-vue-next'
 import { auth, openAccount, requireLogin, hasAccount as signedIn } from '../../auth.js'
 import { selectedSkills } from '../../../../../agent/reader-skills.mjs'
 import { useI18n } from '../../i18n/index.js'
@@ -64,7 +64,7 @@ async function copy() {
           <button type="button" @click="copy"><component :is="copied==='copied'?Check:Copy" :size="15" aria-hidden="true"/>{{ copied==='copied' ? pick('已复制','Copied') : copied ? pick('已选中，请手动复制','Selected, copy manually') : pick('复制研究指令','Copy instructions') }}</button>
         </template>
       </div>
-      <a v-if="dashboard" :href="link('/agent/')">{{ pick('接入我的 AI 工具','Connect my AI tool') }} <ArrowUpRight :size="16" aria-hidden="true" /></a>
+      <a v-if="dashboard" :href="link('/agent/')">{{ pick('接入我的 AI 工具','Connect my AI tool') }} →</a>
     </template>
     <template v-else>
       <p class="lab-note">{{ pick('做实证研究时，让它梳理因果识别和变量构建。做量化投研时，让它检查因子检验中的前视偏差和交易成本。','Choose causal inference and variable construction for empirical work, or check factor studies for look-ahead bias and trading costs.') }}</p>
@@ -85,7 +85,7 @@ async function copy() {
 .skill-list button { border:1px solid var(--control); border-radius:7px; padding:7px 13px; }
 .skill-list button:hover { border-color:var(--ink); }
 .skill-list button[aria-expanded=true] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
-.lab-example { background:var(--surface); margin-top:16px; padding:16px 20px; border-radius:10px; font-size:15px; line-height:1.75; }
+.lab-example { background:var(--surface); margin-top:16px; padding:16px 20px; border-radius:8px; font-size:15px; line-height:1.75; }
 .lab-example button { font-weight:550; margin-block:6px -6px; }
 .skill-lab a { font-weight:550; }
 </style>

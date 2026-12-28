@@ -19,7 +19,16 @@
 //   POST /account/api/profile   { name, role, affiliation }
 //   POST /account/api/logout
 //   GET  /account/api/settings                            what the reader chose on their personal page
-//   POST /account/api/settings  { topics, follows, reading, feeds, skills, language }   any of them
+//   POST /account/api/settings  { topics, follows, reading, feeds, skills, language,
+//                                 purposes, purpose_detail, purpose_note }             any of them
+//   GET  /account/api/requests                            what the signed-in reader asked us to build, newest first
+//   POST /account/api/requests  { text, kind, ref }       a new request
+//   POST /account/api/requests/update    { id, text, kind, ref }   only while it is still 'received'
+//   POST /account/api/requests/withdraw  { id }           only while it is still 'received'; the record is deleted
+//   GET  /account/api/requests/live                       public: names and dates of skills built from requests,
+//                                                         never who asked or what they wrote
+//   GET  /account/api/points                              the signed-in reader's MCP points: { balance, granted, spent, calls }.
+//                                                         Read only: the MCP service (points.mjs) keeps the ledger
 //   GET  /account/api/keys                                the public key that checks a session
 //
 // Codes are made, mailed, checked and expired by the login service; accounts live only there.
@@ -41,23 +50,35 @@
 //   FPR_ACCOUNT_COOKIE_DOMAIN   e.g. hfthnu.com, when the site and this service are on different hosts
 //   FPR_ACCOUNT_SESSION_DAYS    how long a sign-in lasts; default 30
 //   FPR_ACCOUNT_MAILS_PER_DAY   codes mailed in a day, in all; default 300 (the mailbox has a limit of its own)
+//   FPR_ACCOUNT_POINTS_DIR      the MCP service's state directory (where points.mjs keeps points.json), when it is on
+//                               this machine: this service only reads the file and needs read access to it
+//   FPR_ACCOUNT_POINTS_URL      otherwise the MCP service's own balance address, e.g. http://127.0.0.1:8732/api/v1/account:
+//                               the reader's session cookie is passed on and that service answers. Neither set: the page
+//                               says the balance cannot be read
+//   FPR_POINTS_GRANT            what a new account is given (the same setting the MCP service reads); default 1000
+//   FPR_ACCOUNT_REQUESTS_FILE   where readers' requests are kept; default requests.json in FPR_ACCOUNT_STATE_DIR.
+//                               Only this service writes it. To answer a request, edit its record there by hand
+//                               (status, reply, reason, skill_ids, skill_name, live_url): the file is read on every call.
 //
 // Passwords are optional (12-28): sign-up stays code-only, a reader may add one on the personal page.
 // Logto's own password check has no rate limit of its own, so this service counts tries.
 import http from 'node:http'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint } from 'jose'
 import { isEntry } from './entry.mjs'
-import { skills as SKILLS } from './reader-skills.mjs'
+import { packs as PACKS, skills as SKILLS } from './reader-skills.mjs'
+import { pointsConfig } from './points.mjs'
 
 const MAX_BODY = 8 * 1024
 const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
 export const COOKIE = 'iqf_session'
 export const SESSION_AUDIENCE = 'iqf-site'
 const SIGNUP_AUDIENCE = 'iqf-signup'
-export const ROLES = ['student', 'faculty', 'industry', 'other']   // the same four the login service's own profile page offers
+// 'industry' is the old name of finance + tech (before 12-29); accounts that hold it keep it.
+export const ROLES = ['student', 'faculty', 'finance', 'tech', 'public', 'other', 'industry']
 export const PASSWORD_MIN = 8, PASSWORD_MAX = 128
 const EMAIL = /^[^\s@"(),:;<>[\\\]]{1,64}@[^\s@"(),:;<>[\\\]]{1,180}\.[^\s@"(),.:;<>[\\\]]{2,}$/
 
@@ -79,6 +100,8 @@ export function accountConfig(env = process.env) {
     management: env.FPR_LOGTO_M2M_ID && env.FPR_LOGTO_M2M_SECRET
       ? { id: env.FPR_LOGTO_M2M_ID, secret: env.FPR_LOGTO_M2M_SECRET, resource: env.FPR_LOGTO_M2M_RESOURCE || 'https://default.logto.app/api' } : null,
     stateDir: env.FPR_ACCOUNT_STATE_DIR || '',
+    pointsDir: env.FPR_ACCOUNT_POINTS_DIR || '', pointsUrl: env.FPR_ACCOUNT_POINTS_URL || '', pointsGrant: pointsConfig(env).grant,
+    requestsFile: env.FPR_ACCOUNT_REQUESTS_FILE || (env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'requests.json') : ''),
     origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
     cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
     sessionDays: number('FPR_ACCOUNT_SESSION_DAYS', 30),
@@ -130,6 +153,8 @@ function ids(value, limit, field, shape = ID) {
   return [...new Set(value)]
 }
 const SKILL_IDS = new Set(SKILLS.map(s => s.id))
+export const PURPOSES = [...PACKS.slice(1).map(pack => pack.id), 'learning']   // the skill packs' ids, and one for learners
+const QUESTION = /^[a-z][a-z_]{0,23}$/, OPTION = /^[a-z0-9][a-z0-9-]{0,39}$/
 const SITE_FIELDS = {
   topics: v => ids(v, SITE_LIMITS.topics, 'topics', PICK),
   follows(v) {
@@ -151,6 +176,32 @@ const SITE_FIELDS = {
     return picked
   },
   language(v) { if (v !== 'zh' && v !== 'en') throw bad('language'); return v },
+  // What the reader uses the site for, asked once after the first sign-in. No field: not asked yet; []: asked, nothing chosen.
+  purposes(v) {
+    const picked = ids(v, 3, 'purposes')
+    if (!picked.every(id => PURPOSES.includes(id))) throw bad('purposes')
+    return picked
+  },
+  // The finer questions under each purpose: { quant: { asset: ['options', 'other'], asset_other: '外汇' } }.
+  purpose_detail(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('purpose_detail')
+    const out = {}
+    for (const [purpose, answers] of Object.entries(v)) {
+      if (!PURPOSES.includes(purpose) || !answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length > 12) throw bad('purpose_detail')
+      const group = {}
+      for (const [question, answer] of Object.entries(answers)) {
+        if (!QUESTION.test(question)) throw bad('purpose_detail')
+        if (question.endsWith('_other')) {
+          if (typeof answer !== 'string') throw bad('purpose_detail')
+          const text = plain(answer, 30)
+          if (text) group[question] = text
+        } else group[question] = ids(answer, 12, 'purpose_detail', OPTION)
+      }
+      out[purpose] = group
+    }
+    return out
+  },
+  purpose_note(v) { if (typeof v !== 'string') throw bad('purpose_note'); return plain(v, 100) },
 }
 
 /** The settings a page sent, checked; unknown fields are refused so a typo is not silently dropped. */
@@ -281,6 +332,117 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
   return users
 }
 
+// ---- MCP points, to show on the personal page (12-29) ----
+// The ledger belongs to the MCP service (points.mjs); nothing here ever writes it. An account that has not
+// called a tool yet has no entry there and is shown the full gift, which is what it will get on its first call.
+const pointsView = entry => ({ balance: entry.balance, granted: entry.granted, spent: entry.spent, calls: entry.calls })
+const wholePoints = entry => entry && ['balance', 'granted', 'spent', 'calls'].every(k => Number.isInteger(entry[k]) && entry[k] >= 0)
+export function pointsReader(config, { fetch: get = fetch } = {}) {
+  if (config.pointsDir) return async account => {
+    const file = join(config.pointsDir, 'points.json')
+    const text = await readFile(file, 'utf8').catch(async error => {
+      // No ledger yet in a directory that is there: nobody has called a tool. No directory: a wrong setting.
+      if (error.code === 'ENOENT' && (await stat(config.pointsDir).catch(() => null))?.isDirectory()) return null
+      throw error
+    })
+    const entry = text === null ? null : JSON.parse(text)?.accounts?.[account]
+    if (entry === undefined || entry === null) return { balance: config.pointsGrant, granted: config.pointsGrant, spent: 0, calls: 0 }
+    if (!wholePoints(entry)) throw new Error('points.json: the entry of ' + account + ' is not as expected')
+    return pointsView(entry)
+  }
+  if (config.pointsUrl) return async (account, cookie) => {
+    const response = await get(config.pointsUrl, { headers: { cookie: COOKIE + '=' + cookie, accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+    if (!response.ok) throw new Error('points: HTTP ' + response.status)
+    const body = await response.json()
+    if (body?.account !== account || !wholePoints(body.points)) throw new Error('points: unexpected answer')
+    return pointsView(body.points)
+  }
+  return null
+}
+
+// ---- What readers ask us to build (12-29) ----
+// One JSON file, written only here: to a temporary file first, then renamed over the old one, so a crash
+// never leaves half a file. It is read again on every call, so a record edited by hand (the status, the
+// reply) shows at once and is not overwritten by what this process remembered.
+export const REQUEST_KINDS = ['pack', 'method', 'data', 'other']
+export const REQUEST_STATUSES = ['received', 'reviewing', 'scheduled', 'live', 'declined']
+export const REQUEST_LIMITS = { text: 300, ref: 500, perDay: 5, open: 10, perAccount: 200 }
+const line = (value, limit) => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, limit + 1) : ''
+
+/** The three things a reader writes, checked. */
+export function cleanRequest(body) {
+  const text = line(body.text, REQUEST_LIMITS.text)
+  if (!text || text.length > REQUEST_LIMITS.text) throw new AccountError(400, 'request_invalid', { field: 'text' })
+  const kind = body.kind === undefined || body.kind === '' ? 'other' : body.kind
+  if (!REQUEST_KINDS.includes(kind)) throw new AccountError(400, 'request_invalid', { field: 'kind' })
+  const ref = body.ref === undefined ? '' : line(body.ref, REQUEST_LIMITS.ref)
+  if (body.ref !== undefined && typeof body.ref !== 'string' || ref.length > REQUEST_LIMITS.ref) throw new AccountError(400, 'request_invalid', { field: 'ref' })
+  return { text, kind, ref }
+}
+
+export function requestStore(file, { now = () => Date.now() } = {}) {
+  let queue = Promise.resolve()
+  const stamp = () => new Date(now()).toISOString()
+  async function load() {
+    const data = file ? await readFile(file, 'utf8').then(JSON.parse, error => { if (error.code === 'ENOENT') return null; throw error }) : memory
+    return { requests: Array.isArray(data?.requests) ? data.requests : [], quota: data?.quota && typeof data.quota === 'object' ? data.quota : {} }
+  }
+  let memory = null   // without a file (tests, a service started without a state directory) requests live as long as the process
+  async function save(data) {
+    if (!file) { memory = data; return }
+    await mkdir(dirname(file), { recursive: true, mode: 0o700 })
+    const temporary = file + '.' + process.pid + '.tmp'
+    await writeFile(temporary, JSON.stringify(data, null, 1) + '\n', { mode: 0o600 })
+    await rename(temporary, file)
+  }
+  // One change at a time: read, change, write.
+  const change = work => { const job = queue.then(async () => { const data = await load(); const answer = await work(data); if (answer?.write !== false) await save(data); return answer }); queue = job.catch(() => {}); return job }
+  const mine = (data, account) => data.requests.filter(r => r.account === account).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+  const view = ({ account, email, ...rest }) => ({ ...rest, status: REQUEST_STATUSES.includes(rest.status) ? rest.status : 'received', skill_ids: Array.isArray(rest.skill_ids) ? rest.skill_ids : [] })
+  return {
+    async list(account) { return mine(await load(), account).map(view) },
+    create(account, email, fields) {
+      return change(data => {
+        const own = mine(data, account), today = stamp().slice(0, 10)
+        // The same words within a day: show the one that is there instead of making another.
+        const twin = own.find(r => r.text === fields.text && now() - Date.parse(r.created_at) < 86400_000)
+        if (twin) return { write: false, request: view(twin), duplicate: true }
+        // Five a day, withdrawn ones counted too; ten waiting to be read; two hundred in all.
+        const [day, n] = Array.isArray(data.quota[account]) ? data.quota[account] : []
+        const used = day === today ? n : 0
+        if (used >= REQUEST_LIMITS.perDay) throw new AccountError(429, 'request_daily')
+        if (own.filter(r => r.status === 'received').length >= REQUEST_LIMITS.open) throw new AccountError(429, 'request_open')
+        if (own.length >= REQUEST_LIMITS.perAccount) throw new AccountError(429, 'request_open')
+        for (const key of Object.keys(data.quota)) if (data.quota[key]?.[0] !== today) delete data.quota[key]
+        data.quota[account] = [today, used + 1]
+        const request = { id: 'rq_' + randomBytes(8).toString('hex'), account, email: email || null, created_at: stamp(), updated_at: stamp(),
+          ...fields, status: 'received', reason: '', reply: '', skill_ids: [], skill_name: '', live_url: '' }
+        data.requests.push(request)
+        return { request: view(request) }
+      })
+    },
+    /** Changes or (fields === null) deletes a request of this account, only while nobody has started on it. */
+    edit(account, id, fields) {
+      return change(data => {
+        const at = data.requests.findIndex(r => r.id === id && r.account === account)
+        if (at < 0) throw new AccountError(404, 'request_missing')
+        if (data.requests[at].status !== 'received') throw new AccountError(409, 'request_locked')
+        if (fields === null) { data.requests.splice(at, 1); return { ok: true } }
+        Object.assign(data.requests[at], fields, { updated_at: stamp() })
+        return { request: view(data.requests[at]) }
+      })
+    },
+    /** What anyone may see: the skills that came out of requests, and when. */
+    async live() {
+      const name = r => typeof r.skill_name === 'string' && r.skill_name.trim() ? { name: r.skill_name.trim().slice(0, 80) }
+        : (list => list.length ? { name: list.map(s => s.zh).join('、'), name_en: list.map(s => s.en).join(', ') } : null)(SKILLS.filter(s => Array.isArray(r.skill_ids) && r.skill_ids.includes(s.id)))
+      return (await load()).requests.filter(r => r.status === 'live').map(r => ({ ...name(r), date: String(r.live_at || r.updated_at || '').slice(0, 10),
+        ...(typeof r.live_url === 'string' && /^(?:\/(?!\/)|https:\/\/)/.test(r.live_url) && { url: r.live_url }) }))
+        .filter(item => item.name && /^\d{4}-\d{2}-\d{2}$/.test(item.date)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50)
+    },
+  }
+}
+
 /** The key that signs sessions: made on first start, kept in the state directory, readable by this service only. */
 export async function sessionKey(stateDir) {
   const file = stateDir && join(stateDir, 'session-key.json')
@@ -296,7 +458,7 @@ export async function sessionKey(stateDir) {
 }
 
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
-export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), log = line => console.log(JSON.stringify(line)) } = {}) {
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), log = line => console.log(JSON.stringify(line)) } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
@@ -356,6 +518,15 @@ export function createAccountApp(config, { key, users = config.management ? logt
   }
   const event = (req, name, fields = {}) => log({ ts: new Date(now()).toISOString(), event: name, ...fields, ip: callerOf(req), ua: String(req.headers['user-agent'] || '').slice(0, 120) })
   const need = () => { if (!users) throw new AccountError(503, 'unavailable') }
+  // Who is asking, for the requests: the session, and the account behind it when the login service can be asked.
+  async function requester(req) {
+    const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+    if (!claims?.sub) throw new AccountError(401, 'signed_out')
+    if (!users) return { id: claims.sub, email: claims.email || null }
+    const user = await profileOf(claims.sub)
+    if (!user || user.isSuspended) throw new AccountError(401, 'signed_out')
+    return { id: user.id, email: user.primaryEmail || claims.email || null }
+  }
 
   const routes = {
     async 'POST /code'(req, res) {
@@ -504,6 +675,39 @@ export function createAccountApp(config, { key, users = config.management ? logt
       event(req, 'settings', { account: user.id, fields: Object.keys(changes) })
       send(req, res, 200, { settings: siteOf(user) })
     },
+    async 'GET /points'(req, res) {
+      const reader = await requester(req)
+      if (!points) throw new AccountError(503, 'points_unavailable')
+      let found
+      // Why it could not be read stays in the log; the page says so instead of showing a number that may be wrong.
+      try { found = await points(reader.id, cookieOf(req)) } catch (error) { console.error('points could not be read: ' + (error?.message || error)); throw new AccountError(503, 'points_unavailable') }
+      send(req, res, 200, { points: found })
+    },
+    async 'GET /requests'(req, res) {
+      const reader = await requester(req)
+      send(req, res, 200, { requests: await requests.list(reader.id) })
+    },
+    async 'POST /requests'(req, res) {
+      const reader = await requester(req)
+      const answer = await requests.create(reader.id, reader.email, cleanRequest(await readJson(req)))
+      if (!answer.duplicate) event(req, 'request', { account: reader.id, id: answer.request.id, kind: answer.request.kind })
+      send(req, res, 200, { request: answer.request, ...(answer.duplicate && { duplicate: true }) })
+    },
+    async 'POST /requests/update'(req, res) {
+      const reader = await requester(req)
+      const body = await readJson(req)
+      const answer = await requests.edit(reader.id, String(body.id || ''), cleanRequest(body))
+      event(req, 'request_update', { account: reader.id, id: answer.request.id })
+      send(req, res, 200, { request: answer.request })
+    },
+    async 'POST /requests/withdraw'(req, res) {
+      const reader = await requester(req)
+      const id = String((await readJson(req)).id || '')
+      await requests.edit(reader.id, id, null)
+      event(req, 'request_withdraw', { account: reader.id, id })
+      send(req, res, 200, { ok: true })
+    },
+    async 'GET /requests/live'(req, res) { send(req, res, 200, { items: await requests.live() }, { 'Cache-Control': 'public, max-age=300' }) },
     async 'POST /logout'(req, res) {
       const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
       if (claims?.sub) event(req, 'logout', { account: claims.sub })
@@ -545,6 +749,7 @@ export async function listen({ port = '8734', host = '127.0.0.1' } = {}, env = p
   const config = accountConfig(env)
   if (!config.stateDir) throw new Error('FPR_ACCOUNT_STATE_DIR is required (the key that signs sessions is kept there)')
   config.stateDir = resolve(config.stateDir)
+  config.requestsFile = resolve(config.requestsFile || join(config.stateDir, 'requests.json'))
   const server = http.createServer(createAccountApp(config, { key: await sessionKey(config.stateDir) }))
   server.requestTimeout = 30_000
   server.headersTimeout = 15_000

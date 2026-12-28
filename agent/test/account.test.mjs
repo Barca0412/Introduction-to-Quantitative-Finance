@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { mkdtempSync, readFileSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { createPoints } from '../points.mjs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -429,4 +430,204 @@ test('setting a password needs the session and a code mailed to the account itse
   forget()
   assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' })).status, 200)
   assert.equal(users.passwords.get(user.id), 'correct battery')
+})
+
+test('the purposes asked after the first sign-in are kept with the settings: absent until asked, empty when nothing was chosen', async t => {
+  const { call, signIn, users } = await start(t)
+  users.add('reader@example.com')
+  await signIn('reader@example.com')
+  assert.equal('purposes' in (await call('/settings')).body.settings, false)
+  assert.deepEqual((await call('/settings', { purposes: [] })).body.settings, { purposes: [] })
+  const saved = await call('/settings', { purposes: ['quant', 'empirical', 'quant'], purpose_note: '  做金融科技报道\n ',
+    purpose_detail: { quant: { asset: ['options', 'other'], asset_other: ' 外汇 ', freq: [] }, empirical: { field: ['finance'], field_other: '' } } })
+  assert.deepEqual(saved.body.settings, { purposes: ['quant', 'empirical'], purpose_note: '做金融科技报道',
+    purpose_detail: { quant: { asset: ['options', 'other'], asset_other: '外汇', freq: [] }, empirical: { field: ['finance'] } } })
+  const refused = async (body, field) => assert.deepEqual((await call('/settings', body)).body, { error: 'settings_invalid', field })
+  await refused({ purposes: ['quant', 'ai', 'industry', 'learning'] }, 'purposes')
+  await refused({ purposes: ['core'] }, 'purposes')
+  await refused({ purposes: 'quant' }, 'purposes')
+  await refused({ purpose_detail: { core: {} } }, 'purpose_detail')
+  await refused({ purpose_detail: { quant: { asset: 'options' } } }, 'purpose_detail')
+  await refused({ purpose_detail: { quant: { 'Asset!': [] } } }, 'purpose_detail')
+  await refused({ purpose_detail: { quant: { asset: ['<b>'] } } }, 'purpose_detail')
+  await refused({ purpose_detail: { quant: { asset_other: ['x'] } } }, 'purpose_detail')
+  await refused({ purpose_detail: [] }, 'purpose_detail')
+  await refused({ purpose_note: 5 }, 'purpose_note')
+  assert.equal((await call('/settings', { purpose_note: 'x'.repeat(300) })).body.settings.purpose_note.length, 100)
+  assert.equal((await call('/settings', { purpose_detail: { ai: { object_other: '图'.repeat(80) } } })).body.settings.purpose_detail.ai.object_other.length, 30)
+})
+
+test('the role may be one of the six offered now, or the old industry', async t => {
+  const { call, signIn, users } = await start(t)
+  const user = users.add('reader@example.com', { customData: { role: 'industry', affiliation: 'Example Bank' } })
+  assert.equal((await signIn('reader@example.com')).body.user.role, 'industry')
+  for (const role of ['finance', 'tech', 'public', 'student', 'faculty', 'other', 'industry']) {
+    assert.equal((await call('/profile', { role })).body.user.role, role)
+    assert.ok(ROLES.includes(role))
+  }
+  assert.equal((await call('/profile', { role: 'admin' })).body.error, 'profile_invalid')
+  assert.equal(users.accounts.get(user.id).customData.affiliation, 'Example Bank')
+})
+
+test('a reader asks for something to be built, sees their own requests newest first, and may change or withdraw one only while it waits', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-requests-'))
+  const { call, signIn, users, clock, events, forget } = await start(t, { env: { FPR_ACCOUNT_STATE_DIR: dir } })
+  const file = join(dir, 'requests.json')
+  const stored = () => JSON.parse(readFileSync(file, 'utf8'))
+  const reader = users.add('reader@example.com'), other = users.add('other@example.com')
+  assert.equal((await call('/requests')).status, 401)
+  assert.equal((await call('/requests', { text: 'x' })).body.error, 'signed_out')
+  await signIn('reader@example.com')
+  assert.deepEqual((await call('/requests')).body, { requests: [] })
+  const first = await call('/requests', { text: '  帮我做事件研究，\nA 股日度数据 ', kind: 'method', ref: ' 现在用二叉树 ' })
+  assert.equal(first.status, 200)
+  assert.match(first.body.request.id, /^rq_[0-9a-f]{16}$/)
+  assert.deepEqual({ ...first.body.request, id: 0 }, { id: 0, created_at: '2027-01-10T00:00:00.000Z', updated_at: '2027-01-10T00:00:00.000Z', text: '帮我做事件研究， A 股日度数据', kind: 'method', ref: '现在用二叉树',
+    status: 'received', reason: '', reply: '', skill_ids: [], skill_name: '', live_url: '' })
+  // The file says whose it is; the reader's own list does not need to.
+  assert.equal(stored().requests[0].account, reader.id)
+  assert.equal(stored().requests[0].email, 'reader@example.com')
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  assert.deepEqual(readdirSync(dir), ['requests.json'], 'no temporary file is left behind')
+  assert.deepEqual(events.at(-1).event, 'request')
+  // The same words again within a day: the one that is there, no second record.
+  const again = await call('/requests', { text: '帮我做事件研究， A 股日度数据' })
+  assert.equal(again.body.duplicate, true)
+  assert.equal(again.body.request.id, first.body.request.id)
+  clock.now += 60_000
+  const second = await call('/requests', { text: '需要 ESG 评级分歧的度量方法' })
+  assert.equal(second.body.request.kind, 'other')
+  assert.deepEqual((await call('/requests')).body.requests.map(r => r.id), [second.body.request.id, first.body.request.id])
+  // Changing: the three fields only, and the time it was changed.
+  clock.now += 60_000
+  const changed = await call('/requests/update', { id: first.body.request.id, text: '帮我做事件研究', kind: 'pack', ref: '', status: 'live', reply: 'x' })
+  assert.deepEqual([changed.body.request.text, changed.body.request.kind, changed.body.request.ref, changed.body.request.status, changed.body.request.reply, changed.body.request.updated_at],
+    ['帮我做事件研究', 'pack', '', 'received', '', '2027-01-10T00:02:00.000Z'])
+  // Bad input.
+  for (const [body, field] of [[{ text: '' }, 'text'], [{ text: 'x'.repeat(REQUEST_LIMITS.text + 1) }, 'text'], [{ text: 'x', kind: 'bug' }, 'kind'], [{ text: 'x', ref: 'r'.repeat(REQUEST_LIMITS.ref + 1) }, 'ref'], [{ text: 'x', ref: 5 }, 'ref']])
+    assert.deepEqual((await call('/requests', body)).body, { error: 'request_invalid', field })
+  assert.equal((await call('/requests/update', { id: 'rq_nope', text: 'x' })).body.error, 'request_missing')
+  // Someone else sees nothing of it and cannot touch it.
+  forget()
+  await signIn('other@example.com')
+  assert.deepEqual((await call('/requests')).body, { requests: [] })
+  assert.equal((await call('/requests/update', { id: first.body.request.id, text: 'mine now' })).status, 404)
+  assert.equal((await call('/requests/withdraw', { id: first.body.request.id })).status, 404)
+  assert.equal(stored().requests.length, 2)
+  // Once we have started on it (the file is edited by hand), it can no longer be changed or withdrawn; the edit shows at once.
+  const data = stored()
+  Object.assign(data.requests.find(r => r.id === first.body.request.id), { status: 'reviewing', reply: '想确认一下样本区间' })
+  writeFileSync(file, JSON.stringify(data))
+  forget()
+  await signIn('reader@example.com')
+  const seen = (await call('/requests')).body.requests.find(r => r.id === first.body.request.id)
+  assert.deepEqual([seen.status, seen.reply], ['reviewing', '想确认一下样本区间'])
+  assert.equal((await call('/requests/update', { id: first.body.request.id, text: 'x' })).body.error, 'request_locked')
+  assert.equal((await call('/requests/withdraw', { id: first.body.request.id })).status, 409)
+  // Withdrawing deletes the record.
+  assert.deepEqual((await call('/requests/withdraw', { id: second.body.request.id })).body, { ok: true })
+  assert.deepEqual(stored().requests.map(r => r.id), [first.body.request.id])
+  assert.equal(other.id !== reader.id, true)
+})
+
+test('requests are rationed: five a day with withdrawn ones counted, ten waiting at once', async t => {
+  const { call, signIn, users, clock } = await start(t)
+  users.add('reader@example.com')
+  await signIn('reader@example.com')
+  const ids = []
+  for (let i = 0; i < 5; i++) ids.push((await call('/requests', { text: '需求 ' + i })).body.request.id)
+  assert.deepEqual((await call('/requests/withdraw', { id: ids[0] })).body, { ok: true })
+  const sixth = await call('/requests', { text: '需求 5' })
+  assert.deepEqual([sixth.status, sixth.body.error], [429, 'request_daily'])
+  clock.now += 86400_000
+  for (let i = 5; i < 10; i++) assert.equal((await call('/requests', { text: '需求 ' + i })).status, 200)
+  clock.now += 86400_000
+  assert.equal((await call('/requests', { text: '需求 10' })).status, 200)   // the tenth waiting
+  assert.equal((await call('/requests', { text: '需求 11' })).body.error, 'request_open')
+  assert.equal((await call('/requests')).body.requests.length, 10)
+})
+
+test('anyone may see which skills came out of requests and when, never who asked or what they wrote', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-requests-'))
+  const { call, signIn, users, forget } = await start(t, { env: { FPR_ACCOUNT_STATE_DIR: dir } })
+  users.add('reader@example.com')
+  assert.deepEqual((await call('/requests/live')).body, { items: [] })
+  await signIn('reader@example.com')
+  for (const text of ['secret wish one', 'secret wish two', 'secret wish three', 'secret wish four']) await call('/requests', { text })
+  const file = join(dir, 'requests.json'), data = JSON.parse(readFileSync(file, 'utf8'))
+  Object.assign(data.requests[0], { status: 'live', skill_name: '事件研究（A 股日度）', live_at: '2027-01-20', live_url: '/resources/method-event-study' })
+  Object.assign(data.requests[1], { status: 'live', skill_ids: ['factor', 'risk'], updated_at: '2027-01-12T03:00:00.000Z', live_url: 'javascript:alert(1)' })
+  Object.assign(data.requests[2], { status: 'live' })                      // no name: not listed
+  Object.assign(data.requests[3], { status: 'declined', reason: '暂不提供', skill_name: '不该出现' })
+  writeFileSync(file, JSON.stringify(data))
+  forget()
+  const live = await call('/requests/live')
+  assert.equal(live.headers.get('cache-control'), 'public, max-age=300')
+  assert.deepEqual(live.body, { items: [
+    { name: '事件研究（A 股日度）', date: '2027-01-20', url: '/resources/method-event-study' },
+    { name: '因子检验、风险与波动', name_en: 'Factor evaluation, Risk and volatility', date: '2027-01-12' },
+  ] })
+  assert.doesNotMatch(JSON.stringify(live.body), /secret|reader@|user_/)
+})
+
+test('request input checks and a store without a file', async () => {
+  assert.deepEqual(cleanRequest({ text: ' a\tb ', ref: undefined }), { text: 'a b', kind: 'other', ref: '' })
+  assert.throws(() => cleanRequest({ text: 5 }), { error: 'request_invalid' })
+  const store = requestStore('', { now: () => Date.parse('2027-01-10T00:00:00Z') })
+  const { request } = await store.create('user_1', null, { text: 'x', kind: 'data', ref: '' })
+  assert.equal((await store.list('user_1')).length, 1)
+  assert.deepEqual(await store.list('user_2'), [])
+  await store.edit('user_1', request.id, null)
+  assert.deepEqual(await store.list('user_1'), [])
+})
+
+test('the personal page reads the MCP points of the signed-in reader from the ledger file and never writes it', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-points-'))
+  const { call, signIn, users, forget } = await start(t, { env: { FPR_ACCOUNT_POINTS_DIR: dir } })
+  const reader = users.add('reader@example.com'), other = users.add('other@example.com')
+  assert.equal((await call('/points')).status, 401)
+  await signIn('reader@example.com')
+  // Nobody has called a tool: no ledger, the full gift, and still no file afterwards.
+  assert.deepEqual((await call('/points')).body, { points: { balance: 1000, granted: 1000, spent: 0, calls: 0 } })
+  assert.deepEqual(readdirSync(dir), [])
+  // The MCP service charges this reader; the other has no entry yet.
+  const ledger = createPoints({ stateDir: dir })
+  await ledger.charge(reader.id, 'compare_papers')
+  await ledger.charge(reader.id, 'get_paper')
+  const before = readFileSync(join(dir, 'points.json'), 'utf8')
+  assert.deepEqual((await call('/points')).body, { points: { balance: 996, granted: 1000, spent: 4, calls: 2 } })
+  forget()
+  await signIn('other@example.com')
+  assert.deepEqual((await call('/points')).body.points.balance, 1000)
+  assert.equal(readFileSync(join(dir, 'points.json'), 'utf8'), before)
+  assert.equal(JSON.parse(before).accounts[other.id], undefined)
+  // A ledger that cannot be read is said so, not shown as zero.
+  writeFileSync(join(dir, 'points.json'), '{ broken')
+  const broken = await call('/points')
+  assert.deepEqual([broken.status, broken.body], [503, { error: 'points_unavailable' }])
+})
+
+test('points: a different gift, a directory that is not there, nothing configured, and asking the MCP service instead', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-points-'))
+  const gift = await start(t, { env: { FPR_ACCOUNT_POINTS_DIR: dir, FPR_POINTS_GRANT: '200' } })
+  gift.users.add('reader@example.com')
+  await gift.signIn('reader@example.com')
+  assert.deepEqual((await gift.call('/points')).body.points, { balance: 200, granted: 200, spent: 0, calls: 0 })
+  const missing = await start(t, { env: { FPR_ACCOUNT_POINTS_DIR: join(dir, 'nope') } })
+  missing.users.add('reader@example.com')
+  await missing.signIn('reader@example.com')
+  assert.equal((await missing.call('/points')).body.error, 'points_unavailable')
+  const none = await start(t)
+  none.users.add('reader@example.com')
+  await none.signIn('reader@example.com')
+  assert.deepEqual([(await none.call('/points')).status, (await none.call('/points')).body.error], [503, 'points_unavailable'])
+  // Through the MCP service: the session cookie is passed on, and an answer about another account is refused.
+  const asked = []
+  const answer = { account: 'user_1', points: { balance: 7, granted: 1000, spent: 993, calls: 600 }, costs: {} }
+  const read = pointsReader({ pointsUrl: 'http://127.0.0.1:8732/api/v1/account' }, { fetch: async (url, init) => { asked.push([url, init.headers.cookie]); return { ok: true, json: async () => answer } } })
+  assert.deepEqual(await read('user_1', 'tok'), { balance: 7, granted: 1000, spent: 993, calls: 600 })
+  assert.deepEqual(asked, [['http://127.0.0.1:8732/api/v1/account', COOKIE + '=tok']])
+  await assert.rejects(read('user_2', 'tok'))
+  await assert.rejects(pointsReader({ pointsUrl: 'http://x' }, { fetch: async () => ({ ok: false, status: 401 }) })('user_1', 'tok'))
+  assert.equal(pointsReader({}), null)
 })

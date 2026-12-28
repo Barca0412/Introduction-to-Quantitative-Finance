@@ -2,7 +2,7 @@
 // 个人主页：左栏导航的控制台（Claude 12-28 重做，原版备份在 reports/account-console-design-20261228/backup-codex-before）。
 // 关注 = 研究方向矩阵（user.topics，和周报订阅同一份，最多 9 个）+ 期刊 + 会议：概览按它筛新内容和截稿，周报按它挑论文。
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { auth, hasAccount, accountEnabled, previewEnabled, signOut, updateReader } from '../../auth.js'
+import { auth, hasAccount, accountEnabled, previewEnabled, signOut, updateReader, editPurposes } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { data as feed } from '../../accountFeed.data.js'
 import { journalSitePath } from '../library/journalPaper.mjs'
@@ -12,6 +12,11 @@ import PasswordSetting from './PasswordSetting.vue'
 import TopicGrid from '../TopicGrid.vue'
 import { channels } from './preferences.mjs'
 import { packs, selectedSkills } from '../../../../../agent/reader-skills.mjs'
+import RequestEntry from './RequestEntry.vue'
+import SkillsSoon from './SkillsSoon.vue'
+import { skillsSoon } from './skillsSoon.mjs'
+import { readPoints } from './points.mjs'
+import { PURPOSES, ROLE_IDS } from './purposes.mjs'
 
 const { t, pick, link, code, isZh } = useI18n()
 const user = computed(() => auth.user)
@@ -101,12 +106,22 @@ const moment = (kind) => MOMENTS[kind] || ['截止', 'deadline']
 const soon = computed(() => deadlines.value.filter((r) => r.days <= 14))
 const reading = computed(() => (user.value?.reading || []).filter((item) => /^\/(?![\\/])/.test(item.href)))
 const skillsOn = computed(() => selectedSkills(user.value))
+// MCP 点数：只读，从账号服务拿；读不到就说读不到，不显示 0（12-29）
+const points = ref(null)   // null 还在读 | { ok, balance, granted, spent, calls }
+const num = (n) => Number(n).toLocaleString('en-US')
+// 新版 MCP 待上线期间（skillsSoon）不显示余额，也不去请求
+watch(() => user.value?.email, async (email) => { points.value = null; if (email && !skillsSoon) points.value = await readPoints() }, { immediate: true })
 const stats = computed(() => [
   [recent.value.length, pick('关注的方向一周内新增', 'New this week in what you follow'), 'follow'],
   [soon.value.length, pick(follows.value.events.length ? '关注的会议两周内截止' : '两周内截止的会议', 'Deadlines within two weeks'), 'follow'],
   [reading.value.length, pick('收藏的内容', 'Saved items'), 'saved'],
-  [skillsOn.value.length, pick('已开的研究技能', 'Research skills on'), 'skills'],
+  // 新版 MCP 待上线期间，不放技能和点数的数字
+  ...(skillsSoon ? [] : [[skillsOn.value.length, pick('已开的研究技能', 'Research skills on'), 'skills']]),
 ])
+// 登录后问过的用途（Onboarding.vue）；改的时候重新打开那三页
+const purposeNames = computed(() => PURPOSES.filter((p) => (user.value?.purposes || []).includes(p.id)).map((p) => pick(p.zh, p.en)))
+// 身份：现在六项；老账号可能还是 industry，照样显示出来，改了才换
+const roleOptions = computed(() => (draft.role === 'industry' ? [...ROLE_IDS.slice(0, 2), 'industry', ...ROLE_IDS.slice(2)] : ROLE_IDS))
 
 // ---- 收藏 ----
 function removeSaved(href) { updateReader({ reading: reading.value.filter((item) => item.href !== href) }) }
@@ -131,7 +146,7 @@ const mailUnknown = computed(() => user.value?.weekly === 'unknown')
 function save(id, fields) { updateReader(fields).then((ok) => { if (ok) flash(id) }) }
 // 订阅状态只在读者改了勾选时才发：登录本身和只改偏好都不碰订阅（12-28 定）
 function saveWeekly() { save('weekly', { ...(mailChanged.value && { subscribed: draft.subscribed }), language: draft.language, feeds: [...draft.feeds] }) }
-function saveSkills() { save('skills', { skills: [...draft.skills] }) }
+function saveSkills() { if (!skillsSoon) save('skills', { skills: [...draft.skills] }) }
 function saveProfile() { if (!draft.org.trim()) return; save('profile', { role: draft.role, org: draft.org.trim() }) }
 const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role) : ''))
 </script>
@@ -160,7 +175,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
             </div>
             <p class="cs-note">{{ pick('想选得更细（比如只看资产定价里的预测类论文），或者按期刊和会议关注，到', 'To pick finer cells, such as forecasting papers in asset pricing, or to follow journals and conferences, open ') }}<button type="button" class="cs-link" @click="go('follow')">{{ pick('关注', 'Following') }}</button>{{ pick('里选。', '.') }}</p>
           </div>
-          <div class="cs-stats">
+          <div class="cs-stats" :class="{ three: stats.length === 3 }">
             <button v-for="[n, label, to] in stats" :key="label" type="button" @click="go(to)"><b>{{ n }}</b><span>{{ label }}</span></button>
           </div>
           <div class="cs-two">
@@ -201,6 +216,11 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
         <template v-else-if="current === 'follow'">
           <h1>{{ pick('关注', 'Following') }}</h1>
           <p class="cs-lead">{{ pick('概览里的「为你更新」和「快到的截止」都按这里的选择来。点一下就关注，再点一下取消，马上生效。', 'Your overview follows these choices. Click to follow or unfollow; changes apply at once.') }}</p>
+          <section class="cs-block cs-purpose">
+            <h2>{{ pick('用途', 'What you use the site for') }} <small>{{ pick('决定先帮你选好哪些方向和周报栏目', 'Sets which areas and digest sections are picked for you first') }}</small></h2>
+            <p class="cs-note"><template v-if="purposeNames.length">{{ purposeNames.join(pick('、', ', ')) }}</template><template v-else>{{ pick('还没选。', 'Not chosen yet.') }}</template>
+              <button type="button" class="cs-link" @click="editPurposes">{{ pick('重新设置用途', 'Change') }}</button></p>
+          </section>
           <section class="cs-block">
             <h2>{{ pick('研究方向', 'Research areas') }} <small>{{ pick('概览和周报里的论文都按这里挑', 'Your overview and digest pick papers from here') }}</small></h2>
             <TopicGrid v-model="topics" />
@@ -244,27 +264,45 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <label class="cs-field cs-inline">{{ t('auth.language') }}<select v-model="draft.language"><option value="zh">中文</option><option value="en">English</option></select></label>
           <p class="cs-note">{{ pick('收件邮箱：', 'Sent to: ') }}{{ user.email }}</p>
           <section class="cs-block">
+            <h2>{{ pick('周报里的论文按哪些方向挑', 'Research areas for your digest') }} <small>{{ pick('和「关注」里是同一份，点选马上生效', 'The same choices as under Following; changes apply at once') }}</small></h2>
+            <TopicGrid v-model="topics" />
+            <p class="cs-note">{{ topics.length ? pick('已选 ' + topics.length + ' 个方向，周报里这些方向的论文排在最前面。', topics.length + ' selected; papers in these areas come first in your digest.') : pick('还没选方向，论文部分会各个方向均衡推荐。', 'No areas yet, so papers are a balanced mix.') }}</p>
+          </section>
+          <section class="cs-block">
             <h2>{{ pick('周报里放哪些栏目', 'Sections in your digest') }} <small>{{ pick('留空就收综合精选', 'Leave blank for a balanced mix') }}</small></h2>
             <PreferenceGroups v-model="draft.feeds" :groups="channels" />
           </section>
-          <p class="cs-note">{{ topics.length ? pick('论文按你在「关注」里选的 ' + topics.length + ' 个研究方向挑。', 'Papers follow the ' + topics.length + ' research areas you picked under Following.') : pick('还没选研究方向，论文部分会各个方向均衡推荐。', 'No research areas yet, so papers are a balanced mix.') }}
-            <button type="button" class="cs-link" @click="go('follow')">{{ pick('改研究方向', 'Change areas') }}</button></p>
           <div class="cs-save"><button type="submit" class="btn btn-accent" :disabled="mailUnknown || auth.saving > 0">{{ weeklyLabel }}</button><span v-if="saved === 'weekly'" role="status">{{ pick('已保存', 'Saved') }}</span><span v-else-if="auth.error" role="alert" class="cs-bad">{{ t('auth.' + auth.error) }}</span></div>
         </form>
 
         <!-- Agent 与技能 -->
         <form v-else-if="current === 'skills'" class="cs-form" @submit.prevent="saveSkills">
           <h1>{{ pick('Agent 与技能', 'Agent & skills') }}</h1>
+          <template v-if="!skillsSoon">
           <section class="cs-block">
             <h2>{{ pick('接入的客户端', 'Connected clients') }}</h2>
             <p class="cs-empty">{{ pick('还没有客户端接入。在 Claude Code、Codex 等工具里添加本站的 MCP 地址并登录后，会在这里列出客户端、最近一次调用和本周用量。', 'No clients yet. After you add this site’s MCP address in Claude Code, Codex or a similar tool and sign in, it will be listed here with recent usage.') }}
               <a :href="link('/agent/')">{{ pick('去接入', 'Connect a client') }}</a></p>
           </section>
           <section class="cs-block">
+            <h2>{{ pick('点数', 'Points') }} <small>{{ pick('AI 工具每次调用本站工具扣 1 到 3 点', 'Each tool call from your AI tool costs 1 to 3 points') }}</small></h2>
+            <div v-if="points?.ok" class="cs-points">
+              <p><b>{{ num(points.balance) }}</b><span>{{ pick('剩余点数', 'Points left') }}</span></p>
+              <p><b>{{ num(points.granted) }}</b><span>{{ pick('登录赠送', 'Given at sign-up') }}</span></p>
+              <p><b>{{ num(points.spent) }}</b><span>{{ pick('已用', 'Used') }}</span></p>
+            </div>
+            <p v-else-if="points" class="cs-empty" role="status">{{ pick('点数暂时读不到，请稍后再看。', 'Your points cannot be read right now. Please check again later.') }}</p>
+            <p v-else class="cs-empty" aria-hidden="true">&nbsp;</p>
+            <p class="cs-note">{{ pick('调用成功才扣点。目前还不能充值。', 'Points are taken only when a call succeeds. They cannot be topped up yet.') }}</p>
+          </section>
+          </template>
+          <section v-if="skillsSoon" class="cs-block"><SkillsSoon /></section>
+          <section v-else class="cs-block">
             <h2>{{ pick('研究技能', 'Research skills') }} <small>{{ pick('已选 ' + draft.skills.length + ' 项，接入的客户端会带上这些技能', draft.skills.length + ' selected; connected clients get these skills') }}</small></h2>
             <PreferenceGroups v-model="draft.skills" :groups="packs" />
           </section>
-          <div class="cs-save"><button type="submit" class="btn btn-accent">{{ t('auth.save') }}</button><span v-if="saved === 'skills'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
+          <div v-if="!skillsSoon" class="cs-save"><button type="submit" class="btn btn-accent">{{ t('auth.save') }}</button><span v-if="saved === 'skills'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
+          <RequestEntry />
         </form>
 
         <!-- 账号 -->
@@ -273,7 +311,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <h1>{{ pick('账号', 'Account') }}</h1>
           <label class="cs-field">{{ pick('邮箱', 'Email') }}<input type="text" :value="user.email" readonly></label>
           <label class="cs-field">{{ t('auth.role') }}
-            <select v-model="draft.role"><option v-for="k in ['student', 'faculty', 'industry', 'other']" :key="k" :value="k">{{ t('auth.' + k) }}</option></select></label>
+            <select v-model="draft.role"><option v-for="k in roleOptions" :key="k" :value="k">{{ t('auth.' + k) }}</option></select></label>
           <label class="cs-field">{{ t('auth.affiliation') }}<input type="text" v-model="draft.org" required maxlength="100" autocomplete="off" :placeholder="t('auth.orgHint')"></label>
           <div class="cs-save"><button type="submit" class="btn btn-accent" :disabled="!draft.org.trim()">{{ t('auth.save') }}</button><span v-if="saved === 'profile'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
         </form>
@@ -320,6 +358,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-pick button:hover { border-color:var(--ink); }
 .cs-pick button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:#fff; }
 .cs-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:1px solid var(--ink); border-bottom:1px solid var(--rule); margin:22px 0 30px; }
+.cs-stats.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .cs-stats button { text-align:left; padding:14px 16px 14px 0; display:block; min-width:0; }
 .cs-stats button + button { padding-left:16px; border-left:1px solid var(--rule); }
 .cs-stats b { display:block; font-size:30px; font-weight:500; line-height:1.2; font-variant-numeric:tabular-nums; }
@@ -360,6 +399,18 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-inline { display:flex; align-items:center; gap:12px; }
 .cs-inline select { width:auto; margin:0; }
 .cs-narrow { max-width:440px; }
+.cs-points { display:flex; flex-wrap:wrap; gap:8px 44px; margin-top:12px; }
+.cs-points p { min-width:96px; }
+.cs-points b { display:block; font-size:30px; font-weight:500; line-height:1.2; font-variant-numeric:tabular-nums; }
+.cs-points span { display:block; font-size:13px; color:var(--muted); line-height:1.5; }
+.cs-purpose .cs-note { margin-top:6px; color:var(--ink); }
+.cs-purpose .cs-link { margin-left:12px; color:var(--muted); }
+/* 深色：浅色下写死的白底、白字在近黑页面上看不见（12-29 站长在测试站看到）。浅色的样子不变，只补这几条。 */
+:global(html.dark .account-home .cs-start) { background:var(--surface); }
+:global(html.dark .account-home .cs-pick button) { background:var(--bg); }
+:global(html.dark .account-home .cs-pick button[aria-pressed=true]) { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+:global(html.dark .account-home .cs-tabs button[aria-pressed=true]) { color:var(--bg); }
+:global(html.dark .account-home .cs-bad) { color:#ffb1a1; }
 .cs-link { color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--rule); font-size:inherit; }
 .cs-save { display:flex; align-items:center; gap:14px; margin-top:28px; }
 .cs-save .btn { min-height:42px; font-size:14px; }
@@ -376,7 +427,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
   .cs-nav nav button { flex:none; padding:10px 0; border-bottom:2px solid transparent; white-space:nowrap; }
   .cs-nav nav button[aria-current=page] { border-bottom-color:var(--ink); }
   .cs-nav nav button[aria-current=page]::after { display:none; }
-  .cs-stats { grid-template-columns:1fr 1fr; }
+  .cs-stats, .cs-stats.three { grid-template-columns:1fr 1fr; }
   .cs-stats button:nth-child(3) { padding-left:0; border-left:0; border-top:1px solid var(--rule); }
   .cs-stats button:nth-child(4) { border-top:1px solid var(--rule); }
   .cs-stats b { font-size:26px; }

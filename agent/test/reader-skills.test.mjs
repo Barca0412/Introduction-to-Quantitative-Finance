@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js'
 import {createServer} from '../mcp.mjs'
-import {selectedSkills,skills} from '../reader-skills.mjs'
+import {selectedSkills,defaultSkillIds,skills} from '../reader-skills.mjs'
 import {previewSkill} from '../skill-preview.mjs'
 
 test('guest, defaults, opt-out and deduplicated allowlist',()=>{
@@ -12,6 +12,15 @@ test('guest, defaults, opt-out and deduplicated allowlist',()=>{
   assert.equal(selectedSkills({}).length,3)
   assert.deepEqual(selectedSkills({skills:[]}),[])
   assert.deepEqual(selectedSkills({skills:['risk','other','risk']}).map(s=>s.id),['risk'])
+})
+test('before a reader chooses skills, the basics and the packs of their purposes are on; a saved choice wins, an empty one too',()=>{
+  assert.deepEqual(defaultSkillIds({purposes:[]}),['review','read','replicate'])
+  assert.deepEqual(defaultSkillIds({purposes:['learning']}),['review','read','replicate'])
+  assert.deepEqual(selectedSkills({purposes:['quant','ai']}).map(s=>s.id),['review','read','replicate','factor','risk','portfolio','benchmark','agents','retrieval'])
+  assert.deepEqual(selectedSkills({purposes:['industry','empirical','core','nope']}).map(s=>s.id),['review','read','replicate','causal','measure','policy','financing','credit','adoption'])
+  assert.deepEqual(selectedSkills({purposes:['quant'],skills:[]}),[])
+  assert.deepEqual(selectedSkills({purposes:['quant'],skills:['credit']}).map(s=>s.id),['credit'])
+  assert.deepEqual(selectedSkills({purposes:'quant'}).length,3)
 })
 test('isolated MCP connections expose only enabled workflows and resources', async t=>{
   async function connect(reader){

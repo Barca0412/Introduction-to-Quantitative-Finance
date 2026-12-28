@@ -139,7 +139,7 @@ async function submit(){
       <p class="lf-lead">{{ email }}</p>
       <label>{{ t('auth.role') }}<select ref="first" class="lf-input" v-model="role" required>
         <option disabled value="">{{ t('auth.choose') }}</option>
-        <option v-for="key in ['student','faculty','industry','other']" :value="key" :key="key">{{ t('auth.'+key) }}</option>
+        <option v-for="key in ['student','faculty','finance','tech','public','other']" :value="key" :key="key">{{ t('auth.'+key) }}</option>
       </select></label>
       <label>{{ t('auth.affiliation') }}<input class="lf-input" v-model="org" maxlength="100" required :placeholder="t('auth.orgHint')" autocomplete="off"></label>
       <label class="accept"><input type="checkbox" v-model="accepted" required> {{ t('auth.consent') }}</label>

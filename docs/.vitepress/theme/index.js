@@ -23,6 +23,8 @@ import { installBackNav } from './backNav.mjs'
 import BackLink from './components/BackLink.vue'
 import { loaders, pending, ReportCatalog, view } from './navigationViews.js'
 import LoginDialog from './components/auth/LoginDialog.vue'
+import Onboarding from './components/auth/Onboarding.vue'
+import RequestForm from './components/auth/RequestForm.vue'
 import SubscribeCard from './components/SubscribeCard.vue'
 import { installSubscribeTimer } from './subscribe.js'
 import LessonCut from './components/auth/LessonCut.vue'
@@ -92,7 +94,7 @@ const Layout = {setup(){
  'doc-after':()=>[h(WikiBacklinks),h(PageComments,{auto:true,place:'doc'})],
  // 登录关着或账号服务连不上时，照旧挂订阅卡（见 subscribe.js 的 openSubscribe）
  'layout-bottom':()=>[h(PageComments,{auto:true,place:'bottom'}),h(SiteFooter),h(TabBar),...(accountEnabled&&!auth.unavailable?[]:[h(SubscribeCard)])]
- }), h(LoginDialog)]
+ }), h(LoginDialog), ...(accountEnabled?[h(Onboarding),h(RequestForm)]:[])]
 }}
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).
