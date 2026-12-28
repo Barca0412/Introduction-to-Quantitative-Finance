@@ -35,6 +35,17 @@
 
 挡不住的：HF 数据集和 GitHub 上本来就公开的副本，以及已经下载走的文件。
 
+## 给 AI 访问者的截断版（12-24 定，12-28 做进来）
+
+要登录的部分照旧写在网页里，在浏览器里盖住，搜索引擎照常收录。结构化标记里写明「这几块要登录」（类名 `iqf-locked`，Google 的「订阅和付费内容」标记，登录墙也适用），这样不算给搜索引擎和人看两套内容。
+
+自报是 AI 的访问者（GPTBot、ClaudeBot、ChatGPT-User、Claude-User、PerplexityBot 等）拿另一份：删去要登录的部分，原处写「本页其余内容需登录后阅读（免费，邮箱验证码登录）」和本页地址，脚本全部去掉。雷达单篇页的 arXiv 摘要本来就公开，截断版里照旧保留。
+
+- 哪些页面有：雷达单篇页、读过全文的顶刊论文页、阅读页、代码页（后两种本来就没有正文，只加说明）。
+- 构建：`VITE_ACCOUNT=live` 时 `buildEnd` 调 [ai_copies.mjs](../ai_copies.mjs)，写到网站目录的 `__ai/` 下，日志里有一行 `[ai copies] N pages`。
+- 服务器：[nginx-account.conf](nginx-account.conf) 第 7 段，按 User-Agent 送截断版，直接访问 `/__ai/` 回 404。
+- 挡不住的：冒充 User-Agent 的程序；能跑脚本、从页面数据文件里读的程序。
+
 ## 第一次装（每一步先问用户）
 
 账号服务（新加坡）的装法写在 `agent/deploy/README.md`，由 MCP 登录会话负责。网站这边：

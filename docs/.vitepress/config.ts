@@ -22,6 +22,7 @@ import { libraryIndex, librarySlugOfPath } from '../../scripts/site/paper_librar
 import { journalIndex, journalPageContents, tex } from '../../scripts/site/journal_pages.mjs'
 import { loadStudy, studyKey, studyView } from '../../scripts/site/arxiv_study.mjs'
 import { journalSlugOfPath } from './theme/components/library/journalPaper.mjs'
+import { writeAiCopies } from '../../scripts/site/ai_copies.mjs'
 // Pages of the authors of the Chinese journals' papers (docs/<lang>/library/author/[id]/).
 import { authorIndex, authorPageContents } from '../../scripts/site/author_pages.mjs'
 import { authorIdOfPath, authorSitePath } from './theme/components/library/journalAuthor.mjs'
@@ -331,6 +332,15 @@ const umamiTracker: [string, Record<string, string>][] = UMAMI_WEBSITE_ID
     }]]
   : []
 
+// 主站打开真实登录（VITE_ACCOUNT=live）时才有登录墙：结构化标记写明哪几块要登录，并给 AI 访问者做截断版。
+const LOGIN_WALL = process.env.VITE_ACCOUNT === 'live'
+// Google 的「订阅和付费内容」标记：本站内容免费，但这几块要登录才能看。Google 规定登录墙也用这套标记，
+// 字段名叫 isAccessibleForFree，在它的用法里 false 指「不登录看不到」，不是「要付费」；要登录的块按类名列出（只能用 .类名）。
+const lockedParts = (...selectors: string[]) => LOGIN_WALL ? {
+  isAccessibleForFree: false,
+  hasPart: selectors.map((cssSelector) => ({ '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector })),
+} : {}
+
 export default defineConfig({
   vite: {
     plugins: [{
@@ -551,6 +561,8 @@ export default defineConfig({
     }
     // 会议、征稿与竞赛的日历订阅文件（/events/calendar.ics、/en/events/calendar.ics），只含官方已公布的日期。
     writeCalendars(outDir, LOCALE_CODES)
+    // 打开真实登录的构建：给 AI 访问者的截断版，放在 __ai/ 下，nginx 按 User-Agent 送（scripts/site/ai_copies.mjs）
+    if (LOGIN_WALL) console.log(`[ai copies] ${writeAiCopies(outDir, { localePrefixes: LOCALES.map((l) => l.prefix).filter(Boolean) })} pages`)
   },
   sitemap: {
     hostname: ORIGIN,
@@ -861,6 +873,7 @@ export default defineConfig({
         inLanguage: locale.lang,
         isPartOf: { '@id': `${home}#website` },
         publisher: { '@id': `${SITE}#org` },
+        ...lockedParts('.iqf-locked', ...(paper.abstract ? ['.iqf-locked-open'] : [])),
         ...(paperImage ? { primaryImageOfPage: { '@type': 'ImageObject', url: paperImage, width: 1200, height: 630 } } : {}),
         ...(topics.length ? { keywords: topics.join(', ') } : {}),
         about: {
@@ -927,6 +940,7 @@ export default defineConfig({
         inLanguage: locale.lang,
         isPartOf: { '@id': `${home}#website` },
         publisher: { '@id': `${SITE}#org` },
+        ...(journalPaper.study || journalPaper.data ? lockedParts('.iqf-locked') : {}),
         about: {
           '@type': 'ScholarlyArticle',
           ...(journalPaper.url ? { '@id': journalPaper.url, url: journalPaper.url } : {}),

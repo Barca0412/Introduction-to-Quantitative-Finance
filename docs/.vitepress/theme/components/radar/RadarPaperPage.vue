@@ -83,8 +83,10 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
     <p v-if="paper.authors.length" ref="authorsEl" class="pp-authors" lang="en"><span class="pp-vh">{{ t('paperPage.authorsTitle') }}: </span><template v-for="(author, index) in authorLinks" :key="index"><template v-if="index">, </template><a v-if="author.href" :href="author.href">{{ author.name }}</a><template v-else>{{ author.name }}</template></template><template v-if="paper.authorCount > paper.authors.length">{{ t('papers.authorsMore', { n: paper.authorCount }) }}</template></p>
     <p v-if="paper.institutions.length" ref="placesEl" class="pp-institutions"><span class="pp-vh">{{ t('paperPage.institutionsTitle') }}: </span><template v-for="(place, index) in institutionLinks" :key="index"><template v-if="index"> · </template><a v-if="place.href" :href="place.href">{{ place.name }}</a><template v-else>{{ place.name }}</template></template></p>
 
+    <!-- 被登录墙盖住的部分都带 iqf-locked（摘要是公开的 arXiv 原文，带 iqf-locked-open）：结构化标记里按这两个类名
+         告诉搜索引擎哪些要登录；scripts/site/ai_copies.mjs 给 AI 访问者的截断版删去 iqf-locked。 -->
     <LoginCover v-if="locked" :below="headEl" :keep="titleEl" :title="t('auth.coverRadarPaperTitle')" :lead="t('auth.coverRadarPaperLead')" />
-    <section class="pp-summary" :inert="locked" aria-labelledby="pp-summary-h">
+    <section class="pp-summary iqf-locked" :inert="locked" aria-labelledby="pp-summary-h">
       <h2 id="pp-summary-h">{{ t('paperPage.summaryTitle') }}</h2>
       <p v-if="paper.summary" class="pp-tldr">{{ paper.summary }}</p>
       <template v-else-if="paper.abstract">
@@ -92,17 +94,17 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       </template>
       <p v-else class="pp-tldr is-missing">{{ noSummary[0] }}<a v-if="paper.abs" :href="paper.abs" target="_blank" rel="noopener">{{ sourceName }}</a><template v-else>{{ sourceName }}</template>{{ noSummary[1] }}</p>
     </section>
-    <section v-if="paper.abstract" :inert="locked" class="pp-section" aria-labelledby="pp-abstract-h">
+    <section v-if="paper.abstract" :inert="locked" class="pp-section iqf-locked-open" aria-labelledby="pp-abstract-h">
       <h2 id="pp-abstract-h">{{ t('paperPage.abstractTitle') }}</h2>
       <blockquote class="pp-abstract" lang="en" :cite="paper.abs">{{ paper.abstract }}</blockquote>
     </section>
     <RadarStudy v-if="study && signedIn" :key="paper.id + code" :study="study" />
-    <section v-else-if="paper.points.length" :inert="locked" class="pp-section" aria-labelledby="pp-points-h">
+    <section v-else-if="paper.points.length" :inert="locked" class="pp-section iqf-locked" aria-labelledby="pp-points-h">
       <h2 id="pp-points-h">{{ t('paperPage.pointsTitle') }}</h2>
       <dl class="pp-points"><div v-for="[key, value] in paper.points" :key="key"><dt>{{ t(`papers.point.${key}`) }}</dt><dd>{{ value }}</dd></div></dl>
     </section>
 
-    <p class="pp-actions" :inert="locked">
+    <p class="pp-actions iqf-locked" :inert="locked">
       <a v-if="readerHref" class="pp-primary" :href="readerHref">{{ t('papers.openPdf') }}</a>
       <a v-else-if="paper.pdf" class="pp-primary" :href="paper.pdf" target="_blank" rel="noopener">{{ t('papers.openPdf') }}</a>
       <a v-if="paper.abs" :class="{ 'pp-primary': !paper.pdf }" :href="paper.abs" target="_blank" rel="noopener">{{ paper.isArxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a>
@@ -110,7 +112,7 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       <a :href="listHref">{{ t('paperPage.openInList') }}</a>
     </p>
 
-    <section v-if="hasNext" :inert="locked" class="pp-section pp-next" aria-labelledby="pp-next-h">
+    <section v-if="hasNext" :inert="locked" class="pp-section pp-next iqf-locked" aria-labelledby="pp-next-h">
       <h2 id="pp-next-h" class="pp-vh">{{ t('paperPage.nextTitle') }}</h2>
       <div v-if="paper.byAuthors?.length" class="pp-next-block">
         <h3>{{ t('paperPage.byAuthorsTitle') }}</h3>
@@ -126,7 +128,7 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       </div>
     </section>
 
-    <section :inert="locked" class="pp-section" aria-labelledby="pp-class-h">
+    <section :inert="locked" class="pp-section iqf-locked" aria-labelledby="pp-class-h">
       <h2 id="pp-class-h">{{ t('papers.classification') }}</h2>
       <dl class="pp-kvs">
         <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ paper.relevanceName }}</b><template v-if="paper.reason">　{{ paper.reason }}</template></dd></div>
@@ -135,12 +137,12 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       </dl>
     </section>
 
-    <section v-if="paper.similar.length" :inert="locked" class="pp-section" aria-labelledby="pp-similar-h">
+    <section v-if="paper.similar.length" :inert="locked" class="pp-section iqf-locked" aria-labelledby="pp-similar-h">
       <h2 id="pp-similar-h">{{ t('paperPage.similarTitle') }}</h2>
       <ul class="pp-similar"><li v-for="item in paper.similar" :key="item.slug"><a :href="similarHref(item)"><span class="pp-similar-title" lang="en">{{ item.title }}</span><small v-if="item.summary">{{ item.summary }}</small></a></li></ul>
     </section>
 
-    <p class="pp-note" :inert="locked">{{ t('paperPage.note') }} <a :href="link('/arxiv/about')">{{ t('paperPage.aboutLink') }}</a></p>
+    <p class="pp-note iqf-locked" :inert="locked">{{ t('paperPage.note') }} <a :href="link('/arxiv/about')">{{ t('paperPage.aboutLink') }}</a></p>
   </article>
 </template>
 

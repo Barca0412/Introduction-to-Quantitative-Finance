@@ -272,7 +272,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
       </div>
       <LoginCover :title="t('auth.gatePaperTitle', { n: lockedItems.length, parts: lockedParts })" :lead="t('auth.gatePaperText', { counts: lockedCounts })" />
     </div>
-    <div class="pp-locked" :hidden="locked || undefined">
+    <div class="pp-locked" :class="{ 'iqf-locked': lockable }" :hidden="locked || undefined">
     <template v-if="study">
       <section v-if="study.theories.length || study.model.length || study.hypotheses.length || study.contributions.length" class="pp-section pp-study" aria-labelledby="pp-theory-h">
         <h2 id="pp-theory-h">{{ t('resources.jpTheory') }}</h2>
