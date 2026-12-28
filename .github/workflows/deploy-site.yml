@@ -35,6 +35,12 @@ on:
         # Reads the private Hugging Face dataset with the library files kept outside Git, when
         # the deploy job's cache does not already hold them (library_hf.py fetch).
         required: false
+      TENCENT_CDN_SECRET_ID:
+        # Purges and prewarms the CDN outside mainland China (scripts/site/cdn_refresh.py). Only
+        # used when the repository variable CDN_DOMAIN is set.
+        required: false
+      TENCENT_CDN_SECRET_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -52,7 +58,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The build of both site paths took 13–28 minutes on 2026-12-28 (runner speed varies),
+    # and one run hit the old 30-minute limit while uploading. 60 leaves room to grow.
+    timeout-minutes: 60
     outputs:
       source_ref: ${{ steps.source.outputs.ref }}
       artifact_name: ${{ steps.source.outputs.artifact }}
@@ -106,11 +114,24 @@ jobs:
         # data/research/*.json from the research-data release (checked against its manifest). Without it
         # 资料库 → 学者名录 and 会议论文 → 计算机会议 say the data is missing.
         run: python3 -m scripts.research.release restore --site-only || echo "::warning title=Research::scholar and CS conference data not restored; those pages will say the data is missing"
+      - name: Restore radar full-text readings
+        # data/arxiv_study/ from the arxiv-study-data release (scripts/arxiv_radar/study_release.py). Without it the
+        # paper pages show the abstract's points instead of what was read from the full text.
+        run: python3 -m scripts.arxiv_radar.study_release restore || echo "::warning title=Radar study::full-text readings not restored; paper pages show the abstract's points"
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:
           path: docs/public/models
           key: search-assets-${{ hashFiles('scripts/site/search_model.json', 'package-lock.json') }}
+      - name: Keep the paper share images between builds
+        # scripts/site/paper_images.mjs names each image by the hash of its drawing, so an older cache
+        # is safe: only new or changed papers are drawn (all 1,900 take over three minutes).
+        # After `npm ci`, which empties node_modules.
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/paper-og
+          key: paper-og-${{ hashFiles('docs/public/arxiv-data/recent/**', 'docs/public/arxiv-data/archive/**', 'docs/public/arxiv-data/taxonomy.json', 'scripts/site/paper_images.mjs') }}
+          restore-keys: paper-og-
       - name: Previous page dates (sitemap lastmod)
         # Generated pages (paper pages, weekly digests) keep their <lastmod> until their content
         # changes: the deployed site publishes the dates it used, and this build compares against
@@ -267,7 +288,18 @@ jobs:
           DEPLOY_TARGET: ${{ vars.DEPLOY_TARGET }}
           DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          CDN_DOMAIN: ${{ vars.CDN_DOMAIN }}
+          TENCENT_CDN_SECRET_ID: ${{ secrets.TENCENT_CDN_SECRET_ID }}
+          TENCENT_CDN_SECRET_KEY: ${{ secrets.TENCENT_CDN_SECRET_KEY }}
         run: bash scripts/site/deploy_server.sh .site-build/server $([ "$LIBRARY_FILES_FROM" = github ] && echo .site-files)
+      - name: Load the likely entry pages into the CDN
+        # Does nothing while CDN_DOMAIN is not set; a failure here never fails the deployment.
+        continue-on-error: true
+        env:
+          CDN_DOMAIN: ${{ vars.CDN_DOMAIN }}
+          TENCENT_CDN_SECRET_ID: ${{ secrets.TENCENT_CDN_SECRET_ID }}
+          TENCENT_CDN_SECRET_KEY: ${{ secrets.TENCENT_CDN_SECRET_KEY }}
+        run: python3 scripts/site/cdn_refresh.py prewarm .site-build/server
       - name: Notify IndexNow of new and changed pages
         # Main only; only this site's own URLs (scripts/site/indexnow.mjs); a failure here never fails the deployment.
         if: (inputs.ref || github.ref_name) == 'main'

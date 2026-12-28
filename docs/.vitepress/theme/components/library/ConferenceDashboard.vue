@@ -355,7 +355,7 @@ watch([conf, year], ([c, y]) => {
       <h2>{{ t('resources.cdSessionsTitle') }}</h2>
       <p class="cd-lead">{{ t('resources.cdSessionsLead') }}</p>
       <ul class="cd-sessions">
-        <li v-for="s in cur.sessionList.slice(0, 12)" :key="s.n">
+        <li v-for="s in cur.sessionList.slice(0, 12)" :key="s.i || s.n">
           <a v-if="s.i" class="cd-s-n" :href="sessionHref(s)">{{ s.n }}</a><span v-else class="cd-s-n">{{ s.n }}</span>
           <span class="ol-tags"><span v-if="s.d">{{ domainName(s.d) }}</span><span v-if="s.ai" class="ol-ai">AI {{ s.ai }}</span></span>
           <span class="cd-v num">{{ t('resources.cdSessionPapers', { n: s.c }) }}</span>

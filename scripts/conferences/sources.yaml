@@ -7,6 +7,8 @@
 #   kind editorialexpress  EditorialExpress 的议程页（url 里的 {year} 换成届次）：场次、主持人、每篇论文的
 #                  作者和机构、报告人、点评人；没有摘要，模型只按标题写中文和打标签。
 #   kind cfrc_html 清华五道口 CFRC 网站上 2016–2022 年的议程页：作者和机构、点评人、论文链接。
+#   kind xueshuo   中国金融学年会 2020–2022：学说平台的直播专题（special: 专题编号），每场直播介绍里有题目、
+#                  作者、点评人和单位（2022 年还有报告人）。
 #   kind cfam_pdf  中国金融学年会主办学校的会议手册 PDF（pdftotext 读）：题目、作者姓名、报告人和点评人
 #                  的单位。作者本人没有单位，看板按报告人的单位统计。columns: 2 是左右两栏排版；
 #                  from 是详细议程开始处的文字；day 是没有写日期时用的会议日期。
@@ -14,7 +16,10 @@
 #   dashboard      true：进看板（用户 12-13 定：EFA 先不挖掘）
 #
 # 12-13 核实：CICF 2020 年没有议程；CFRC 2019 年只有 PDF 议程、2020 年页面里没有论文；
-# 中国金融学年会 2016–2023 年的议程都已下线（官网停用、网页存档里没有）。
+# 12-28 再查中国金融学年会：2020–2022 年承办学校的议程已下线，但学说平台（51xueshuo.com）给每个分会场
+# 做过直播，直播介绍就是本场议程（kind xueshuo，special 是学说的专题编号）；2016–2019、2023 年仍找不到；
+# 2015 年（中南财经政法大学承办）的会议手册只在网页存档（web.archive.org）里留了一份，kind cfam_book_2015：
+# 只有报告人和点评人，没有作者名单。
 #
 # WFA 的议程只对会员开放，不收。
 
@@ -69,6 +74,10 @@ conferences:
     home: https://nankai.kechuangfu.com/cfam2026
     kind: cfam_pdf
     editions:
+      - {year: 2015, kind: cfam_book_2015, url: 'https://web.archive.org/web/20160518232523id_/http://www.cfam.top:80/upcoming/schedule/201505/P020151025355149213284.pdf', link: 'https://web.archive.org/web/20160518232523/http://www.cfam.top/upcoming/schedule/201505/P020151025355149213284.pdf', host: 中南财经政法大学}
+      - {year: 2020, kind: xueshuo, special: liveSpec2, host: 首都经济贸易大学}
+      - {year: 2021, kind: xueshuo, special: '1446316320885968896', host: 厦门大学}
+      - {year: 2022, kind: xueshuo, special: '1581885048662134784', host: 上海交通大学}
       - {year: 2024, url: 'https://www2.scut.edu.cn/_upload/article/files/77/70/fa5edb8c4127be77f44227d79e8f/65a74130-1635-4d43-8841-a6c3a09098af.pdf', from: 平行论坛详细议程, day: '2024-11-09', host: 华南理工大学}
       - {year: 2025, url: 'https://sme.nju.edu.cn/_upload/article/files/fc/d4/2de0a87442068b9cd35165ef75fc/c8b33a8d-0375-46af-88e1-00769c163f66.pdf', from: 分会场日程, day: '2025-11-01', host: 南京大学}
       - {year: 2026, url: 'https://cmsfiles.zhongkefu.com.cn/meeecmsoss/upload/ueditor/20261023/1792719873443150.pdf', columns: 2, from: 分论坛详细议程, day: '2026-10-24', host: 南开大学}

@@ -32,4 +32,8 @@ if [[ -n "$files_dir" ]]; then
   # -L: the staged folder may hold links; the server gets plain files.
   rsync -azL --delete --delay-updates --stats -e "$ssh_command" "$files_dir/" "$DEPLOY_USER@$DEPLOY_HOST:${DEPLOY_TARGET%/}/files/"
 fi
+# Before verifying: once the public address goes through the CDN, the check below would otherwise
+# read the previous pages. Does nothing while CDN_DOMAIN is not set.
+python3 scripts/site/cdn_refresh.py purge
+unset TENCENT_CDN_SECRET_ID TENCENT_CDN_SECRET_KEY
 python3 scripts/site/verify_deployment.py "$site_dir" "${SITE_URL:-https://quant.hfthnu.com}" ${files_dir:+"$files_dir"}

@@ -7,7 +7,8 @@
 // weight in scripts/site/og-fonts/ (SIL Open Font License: Source Serif 4 by Adobe, Jost by
 // Owen Earl), so the image does not depend on the fonts installed on the build machine.
 // A rendered image is kept in node_modules/.cache/paper-og/ under the hash of its SVG: the
-// second build of build_dual.mjs, and local rebuilds, only copy.
+// second build of build_dual.mjs, and local rebuilds, only copy. deploy-site.yml carries that
+// folder from one deployment to the next.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
@@ -140,16 +141,19 @@ export function imageList(dir = DATA_DIR) {
   }))
 }
 
-/** Writes every image (from the cache where the same SVG was rendered before); removes images of papers no longer shown. */
+/** Writes every image (from the cache where the same SVG was rendered before); removes images, and cached ones, no longer used. */
 export async function writeImages({ dir = DATA_DIR, out = OUT_DIR, cache = CACHE_DIR } = {}) {
   const list = imageList(dir)
   if (!list.length) { console.warn('[paper images] no radar data; no paper images'); return { written: 0, rendered: 0 } }
   mkdirSync(out, { recursive: true })
   mkdirSync(cache, { recursive: true })
   let rendered = 0
+  const used = new Set()
   for (const { slug, paper } of list) {
     const svg = paperSvg(paper)
-    const cached = join(cache, `${createHash('sha256').update(svg).digest('hex').slice(0, 32)}.png`)
+    const name = `${createHash('sha256').update(svg).digest('hex').slice(0, 32)}.png`
+    const cached = join(cache, name)
+    used.add(name)
     if (!existsSync(cached)) {
       const png = await sharp(Buffer.from(svg)).png({ palette: true, colours: 64, compressionLevel: 9, effort: 7 }).toBuffer()
       writeFileSync(cached, png)
@@ -159,6 +163,7 @@ export async function writeImages({ dir = DATA_DIR, out = OUT_DIR, cache = CACHE
   }
   const keep = new Set(list.map(({ slug }) => `${slug}.png`))
   for (const file of readdirSync(out)) if (!keep.has(file)) rmSync(join(out, file))
+  for (const file of readdirSync(cache)) if (!used.has(file)) rmSync(join(cache, file))
   return { written: list.length, rendered }
 }
 

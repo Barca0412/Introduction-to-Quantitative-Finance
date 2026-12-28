@@ -75,35 +75,37 @@ ALIASES = [
     (r"Fudan", "Fudan University"),
     (r"Shanghai Jiao Tong|SJTU|Antai|Shanghai Advanced Institute of Finance|^SAIF\b", "Shanghai Jiao Tong University"),
     (r"Renmin University", "Renmin University of China"),
-    (r"Zhejiang University", "Zhejiang University"),
-    (r"Shanghai University of Finance and Economics|SUFE", "Shanghai University of Finance and Economics"),
-    (r"Central University of Finance and Economics|CUFE", "Central University of Finance and Economics"),
-    (r"Southwestern University of Finance and Economics|SWUFE", "Southwestern University of Finance and Economics"),
-    (r"Wuhan University", "Wuhan University"),
+    (r"Zhejiang Univ\w* of Finance (?:and|&) Economics", "Zhejiang University of Finance and Economics"),
+    (r"Zhejiang University(?! of)", "Zhejiang University"),
+    (r"Shanghai Univ\w*\.? of Finance (?:and|&) Econom|SUFE", "Shanghai University of Finance and Economics"),
+    (r"Central University of Finance (?:and|&) Econom|CUFE", "Central University of Finance and Economics"),
+    (r"Southwestern University (?:of )?(?:Finance and Economics|Economics and Finance)|SWUFE", "Southwestern University of Finance and Economics"),
+    (r"Wuhan University(?! of)", "Wuhan University"),
     (r"Xiamen University", "Xiamen University"),
     (r"Nankai", "Nankai University"),
     (r"Sun Yat-[Ss]en", "Sun Yat-sen University"),
-    (r"Nanjing University", "Nanjing University"),
+    (r"Nanjing University(?! of)", "Nanjing University"),
     (r"China Europe International Business School|CEIBS", "CEIBS"),
     (r"Cheung Kong Graduate School|CKGSB", "CKGSB"),
     (r"Southern University of Science and Technology|SUSTech", "SUSTech"),
-    (r"Hunan University", "Hunan University"),
+    (r"Hunan University(?! of)", "Hunan University"),
     (r"Chinese University of Hong Kong[, ()]*Shenzhen|CUHK[- ]?\(?Shenzhen", "CUHK-Shenzhen"),
     (r"Chinese University of Hong Kong|\bCUHK\b", "Chinese University of Hong Kong"),
     (r"Hong Kong University of Science and Technology[, ()]*Guangzhou|HKUST[- ]?\(?GZ|HKUST[- ]\(?Guangzhou", "HKUST (Guangzhou)"),
-    (r"Hong Kong University of Science and Technology|\bHKUST\b", "HKUST"),
+    (r"Hong Kong University of Science|\bHKUST\b", "HKUST"),
     (r"City University of Hong Kong", "City University of Hong Kong"),
     (r"Hong Kong Polytechnic|PolyU", "Hong Kong Polytechnic University"),
     (r"Hong Kong Baptist", "Hong Kong Baptist University"),
     (r"Lingnan University", "Lingnan University"),
     (r"University of Hong Kong|^HKU\b", "University of Hong Kong"),
     (r"University of International Business and Economics|UIBE", "University of International Business and Economics"),
-    (r"Zhongnan University of Economics and Law", "Zhongnan University of Economics and Law"),
+    (r"Zhongnan University of Economics (?:and|&) Law", "Zhongnan University of Economics and Law"),
     (r"Tianjin University of Finance and Economics", "Tianjin University of Finance and Economics"),
     (r"Tianjin University", "Tianjin University"),
     (r"Dongbei University of Finance and Economics", "Dongbei University of Finance and Economics"),
-    (r"Shandong University", "Shandong University"),
-    (r"Jinan University", "Jinan University"),
+    (r"Shandong University of Finance (?:and|&) Economics", "Shandong University of Finance and Economics"),
+    (r"Shandong University(?! of)", "Shandong University"),
+    (r"Jinan University(?! of)", "Jinan University"),
     (r"South China University of Technology", "South China University of Technology"),
     (r"Huazhong University of Science and Technology", "Huazhong University of Science and Technology"),
     (r"Capital University of Economics and Business", "Capital University of Economics and Business"),
@@ -113,10 +115,25 @@ ALIASES = [
     (r"Xi'?an Jiaotong[- ]Liverpool", "Xi'an Jiaotong-Liverpool University"),
     (r"Xi'?an Jiaotong", "Xi'an Jiaotong University"),
     (r"Southeast University", "Southeast University"),
-    (r"Shanghai University of International Business and Economics", "Shanghai University of International Business and Economics"),
+    (r"Shanghai Univ(?:ersity|\.) of International Business (?:and|&) Economics", "Shanghai University of International Business and Economics"),
     (r"Shanghai Stock Exchange", "Shanghai Stock Exchange"),
     (r"Shenzhen Stock Exchange", "Shenzhen Stock Exchange"),
     (r"People'?s Bank of China", "People's Bank of China"),
+    (r"ShanghaiTech", "ShanghaiTech University"),
+    (r"Tongji University", "Tongji University"),
+    (r"J[i]?angxi University of Finance (?:and|&) Economics", "Jiangxi University of Finance and Economics"),
+    (r"University of Electronic Science and Technology of China|\bUESTC\b", "University of Electronic Science and Technology of China"),
+    (r"East[- ]China University of Science and Technology", "East China University of Science and Technology"),
+    (r"Minjiang Univ", "Minjiang University"),
+    (r"^University of Science and Technology of China|\bUSTC\b", "University of Science and Technology of China"),
+    (r"University of Science and Technology Beijing", "University of Science and Technology Beijing"),
+    (r"Macau University of Science and Technology", "Macau University of Science and Technology"),
+    (r"Guangdong University of Finance (?:and|&) Economics", "Guangdong University of Finance and Economics"),
+    (r"Shanghai Li?n?xin University of Accounting and Finance", "Shanghai Lixin University of Accounting and Finance"),
+    (r"Lanzhou University", "Lanzhou University"),
+    (r"South[- ]Central University for Nationalities", "South-Central University for Nationalities"),
+    (r"Southwest University for Nationalities", "Southwest University for Nationalities"),
+    (r"Huaxia Bank", "Huaxia Bank"),
     # Taiwan: counted with China (含港澳台), as Chinese-language pages count it.
     (r"National Taiwan University|^NTU,? Taiwan", "National Taiwan University"),
     (r"National Tsing Hua", "National Tsing Hua University"),
@@ -124,6 +141,8 @@ ALIASES = [
     (r"National Yang Ming Chiao Tung|National Chiao Tung", "National Yang Ming Chiao Tung University"),
     (r"National Cheng Kung", "National Cheng Kung University"),
     (r"Academia Sinica", "Academia Sinica"),
+    (r"Tamkang University", "Tamkang University"),
+    (r"National Chung Hsing", "National Chung Hsing University"),
 ]
 _ALIASES = [(re.compile(p, re.I), name) for p, name in ALIASES]
 CHINA = {name for _, name in ALIASES[ALIASES.index((r"New York University Shanghai|NYU Shanghai", "NYU Shanghai")):]}
@@ -131,6 +150,13 @@ CHINA = {name for _, name in ALIASES[ALIASES.index((r"New York University Shangh
 ZH = {
     "Peking University": "北京大学", "Tsinghua University": "清华大学", "Fudan University": "复旦大学",
     "Shanghai Jiao Tong University": "上海交通大学", "Renmin University of China": "中国人民大学",
+    "Zhejiang University of Finance and Economics": "浙江财经大学", "Shandong University of Finance and Economics": "山东财经大学",
+    "Jiangxi University of Finance and Economics": "江西财经大学", "University of Electronic Science and Technology of China": "电子科技大学",
+    "East China University of Science and Technology": "华东理工大学", "Minjiang University": "闽江学院", "Lanzhou University": "兰州大学",
+    "South-Central University for Nationalities": "中南民族大学", "Southwest University for Nationalities": "西南民族大学",
+    "Huaxia Bank": "华夏银行", "University of Science and Technology of China": "中国科学技术大学",
+    "University of Science and Technology Beijing": "北京科技大学", "Macau University of Science and Technology": "澳门科技大学",
+    "Guangdong University of Finance and Economics": "广东财经大学", "Shanghai Lixin University of Accounting and Finance": "上海立信会计金融学院", "Tamkang University": "淡江大学", "National Chung Hsing University": "中兴大学",
     "Zhejiang University": "浙江大学", "Shanghai University of Finance and Economics": "上海财经大学",
     "Central University of Finance and Economics": "中央财经大学",
     "Southwestern University of Finance and Economics": "西南财经大学", "Wuhan University": "武汉大学",
@@ -156,6 +182,7 @@ ZH = {
     "Southeast University": "东南大学", "Shanghai University of International Business and Economics": "上海对外经贸大学",
     "Shanghai Stock Exchange": "上海证券交易所", "Shenzhen Stock Exchange": "深圳证券交易所",
     "People's Bank of China": "中国人民银行", "NYU Shanghai": "上海纽约大学",
+    "ShanghaiTech University": "上海科技大学", "Tongji University": "同济大学",
 }
 _FROM_ZH = {zh: en for en, zh in ZH.items()}
 _FROM_ZH.update({"清华大学五道口金融学院": "Tsinghua University", "中国科学院大学": "Chinese Academy of Sciences",
@@ -191,7 +218,16 @@ def display_zh(name: str) -> str:
 
 # Other names that place a school in China (mainland, Hong Kong, Macau, Taiwan).
 _CHINA_WORDS = re.compile(r"\b(China|Chinese|Beijing|Shanghai|Shenzhen|Guangzhou|Hangzhou|Wuhan|Chengdu|Xi'?an|Tianjin|"
-                          r"Nanjing|Hong Kong|Macau|Macao|Taiwan|Taipei|Hsinchu|Tainan|Taichung|Kaohsiung)\b", re.I)
+                          r"Nanjing|Hong Kong|Macau|Macao|Taiwan|Taipei|Hsinchu|Tainan|Taichung|Kaohsiung|"
+                          # provinces and cities of other universities (12-28: Sichuan University was counted abroad)
+                          r"Sichuan|Guangdong|Guangxi|Hefei|Anhui|Jiangxi|Nanchang|Dalian|Liaoning|Zhejiang|Jiangsu|"
+                          r"Shandong|Qingdao|Fujian|Fuzhou|Xiamen|Shantou|Chongqing|Jilin|Harbin|Ningbo|Wenzhou|Suzhou|"
+                          r"Soochow|Hunan|Hubei|Henan|Hebei|Shanxi|Shaanxi|Yunnan|Guizhou|Hainan|Lingnan|Jiao ?tong)\b", re.I)
+
+
+_AND = re.compile(r"\s+and\s+(?!(?:Economics?|Econom|Economy|Technology|Tech|Law|Finance|Business|Management|Mangement|Arts|"
+                  r"Development|Research|Learning|Accounting|Administration|Mary|Investments|Exchange|Futures|"
+                  r"Financial|Portfolio|Stock)\b)", re.I)
 
 
 def school(org: str) -> Tuple[str, bool]:
@@ -205,5 +241,7 @@ def school(org: str) -> Tuple[str, bool]:
     for pattern, name in _ALIASES:
         if pattern.search(text):
             return name, name in CHINA
-    name = re.split(r"\s*(?:,|;|\band\b)\s*", text)[0].strip() or text
+    name = re.split(r"\s*[,;]\s*", text)[0].strip() or text
+    # "KU Leuven and DIW Berlin" is two places; "University of Finance and Economics" is one name.
+    name = _AND.split(name, maxsplit=1)[0].strip() or name
     return name, bool(_CHINA_WORDS.search(text))

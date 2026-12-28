@@ -93,15 +93,30 @@ def build_list(store: Dict[str, Any], confs: List[Dict[str, Any]], everything: b
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "sources": sources, "items": items}
 
 
+def _by_session(mine: List[Dict[str, Any]]) -> Dict[tuple, List[Dict[str, Any]]]:
+    """Papers by session: by session id, as sessions can share a name (中国金融学年会 2022 has six
+    「公司金融与治理」 sessions); papers without a session are left out."""
+    out: Dict[tuple, List[Dict[str, Any]]] = defaultdict(list)
+    for it in mine:
+        if it.get("session"):
+            out[(it.get("session_id") or it["session"], it["session"])].append(it)
+    return out
+
+
+def _session_names(groups: Dict[tuple, List[Dict[str, Any]]]) -> Dict[tuple, str]:
+    """A session's name for the list; a name several sessions share gets the session's number
+    ("公司金融与治理（分会场 21）") when the id is one."""
+    count = Counter(name for _, name in groups)
+    return {(sid, name): f"{name}（分会场 {sid}）" if count[name] > 1 and str(sid).isdigit() else name
+            for sid, name in groups}
+
+
 def _themes(mine: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Sessions grouped into topics: the area most of a session's papers carry, or with no tags yet the
     first title keyword of the session name. Each topic: papers, sessions, three example papers."""
-    sessions = defaultdict(list)
-    for it in mine:
-        if it.get("session"):
-            sessions[it["session"]].append(it)
+    sessions = _by_session(mine)
     topics: Dict[str, Dict[str, Any]] = {}
-    for name, rows in sessions.items():
+    for (_, name), rows in sessions.items():
         area = Counter(d for it in rows for d in (it.get("domains") or [])[:1]).most_common(1)
         key = f"d:{area[0][0]}" if area else next((f"k:{k}" for k in keywords_of({"title": name})), "")
         if not key:
@@ -171,20 +186,17 @@ def build_dashboard(store: Dict[str, Any], conf: Dict[str, Any], domain_list: Li
                 name, _ = school(d.get("org", ""))
                 if name:
                     discussant_school[d["name"]] = name
-        sessions = defaultdict(list)
-        for it in mine:
-            sessions[it.get("session") or ""].append(it)
+        sessions = _by_session(mine)
+        shown_names = _session_names(sessions)
         session_list = []
-        for name, rows in sessions.items():
-            if not name:
-                continue
+        for key, rows in sessions.items():
             area = Counter(d for it in rows for d in (it.get("domains") or [])[:1]).most_common(1)
-            session_list.append({"n": name, "i": rows[0].get("session_id", ""), "c": len(rows), "d": area[0][0] if area else "",
+            session_list.append({"n": shown_names[key], "i": rows[0].get("session_id", ""), "c": len(rows), "d": area[0][0] if area else "",
                                  "ai": sum(1 for it in rows if it.get("ai"))})
         session_list.sort(key=lambda s: (-s["ai"], -s["c"], s["n"]))
         side_groups = sorted(side_by.items(), key=lambda x: (-len(x[1]), x[0]))
         by_year[str(y)] = {
-            "papers": len(mine), "described": len(done), "sessions": len([n for n in sessions if n]),
+            "papers": len(mine), "described": len(done), "sessions": len(sessions),
             "schools": len(schools), "ai": sum(1 for it in done if it.get("ai")), "chinaPapers": china_papers,
             "sidePapers": side_papers,
             "domains": dict(domains), "methods": dict(methods),
@@ -229,29 +241,35 @@ def build_sessions(store: Dict[str, Any], confs: List[Dict[str, Any]]) -> Dict[s
     meetings: Dict[str, Any] = {}
     for conf in confs:
         papers = [it for it in store["items"] if it["src"] == conf["id"] and it.get("keep") is not False]
-        shared = {u for u, n in Counter(it["url"] for it in papers).items() if n > 3}
+        uses = Counter(it["url"] for it in papers)
+        shared = {u for u, n in uses.items() if n > 3}
         for y in sorted({it["year"] for it in papers}):
             groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
             for it in papers:
                 if it["year"] == y:
                     groups[it.get("session_id") or it.get("session") or "-"].append(it)
-            sessions = []
+            sessions, books = [], set()
             for sid, rows in groups.items():
                 first = rows[0]
+                # A link only this session's papers share is the session's own page (中国金融学年会
+                # 2020–2022: the session's live stream), not the meeting's program book.
+                own = first["url"] if len({it["url"] for it in rows}) == 1 and uses[first["url"]] == len(rows) \
+                    and "51xueshuo.com" in first["url"] else ""
+                books |= {it["url"] for it in rows if it["url"] in shared and it["url"] != own}
                 level = first.get("discussant_level")
                 area = Counter(d for it in rows for d in (it.get("domains") or [])[:1]).most_common(1)
                 sessions.append({
                     "id": sid, "n": first.get("session", ""), "d": first["date"], "tm": first.get("time", ""),
                     "ch": _people(first.get("chair")), "ds": _people(first.get("discussants")) if level == "session" else [],
-                    "dm": area[0][0] if area else "",
-                    "p": [{"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in shared else {"u": it["url"]}),
+                    "dm": area[0][0] if area else "", **({"su": own} if own else {}),
+                    "p": [{"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in shared or own else {"u": it["url"]}),
                            "a": _people(it.get("authors")), **({"pr": _people([it["presenter"]])[0]} if _people([it.get("presenter")]) else {}),
                            **({"ds": _people(it.get("discussants"))} if level != "session" and it.get("discussants") else {}),
                            "z": it.get("zh", ""), **({"ai": 1} if it.get("ai") else {})} for it in rows],
                 })
             sessions.sort(key=lambda s: (s["d"], _minutes(s["tm"]), int(s["id"]) if str(s["id"]).isdigit() else 0, s["n"]))
             meetings[f"{conf['id']}-{y}"] = {"conf": conf["id"], "name": conf["name"], "name_en": conf["name_en"], "year": y,
-                                            "shared": sorted(shared), "sessions": sessions}
+                                            "shared": sorted(books), "sessions": sessions}
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "meetings": meetings}
 
 

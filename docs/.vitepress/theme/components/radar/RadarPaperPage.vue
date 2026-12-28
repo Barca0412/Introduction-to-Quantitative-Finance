@@ -7,6 +7,7 @@ import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { paperReaderPath, paperSitePath } from './paperLinks.mjs'
 import { entityUrl, zhDate } from './sectionData.js'
+import RadarStudy from './RadarStudy.vue'
 
 const { params } = useData()
 const { t, link, code, isZh } = useI18n()
@@ -64,6 +65,7 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       <h2 id="pp-abstract-h">{{ t('paperPage.abstractTitle') }}</h2>
       <blockquote class="pp-abstract" lang="en" :cite="paper.abs">{{ paper.abstract }}</blockquote>
     </section>
+    <RadarStudy v-if="paper.study" :study="paper.study" />
     <section v-if="paper.points.length" class="pp-section" aria-labelledby="pp-points-h">
       <h2 id="pp-points-h">{{ t('paperPage.pointsTitle') }}</h2>
       <dl class="pp-points"><div v-for="[key, value] in paper.points" :key="key"><dt>{{ t(`papers.point.${key}`) }}</dt><dd>{{ value }}</dd></div></dl>

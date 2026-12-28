@@ -4,7 +4,7 @@
 # GitHub's own schedule has started these workflows 8–23 hours late, so cron on the
 # server calls them every day with auto=true. If the late schedule already did today's
 # run, the workflow's guard job skips it.
-#   - FinPaperRadar: daily-arxiv.yml at 03:10 UTC (11:10 Beijing), the default
+#   - FinPaperRadar: daily-arxiv.yml at 01:40 UTC (09:40 Beijing), the default
 #   - news pages:    WORKFLOW=news-daily.yml at 02:40 UTC (10:40 Beijing)
 #
 # Token: a fine-grained GitHub token limited to this one repository, with only

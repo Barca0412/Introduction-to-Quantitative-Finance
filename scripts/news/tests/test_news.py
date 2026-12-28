@@ -129,6 +129,42 @@ class FetcherTest(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["published"], "2026-11-21T04:00:00Z")
 
+    def test_domestic_regulator_list_pages(self):
+        """The patterns in sources.yaml against pieces of the real pages (2026-12-28)."""
+        by_id = {s["id"]: s for s in store.load_sources()}
+        pages = {
+            "csrc": '<li class="li-height">\n  <a href="/csrc/c100028/c7680206/content.shtml" target="_blank"  >中国证监会就资本市场改革'
+                    '发展稳定相关工作与中国人民银行等交流</a>\n  <span class="time">\n   12-25\n  </span>\n</li>'
+                    '<li><a href="/csrc/c100121/c7678960/content.shtml">期货市场主要品种交易统计情况表</a><span class="time">12-21</span></li>',
+            "sse": '<dd>\r\n <span>\r\n  2026-12-16\r\n </span>\r\n <a href="/aboutus/mediacenter/hotandd/c/c_20261216_10841002.shtml" '
+                   'title="上交所党委传达学习贯彻中央经济工作会议精神" target="_blank">\r\n 上交所党委传达学习贯彻中央经济工作会议精神\r\n </a></dd>',
+            "szse": "<li><script>\n var curHref = './t20261221_624485.html';\n //var curTitle = '深交所“上市公司全球行”活动走进人工智能产业链公司';"
+                    "\n//var subTitle = '';\n var curTitle ='深交所“上市公司全球行”活动走进人工智能产业链公司';\n</script></li>",
+        }
+        got = {}
+        for sid, page in pages.items():
+            source = by_id[sid]
+            items = fetchers.fetch_html(source, SINCE, fake_http({source["config"]["url"]: FakeResponse(page)}))
+            got[sid] = [(i["url"], i["published"][:10], i["title"][:6]) for i in items]
+        self.assertEqual(got["csrc"], [("https://www.csrc.gov.cn/csrc/c100028/c7680206/content.shtml", "2026-12-25", "中国证监会就")])
+        self.assertEqual(got["sse"], [("https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20261216_10841002.shtml", "2026-12-16", "上交所党委传")])
+        self.assertEqual(got["szse"], [("https://www.szse.cn/aboutus/trends/news/t20261221_624485.html", "2026-12-21", "深交所“上市")])
+
+    def test_month_and_day_lists_get_the_year_on_or_before_today(self):
+        pattern = '<a href="(?P<url>/n/\\d+)">(?P<title>[^<]+)</a><i>(?P<m>\\d{2})-(?P<d>\\d{2})</i>'
+        page = '<a href="/n/1">年底发布的一条通知</a><i>12-30</i><a href="/n/2">新年发布的一条通知</a><i>01-02</i>'
+        links = fetchers.html_links(pattern, page, datetime(2027, 1, 2, 9, tzinfo=fetchers.CST))
+        self.assertEqual([(u, d.date().isoformat()) for u, _, d in links], [("/n/1", "2026-12-30"), ("/n/2", "2027-01-02")])
+
+    def test_nfra_list(self):
+        data = {"rptCode": 200, "data": {"total": 2, "rows": [
+            {"docId": 1284111, "docTitle": "国家金融监督管理总局 最高人民法院 \n联合发布典型案例", "publishDate": "2026-12-25 16:57:38",
+             "generaltype": "0", "docSummary": None}, {"docId": None, "docTitle": "x"}]}}
+        source = src(type="json", lang="zh", config={"url": "https://nfra", "parser": "nfra"})
+        items = fetchers.fetch_json(source, SINCE, fake_http({"https://nfra": FakeResponse(data=data)}))
+        self.assertEqual([(i["title"], i["published"]) for i in items], [("国家金融监督管理总局 最高人民法院 联合发布典型案例", "2026-12-25T08:57:38Z")])
+        self.assertEqual(items[0]["url"], "https://www.nfra.gov.cn/cn/view/pages/ItemDetail.html?docId=1284111&generaltype=0")
+
     def test_browser_items(self):
         source = src(type="browser", config={"url": "https://www.cls.cn/depth?id=1000", "base": "https://www.cls.cn"})
         items = fetchers.browser_items(source, [{"href": "/detail/1", "text": "Anthropic 创纪录 IPO"},
@@ -140,8 +176,8 @@ class FetcherTest(unittest.TestCase):
 class StoreTest(unittest.TestCase):
     def test_sources_file_is_valid(self):
         sources = store.load_sources()
-        self.assertEqual(len(sources), 62)
-        self.assertEqual(len(store.shown_sources(sources)), 51)            # 11 on trial since 2026-12-28
+        self.assertEqual(len(sources), 66)
+        self.assertEqual(len(store.shown_sources(sources)), 51)            # 15 on trial since 2026-12-28
         self.assertTrue(all(s["trial"] == "2026-12-28" for s in sources if "trial" in s))
         self.assertFalse({"guardian-tech", "blackrock"} & {s["id"] for s in sources})   # stopped 2026-12-28
         by_id = {s["id"]: s for s in sources}

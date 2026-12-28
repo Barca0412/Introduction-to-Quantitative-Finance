@@ -76,14 +76,14 @@ export function journalRoutes(code, file = JOURNALS_FILE, libraryFile = LIBRARY_
   return data.items.map((item) => {
     const view = journalView(item, data, code)
     const same = view.doi ? atlas.get(view.doi.toLowerCase()) : ''
-    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), files: filesOf(detail[item.p]), data: fullData(detail[item.p], code), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
+    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), files: filesOf(detail[item.p]), data: fullData(detail[item.p], code, tex), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
     return { params: { id: item.p, journalPaper, description: journalDescription(journalPaper, code) } }
   })
 }
 
 /** The same routes as the build takes them: the typeset equations packed (mathTags.mjs), which the page undoes. */
 export const journalPaths = (code, ...files) => journalRoutes(code, ...files).map(({ params }) => (
-  { params: { ...params, journalPaper: { ...params.journalPaper, study: packStudy(params.journalPaper.study) } } }))
+  { params: { ...params, journalPaper: { ...params.journalPaper, study: packStudy(params.journalPaper.study), data: packStudy(params.journalPaper.data) } } }))
 
 /** slug -> { languages } for config.ts: a language is listed when the page has a summary in it. */
 export function journalIndex(file = JOURNALS_FILE) {

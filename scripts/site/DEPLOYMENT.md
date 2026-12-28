@@ -34,6 +34,20 @@ npm run docs:build:dual
 
 本地预演使用 GNU rsync。macOS 自带 openrsync 分开传递短选项，已被该服务器的 rrsync 参数校验拒绝；GitHub Ubuntu 使用 GNU rsync。
 
+### 海外加速（腾讯云 CDN，仅中国境外）
+
+`scripts/site/cdn_refresh.py` 在每次发布后做两件事：上传完、核对前清掉加速节点上的旧网页（`purge`）；核对通过后把海外读者常进的约 150 个地址提前放到节点上（`prewarm`）。没有设置 `CDN_DOMAIN` 时两步都直接跳过。
+
+| 类型 | 名称 | 值 |
+|---|---|---|
+| Variable | CDN_DOMAIN | 走加速的域名。先填测试域名试运行，正式切换后改成 `quant.hfthnu.com`；清空即停用 |
+| Secret | TENCENT_CDN_SECRET_ID、TENCENT_CDN_SECRET_KEY | 只能刷新和预热的腾讯云子账号密钥 |
+
+- 三个调用 `deploy-site.yml` 的工作流（每日论文、每日资讯、海外研究）都要把这两个 Secret 传过去，测试会检查。
+- `CDN_DOMAIN` 等于正式域名时，刷新失败会让发布任务报错（读者可能看到旧网页），处理后重跑失败的任务即可；填的是测试域名时只给警告。预热失败不影响发布。
+- 配额：境外每天刷新 100 个目录、预热 1000 条。每次发布只用 1 个目录；预热每次最多 150 条，且不超过当天剩余的一半。
+- 预热只到中间层节点。境外默认会推到全部边缘节点，产生的流量要计费。
+
 ## 首次覆盖旧站
 
 1. 本地准备可审查的提交、双站产物和验证记录。
@@ -45,7 +59,7 @@ npm run docs:build:dual
 
 ## 自动运行
 
-`daily-arxiv.yml` 每天由两路触发：GitHub 定时（03:17 UTC）和服务器 cron（03:10 UTC，带 `auto=true`），第一个 job `guard` 保证同一批 arXiv 论文只处理一次。原因和服务器上的安装步骤见 `scripts/site/trigger/README.md`。
+`daily-arxiv.yml` 每天由两路触发：GitHub 定时（01:47 UTC，北京时间 9:47）和服务器 cron（01:40 UTC，北京时间 9:40，带 `auto=true`），第一个 job `guard` 保证同一批 arXiv 论文只处理一次。原因和服务器上的安装步骤见 `scripts/site/trigger/README.md`。
 
 `daily-arxiv.yml` 完成采集和数据发布后调用 `deploy-site.yml`。每次只恢复和生成一次数据，产出两站；两个部署 job 仅依赖公共构建，互不依赖。Pages 专属步骤全部在 Pages job 中。
 
