@@ -8,6 +8,7 @@ import { paperReaderPath, paperSitePath } from './paperLinks.mjs'
 import { FACETS, facetTitle, facetLabel, facetVocabulary, publication, entityPath, values, initialState, stateQuery,
   dateSpan, utc, iso, matches, orderPapers, matrixCounts } from './paperFilters.mjs'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 import { createSemanticClient, SEARCH_MODEL, SEARCH_DIMENSION } from './semanticClient.js'
 import { auth, loadAuth, signedIn } from '../../auth.js'
 import LoginCover from '../auth/LoginCover.vue'
@@ -123,7 +124,7 @@ function onPaperClick(event, paper) {
 function vocabulary(group) { return facetVocabulary(taxonomy.value, group, code.value) }
 // Chinese pages show the Chinese summary; other languages show their own or nothing.
 function summary(paper) { return isZh.value ? paper.tldr_zh || paper.summary_zh : paper.tldr_en || '' }
-function institutionName(institution) { return isZh.value ? institution.name : institution.name_en || institution.name }
+function institutionName(institution) { return isZh.value ? orgLabel(institution.name, true) : institution.name_en || institution.name }
 function keywordNames(paper) { return paper.keywords_std?.length ? paper.keywords_std.map((k) => isZh.value ? k.label : k.label_en || k.label).join(' · ') : (paper.keywords || []).join(' · ') }
 function facetItems(group) {
   const base = papers.value.filter((paper) => matches(paper, state, span.value, { skip: group, scores: scores.value, code: code.value }))
@@ -457,7 +458,7 @@ onBeforeUnmount(() => {
         <div class="rp-drawer-body">
           <h2 id="radar-paper-title" class="rp-drawer-title" lang="en">{{ selected.title }}</h2>
           <div class="rp-drawer-authors"><p><template v-for="(author, index) in drawerAuthors" :key="author.id || index"><span v-if="index">{{ t('papers.authorSep') }}</span><a v-if="author.page" :href="entityLink('author', author)">{{ author.name }}</a><span v-else>{{ author.name }}</span><sup v-if="selected.detail?.author_institutions?.[index]?.length">{{ selected.detail.author_institutions[index].map((i) => i + 1).join(',') }}</sup></template><span v-if="selected.author_count > drawerAuthors.length">{{ t('papers.authorsMore', { n: selected.author_count }) }}</span></p>
-            <p class="rp-drawer-institutions"><template v-for="(institution, index) in drawerInstitutions" :key="institution.id || index"><span v-if="index"> · </span><sup>{{ index + 1 }}</sup><a v-if="institution.page" :href="entityLink('institution', institution)">{{ institutionName(institution) }}</a><span v-else>{{ institutionName(institution) }}</span></template><template v-if="!drawerInstitutions.length">{{ (selected.affiliations || []).join(' · ') }}</template></p>
+            <p class="rp-drawer-institutions"><template v-for="(institution, index) in drawerInstitutions" :key="institution.id || index"><span v-if="index"> · </span><sup>{{ index + 1 }}</sup><a v-if="institution.page" :href="entityLink('institution', institution)">{{ institutionName(institution) }}</a><span v-else>{{ institutionName(institution) }}</span></template><template v-if="!drawerInstitutions.length">{{ (selected.affiliations || []).map((a) => orgLabel(a, isZh)).join(' · ') }}</template></p>
           </div>
           <p class="rp-drawer-tldr" :class="{ 'is-missing': !isZh && !summary(selected) }"><span v-if="selected.relevance === 3" class="rp-core-mark">{{ t('papers.core') }}</span>{{ summary(selected) || t('papers.noSummary') }}</p>
           <p v-if="detailLoading" class="rp-status" role="status">{{ t('papers.detailLoading') }}</p>

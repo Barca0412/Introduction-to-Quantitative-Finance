@@ -8,6 +8,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 import { journalSitePath, journalView } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 import '../radar/papers.css'
@@ -109,7 +110,7 @@ const PLACES = { issue: 'resources.jpOpenIssue', home: 'resources.jpOpenHome' }
         <div class="rp-drawer-body">
           <h2 id="journal-paper-title" class="rp-drawer-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h2>
           <p v-if="paper.original" class="jp-original" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="rp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-          <ul v-if="paper.people.length" class="jp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" class="jp-author" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+          <ul v-if="paper.people.length" class="jp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" class="jp-author" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ orgLabel(person.org, isZh) }}</small></li></ul>
           <div v-else-if="paper.authors.length" class="rp-drawer-authors"><p><span class="rp-vh">{{ t('resources.jpAuthors') }}: </span><template v-for="(name, index) in paper.authors" :key="index"><template v-if="index">{{ sep }}</template><a v-if="authorHref(index)" class="jp-author" :href="authorHref(index)" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template></p></div>
           <p class="rp-drawer-tldr" :class="{ 'is-missing': !paper.summary }"><span v-if="paper.ai" class="rp-core-mark">{{ t('resources.jpAi') }}</span>{{ paper.summary || t('resources.jpNoSummary') }}</p>
           <p v-if="paper.summary" class="rp-status">{{ t('resources.jpSummaryNote') }}</p>

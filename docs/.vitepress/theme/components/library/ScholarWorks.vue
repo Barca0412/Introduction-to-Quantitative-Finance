@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import ScholarLinks from './ScholarLinks.vue'
 import { auth, signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 
 import LoginCover from '../auth/LoginCover.vue'
 
@@ -40,7 +41,7 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
     <header class="sw-head">
       <div>
         <component :is="heading" class="sw-name"><span lang="en">{{ person.name }}</span><span v-if="person.zh" class="sw-zh">{{ person.zh }}</span></component>
-        <p class="sw-org" lang="en">{{ person.org }}</p>
+        <p class="sw-org">{{ orgLabel(person.org, isZh) }}</p>
         <p v-if="programs.length" class="sw-progs"><span v-for="x in programs" :key="x">{{ x }}</span></p>
       </div>
       <button type="button" class="sw-close" :aria-label="t('resources.slClosePanel')" @click="emit('close')">

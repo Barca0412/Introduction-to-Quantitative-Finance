@@ -260,7 +260,7 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
         <p class="rc-status" aria-live="polite">{{ t('resources.slOrgShowing', { n: orgRows.length }) }}</p>
         <ul class="sd-grid">
           <li v-for="(o, i) in orgRows" :inert="i >= previewCount || undefined" :key="o.name" class="sd-card sd-org">
-            <button type="button" class="sd-org-name" lang="en" @click="showOrg(o.name)">{{ o.name }}</button>
+            <button type="button" class="sd-org-name" @click="showOrg(o.name)">{{ orgLabel(o.name, isZh) }}</button>
             <p class="sd-org-n">{{ t('resources.slOrgCount', { p: o.people.length }) }}</p>
             <p class="sd-chips">
               <button v-for="p in o.people.slice(0, 8)" :key="p.id" type="button" lang="en" @click="openFromOrg(o, p)">{{ p.name }}</button>
@@ -280,7 +280,7 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
             <li v-for="(p, i) in visible" :inert="i >= previewCount || undefined" :key="p.id" class="sd-card" :class="{ 'is-active': active === p.id }">
               <button type="button" class="sd-open" :aria-expanded="active === p.id" aria-controls="sd-drawer" @click="openPerson(p, $event.currentTarget)">
                 <span class="sd-name"><span lang="en">{{ p.name }}</span><span v-if="p.zh" class="sd-zh">{{ p.zh }}</span></span>
-                <span class="sd-org-line" lang="en">{{ p.org }}</span>
+                <span class="sd-org-line">{{ orgLabel(p.org, isZh) }}</span>
                 <span class="sd-tags">
                   <span v-for="x in tagsOf(p).shown" :key="x">{{ x }}</span>
                   <span v-if="tagsOf(p).more" class="sd-more-n">{{ t('resources.slMorePrograms', { n: tagsOf(p).more }) }}</span>

@@ -7,6 +7,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel, orgZh } from '../../orgNames.mjs'
 import './catalog.css'
 import LoginCut from '../auth/LoginCut.vue'
 import { afterElement, screensFromTop } from '../auth/cut.mjs'
@@ -39,7 +40,8 @@ const days = computed(() => {
 const zhText = (s) => /[㐀-鿿]/.test(s || '')
 const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
 const original = (p) => (isZh.value && p.tz && p.tz !== p.t ? p.t : '')
-const person = (r) => (r[1] ? `${r[0]}（${r[1]}）` : r[0])
+// 单位有中文名时写在单位后面，用逗号隔开，免得括号套括号（12-28）
+const person = (r) => (r[1] ? `${r[0]}（${r[1]}${orgZh(r[1]) ? `，${orgZh(r[1])}` : ''}）` : r[0])
 const personEn = (r) => (r[1] ? `${r[0]} (${r[1]})` : r[0])
 const who = (r) => (isZh.value ? person(r) : personEn(r))
 const people = (rows) => rows.map(who).join(isZh.value ? '；' : '; ')

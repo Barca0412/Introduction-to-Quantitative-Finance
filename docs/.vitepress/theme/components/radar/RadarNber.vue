@@ -5,6 +5,7 @@ import LoginCut from '../auth/LoginCut.vue'
 import { beforeElement } from '../auth/cut.mjs'
 import { auth, signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 import { data as papers } from '../../radarNber.data.js'
 import { paperSitePath } from './paperLinks.mjs'
 
@@ -39,6 +40,7 @@ const results = computed(() => {
         <div>
           <h2 lang="en"><a :href="withBase(paperSitePath(p.id, code))">{{ p.title }}</a></h2>
           <p class="authors">{{ p.authors.join(' · ') }}</p>
+          <p v-if="p.institutions?.[code]?.length || p.institutions?.en?.length" class="authors">{{ (p.institutions[code] || p.institutions.en).map((n) => orgLabel(n, code === 'zh')).join(' · ') }}</p>
           <p v-if="summary(p)">{{ summary(p) }}</p>
         </div>
       </li>

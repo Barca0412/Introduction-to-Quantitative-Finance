@@ -33,7 +33,7 @@ const abroad = computed(() => d.value.sideKind === 'abroad')
 const sideShare = (b) => pct(b.sidePapers, b.papers)
 const sideTag = (inChina) => (abroad.value ? !inChina : inChina)
 const sessionHref = (s) => `${link('/library/session')}?m=${d.value.conf}-${year.value}${s ? `&s=${encodeURIComponent(s.i)}` : ''}`
-const school = (name, zh) => (isZh.value && zh ? zh : name)
+const school = (name, zh) => (isZh.value && zh ? zh : orgLabel(name, isZh.value))
 const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
 const sign = (v) => (v > 0 ? `+${v}` : `${v}`)
 

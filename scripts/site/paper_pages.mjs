@@ -27,6 +27,7 @@ import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 
 export const DATA_DIR = fileURLToPath(new URL('../../docs/public/arxiv-data/', import.meta.url))
 export const HISTORY_FILE = fileURLToPath(new URL('../../data/papers.json', import.meta.url))
+export const SCHOLARS_FILE = fileURLToPath(new URL('../../data/research/scholars.json', import.meta.url))
 const SIMILAR = 5
 const SNAPSHOT_PAPERS = 30
 // enrich_en.py writes this where the abstract says nothing; such points are not shown.
@@ -207,6 +208,35 @@ export function clip(text, max) {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:，；：、]+$/, '')}…`
 }
 
+// NBER 论文有一部分抓不到作者单位（12-28 用户问 Brunnermeier 为什么没单位）。这些作者多半在学者名录里，
+// 按「名 + 姓」（去掉中间名、重音和大小写）到名录里找，找到就用名录里的单位。名录写的是现任单位，不一定是写论文时的。
+const nameKey = (name) => {
+  const parts = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/\s+/).filter(Boolean)
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : parts[0] || ''
+}
+const rosters = new Map()
+function rosterOrgs(file = SCHOLARS_FILE) {
+  if (rosters.has(file)) return rosters.get(file)
+  const orgs = new Map()
+  if (existsSync(file)) {
+    for (const person of JSON.parse(readFileSync(file, 'utf8')).people || []) {
+      const key = nameKey(person.name)
+      if (!key || !person.org) continue
+      // 同名不同人时拿不准是谁，两个都不用
+      orgs.set(key, orgs.has(key) && orgs.get(key) !== person.org ? null : person.org)
+    }
+  }
+  rosters.set(file, orgs)
+  return orgs
+}
+/** NBER 论文缺单位时，作者在名录里的单位（去重，按作者顺序）；不是 NBER 或已有单位就是空的。 */
+export function nberRosterOrgs(record, detail, file = SCHOLARS_FILE) {
+  if (!/^nber:w\d+$/.test(record.id) || detail?.ins?.length || record.f?.length) return []
+  const orgs = rosterOrgs(file)
+  const names = detail?.au?.length ? detail.au.map((a) => a.n) : record.a || []
+  return [...new Set(names.map((name) => orgs.get(nameKey(name))).filter(Boolean))]
+}
+
 /** Only NBER records that have a public paper page. loadRadar includes archived months,
  *  removes duplicate routes and sorts newest first. Keep abstracts out of this index. */
 export function nberPapers(dir = DATA_DIR) {
@@ -217,6 +247,11 @@ export function nberPapers(dir = DATA_DIR) {
     title: record.t || record.id,
     date: record.d,
     authors: detail?.au?.length ? detail.au.map((a) => a.n).filter(Boolean) : record.a || [],
+    // 单位：中文页用中文名（有的话），英文页用英文名；数据里没有就按名录补（nberRosterOrgs）
+    institutions: detail?.ins?.length
+      ? { zh: detail.ins.map((i) => i.n).filter(Boolean), en: detail.ins.map((i) => i.ne || i.n).filter(Boolean) }
+      : record.f?.length ? { zh: record.f, en: record.f }
+      : { zh: nberRosterOrgs(record, detail), en: nberRosterOrgs(record, detail) },
     zh: summaryIn(record, 'zh'),
     en: summaryIn(record, 'en'),
   }))
@@ -235,7 +270,7 @@ export function paperView(radar, entry, code, abstract = '') {
   const authors = (detail?.au?.length ? detail.au.map((a) => a.n) : record.a || []).filter(Boolean)
   const institutions = detail?.ins?.length
     ? detail.ins.map((i) => (code === 'zh' ? i.n : i.ne || i.n)).filter(Boolean)
-    : record.f || []
+    : record.f?.length ? record.f : nberRosterOrgs(record, detail)
   // The same names with their pages on the radar (/arxiv/author?id=…, /arxiv/institution?id=…), where they have one.
   const authorPages = detail?.au?.length ? detail.au.filter((a) => a.n).map((a) => a.page || '') : []
   const institutionPages = detail?.ins?.length ? detail.ins.filter((i) => (code === 'zh' ? i.n : i.ne || i.n)).map((i) => i.page || '') : []
