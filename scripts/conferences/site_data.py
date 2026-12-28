@@ -241,29 +241,35 @@ def build_sessions(store: Dict[str, Any], confs: List[Dict[str, Any]]) -> Dict[s
     meetings: Dict[str, Any] = {}
     for conf in confs:
         papers = [it for it in store["items"] if it["src"] == conf["id"] and it.get("keep") is not False]
-        shared = {u for u, n in Counter(it["url"] for it in papers).items() if n > 3}
+        uses = Counter(it["url"] for it in papers)
+        shared = {u for u, n in uses.items() if n > 3}
         for y in sorted({it["year"] for it in papers}):
             groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
             for it in papers:
                 if it["year"] == y:
                     groups[it.get("session_id") or it.get("session") or "-"].append(it)
-            sessions = []
+            sessions, books = [], set()
             for sid, rows in groups.items():
                 first = rows[0]
+                # A link only this session's papers share is the session's own page (中国金融学年会
+                # 2020–2022: the session's live stream), not the meeting's program book.
+                own = first["url"] if len({it["url"] for it in rows}) == 1 and uses[first["url"]] == len(rows) \
+                    and "51xueshuo.com" in first["url"] else ""
+                books |= {it["url"] for it in rows if it["url"] in shared and it["url"] != own}
                 level = first.get("discussant_level")
                 area = Counter(d for it in rows for d in (it.get("domains") or [])[:1]).most_common(1)
                 sessions.append({
                     "id": sid, "n": first.get("session", ""), "d": first["date"], "tm": first.get("time", ""),
                     "ch": _people(first.get("chair")), "ds": _people(first.get("discussants")) if level == "session" else [],
-                    "dm": area[0][0] if area else "",
-                    "p": [{"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in shared else {"u": it["url"]}),
+                    "dm": area[0][0] if area else "", **({"su": own} if own else {}),
+                    "p": [{"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in shared or own else {"u": it["url"]}),
                            "a": _people(it.get("authors")), **({"pr": _people([it["presenter"]])[0]} if _people([it.get("presenter")]) else {}),
                            **({"ds": _people(it.get("discussants"))} if level != "session" and it.get("discussants") else {}),
                            "z": it.get("zh", ""), **({"ai": 1} if it.get("ai") else {})} for it in rows],
                 })
             sessions.sort(key=lambda s: (s["d"], _minutes(s["tm"]), int(s["id"]) if str(s["id"]).isdigit() else 0, s["n"]))
             meetings[f"{conf['id']}-{y}"] = {"conf": conf["id"], "name": conf["name"], "name_en": conf["name_en"], "year": y,
-                                            "shared": sorted(shared), "sessions": sessions}
+                                            "shared": sorted(books), "sessions": sessions}
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "meetings": meetings}
 
 

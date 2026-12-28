@@ -124,7 +124,8 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
           <a v-if="p.u" class="rc-pdf cs-link" :href="p.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${p.t}`">{{ t('resources.olOriginal') }}</a>
         </li>
       </ol>
-      <p v-if="meeting.shared.length" class="cd-note">{{ t('resources.csBook') }} <a :href="meeting.shared[0]" target="_blank" rel="noopener">{{ t('resources.csBookLink') }}</a></p>
+      <p v-if="session.su" class="cd-note">{{ t('resources.csStream') }} <a :href="session.su" target="_blank" rel="noopener">{{ t('resources.csStreamLink') }}</a></p>
+      <p v-else-if="meeting.shared.length" class="cd-note">{{ t('resources.csBook') }} <a :href="meeting.shared[0]" target="_blank" rel="noopener">{{ t('resources.csBookLink') }}</a></p>
 
       <nav class="cs-pager" :aria-label="t('resources.csPager')">
         <a v-if="prev" :href="href(prev)" @click="go($event, prev)"><small>← {{ t('resources.csPrev') }}</small><span>{{ prev.n }}</span></a><span v-else></span>
