@@ -9,6 +9,12 @@
 //                                                         account is signed in, a new address
 //                                                         gets a ticket to finish signing up
 //   POST /account/api/signup    { ticket, role, affiliation, accept }   makes the account
+//   POST /account/api/password-login  { email, password }   for readers who set a password; the
+//                                                         same answer for a wrong password, an unknown
+//                                                         address and an account with no password
+//   GET  /account/api/password                            { set }: whether the signed-in reader has one
+//   POST /account/api/password  { code, password }        sets or changes it; the code is one mailed by
+//                                                         POST /code to the reader's own address
 //   GET  /account/api/me                                  who the cookie says is signed in
 //   POST /account/api/profile   { name, role, affiliation }
 //   POST /account/api/logout
@@ -35,6 +41,9 @@
 //   FPR_ACCOUNT_COOKIE_DOMAIN   e.g. hfthnu.com, when the site and this service are on different hosts
 //   FPR_ACCOUNT_SESSION_DAYS    how long a sign-in lasts; default 30
 //   FPR_ACCOUNT_MAILS_PER_DAY   codes mailed in a day, in all; default 300 (the mailbox has a limit of its own)
+//
+// Passwords are optional (12-28): sign-up stays code-only, a reader may add one on the personal page.
+// Logto's own password check has no rate limit of its own, so this service counts tries.
 import http from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -49,6 +58,7 @@ export const COOKIE = 'iqf_session'
 export const SESSION_AUDIENCE = 'iqf-site'
 const SIGNUP_AUDIENCE = 'iqf-signup'
 export const ROLES = ['student', 'faculty', 'industry', 'other']   // the same four the login service's own profile page offers
+export const PASSWORD_MIN = 8, PASSWORD_MAX = 128
 const EMAIL = /^[^\s@"(),:;<>[\\\]]{1,64}@[^\s@"(),:;<>[\\\]]{1,180}\.[^\s@"(),.:;<>[\\\]]{2,}$/
 
 const list = value => String(value || '').split(',').map(s => s.trim()).filter(Boolean)
@@ -202,6 +212,33 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       const reason = await response.json().then(b => String(b?.code || ''), () => '')
       return /expired/.test(reason) ? 'expired' : 'wrong'
     },
+    /** 'ok' or 'wrong'. An account without a password answers 'wrong' too. */
+    async checkPassword(id, password) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/password/verify', { method: 'POST', body: { password } })
+      if (response.ok) return 'ok'
+      if ([400, 404, 422].includes(response.status)) return 'wrong'
+      throw await failed('could not check a password', response)
+    },
+    async hasPassword(id) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/has-password')
+      if (response.status === 404) return false
+      if (!response.ok) throw await failed('has-password', response)
+      return Boolean((await response.json())?.hasPassword)
+    },
+    /** 'ok', or 'weak' when the login service's password policy refuses it. Setting a password through the management API skips the policy, so this comes first. */
+    async passwordPolicy(id, password) {
+      const check = await api('/sign-in-exp/default/check-password', { method: 'POST', body: { password, userId: id } })
+      if (check.status === 400 || check.status === 422) return 'weak'
+      if (!check.ok) throw await failed('could not check the password policy', check)
+      return (await check.json().catch(() => ({})))?.result === false ? 'weak' : 'ok'
+    },
+    /** 'ok', or 'weak' if the login service refuses it after all. */
+    async setPassword(id, password) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/password', { method: 'PATCH', body: { password } })
+      if (response.status === 400 || response.status === 422) return 'weak'
+      if (!response.ok) throw await failed('refused the password', response)
+      return 'ok'
+    },
     async findByEmail(email) {
       const response = await api('/users?' + new URLSearchParams({ 'search.primaryEmail': email, 'mode.primaryEmail': 'exact', page_size: '5' }))
       if (!response.ok) throw await failed('user search', response)
@@ -285,6 +322,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
     }
   }
   const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), mailsToday = counter(86400_000), tries = counter(900_000)
+  const passwordTries = counter(900_000), passwordCallers = counter(900_000)
   const lastCode = new Map()   // email -> when a code was last mailed
   const callerOf = req => String(req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown').slice(0, 64)
   const tooMany = wait => new AccountError(429, 'too_many', { retry_in: wait })
@@ -372,6 +410,53 @@ export function createAccountApp(config, { key, users = config.management ? logt
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'signup', { account: user.id })
       send(req, res, 200, { user: viewOf(user), new: true }, { 'Set-Cookie': await sessionCookie(user) })
+    },
+    async 'POST /password-login'(req, res) {
+      need()
+      const body = await readJson(req)
+      const email = cleanEmail(body.email)
+      const password = typeof body.password === 'string' ? body.password : ''
+      // Eight tries an address and thirty a network in fifteen minutes; then wait, or sign in with a code.
+      const forEmail = passwordTries(email), fromCaller = passwordCallers(callerOf(req))
+      if (forEmail.n > 8) throw tooMany(forEmail.wait)
+      if (fromCaller.n > 30) throw tooMany(fromCaller.wait)
+      if (!password || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_wrong')
+      const user = await users.findByEmail(email)
+      const outcome = user ? await users.checkPassword(user.id, password) : 'wrong'
+      if (outcome !== 'ok') { event(req, 'password_login', { ok: false }); throw new AccountError(400, 'password_wrong') }
+      if (user.isSuspended) throw new AccountError(403, 'suspended')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'signin', { account: user.id, by: 'password' })
+      send(req, res, 200, { user: viewOf(user) }, { 'Set-Cookie': await sessionCookie(user) })
+    },
+    async 'GET /password'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      send(req, res, 200, { set: await users.hasPassword(claims.sub) })
+    },
+    async 'POST /password'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const body = await readJson(req)
+      const password = typeof body.password === 'string' ? body.password : ''
+      if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_weak')
+      const code = typeof body.code === 'string' ? body.code.trim() : ''
+      if (!/^\d{4,8}$/.test(code)) throw new AccountError(400, 'code_wrong')
+      const user = await profileOf(claims.sub, true)
+      if (!user || user.isSuspended || !user.primaryEmail) throw new AccountError(401, 'signed_out')
+      // A stolen cookie alone cannot set a password: the code goes to the account's own mailbox.
+      const email = String(user.primaryEmail).toLowerCase()
+      // The policy before the code: a refused password must not use up the code.
+      if (await users.passwordPolicy(user.id, password) !== 'ok') throw new AccountError(400, 'password_weak')
+      const attempt = tries(email)
+      if (attempt.n > 8) throw tooMany(attempt.wait)
+      const checkedCode = await users.checkCode(email, code)
+      if (checkedCode !== 'ok') throw new AccountError(400, checkedCode === 'expired' ? 'code_expired' : 'code_wrong')
+      if (await users.setPassword(user.id, password) !== 'ok') throw new AccountError(400, 'password_weak')
+      event(req, 'password_set', { account: user.id })
+      send(req, res, 200, { ok: true, set: true })
     },
     async 'GET /me'(req, res) {
       const token = cookieOf(req)

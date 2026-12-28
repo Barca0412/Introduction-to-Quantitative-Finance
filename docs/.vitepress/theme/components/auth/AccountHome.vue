@@ -8,6 +8,7 @@ import { data as feed } from '../../accountFeed.data.js'
 import { journalSitePath } from '../library/journalPaper.mjs'
 import LoginForm from './LoginForm.vue'
 import PreferenceGroups from './PreferenceGroups.vue'
+import PasswordSetting from './PasswordSetting.vue'
 import TopicGrid from '../TopicGrid.vue'
 import { channels } from './preferences.mjs'
 import { packs, selectedSkills } from '../../../../../agent/reader-skills.mjs'
@@ -267,15 +268,18 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
         </form>
 
         <!-- 账号 -->
-        <form v-else class="cs-form cs-narrow" @submit.prevent="saveProfile">
+        <div v-else class="cs-narrow">
+        <form class="cs-form" @submit.prevent="saveProfile">
           <h1>{{ pick('账号', 'Account') }}</h1>
           <label class="cs-field">{{ pick('邮箱', 'Email') }}<input type="text" :value="user.email" readonly></label>
           <label class="cs-field">{{ t('auth.role') }}
             <select v-model="draft.role"><option v-for="k in ['student', 'faculty', 'industry', 'other']" :key="k" :value="k">{{ t('auth.' + k) }}</option></select></label>
           <label class="cs-field">{{ t('auth.affiliation') }}<input type="text" v-model="draft.org" required maxlength="100" autocomplete="off" :placeholder="t('auth.orgHint')"></label>
           <div class="cs-save"><button type="submit" class="btn btn-accent" :disabled="!draft.org.trim()">{{ t('auth.save') }}</button><span v-if="saved === 'profile'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
-          <p class="cs-out"><button type="button" @click="signOut">{{ t('auth.signOut') }}</button></p>
         </form>
+        <PasswordSetting />
+        <p class="cs-out"><button type="button" @click="signOut">{{ t('auth.signOut') }}</button></p>
+        </div>
 
         <p v-if="previewEnabled" class="cs-scope">{{ pick('本地预览：设置和收藏只存在当前标签页，不发邮件，也不授权外部客户端。', 'Local preview: settings stay in this tab. No emails are sent and no clients are authorized.') }}</p>
       </section>

@@ -106,7 +106,7 @@ export function loadAuth() {
 
 // ---- the three steps of the login form (live mode); demo mode answers in LoginForm itself ----
 // The account service's error codes (agent/account.mjs) as the words of auth.mjs.
-const ERRORS = { too_many: 'tooMany', code_wrong: 'wrongCode', code_expired: 'wrongCode', email_invalid: 'badEmail',
+const ERRORS = { password_wrong: 'wrongPassword', password_weak: 'weakPassword', too_many: 'tooMany', code_wrong: 'wrongCode', code_expired: 'wrongCode', email_invalid: 'badEmail',
   ticket_invalid: 'ticketExpired', terms_required: 'required', profile_invalid: 'required', suspended: 'suspended', signed_out: 'signedOut' }
 const failed = (answer) => ({ ok: false, error: ERRORS[answer.error] || 'serviceDown' })
 export async function sendCode(email) {
@@ -127,6 +127,46 @@ export async function register(ticket, role, org) {
     const answer = await api('/signup', { ticket, role, affiliation: org, accept: true })
     return answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer)
   } catch { return { ok: false, error: 'serviceDown' } }
+}
+
+export async function passwordLogin(email, password) {
+  try {
+    const answer = await api('/password-login', { email, password })
+    return answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer)
+  } catch { return { ok: false, error: 'serviceDown' } }
+}
+/** Whether the signed-in reader has a password: true, false, or null when it cannot be told. */
+export async function passwordStatus() {
+  if (previewEnabled) return Boolean(auth.user && previewRead('pw:' + auth.user.email.toLowerCase()))
+  try { const answer = await api('/password'); return answer.status === 200 ? Boolean(answer.set) : null } catch { return null }
+}
+/** Sets the password; `code` is one mailed to the reader's own address by sendCode. */
+export async function setPassword(code, password) {
+  if (previewEnabled) {
+    if (code !== '123456') return { ok: false, error: 'invalidDemo' }
+    if (password.length < 8) return { ok: false, error: 'weakPassword' }
+    previewWrite('pw:' + auth.user.email.toLowerCase(), password)
+    return { ok: true }
+  }
+  try {
+    const answer = await api('/password', { code, password })
+    return answer.status === 200 ? { ok: true } : failed(answer)
+  } catch { return { ok: false, error: 'serviceDown' } }
+}
+
+// ---- who signed in on this browser last, and how (12-28) ----
+// Kept in this browser only, so a returning reader sees a sign-in form with the address filled in
+// instead of the pitch for new readers. 换一个邮箱 forgets it; signing out keeps it.
+const LAST = 'iqf-last-login'
+export function lastLogin() {
+  try {
+    const value = JSON.parse(localStorage.getItem(LAST))
+    return value && typeof value.email === 'string' && value.email.includes('@') ? { email: value.email, method: value.method === 'password' ? 'password' : 'code' } : null
+  } catch { return null }
+}
+export function forgetLogin() { try { localStorage.removeItem(LAST) } catch { /* private mode */ } }
+function rememberLogin(email, method) {
+  try { if (email) localStorage.setItem(LAST, JSON.stringify({ email, method })) } catch { /* private mode */ }
 }
 
 export function openLogin(reason = 'default', vars = {}) {
@@ -168,8 +208,9 @@ export function closeLogin() {
   auth.dialog = null
 }
 /** Signed in: `fields` is the reader the account service answered with (live), or the demo reader. */
-export function signIn(fields) {
+export function signIn(fields, method = 'code') {
   if (!accountEnabled) return
+  rememberLogin(fields.email, method)
   const { reason: intent, action, path } = auth.dialog || {}
   if (previewEnabled) {
     const previous = auth.user?.email === fields.email || !fields.email ? auth.user : null

@@ -26,6 +26,7 @@ class FakeLogto:
     def __init__(self, port: int = 0, quiet: bool = True):
         self.codes: Dict[str, str] = {}
         self.users: Dict[str, Dict] = {}
+        self.passwords: Dict[str, str] = {}
         self.calls: List[str] = []
         self.down = False
         outer = self
@@ -81,6 +82,22 @@ class FakeLogto:
                     outer.users[uid] = {"id": uid, "primaryEmail": body["primaryEmail"], "name": None,
                                         "customData": body.get("customData") or {}, "isSuspended": False}
                     return self._reply(200, outer.users[uid])
+                if parts.path == "/api/sign-in-exp/default/check-password" and method == "POST":
+                    pw = body.get("password") or ""
+                    if len(pw) < 8 or pw.lower() in ("password", "12345678", "password1"):
+                        return self._reply(400, {"result": False, "issues": [{"code": "password_rejected.too_short" if len(pw) < 8 else "password_rejected.pwned"}]})
+                    return self._reply(200, {"result": True})
+                m = re.fullmatch(r"/api/users/([^/]+)/(password/verify|has-password|password)", parts.path)
+                if m and m.group(1) in outer.users:
+                    uid, what = m.groups()
+                    if what == "password/verify" and method == "POST":
+                        ok = uid in outer.passwords and outer.passwords[uid] == body.get("password")
+                        return self._reply(204 if ok else 422, None if ok else {"code": "user.password_mismatch"})
+                    if what == "has-password" and method == "GET":
+                        return self._reply(200, {"hasPassword": uid in outer.passwords})
+                    if what == "password" and method == "PATCH":
+                        outer.passwords[uid] = body["password"]
+                        return self._reply(200, {**outer.users[uid], "hasPassword": True})
                 m = re.fullmatch(r"/api/users/([^/]+)(/custom-data)?", parts.path)
                 if m and m.group(1) in outer.users:
                     user = outer.users[m.group(1)]
@@ -121,8 +138,11 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8735)
     args = parser.parse_args()
     logto = FakeLogto(args.port, quiet=False)
-    logto.add_user("reader@example.com", role="faculty", affiliation="示例研究院")
-    sys.stderr.write(f"fake Logto on {logto.url}; codes are printed here, nothing is mailed; reader@example.com exists\n")
+    uid = logto.add_user("reader@example.com", role="faculty", affiliation="示例研究院")
+    logto.passwords[uid] = "reader-pass-2027"
+    logto.add_user("nopass@example.com", role="student", affiliation="示例大学")
+    sys.stderr.write(f"fake Logto on {logto.url}; codes are printed here, nothing is mailed; "
+                     "reader@example.com (password reader-pass-2027) and nopass@example.com (no password) exist\n")
     try:
         logto.server.serve_forever()
     except KeyboardInterrupt:

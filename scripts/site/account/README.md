@@ -67,7 +67,7 @@
 四个服务，各开一个终端（在仓库根目录）：
 
 ```bash
-# 1. 假的 Logto：验证码打印在这个终端里，不发信；有一个老读者 reader@example.com
+# 1. 假的 Logto：验证码打印在这个终端里，不发信；有两个老读者：reader@example.com（密码 reader-pass-2027）、nopass@example.com（没设密码）
 python3 scripts/site/account/fake_logto.py --port 8735
 ```
 
@@ -87,3 +87,11 @@ VITE_ACCOUNT=live SITE_FILES=1 npx vitepress dev docs --port 4328
 ```
 
 测试：`python3 -m unittest scripts/site/account/test_file_previews.py scripts/site/subscribe/test_subscribe_server.py`；账号服务的测试在 `agent/test/account.test.mjs`。
+
+## 密码登录和老用户（12-28）
+
+- 注册仍然只用邮箱验证码。密码是可选的：登录后在个人主页「账号」里设置，设置和修改都要先收一个发到本人邮箱的验证码。忘了密码就用验证码登录，再到这里重设。
+- 账号服务新增三个接口：`POST /password-login`、`GET /password`、`POST /password`。密码错、邮箱没注册、账号没设过密码，三种情况的回答一样。同一个邮箱 15 分钟最多试 8 次，同一个网络最多试 30 次，因为 Logto 的核对接口自己不限次数。
+- 设密码时先用 Logto 的 `/api/sign-in-exp/default/check-password` 查密码规则，通过了才核对验证码，这样密码不合格时验证码不会被用掉。用管理接口改密码会跳过规则，所以这一步不能省。
+- 在这台浏览器登录成功后，会在 localStorage 的 `iqf-last-login` 里记下邮箱和登录方式。下次遇到登录框就显示「欢迎回来」，邮箱已填好。点「换个邮箱」会清掉这条记录，退出登录不清。
+- 未核实：真 Logto 改密码接口 `PATCH /api/users/{id}/password` 的出错状态码，以及账号没设密码时核对接口返回什么。这两处目前按 400、404、422 一律当作「不对」处理。上线前要用测试账号在真 Logto 上各试一次。

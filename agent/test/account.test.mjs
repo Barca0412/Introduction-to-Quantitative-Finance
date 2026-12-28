@@ -29,6 +29,11 @@ function fakeUsers() {
       return user
     },
     async setSite(id, site) { const user = accounts.get(id); if (!user) return null; user.customData = { ...user.customData, site }; return user },
+    passwords: new Map(),
+    async checkPassword(id, password) { return this.passwords.has(id) && this.passwords.get(id) === password ? 'ok' : 'wrong' },
+    async hasPassword(id) { return this.passwords.has(id) },
+    async passwordPolicy(id, password) { return password === 'password1' ? 'weak' : 'ok' },
+    async setPassword(id, password) { this.passwords.set(id, password); return 'ok' },
   }
 }
 
@@ -288,6 +293,10 @@ test('the login-service adapter sends what the management API expects and reads 
     'GET /api/users/gone': () => new Response('{}', { status: 404 }),
     'PATCH /api/users/u9': () => Response.json({}),
     'PATCH /api/users/u9/custom-data': () => Response.json({}),
+    'POST /api/users/u9/password/verify': body => new Response(body.password === 'right horse' ? null : '{}', { status: body.password === 'right horse' ? 204 : 422 }),
+    'GET /api/users/u9/has-password': () => Response.json({ hasPassword: true }),
+    'POST /api/sign-in-exp/default/check-password': body => body.password === 'weakweak' ? Response.json({ result: false, issues: [{ code: 'password_rejected.pwned' }] }, { status: 400 }) : Response.json({ result: true }),
+    'PATCH /api/users/u9/password': () => Response.json({ id: 'u9', hasPassword: true }),
   }
   const fetchFake = async (url, init = {}) => {
     const u = new URL(url), method = init.method || 'GET'
@@ -296,6 +305,7 @@ test('the login-service adapter sends what the management API expects and reads 
     return answers[method + ' ' + u.pathname](body)
   }
   const users = logtoUsers(accountConfig(ENV), { fetch: fetchFake })
+  const by_ = call => seen.filter(s => s.call === call)
   assert.equal(await users.sendCode('reader@example.com'), 'sent')
   assert.equal(await users.checkCode('reader@example.com', '123456'), 'ok')
   assert.equal(await users.checkCode('reader@example.com', '111111'), 'expired')
@@ -305,6 +315,14 @@ test('the login-service adapter sends what the management API expects and reads 
   assert.equal((await users.create({ email: 'new@example.com', role: 'student', affiliation: 'HNU', acceptedAt: '2027-01-10T00:00:00.000Z' })).id, 'u10')
   assert.equal(await users.get('gone'), null)
   assert.equal((await users.update('u9', { name: 'R', role: 'faculty' })).id, 'u9')
+  assert.equal(await users.checkPassword('u9', 'right horse'), 'ok')
+  assert.equal(await users.checkPassword('u9', 'wrong horse'), 'wrong')
+  assert.equal(await users.hasPassword('u9'), true)
+  assert.equal(await users.passwordPolicy('u9', 'weakweak'), 'weak')
+  assert.equal(await users.passwordPolicy('u9', 'correct battery'), 'ok')
+  assert.deepEqual(by_('POST /api/sign-in-exp/default/check-password')[1].body, { password: 'correct battery', userId: 'u9' })
+  assert.equal(await users.setPassword('u9', 'correct battery'), 'ok')
+  assert.deepEqual(by_('PATCH /api/users/u9/password')[0].body, { password: 'correct battery' })
   const by = call => seen.filter(s => s.call === call)
   assert.equal(by('POST /oidc/token').length, 1, 'the management token is asked for once and reused')
   assert.equal(by('POST /oidc/token')[0].auth, 'Basic ' + Buffer.from('m2m:s3cret').toString('base64'))
@@ -358,4 +376,57 @@ test('settings are checked: unknown fields, too many topics, other sites and bad
   const reading = Array.from({ length: 200 }, (_, i) => ({ href: '/paper/' + i, title: 'x'.repeat(200) }))
   assert.equal((await call('/settings', { reading })).body.settings.reading.length, 200)
   assert.equal((await call('/settings', { reading: [...reading, ...reading] })).status, 413)
+})
+
+test('a reader with a password signs in with it; a wrong password, an unknown address and no password get the same answer', async t => {
+  const { call, users, events } = await start(t)
+  const user = users.add('reader@example.com')
+  users.passwords.set(user.id, 'correct battery')
+  users.add('nopass@example.com')
+  for (const [email, password] of [['reader@example.com', 'wrong'], ['nobody@example.com', 'correct battery'], ['nopass@example.com', 'anything at all']]) {
+    const r = await call('/password-login', { email, password })
+    assert.deepEqual([r.status, r.body, r.set], [400, { error: 'password_wrong' }, null])
+  }
+  const ok = await call('/password-login', { email: ' Reader@Example.com ', password: 'correct battery' })
+  assert.equal(ok.status, 200)
+  assert.equal(ok.body.user.id, user.id)
+  assert.match(ok.set, /^iqf_session=/)
+  assert.equal((await call('/me')).body.user.id, user.id)
+  assert.equal(events.at(-1).by, 'password')
+  assert.ok(!JSON.stringify(events).includes('battery'), 'passwords stay out of the log')
+})
+
+test('password tries are counted: eight an address in a quarter of an hour, thirty a network', async t => {
+  const { call, users, clock } = await start(t)
+  const user = users.add('reader@example.com')
+  users.passwords.set(user.id, 'correct battery')
+  for (let i = 0; i < 8; i++) assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'guess ' + i })).status, 400)
+  const stopped = await call('/password-login', { email: 'reader@example.com', password: 'correct battery' })
+  assert.equal(stopped.status, 429)
+  assert.ok(stopped.body.retry_in > 0)
+  clock.now += 900_000
+  assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.9' })).status, 200)
+  for (let i = 0; i < 30; i++) await call('/password-login', { email: 'other' + i + '@example.com', password: 'x' }, { ip: '198.51.100.7' })
+  assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.7' })).status, 429)
+})
+
+test('setting a password needs the session and a code mailed to the account itself; the policy and the length are checked', async t => {
+  const { call, users, signIn, forget } = await start(t)
+  const user = users.add('reader@example.com')
+  assert.equal((await call('/password')).status, 401)
+  assert.equal((await call('/password', { code: '123456', password: 'correct battery' })).status, 401)
+  await signIn('reader@example.com')
+  assert.deepEqual((await call('/password')).body, { set: false })
+  assert.equal((await call('/password', { code: '123456', password: 'short' })).body.error, 'password_weak')
+  assert.equal((await call('/password', { code: 'abc', password: 'correct battery' })).body.error, 'code_wrong')
+  assert.equal((await call('/password', { code: '999999', password: 'correct battery' })).body.error, 'code_wrong', 'the sign-in code is used up; a fresh one is needed')
+  users.mailed.set('reader@example.com', '424242')
+  assert.equal((await call('/password', { code: '424242', password: 'password1' })).body.error, 'password_weak')
+  assert.equal(users.mailed.get('reader@example.com'), '424242', 'a refused password leaves the code usable')
+  const done = await call('/password', { code: '424242', password: 'correct battery' })
+  assert.deepEqual([done.status, done.body], [200, { ok: true, set: true }])
+  assert.deepEqual((await call('/password')).body, { set: true })
+  forget()
+  assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' })).status, 200)
+  assert.equal(users.passwords.get(user.id), 'correct battery')
 })
