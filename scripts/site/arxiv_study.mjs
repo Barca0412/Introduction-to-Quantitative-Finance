@@ -10,10 +10,18 @@ import { fileURLToPath } from 'node:url'
 import { richBlocks } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 
 export const STUDY_FILE = fileURLToPath(new URL('../../data/arxiv_study/study.json', import.meta.url))
+// Papers the radar has from proceedings and journals (DOI ids) are read the same way, filed under a
+// key without ':' and '/' ("doi:10.1609/x" -> "doi_10.1609_x").
+const STUDY_DOI_FILE = STUDY_FILE.replace(/study\.json$/, 'study_doi.json')
+export const studyKey = (id) => String(id).replace(/[/:]/g, '_')
 
-export function loadStudy(file = STUDY_FILE) {
-  if (!existsSync(file)) return new Map()
-  try { return new Map(Object.entries(JSON.parse(readFileSync(file, 'utf8')))) } catch { return new Map() }
+export function loadStudy(files = [STUDY_FILE, STUDY_DOI_FILE]) {
+  const studies = new Map()
+  for (const file of [files].flat()) {
+    if (!existsSync(file)) continue
+    try { for (const [id, entry] of Object.entries(JSON.parse(readFileSync(file, 'utf8')))) studies.set(id, entry) } catch { /* a broken file is no study */ }
+  }
+  return studies
 }
 
 const PART_ORDER = ['module', 'objective', 'architecture', 'deployment', 'evaluation', 'construction', 'scale', 'task',

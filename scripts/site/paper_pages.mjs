@@ -16,7 +16,7 @@
 // Without site data (a fresh checkout before `npm run arxiv:site-data`) every function
 // returns an empty result, and the site builds without paper pages.
 import { existsSync, readFileSync } from 'node:fs'
-import { loadStudy, studyView } from './arxiv_study.mjs'
+import { loadStudy, studyKey, studyView } from './arxiv_study.mjs'
 import { tex } from './journal_pages.mjs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -302,7 +302,7 @@ export function paperRoutes(code, dir = DATA_DIR, historyFile = HISTORY_FILE) {
   return radar.papers.map((entry) => {
     const paper = paperView(radar, entry, code, abstracts.get(entry.record.id) || '')
     // Read from the full text (scripts/arxiv_radar/study.py): shown in place of the abstract's points.
-    const study = studyView(studies.get(entry.record.id), code, tex)
+    const study = studyView(studies.get(entry.record.id) || studies.get(studyKey(entry.record.id)), code, tex)
     if (study) Object.assign(paper, { study, points: [] })
     return { params: { id: paper.slug, paper, description: paperDescription(paper, code) } }
   })

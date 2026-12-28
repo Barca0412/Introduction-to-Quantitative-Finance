@@ -25,6 +25,10 @@ const availability = (d) => (d.public === true ? t('paperStudy.public') : d.publ
 // An empirical paper compares a result of interest with another estimate or group, not a method with baselines.
 const headGroup = s.kind === 'empirical' || s.kind === 'benchmark' ? 'resultHeadEmpirical' : 'resultHead'
 const head = ['table', 'dataset', 'metric', 'ours', 'baseline', 'value'].map((key) => t(`paperStudy.${headGroup}.${key}`))
+// The method and the metrics are folded: their names show, the text stays in the page for search and agents.
+const sep = isZh.value ? '、' : ', '
+const methodNames = s.groups.map((g) => label('part', g.kind)).join(sep)
+const metricNames = s.metrics.map((m) => m.name).join(sep)
 const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.length || s.metrics.length || s.results.length
   || s.ablations.length || s.setup
 </script>
@@ -60,12 +64,15 @@ const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.
 
   <section v-if="s.groups.length" class="rs" aria-labelledby="rs-method-h">
     <h2 id="rs-method-h">{{ t('paperStudy.methodTitle') }}</h2>
-    <div v-for="group in s.groups" :key="group.kind" class="rs-group">
-      <h3>{{ label('part', group.kind) }}</h3>
-      <ul class="rs-items">
-        <li v-for="(item, index) in group.items" :key="index"><strong v-html="item.name" /><Rich :blocks="item.body" /></li>
-      </ul>
-    </div>
+    <details class="rs-fold">
+      <summary><span class="rs-fold-names">{{ methodNames }}</span><span class="rs-fold-act" :data-open="t('paperStudy.show')" :data-close="t('paperStudy.hide')" /></summary>
+      <div v-for="group in s.groups" :key="group.kind" class="rs-group">
+        <h3>{{ label('part', group.kind) }}</h3>
+        <ul class="rs-items">
+          <li v-for="(item, index) in group.items" :key="index"><strong v-html="item.name" /><Rich :blocks="item.body" /></li>
+        </ul>
+      </div>
+    </details>
   </section>
 
   <section v-if="hasExperiments" class="rs" aria-labelledby="rs-exp-h">
@@ -101,7 +108,10 @@ const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.
     </template>
     <template v-if="s.metrics.length">
       <h3>{{ t('paperStudy.metrics') }}</h3>
-      <ul class="rs-items"><li v-for="(m, index) in s.metrics" :key="index"><strong lang="en">{{ m.name }}</strong><Rich :blocks="m.how" /></li></ul>
+      <details class="rs-fold">
+        <summary><span class="rs-fold-names" lang="en">{{ metricNames }}</span><span class="rs-fold-act" :data-open="t('paperStudy.show')" :data-close="t('paperStudy.hide')" /></summary>
+        <ul class="rs-items"><li v-for="(m, index) in s.metrics" :key="index"><strong lang="en">{{ m.name }}</strong><Rich :blocks="m.how" /></li></ul>
+      </details>
     </template>
     <template v-if="s.ablations.length">
       <h3>{{ t('paperStudy.ablations') }}</h3>
@@ -182,6 +192,14 @@ const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.
 .rs-wrap { overflow-wrap: anywhere; }
 .rs-better { display: block; color: var(--muted); font-size: 12.5px; line-height: 18px; }
 .rs-win { font-weight: 600; }
+.rs-fold > summary { display: flex; align-items: baseline; gap: 12px; list-style: none; cursor: pointer; font-size: 14.5px; line-height: 23px; }
+.rs-fold > summary::-webkit-details-marker { display: none; }
+.rs-fold-names { min-inline-size: 0; overflow-wrap: anywhere; }
+.rs-fold-act { flex: none; color: var(--muted); font-size: 13px; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
+.rs-fold-act::before { content: attr(data-open); }
+.rs-fold[open] > summary .rs-fold-act::before { content: attr(data-close); }
+.rs-fold[open] > summary { margin-block-end: 10px; }
+.rs-fold > summary:hover .rs-fold-act { color: var(--ink); }
 .rs-score + .rs-score { margin-block-start: 14px; }
 .rs-score-label { margin-block-end: 6px !important; color: var(--muted); font-size: 13px; line-height: 20px; }
 .rs-table th .rs-better { font-weight: 400; }

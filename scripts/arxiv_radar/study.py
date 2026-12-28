@@ -855,7 +855,7 @@ def instructions(paper_type: str, source: str) -> str:
     else:
         results = '  "results": [  // the headline numbers: the paper\'s method against the strongest baseline, from the main results table\n    {{"table": "the table\'s label (Table 2)", "dataset": "as the paper names it", "metric": "as the paper names it",\n      "better": "higher" or "lower" (which way this metric improves: "higher" for accuracy or Sharpe, "lower" for MSE or Brier),\n      "ours": "the paper\'s method\'s number, as printed",\n      "baseline": "the strongest baseline: of all the compared methods in that table, the one with the best number on this metric\n                   and data set. A baseline is another method, not the paper\'s own method run with another model or setting.\n                   When methods are the table\'s columns and models or data sets its rows, compare the columns on the row of ours",\n      "baseline_value": "its number, as printed"}}\n  ],\n'
     results = results.replace("{{", "{").replace("}}", "}")
-    return f"""You read one AI x finance paper from arXiv, in full, and write down what it does, the way a quantitative researcher wants
+    return f"""You read one AI x finance paper, in full, and write down what it does, the way a quantitative researcher wants
 to know before deciding to reproduce or build on it. Be specific and complete: there is no length limit. Every Chinese text
 is plain written Chinese a finance student understands at first reading; technical terms keep their English name in
 brackets the first time (注意力机制（attention）). The paper is a "{paper_type}" paper.{pdf_note}

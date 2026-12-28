@@ -79,3 +79,13 @@ test('empirical papers: their findings move from the method to the experiments',
   assert.equal(view.findings[0].name, '发现')
   assert.equal(studyView(ENTRY, 'zh', tex).findings.length, 0)
 })
+
+test('loadStudy: several files make one map; DOI papers are filed under a key', async () => {
+  const { studyKey } = await import('../arxiv_study.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'study-'))
+  writeFileSync(join(dir, 'a.json'), JSON.stringify({ '2601.00001': ENTRY }))
+  writeFileSync(join(dir, 'b.json'), JSON.stringify({ [studyKey('doi:10.1609/aaai.v40i30.39730')]: ENTRY }))
+  const map = loadStudy([join(dir, 'a.json'), join(dir, 'b.json'), join(dir, 'none.json')])
+  assert.equal(map.size, 2)
+  assert.ok(map.get('doi_10.1609_aaai.v40i30.39730'))
+})
