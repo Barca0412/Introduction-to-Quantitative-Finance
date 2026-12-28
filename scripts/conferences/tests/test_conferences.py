@@ -253,6 +253,15 @@ class AgentBatches(unittest.TestCase):
 
 
 class Dashboard(unittest.TestCase):
+    def test_sessions_sharing_a_name(self):
+        rows = [{"id": "a", "session": "公司金融与治理", "session_id": "15"}, {"id": "b", "session": "公司金融与治理", "session_id": "21"},
+                {"id": "c", "session": "公司金融与治理", "session_id": "21"}, {"id": "d", "session": "资产定价", "session_id": "3"},
+                {"id": "e", "session": ""}]
+        groups = site_data._by_session(rows)
+        self.assertEqual(sorted(len(v) for v in groups.values()), [1, 1, 2])
+        self.assertEqual(sorted(site_data._session_names(groups).values()),
+                         ["公司金融与治理（分会场 15）", "公司金融与治理（分会场 21）", "资产定价"])
+
     def test_counts(self):
         def paper(pid, year, orgs, ai=False, doms=("asset-pricing",), keep=True, session="S1"):
             return {"id": pid, "src": "afa", "year": year, "date": f"{year}-01-05", "title": pid, "url": "u" + pid, "session": session,
