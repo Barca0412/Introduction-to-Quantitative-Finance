@@ -5,7 +5,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { skillsLiveAt, countdownParts } from './skillsSoon.mjs'
-defineProps({ heading: { type: String, default: 'h2' }, title: String })
+defineProps({ heading: { type: String, default: 'h2' }, title: String, text: String })
 const { pick } = useI18n()
 const state = ref('wait')   // 'wait' 还没挂载 | 'count' 倒计时 | 'due' 时间到了
 const left = ref(null)
@@ -23,7 +23,7 @@ const two = (n) => String(n).padStart(2, '0')
 <template>
   <section class="soon" aria-live="off">
     <component :is="heading" class="soon-title">{{ title || pick('研究技能与点数', 'Research skills and points') }}<span class="soon-tag">{{ state === 'due' ? pick('即将上线', 'Opening soon') : pick('待上线', 'Not open yet') }}</span></component>
-    <p class="soon-text">{{ pick('新版 Agent 接入正在做上线前的检查。上线后可以在这里选择研究技能、查看点数余额和已接入的客户端。', 'The new Agent connection is in its final checks. Once it opens, you can choose research skills here and see your points and connected clients.') }}</p>
+    <p class="soon-text">{{ text || pick('新版 Agent 接入正在做上线前的检查。上线后可以在这里选择研究技能、查看点数余额和已接入的客户端。', 'The new Agent connection is in its final checks. Once it opens, you can choose research skills here and see your points and connected clients.') }}</p>
     <p v-if="state === 'count'" class="soon-count">
       <span>{{ pick('距上线', 'Opens in') }}</span>
       <b>{{ left.days }}</b><i>{{ pick('天', left.days === 1 ? 'day' : 'days') }}</i>

@@ -168,7 +168,7 @@ export const SHOWCASE = {
     },
     // While the new MCP service is held back (mcpSoon): what replaces the lines that say "sign in now".
     soon: {
-      block: '新版 Agent 接入', stripLabel: '新版可查询的资料',
+      block: '新版 Agent 接入', blockText: '新版正在做上线前的检查。上线后需要登录，可查的资料更多，还能按研究方向选用研究技能。下面的当前版本现在照常可用。', stripLabel: '新版可查询的资料',
       title: '新版连上以后有什么不一样',
       testNote: '测试用的是即将上线的新版。',
       points: ['新版上线后，登录即送 1000 点', '，用在上面这些查询上。'],
@@ -288,7 +288,7 @@ export const SHOWCASE = {
       sep: ', ',
     },
     soon: {
-      block: 'New Agent Connection', stripLabel: 'What the new version searches',
+      block: 'New Agent Connection', blockText: 'The new version is in its final checks. It will require sign-in, search more sources, and let you choose research skills by area. The current version below keeps working as usual.', stripLabel: 'What the new version searches',
       title: 'What changes with the new version',
       testNote: 'The test used the new version that is about to open.',
       points: ['When the new version opens, signing in gives you 1,000 points', ' for the searches above.'],

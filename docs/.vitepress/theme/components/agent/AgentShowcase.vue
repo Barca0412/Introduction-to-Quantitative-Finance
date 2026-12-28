@@ -66,7 +66,7 @@ function vote() {
     </div>
   </header>
 
-  <SkillsSoon v-if="mcpSoon" class="soon-block" :title="c.soon.block" />
+  <SkillsSoon v-if="mcpSoon" class="soon-block" :title="c.soon.block" :text="c.soon.blockText" />
   <p v-if="mcpSoon" class="strip-label">{{ c.soon.stripLabel }}</p>
   <dl class="strip" :class="{ labelled: mcpSoon }">
     <div v-for="name in STRIP" :key="name"><dd>{{ n[name] }}</dd><dt>{{ c.strip[name] }}</dt></div>
