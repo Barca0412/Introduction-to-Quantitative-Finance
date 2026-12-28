@@ -100,4 +100,4 @@ def test_waits_while_a_new_model_opens(monkeypatch, tmp_path):
     _, go = serve(monkeypatch, [(404, '{"error":{"code":"ModelNotOpen"}}'), (200, json.dumps(ENGLISH))], english(1))
     rows = asyncio.run(go(tmp_path))
     summary = mc.summarise("coze", rows)["jobs"]["english"]
-    assert rows[0]["ok"] and (summary["requests"], summary["not_open"], summary["request_errors"]) == (1, 1, 0)
+    assert rows[0]["ok"] and (summary["requests"], summary["not_reached"], summary["request_errors"]) == (1, 1, 0)

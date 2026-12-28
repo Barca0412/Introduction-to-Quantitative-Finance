@@ -87,10 +87,11 @@ class MeteredClient(LLMClient):
         for _ in range(NOT_OPEN_WAITS):
             try:
                 return await self._ask(upstream, messages)
-            except FatalLLMError as exc:
-                if "ModelNotOpen" not in str(exc):
+            except (FatalLLMError, UpstreamServerError) as exc:
+                # Neither reached the model: not activated on that node yet, or no connection from this machine.
+                if "ModelNotOpen" not in str(exc) and not isinstance(exc.__cause__, aiohttp.ClientConnectorError):
                     raise
-                _calls.get()[-1]["not_open"] = True
+                _calls.get()[-1]["not_reached"] = True
                 await asyncio.sleep(NOT_OPEN_SECONDS)
         return await self._ask(upstream, messages)
 
@@ -263,13 +264,13 @@ def summarise(run: str, rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         if not mine:
             continue
         every = [c for r in mine for c in r["calls"]]
-        calls = [c for c in every if not c.get("not_open")]   # the account's state, not the model's
+        calls = [c for c in every if not c.get("not_reached")]   # says nothing about the model
         good = [c for c in calls if "usage" in c]
         seconds = sorted(c["seconds"] for c in good)
         out["jobs"][job] = {
             "items": len(mine), "ok": sum(r["ok"] for r in mine),
             "first_try": sum(r["ok"] and r["tries"] == 1 for r in mine),
-            "requests": len(calls), "not_open": len(every) - len(calls), "request_errors": len(calls) - len(good),
+            "requests": len(calls), "not_reached": len(every) - len(calls), "request_errors": len(calls) - len(good),
             "prompt_tokens": sum(c["usage"].get("prompt_tokens") or 0 for c in good),
             "cached_tokens": sum((c["usage"].get("prompt_tokens_details") or {}).get("cached_tokens") or 0 for c in good),
             "completion_tokens": sum(c["usage"].get("completion_tokens") or 0 for c in good),

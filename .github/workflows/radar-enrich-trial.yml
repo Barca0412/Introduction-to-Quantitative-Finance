@@ -48,6 +48,15 @@ jobs:
       - name: Restore collected news
         run: python -m scripts.news.release restore
 
+      - name: Can this machine reach Ark?
+        # Some runners cannot connect at all; stop before asking anything, and start that run again.
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' https://ark.cn-beijing.volces.com/api/v3/models || true)
+            echo "try $i: HTTP $code"; [ "$code" != "000" ] && exit 0; sleep 10
+          done
+          exit 1
+
       - name: Ask the model
         env:
           ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
