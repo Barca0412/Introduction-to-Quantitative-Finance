@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalPaths, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
 import { packTags, unpackTags } from '../../../docs/.vitepress/theme/components/library/mathTags.mjs'
-import { abstractOf, authorsOf, fileSize, filesOf, fullData, journalSitePath, journalSlugOfPath, journalView, relatedPapers, richBlocks, studyOf } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { abstractOf, authorsOf, fileSize, filesOf, fullData, lineOf, journalSitePath, journalSlugOfPath, journalView, relatedPapers, richBlocks, studyOf } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 const SOURCES = [{ id: 'jf', name: 'Journal of Finance', name_en: 'Journal of Finance', group: 'overseas', count: 3 }, { id: 'jryj', name: '金融研究', name_en: 'Journal of Financial Research', group: 'domestic', count: 2 }]
@@ -212,6 +212,18 @@ test('the abstract on the page: translation then original in Chinese, the journa
   assert.equal(routes[1].abstract, null)
 })
 
+test('a sentence with symbols is typeset; sums of money are left as they are', () => {
+  const tex = (source) => `<m>${source}</m>`
+  for (const plain of ['Loans between $25,000 and $300,000 are kept', 'below $5), and prices ($10)–($20)', 'the $900 billion segment', '样本为 1,180 只债券', '']) assert.equal(lineOf(plain, tex), plain)
+  assert.deepEqual(lineOf('最优规模 $g^*$ 随 $D$ 上升 <b>', tex), { html: '最优规模 <m>g^*</m> 随 <m>D</m> 上升 &lt;b&gt;' })
+  assert.deepEqual(lineOf('Loans over $50 thousand with share $s_{kct}$ of $0.5$', tex), { html: 'Loans over $50 thousand with share <m>s_{kct}</m> of <m>0.5</m>' })
+  assert.deepEqual(lineOf('$2 \\times 3$ cells', tex), { html: '<m>2 \\times 3</m> cells' })
+  const data = { sample_zh: '若 $\\beta$ 为正', variables: [{ role: 'dependent', name_zh: '价格', symbol: '\\hat{P}_{kt}' }, { role: 'other', name_zh: '收益率', symbol: 'Tax_ratio_{it}' }, { role: 'other', name_zh: '规模', symbol: 'Size' }] }
+  const shown = fullData(data, 'zh', tex)
+  assert.deepEqual([shown.sample, ...shown.groups.flatMap((g) => g.items.map((i) => i.symbol))], [{ html: '若 <m>\\beta</m> 为正' }, { html: '<m>\\hat{P}_{\\mathit{kt}}</m>' }, { html: '<m>\\mathit{Tax\\_ratio}_{\\mathit{it}}</m>' }, 'Size'])
+  assert.equal(fullData(data, 'zh', () => { throw new Error('no') }).groups[0].items[0].symbol, '\\hat{P}_{kt}')
+})
+
 test('what a paper studies, its theory and its methods: read from the full text, shown on its page only', () => {
   const study = {
     question_zh: '绿色债券是否降低经营风险', question_en: 'Do green bonds lower operating risk?', object_zh: '沪深 A 股上市公司', object_en: 'A-share listed firms',
@@ -232,6 +244,15 @@ test('what a paper studies, its theory and its methods: read from the full text,
   const en = studyOf({ study }, 'en')
   assert.deepEqual([en.question, en.theories[1].coined, en.hypotheses[0].text, en.contributions[0]], ['Do green bonds lower operating risk?', false, 'Issuing green bonds lowers operating risk', 'Extends work on the consequences of green bonds'])
   assert.deepEqual([en.steps[0].items[0].name, en.steps[0].items[0].how], ['Staggered DID', [{ html: 'Firm and year fixed effects' }]])
+  assert.deepEqual([zh.version, zh.differs], [null, ''])
+  // An overseas paper: which version was read, and the names as the paper writes them beside their translations.
+  const foreign = { ...study, version: { kind: 'working', dated: 'October 2, 2024' }, differs_zh: '样本不同', differs_en: 'Another sample' }
+  const overseas = studyOf({ study: foreign }, 'zh')
+  assert.deepEqual([overseas.version, overseas.differs, overseas.theories[1].coined], [{ kind: 'working', dated: 'October 2, 2024', uncompared: false }, '样本不同', false])
+  assert.equal(studyOf({ study: { ...study, version: { kind: 'working', uncompared: true } } }, 'zh').version.uncompared, true)
+  const data = { sample_zh: '债券', sample_en: 'Bonds', variables: [{ role: 'dependent', name_zh: '经营风险', name_en: 'Operating risk', named: 'model' }, { role: 'other', name_zh: '净资产收益率', name_en: 'ROE', symbol: 'ROE' }], study: foreign }
+  assert.deepEqual(fullData(data, 'zh').groups.map((g) => [g.items[0].original, g.items[0].coined]), [['Operating risk', false], [undefined, false]])
+  assert.equal(fullData(data, 'en').groups[0].items[0].original, undefined)
   assert.equal(studyOf({ sample_zh: '样本' }, 'zh'), null)
   assert.equal(studyOf(undefined, 'zh'), null)
 

@@ -112,7 +112,8 @@ DETAIL_KEYS = ("sample_zh", "sample_en", "period_zh", "period_en", "filters_zh",
 # item["study_full"]); shown on the paper's own page only.
 STUDY_VERSION = 2
 STUDY_KEYS = ("question_zh", "question_en", "object_zh", "object_en", "theories", "model_zh", "model_en", "hypotheses",
-              "contributions_zh", "contributions_en", "methods")
+              "contributions_zh", "contributions_en", "methods",
+              "version", "differs_zh", "differs_en")  # the last three: of overseas papers, which version was read
 
 
 def study(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
