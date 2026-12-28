@@ -10,9 +10,9 @@ import { fileURLToPath } from 'node:url'
 import { isEntry } from '../entry.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
-export const DEPLOY = ['install.sh', 'finpaperradar.service', 'finpaperradar-register.service', 'README.md', 'nginx/log.conf', 'nginx/locations.conf', 'nginx/proxy.conf'].map(f => 'agent/deploy/' + f)
-/** The commands the package carries. register.mjs runs only beside the login service (see README). */
-export const ENTRIES = ['agent/server.mjs', 'agent/usage.mjs', 'agent/register.mjs']
+export const DEPLOY = ['install.sh', 'finpaperradar.service', 'finpaperradar-register.service', 'finpaperradar-account.service', 'README.md', 'nginx/log.conf', 'nginx/locations.conf', 'nginx/proxy.conf'].map(f => 'agent/deploy/' + f)
+/** The commands the package carries. register.mjs and account.mjs run only beside the login service (see README). */
+export const ENTRIES = ['agent/server.mjs', 'agent/usage.mjs', 'agent/register.mjs', 'agent/account.mjs']
 
 /** The files the program imports from this repository, starting from its two commands. */
 export function sources(entries) {

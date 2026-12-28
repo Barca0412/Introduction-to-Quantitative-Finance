@@ -1,0 +1,29 @@
+# Sign-in for the website's own pages (agent/account.mjs).
+# Runs only on the server that runs the login service. Not installed by install.sh:
+# copy it to /etc/systemd/system/, replace @NODE@ with the path of node, see README.
+[Unit]
+Description=quant.hfthnu.com site sign-in beside the login service (127.0.0.1:8734)
+After=network.target
+
+[Service]
+# A user of its own that exists only while the service runs, and a folder only it can read.
+DynamicUser=yes
+StateDirectory=finpaperradar-account
+WorkingDirectory=/opt/finpaperradar/current
+ExecStart=@NODE@ agent/account.mjs --port 8734
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+# The key that signs sessions is made here on first start and never leaves this folder.
+Environment=FPR_ACCOUNT_STATE_DIR=/var/lib/finpaperradar-account
+# The login service's management secret: the same file the registration service reads (root, mode 600).
+EnvironmentFile=/etc/finpaperradar/register.env
+# What is particular to this service (FPR_ACCOUNT_URL and the optional settings). No secrets.
+EnvironmentFile=/etc/finpaperradar/account.env
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
