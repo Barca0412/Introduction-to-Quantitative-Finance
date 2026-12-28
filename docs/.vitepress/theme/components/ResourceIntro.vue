@@ -4,13 +4,14 @@
 import { useData } from 'vitepress'
 import ResourceOutline from './ResourceOutline.vue'
 import { useI18n } from '../i18n/index.js'
+import BackLink from './BackLink.vue'
 const { frontmatter } = useData()
 const { t, link } = useI18n()
 </script>
 
 <template>
   <header class="resource-intro">
-    <nav class="resource-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/')">{{ t('site.navHome') }}</a></nav>
+    <BackLink :to="link('/tutorials/')" />
     <h1>{{ frontmatter.title }}</h1>
     <p v-if="frontmatter.lead || frontmatter.description" class="read-lead">{{ frontmatter.lead || frontmatter.description }}</p>
     <ResourceOutline inline />

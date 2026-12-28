@@ -146,7 +146,7 @@ mjx-container { max-width:100%; overflow-x:auto; overflow-y:hidden; }
 .lecture-page .VPDoc .content { padding-right:0 !important; }
 .lecture-page .vp-doc { font-family:"Source Serif 4","Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif; font-size:16px; line-height:1.85; text-align:justify; text-justify:inter-character; }
 .lecture-page .vp-doc :is(h2,h3,h4,h5,th,figcaption,blockquote,pre,.custom-block) { font-family:var(--font); text-align:start; }
-.lecture-page .vp-doc h2 { font-size:22px; border-left:4px solid var(--ink); padding-left:14px; line-height:1.25; }
+.lecture-page .vp-doc h2 { font-size:22px; line-height:1.25; }
 .lecture-page .vp-doc h3 { font-size:18px; }
 .lecture-page .vp-doc h4 { font-size:16px; }
 .lecture-page .vp-doc p,.lecture-page .vp-doc li { line-height:1.85; }

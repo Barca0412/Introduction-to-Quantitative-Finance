@@ -7,11 +7,12 @@
 // full text the question and object, the theory and hypotheses, the methods, the sample, the
 // variables and the sources; never the full text.
 // Layout and styles are those of the research map's paper page (papers/paperPage.css).
-import { SECTIONS } from '../../sections.mjs'
 import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import 'katex/dist/katex.min.css'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
+import BackLink from '../BackLink.vue'
 import { journalSitePath } from './journalPaper.mjs'
 import { unpackTags } from './mathTags.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
@@ -156,7 +157,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (frame) cancelAnimationFrame(frame) })
 // 第一级是“研究”栏目（12-22 起不再有“研报库”）
-const researchHref = SECTIONS.find((x) => x.id === 'research').href
 </script>
 
 <template>
@@ -171,12 +171,12 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
         </li>
       </ol>
     </nav>
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('site.secJournal') }}</a></nav>
+    <BackLink :to="list" />
     <p class="pp-meta pp-meta-row"><a class="pp-journal" :href="`${list}?inst=${paper.journalId}`" :title="t('resources.jpJournalLink', { name: paper.journal })">{{ paper.journal }}</a><span>{{ date }}</span><span v-if="paper.ai" class="pp-core">{{ t('resources.jpAi') }}</span></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <SaveReading :title="paper.title" />
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ orgLabel(person.org, isZh) }}</small></li></ul>
     <p v-else-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span><template v-for="(name, index) in paper.authors" :key="index"><template v-if="index">{{ sep }}</template><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template></p>
 
     <section class="pp-summary" aria-labelledby="pp-summary-h">

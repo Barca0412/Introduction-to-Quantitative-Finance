@@ -194,16 +194,18 @@ export function opensourceCatalog(file = join(ROOT, 'data', 'library', 'opensour
 
 /**
  * The reproduction code, one entry per strategy folder, for the code page (CodeViewer):
- * { dir, strategy, section, source, reports, papers, files: [{ p, s }] } with p the path inside
- * the folder and s the size in bytes.
+ * { dir, strategy, section, source, reports, papers, files: [{ p, s }], reportTitles } with p the path inside
+ * the folder and s the size in bytes. reportTitles: { 报告路径: 标题 }，代码页不用再下整份研报目录（12-28 提速）。
  */
 export function codeIndex() {
  const sizes = new Map(loadExternal().map(e => [e.path, e.size]))
+ const titles = new Map(reportCatalog().items.map(it => [it.p, it.t]))
  const files = libraryFiles(CODE_ROOT)
  const size = (p) => sizes.get(p) ?? (() => { try { return statSync(join(ROOT, ...p.split('/'))).size } catch { return 0 } })()
  return reproList().filter(it => it.code).map(it => {
   const dir = it.code.replace(/\/$/, '') + '/'
   return { dir: it.code.replace(/\/$/, ''), strategy: it.strategy, section: it.section, source: it.sourceUrl, reports: it.reports, papers: it.papers,
+   reportTitles: Object.fromEntries((it.reports || []).filter(p => titles.has(p)).map(p => [p, titles.get(p)])),
    files: files.filter(p => p.startsWith(dir)).map(p => ({ p: p.slice(dir.length), s: size(p) })) }
  })
 }

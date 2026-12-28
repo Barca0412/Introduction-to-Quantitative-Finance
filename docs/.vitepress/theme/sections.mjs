@@ -60,7 +60,8 @@ const ITEM_MATCH = {
   '/arxiv/': /^\/arxiv(?:\/|$)/,
   '/news/': /^\/(?:news|weekly)(?:\/|$)/,
   '/library/papers': /^\/library\/(?:papers|paper|author)(?:\/|$)/,
-  '/library/conferences': /^\/library\/(?:conferences|session)(?:\/|$)/,
+  // 全景图里的论文页 /paper/… 也亮「会议论文」（12-28）
+  '/library/conferences': /^\/(?:library\/(?:conferences|session)|paper)(?:\/|$)/,
   '/library/': /^\/library\/(?:(?:code|read|reports)\/?)?$/,
   '/tutorials/': /^\/(?:tutorials|wiki|resources)(?:\/|$)/,
 }

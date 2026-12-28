@@ -498,7 +498,6 @@ export default {
     rcClear: '清除筛选',
     rcNone: '没有符合条件的研报。换个关键词，或者清除筛选。',
     rcNoDate: '文件名没写日期',
-    rcFolder: '在 GitHub 打开目录',
     rcOtherSeries: '其他',
   },
   en: {
@@ -987,7 +986,6 @@ export default {
     rcClear: 'Clear filters',
     rcNone: 'No reports match. Try another word, or clear the filters.',
     rcNoDate: 'No date in the file name',
-    rcFolder: 'Open the folder on GitHub',
     rcOtherSeries: 'other reports',
   },
 }

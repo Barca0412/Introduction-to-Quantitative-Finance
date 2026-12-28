@@ -7,6 +7,7 @@ import { useData, withBase } from 'vitepress'
 import { data as snapshot } from '../../radarSnapshot.data.js'
 import { data as months } from '../../radarArchive.data.js'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { paperSitePath } from './paperLinks.mjs'
 import { archiveTitle, monthName } from './archiveText.mjs'
 import { auth, loadAuth, signedIn } from '../../auth.js'
@@ -38,7 +39,7 @@ const yearOnly = computed(() => month.value?.id.endsWith('-01') && month.value.p
 
 <template>
   <article class="page archive">
-    <nav class="ar-crumbs" :aria-label="t('paperPage.crumbsLabel')"><a :href="link('/arxiv/')">{{ t('paperPage.crumbRadar') }}</a><span aria-hidden="true"> / </span><a :href="link('/arxiv/papers')">{{ t('paperPage.crumbPapers') }}</a><span aria-hidden="true"> / </span><a v-if="!props.list" :href="link('/arxiv/archive/')">{{ t('paperArchive.crumb') }}</a><span v-else>{{ t('paperArchive.crumb') }}</span></nav>
+    <BackLink v-if="!props.list" :to="link('/arxiv/archive/')" />
     <template v-if="props.list">
       <h1>{{ t('paperArchive.listTitle') }}</h1>
       <p ref="lead" class="ar-lead">{{ t('paperArchive.listLead') }}</p>

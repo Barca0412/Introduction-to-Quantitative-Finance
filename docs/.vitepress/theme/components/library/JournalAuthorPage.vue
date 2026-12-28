@@ -6,13 +6,13 @@
 // (scripts/site/author_pages.mjs), so the page is complete without JavaScript.
 // Who counts as one person is decided in scripts/journals/authors.py; the page says so in its note.
 // Layout and styles are those of the paper page (papers/paperPage.css).
-import { SECTIONS } from '../../sections.mjs'
 import { computed, ref } from 'vue'
 import LoginCut from '../auth/LoginCut.vue'
 import { beforeElement } from '../auth/cut.mjs'
 import { auth, signedIn } from '../../auth.js'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { journalSitePath } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 
@@ -24,7 +24,6 @@ const cut = () => beforeElement(root.value, details.value?.querySelector('.pp-se
 const { t, link, code, isZh } = useI18n()
 const author = computed(() => params.value?.journalAuthor || null)
 const list = computed(() => link('/library/papers'))
-const researchHref = SECTIONS.find((x) => x.id === 'research').href
 const zhText = (text) => /[㐀-鿿]/.test(text)
 const sep = computed(() => (isZh.value ? '、' : ', '))
 const paperHref = (slug) => withBase(journalSitePath(slug, code.value))
@@ -44,7 +43,7 @@ const groups = computed(() => {
 
 <template>
   <article v-if="author" ref="root" class="page paper-page author-page" :data-locale="code">
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('site.secJournal') }}</a></nav>
+    <BackLink :to="list" />
     <p class="pp-meta">{{ t('resources.jaKicker') }}</p>
     <h1 class="pp-title" :lang="zhText(author.name) ? 'zh' : 'en'">{{ author.name }}<span v-if="author.other" class="ja-other" :lang="zhText(author.other) ? 'zh' : 'en'">{{ author.other }}</span></h1>
     <ul v-if="author.orgs.length" class="ja-orgs" :aria-label="t('resources.jaOrgs')">

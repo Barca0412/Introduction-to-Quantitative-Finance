@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { auth, closeLogin, loadAuth, openLogin, entryPrompt, requireLogin, signIn, previewEnabled, accountEnabled, openAccount, findDemoUser, signOut } from '../../auth.js'
+import { auth, closeLogin, loadAuth, openLogin, signIn, previewEnabled, accountEnabled, openAccount, findDemoUser, signOut } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import LoginForm from './LoginForm.vue'
 import art from './note-black.svg'
@@ -11,14 +11,16 @@ const dialog = computed(() => auth.dialog)
 const phoneMode = computed(() => dialog.value?.mode === 'phone')
 const pageOpen = computed(() => dialog.value?.mode === 'login')
 const compact = computed(() => ['auto', 'prompt'].includes(dialog.value?.mode))
+// 点了按钮弹出的登录框，标题跟着场景走（用户 12-28 定）；其他情况用 LoginForm 的通用标题
+const promptTitle = computed(() => dialog.value?.mode === 'prompt' ? t(`auth.promptTitle_${dialog.value.reason}`) : undefined)
 const lead = computed(() => {
   if (dialog.value?.mode === 'prompt') return t(`auth.prompt_${dialog.value.reason}`)
   return t(compact.value ? 'auth.timerHint' : 'auth.emailHint')
 })
+// 换页时关掉上一页弹出的登录框。资讯单条和教程不再一进页面就弹框（用户 12-28 定）：
+// 正文照常显示，没登录时由页面里的 LoginCut 从正文上沿盖毛玻璃。
 function promptOnEntry() {
   if (auth.dialog?.mode === 'prompt' && auth.dialog.path !== location.pathname) closeLogin()
-  const reason = entryPrompt(path.value)
-  if (reason) requireLogin(reason)
 }
 watch(path, promptOnEntry, { flush: 'post' })
 const account = computed(() => dialog.value?.mode === 'account')
@@ -131,7 +133,7 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',onKey);restore()})
             <p class="lp-desc">{{t('auth.pageSub')}}<br>{{t('auth.pageDesc')}}</p>
             <img class="lp-art" :src="art" width="1280" height="682" alt="" />
           </div>
-          <div class="lp-side"><LoginForm ref="pageForm" tone="dark" heading-id="lg-title" :lead="lead" /></div>
+          <div class="lp-side"><LoginForm ref="pageForm" tone="dark" heading-id="lg-title" :title="promptTitle" :lead="lead" /></div>
         </div>
         <footer class="lp-foot" v-if="pageOpen">© 2026 {{ t('site.siteName') }}<span>{{t('auth.previewOnly')}}</span></footer>
       </div>

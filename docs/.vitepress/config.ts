@@ -666,7 +666,6 @@ export default defineConfig({
       const code = splitLocale(pageData.relativePath).locale.code
       pageData.title = archiveTitle(code, archive)
       pageData.description = archiveDescription(code, archive)
-      pageData.titleTemplate = ':title | FinPaperRadar'
       return
     }
     const topic = pageData.params?.topic
@@ -675,7 +674,7 @@ export default defineConfig({
       const seo = topicSeo(code, topic)
       pageData.title = seo.title
       pageData.description = seo.description
-      pageData.titleTemplate = seo.suffix ? ':title | FinPaperRadar' : false
+      if (!seo.suffix) pageData.titleTemplate = false
       return
     }
     const libraryPaper = pageData.params?.libraryPaper
@@ -699,7 +698,6 @@ export default defineConfig({
     if (!paper) return
     pageData.title = paper.title
     pageData.description = pageData.params!.description
-    pageData.titleTemplate = ':title | FinPaperRadar'
   },
   // One 404.html serves every language (the server has a single error page): name it in both.
   transformHtml(code, id, { pageData }) {
@@ -982,6 +980,7 @@ export default defineConfig({
         publisher: { '@id': `${SITE}#org` },
         isBasedOn: report(story.origin),
         ...(story.reports.length ? { citation: story.reports.map(report) } : {}),
+        ...lockedParts('.iqf-locked'),
       })
     }
     // An author's page: a profile page about a person, with the institutions the papers name.

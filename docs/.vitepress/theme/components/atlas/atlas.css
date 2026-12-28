@@ -3,11 +3,11 @@
 .atlas {
   --lane-pricing: #1f7a4d; --lane-quant: #ad8200; --lane-agent: #d6336c; --lane-text: #8540b8; --lane-credit: #8a3819;
   --on-pricing: #fff; --on-quant: #0d2a1c; --on-agent: #fff; --on-text: #fff; --on-credit: #fff;
-  padding-block: clamp(28px, 5vw, 72px) 96px;
+  padding-block: clamp(20px, 3vw, 43px) 96px; /* 离二级导航栏近一些，12-28 降到原来的六成 */
 }
 .dark .atlas {
   --lane-pricing: #2e9463; --lane-quant: #be9416; --lane-agent: #ea6a93; --lane-text: #a56ad6; --lane-credit: #a8471b;
-  --on-pricing: #10251b; --on-quant: #10251b; --on-agent: #10251b; --on-text: #10251b; --on-credit: #fff;
+  --on-pricing: #0b0b0c; --on-quant: #0b0b0c; --on-agent: #0b0b0c; --on-text: #0b0b0c; --on-credit: #fff;
 }
 .atlas [data-lane="pricing"] { --lane: var(--lane-pricing); --on: var(--on-pricing); }
 .atlas [data-lane="quant"] { --lane: var(--lane-quant); --on: var(--on-quant); }

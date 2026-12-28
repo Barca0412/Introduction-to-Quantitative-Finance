@@ -4,14 +4,17 @@
 // Built at build time from data/news/site.json; the page is complete without JavaScript
 // (the day and kind filters only hide stories).
 import { computed, onMounted, ref } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { requireLogin, gateLink, signedIn } from '../../auth.js'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import { useData } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { openSubscribe } from '../../subscribe.js'
 import { data as allNews } from '../../news.data.js'
 import NewsDash from './NewsDash.vue'
 import NewsRow from './NewsRow.vue'
-import RssCard from './RssCard.vue'
-import { NEWS_KINDS, kindName, newsFeedPath, newsRange, newsWeekNo } from './newsText.mjs'
+import { NEWS_KINDS, kindName, newsRange, newsWeekNo } from './newsText.mjs'
 import { data as soonDeadlines } from '../../eventsSoon.data.js'
 import { moments, startDay, upcoming, countdown } from '../events/events.mjs'
 import './news.css'
@@ -22,7 +25,6 @@ const { t, link, code, fmt } = useI18n()
 const index = computed(() => allNews[code.value] || allNews.zh || { days: [], weeks: [], groups: [] })
 const week = computed(() => (props.list ? index.value.current : params.value?.news) || null)
 const weekHref = (id) => link(`/news/${id}/`)
-const feed = computed(() => withBase(newsFeedPath(code.value)))
 // The English radar has a page per week; otherwise the paper list filtered to that week.
 const radarHref = (w) => (code.value !== 'zh' && w.radar ? link(`/arxiv/weekly/${w.id}/`) : `${link('/arxiv/papers')}?range=week&date=${w.from}`)
 
@@ -52,8 +54,9 @@ const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, no
 </script>
 
 <template>
-  <div class="page news">
-    <nav v-if="!props.list && week" class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><span>{{ t('news.issueCrumb', { n: newsWeekNo(week).no }) }}</span></nav>
+  <div ref="root" class="page news">
+    <LoginCut v-if="!props.list && week" :target="root" :cut="weekCut" :title="t('auth.promptTitle_newsWeek')" :lead="t('auth.prompt_newsWeek')" />
+    <BackLink v-if="!props.list && week" :to="link('/news/')" />
 
     <!-- head: title, lead and actions on the left; this week at a glance on the right -->
     <section class="nw-hero">
@@ -69,8 +72,7 @@ const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, no
         </template>
         <div class="nw-actions">
           <button type="button" class="btn btn-accent" @click="openSubscribe('news')">{{ t('news.subscribe') }}</button>
-          <RssCard :feed="feed" />
-          <a class="text-link" :href="props.list ? '#issues' : link('/news/')">{{ props.list ? t('news.issuesLink') : t('news.allIssues') }}</a>
+          <a v-if="!props.list" class="text-link" :href="link('/news/')">{{ t('news.allIssues') }}</a>
         </div>
         <section v-if="props.list && deadlines.length" class="nw-deadlines" aria-labelledby="nw-dl">
           <h2 id="nw-dl"><span>{{ t('news.deadlinesTitle') }}</span><a :href="link('/events/')">{{ t('news.deadlinesAll') }} →</a></h2>

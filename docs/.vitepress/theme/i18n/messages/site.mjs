@@ -87,6 +87,7 @@ export default {
     radarPeople: '论文作者与机构',
     radarAbout: '说明',
     crumbsLabel: '位置',
+    back: '返回',
     fullData: '完整数据：',
   },
   en: {
@@ -172,6 +173,7 @@ export default {
     radarPeople: 'Paper authors & institutions',
     radarAbout: 'About',
     crumbsLabel: 'Breadcrumb',
+    back: 'Back',
     fullData: 'Full data: ',
   },
 }

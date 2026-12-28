@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as summaries } from '../../radarTopics.data.js'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { paperSitePath } from './paperLinks.mjs'
 
 const props = defineProps({ list: Boolean })
@@ -32,7 +33,7 @@ const where = (f) => Object.entries(f.where).map(([k, v]) => `${k} ${v}`).join('
 
 <template>
   <article class="page topic">
-    <nav class="tp-crumbs" :aria-label="t('paperPage.crumbsLabel')"><a :href="link('/arxiv/')">{{ t('paperPage.crumbRadar') }}</a><span aria-hidden="true"> / </span><a v-if="!props.list" :href="link('/arxiv/topic/')">{{ t('topicPage.crumb') }}</a><span v-else>{{ t('topicPage.crumb') }}</span></nav>
+    <BackLink v-if="!props.list" :to="link('/arxiv/topic/')" />
 
     <template v-if="props.list">
       <h1>{{ t('topicPage.listTitle') }}</h1>

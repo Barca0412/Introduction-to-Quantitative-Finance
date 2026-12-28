@@ -19,6 +19,7 @@ const { t, link, fmt, code, isZh } = useI18n()
 // 登录墙样稿（用户 12-27 定）：没登录打开论文列表，列表照常显示在后面，从雷达标签页下面盖一层半透明毛玻璃，
 // 正中是登录表单（LoginCover）；标题和雷达标签页露在外面还能点。单篇论文页不锁。
 const listTitle = ref(null)
+const toolbar = ref(null) // 没登录时工具栏也露出来（看得到怎么搜、怎么筛），遮罩从它下沿盖起
 const locked = computed(() => auth.ready && !signedIn.value)
 
 const manifest = shallowRef(null)
@@ -365,8 +366,8 @@ onBeforeUnmount(() => {
         <button type="button" :aria-pressed="state.sort === 'rel'" @click="state.sort = 'rel'">{{ t('papers.sortRelevance') }}</button>
       </div>
     </div>
-    <LoginCover v-if="locked" :below="listTitle" :title="t('auth.coverPapersTitle')" :lead="coverLead" />
-    <div class="rp-toolbar" :inert="locked || undefined">
+    <LoginCover v-if="locked" :below="toolbar" :keep="listTitle" :title="t('auth.coverPapersTitle')" :lead="coverLead" />
+    <div ref="toolbar" class="rp-toolbar" :inert="locked || undefined">
       <form class="rp-search" role="search" @submit.prevent="state.mode === 'sem' && runSemantic()">
         <label class="rp-vh" for="radar-paper-query">{{ t('papers.searchLabel') }}</label>
         <input id="radar-paper-query" v-model="state.query" type="search" autocomplete="off" :placeholder="state.mode === 'sem' ? t('papers.searchPlaceholderSem') : t('papers.searchPlaceholderKw')">

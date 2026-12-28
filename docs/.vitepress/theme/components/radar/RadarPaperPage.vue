@@ -5,23 +5,30 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
+import BackLink from '../BackLink.vue'
 import { auth, loadAuth, previewEnabled, signedIn } from '../../auth.js'
 import RadarStudy from './RadarStudy.vue'
 import SaveReading from '../auth/SaveReading.vue'
-import LoginCover from '../auth/LoginCover.vue'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
 import { paperReaderPath, paperSitePath } from './paperLinks.mjs'
 import { entityUrl, zhDate } from './sectionData.js'
 
-const { params } = useData()
+const { params, page } = useData()
 const { t, link, code, isZh } = useI18n()
 const paper = computed(() => params.value?.paper || null)
-// 登录墙样稿（用户 12-27 定）：没登录时只露出标题、作者和机构，从一句话总结起盖毛玻璃登录
-// （900 高的屏幕放不下总结加登录框）。只在浏览器里盖，HTML 里全文照旧，搜索引擎能收录。
-const titleEl = ref(null)
-const authorsEl = ref(null)
-const placesEl = ref(null)
-const headEl = computed(() => placesEl.value || authorsEl.value || titleEl.value)
+// 登录墙（用户 12-28 定）：没登录时露出标题、作者、机构和一句话总结，再露出「要点」标题，
+// 从第一条要点起渐渐盖毛玻璃（LoginCut，页面照常能滚，矮屏和手机也放得下登录框）。
+// 有原文拆解的论文没有要点，就露出「任务与数据」标题，从「研究问题」起盖；两样都没有就从按钮那行起盖。
+// 只在浏览器里盖，HTML 里全文照旧，搜索引擎能收录。
+const pageEl = ref(null)
 const locked = computed(() => auth.ready && !signedIn.value)
+const cutAt = () => {
+  const el = pageEl.value
+  const at = el?.querySelector('.pp-points, .pp-study .rs-kvs, .pp-actions')
+  return beforeElement(el, at)
+}
 onMounted(loadAuth)
 // Only the local review loads Claude's in-progress full-text view. Keep published
 // points as the fallback and cancel the previous request on navigation or logout.
@@ -71,25 +78,26 @@ const readerHref = computed(() => (paper.value?.isArxiv && paperReaderPath(paper
 // Names with a page on the radar link to it: the author's or institution's papers.
 const named = (names, pages, kind) => names.map((name, i) => ({ name, href: entityUrl(kind, pages?.[i] || '', code.value) }))
 const authorLinks = computed(() => named(paper.value?.authors || [], paper.value?.authorPages, 'author'))
-const institutionLinks = computed(() => named(paper.value?.institutions || [], paper.value?.institutionPages, 'institution'))
+const institutionLinks = computed(() => named((paper.value?.institutions || []).map((n) => orgLabel(n, isZh.value)), paper.value?.institutionPages, 'institution'))
 const authorHref = (group) => entityUrl('author', group.page, code.value)
 const topicHref = (topic) => link(`/arxiv/topic/${topic.id}/`)
 const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.value?.topics?.length))
 </script>
 
 <template>
-  <article v-if="paper" class="page paper-page" :data-locale="code">
-    <nav class="pp-crumbs" :aria-label="t('paperPage.crumbsLabel')"><a :href="link('/arxiv/')">{{ t('paperPage.crumbRadar') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="link('/arxiv/papers')">{{ t('paperPage.crumbPapers') }}</a></nav>
+  <article v-if="paper" ref="pageEl" class="page paper-page" :data-locale="code">
+    <BackLink :to="link(/\/paper\/nber-/.test(page.relativePath) ? '/arxiv/nber' : '/arxiv/papers')" />
     <p class="pp-meta">{{ date }}<template v-if="paper.isArxiv"> · arXiv {{ paper.id }}</template><template v-else-if="paper.venue?.name"> · {{ paper.venue.name }}</template><template v-if="paper.relevance === 3"> · <span class="pp-core">{{ paper.relevanceName }}</span></template></p>
-    <h1 ref="titleEl" class="pp-title" lang="en">{{ paper.title }}</h1>
+    <h1 class="pp-title" lang="en">{{ paper.title }}</h1>
     <SaveReading :title="paper.title" />
-    <p v-if="paper.authors.length" ref="authorsEl" class="pp-authors" lang="en"><span class="pp-vh">{{ t('paperPage.authorsTitle') }}: </span><template v-for="(author, index) in authorLinks" :key="index"><template v-if="index">, </template><a v-if="author.href" :href="author.href">{{ author.name }}</a><template v-else>{{ author.name }}</template></template><template v-if="paper.authorCount > paper.authors.length">{{ t('papers.authorsMore', { n: paper.authorCount }) }}</template></p>
-    <p v-if="paper.institutions.length" ref="placesEl" class="pp-institutions"><span class="pp-vh">{{ t('paperPage.institutionsTitle') }}: </span><template v-for="(place, index) in institutionLinks" :key="index"><template v-if="index"> · </template><a v-if="place.href" :href="place.href">{{ place.name }}</a><template v-else>{{ place.name }}</template></template></p>
+    <p v-if="paper.authors.length" class="pp-authors" lang="en"><span class="pp-vh">{{ t('paperPage.authorsTitle') }}: </span><template v-for="(author, index) in authorLinks" :key="index"><template v-if="index">, </template><a v-if="author.href" :href="author.href">{{ author.name }}</a><template v-else>{{ author.name }}</template></template><template v-if="paper.authorCount > paper.authors.length">{{ t('papers.authorsMore', { n: paper.authorCount }) }}</template></p>
+    <p v-if="paper.institutions.length" class="pp-institutions"><span class="pp-vh">{{ t('paperPage.institutionsTitle') }}: </span><template v-for="(place, index) in institutionLinks" :key="index"><template v-if="index"> · </template><a v-if="place.href" :href="place.href">{{ place.name }}</a><template v-else>{{ place.name }}</template></template></p>
 
     <!-- 被登录墙盖住的部分都带 iqf-locked（摘要是公开的 arXiv 原文，带 iqf-locked-open）：结构化标记里按这两个类名
-         告诉搜索引擎哪些要登录；scripts/site/ai_copies.mjs 给 AI 访问者的截断版删去 iqf-locked。 -->
-    <LoginCover v-if="locked" :below="headEl" :keep="titleEl" :title="t('auth.coverRadarPaperTitle')" :lead="t('auth.coverRadarPaperLead')" />
-    <section class="pp-summary iqf-locked" :inert="locked" aria-labelledby="pp-summary-h">
+         告诉搜索引擎哪些要登录；scripts/site/ai_copies.mjs 给 AI 访问者的截断版删去 iqf-locked。
+         一句话总结和「要点」标题露在墙外，所以不带。 -->
+    <LoginCut :target="pageEl" :cut="cutAt" :title="t('auth.coverRadarPaperTitle')" :lead="t('auth.coverRadarPaperLead')" />
+    <section class="pp-summary" aria-labelledby="pp-summary-h">
       <h2 id="pp-summary-h">{{ t('paperPage.summaryTitle') }}</h2>
       <p v-if="paper.summary" class="pp-tldr">{{ paper.summary }}</p>
       <template v-else-if="paper.abstract">
@@ -97,14 +105,14 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
       </template>
       <p v-else class="pp-tldr is-missing">{{ noSummary[0] }}<a v-if="paper.abs" :href="paper.abs" target="_blank" rel="noopener">{{ sourceName }}</a><template v-else>{{ sourceName }}</template>{{ noSummary[1] }}</p>
     </section>
-    <section v-if="paper.abstract" :inert="locked" class="pp-section iqf-locked-open" aria-labelledby="pp-abstract-h">
+    <section v-if="paper.abstract" class="pp-section iqf-locked-open" aria-labelledby="pp-abstract-h">
       <h2 id="pp-abstract-h">{{ t('paperPage.abstractTitle') }}</h2>
       <blockquote class="pp-abstract" lang="en" :cite="paper.abs">{{ paper.abstract }}</blockquote>
     </section>
     <div v-if="shownStudy" class="pp-study iqf-locked" :inert="locked"><RadarStudy :key="paper.id + code" :study="shownStudy" /></div>
-    <section v-if="paper.points.length" :inert="locked" class="pp-section iqf-locked" aria-labelledby="pp-points-h">
+    <section v-if="paper.points.length" class="pp-section" aria-labelledby="pp-points-h">
       <h2 id="pp-points-h">{{ t('paperPage.pointsTitle') }}</h2>
-      <dl class="pp-points"><div v-for="[key, value] in paper.points" :key="key"><dt>{{ t(`papers.point.${key}`) }}</dt><dd>{{ value }}</dd></div></dl>
+      <dl class="pp-points iqf-locked" :inert="locked"><div v-for="[key, value] in paper.points" :key="key"><dt>{{ t(`papers.point.${key}`) }}</dt><dd>{{ value }}</dd></div></dl>
     </section>
 
     <p class="pp-actions iqf-locked" :inert="locked">

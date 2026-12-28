@@ -8,9 +8,9 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { withBase } from 'vitepress'
 import 'katex/dist/katex.min.css'
 import { data as lib } from '../../library.data.js'
-import { data as reportIndex } from '../../libraryReports.data.js'
 import { data as codeIndex } from '../../libraryCode.data.js'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { codeQuery, filesHref, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import { escapeHtml, fileKind, parseCsv, renderCodeDocument } from './codeRender.mjs'
 import './code.css'
@@ -41,8 +41,8 @@ const fileUrl = (p) => withBase(filesHref(`${dir.value}/${p}`, '/'))
 const previewUrl = (p) => withBase('/code-previews/' + `${dir.value}/${p}`.split('/').map(encodeURIComponent).join('/') + '.json')
 let total = null // the whole file's code cells or lines, when only the preview was read
 const reports = computed(() => (entry.value?.reports || []).map((p) => {
-  const it = reportIndex.items.find((x) => x.p === p)
-  return { title: it ? it.t : p.split('/').pop().replace(/\.pdf$/i, ''), href: link('/library/read') + readerQuery(p) }
+  const title = entry.value.reportTitles?.[p]
+  return { title: title || p.split('/').pop().replace(/\.pdf$/i, ''), href: link('/library/read') + readerQuery(p) }
 }))
 const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 const current = computed(() => files.value.find((f) => f.p === file.value) || null)
@@ -190,6 +190,9 @@ async function open(p, { push = true } = {}) {
   if (k === 'image' || k === 'other') { state.value = 'ready'; return }
   if (f && f.s > SHOW_LIMIT) { state.value = 'big'; return }
   state.value = 'loading'
+  // 取文件的同时就去加载渲染库，不等文件下完再加载（12-28 提速）
+  const toolsReady = k === 'csv' ? null : loadTools()
+  toolsReady?.catch(() => {})
   try {
     let text = null
     if (accountMode === 'live' && !signedIn.value && (k === 'notebook' || k === 'code')) {
@@ -203,7 +206,7 @@ async function open(p, { push = true } = {}) {
     }
     if (request.signal.aborted) return
     if (k === 'csv') { csv.value = parseCsv(text, 200); state.value = 'ready'; return }
-    await loadTools()
+    await toolsReady
     if (request.signal.aborted) return
     source = text
     renderCurrent()
@@ -236,11 +239,7 @@ onMounted(() => {
 <template>
   <div class="content-view">
     <main class="page cv-page" id="main">
-      <nav class="crumbs" :aria-label="t('site.crumbsLabel')">
-        <a :href="link('/library/')">{{ t('site.secReports') }}</a>
-        <span aria-hidden="true"> / </span>
-        <a :href="link('/library/') + '?code=1'">{{ t('auth.reportsWithCode') }}</a>
-      </nav>
+      <BackLink :to="link('/library/') + '?code=1'" />
       <template v-if="entry">
         <header class="cv-head">
           <p class="cv-kicker"><i class="cv-dot" aria-hidden="true"></i>{{ t('resources.libReproCode') }}<template v-if="entry.section"> · <span :lang="zhLang(entry.section)">{{ entry.section }}</span></template></p>

@@ -54,7 +54,7 @@ const results = computed(() => {
 .nber :where(h1,h2,ol,p) { margin: 0; }
 .nber h1 { font-size: clamp(28px, 4vw, 38px); line-height: 1.25; }
 .nber p { max-inline-size: 62em; margin-block-start: 8px; line-height: 1.7; }
-.intro { max-inline-size: 72ch; }
+.nber .intro { max-inline-size: none; } /* 导语铺满正文栏 */
 .tools, .authors, .meta, .intro { color: var(--muted); }
 .tools { display: flex; align-items: center; gap: 16px; margin-block: 24px 16px; white-space: nowrap; }
 .tools input { flex: 1; min-inline-size: 0; background: var(--bg); color: var(--ink); border: 1px solid var(--control); border-radius: var(--radius); padding: 10px 16px; font: inherit; }

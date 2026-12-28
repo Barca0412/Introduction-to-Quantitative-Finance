@@ -2,6 +2,7 @@
 // /en/arxiv/faq: questions people ask about FinPaperRadar. The same text (radarFacts.mjs
 // faqEn) goes into this page's FAQPage data (config.ts), with numbers from this build's data.
 import { withBase } from 'vitepress'
+import BackLink from '../BackLink.vue'
 import { data as snapshot } from '../../radarSnapshot.data.js'
 import { faqEn } from './radarFacts.mjs'
 
@@ -12,7 +13,7 @@ const href = (url) => (url.startsWith('/') ? withBase(url) : url)
 
 <template>
   <article class="page faq">
-    <nav class="faq-crumbs" aria-label="Breadcrumb"><a :href="withBase('/en/arxiv/')">FinPaperRadar</a><span aria-hidden="true"> / </span><a :href="withBase('/en/arxiv/about')">About</a></nav>
+    <BackLink :to="withBase('/en/arxiv/about')" />
     <h1>FinPaperRadar: frequently asked questions</h1>
     <section v-for="(item, i) in items" :key="i" class="faq-item" :aria-labelledby="`faq-${i}`">
       <h2 :id="`faq-${i}`">{{ item.q }}</h2>

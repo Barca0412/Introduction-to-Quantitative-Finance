@@ -303,16 +303,19 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
         </div>
         <p v-else-if="isConf && isCs" class="rc-lead">{{ t('resources.ccLead', { n: research.cs?.venues || 14, from: research.cs?.from || '', to: research.cs?.to || '' }) }}</p>
         <p v-else class="rc-lead">{{ isConf ? t('resources.cfLead') : hasLatest ? M('LeadLatest') : T('Lead') }}</p>
-        <dl v-if="stats.length && !isScholars" class="rc-stats">
-          <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
-        </dl>
-        <div v-if="isConf && board && !isCs" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
-          <button type="button" :aria-pressed="confMode === 'board'" @click="confMode = 'board'">{{ t('resources.cfModeBoard') }}</button>
-          <button type="button" :aria-pressed="confMode === 'list'" @click="confMode = 'list'">{{ t('resources.cfModeList') }}</button>
-        </div>
-        <div v-if="hasLatest" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
-          <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ M('ModeLatest') }}</button>
-          <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ M('ModeLinks') }}</button>
+        <!-- 数字在左，看法切换（看板 / 列表、新论文 / 主题精选）在同一行右侧，窄屏换到下一行（用户 12-28 定） -->
+        <div v-if="(stats.length && !isScholars) || (isConf && board && !isCs) || hasLatest" class="rc-statbar">
+          <dl v-if="stats.length && !isScholars" class="rc-stats">
+            <div v-for="s in stats" :key="s.k"><dt>{{ s.k }}</dt><dd class="num"><span v-if="s.dot" class="rc-dot" aria-hidden="true"></span>{{ s.v }}</dd></div>
+          </dl>
+          <div v-if="isConf && board && !isCs" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
+            <button type="button" :aria-pressed="confMode === 'board'" @click="confMode = 'board'">{{ t('resources.cfModeBoard') }}</button>
+            <button type="button" :aria-pressed="confMode === 'list'" @click="confMode = 'list'">{{ t('resources.cfModeList') }}</button>
+          </div>
+          <div v-if="hasLatest" class="rc-seg rc-mode" role="group" :aria-label="t('resources.ocModeLabel')">
+            <button type="button" :aria-pressed="mode === 'latest'" @click="mode = 'latest'">{{ M('ModeLatest') }}</button>
+            <button type="button" :aria-pressed="mode === 'links'" @click="mode = 'links'">{{ M('ModeLinks') }}</button>
+          </div>
         </div>
       </header>
 
@@ -379,7 +382,6 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
               <h2 v-if="s.year !== undefined">{{ s.year || t('resources.rcNoDate') }}</h2>
               <h2 v-else :lang="zhLang(gname(s.g))">{{ gname(s.g) }}</h2>
               <span class="rc-group-n num">{{ s.rows.length }}<template v-if="s.total && s.total !== s.rows.length"> / {{ s.total }}</template></span>
-              <a v-if="s.url" class="rc-folder" :href="s.url" target="_blank" rel="noopener">{{ t('resources.rcFolder') }}</a>
             </header>
             <ol v-if="isLinks" class="rc-list">
               <li v-for="it in s.rows" :key="it.u" class="rc-row rc-row-link">
