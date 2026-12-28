@@ -28,7 +28,7 @@ async function main() {
     if (!names.length) throw new Error('No datasets in this catalog')
     const entries = await Promise.all(names.map(async name => [name, await get(name)]))
     const extras = await Promise.all(EXTRAS.map(async name => [name, await get.extra(name)]))
-    return writeSnapshot(resolve(target), Object.fromEntries(entries), Object.fromEntries(extras))
+    return writeSnapshot(resolve(target), Object.fromEntries(entries), Object.fromEntries(extras), await get.studies())
   }
   throw new Error('Usage: node server.mjs [--data-dir DIR] [config | call TOOL [JSON] | snapshot OUT | serve [--port N] [--log-dir DIR]]')
 }

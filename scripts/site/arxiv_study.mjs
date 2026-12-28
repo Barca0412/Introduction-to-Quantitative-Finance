@@ -24,6 +24,13 @@ export function loadStudy(files = [STUDY_FILE, STUDY_DOI_FILE]) {
   return studies
 }
 
+// What the Agent gets of one breakdown: everything the page shows, without the reading run's own
+// bookkeeping (schema version, model, answer file, where the equations were taken from).
+export function agentStudy(entry) {
+  const { v, by, from, equations_from, ...study } = entry
+  return study
+}
+
 const PART_ORDER = ['module', 'objective', 'architecture', 'deployment', 'evaluation', 'construction', 'scale', 'task',
   'procedure', 'model', 'assumption', 'result', 'taxonomy', 'coverage', 'finding']
 export const BACKTEST_ORDER = ['period', 'time_split', 'costs', 'slippage', 'rebalance', 'survivorship', 'constraints', 'benchmark']

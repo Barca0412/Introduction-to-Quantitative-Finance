@@ -50,7 +50,9 @@ function sitePages() {
   return [...pages].sort()
 }
 
-const covered = entry => Boolean(entry?.datasets?.length || entry?.extras?.length || (typeof entry?.none === 'string' && entry.none.length > 10))
+// A part of the site reaches the Agent through datasets, reference files, or tools that return it
+// with their records (the radar's full-text breakdowns come with get_paper).
+const covered = entry => Boolean(entry?.datasets?.length || entry?.extras?.length || entry?.tools?.length || (typeof entry?.none === 'string' && entry.none.length > 10))
 
 test('every folder of data/ reaches the Agent, or says why not', () => {
   const missing = dataFolders().filter(folder => !covered(AGENT_COVERAGE.data[folder]))
@@ -76,7 +78,8 @@ test('every dataset has a builder, a place on the site and a name the tools acce
   assert.deepEqual([...named].filter(name => !datasets.includes(name)), [], 'AGENT_COVERAGE names datasets that have no builder')
   assert.deepEqual(datasets.filter(name => !named.has(name)), [], 'a dataset no folder or page of the site leads to')
   assert.deepEqual(entries.flatMap(entry => entry.extras || []).filter(name => !EXTRAS.includes(name)), [])
-  for (const entry of entries) assert.ok(!(entry.none && entry.datasets), 'an entry either has datasets or says why not, not both')
+  assert.deepEqual(entries.flatMap(entry => entry.tools || []).filter(name => !Object.hasOwn(tools, name)), [], 'AGENT_COVERAGE names tools the Agent does not have')
+  for (const entry of entries) assert.ok(!(entry.none && (entry.datasets || entry.tools)), 'an entry either reaches the Agent or says why not, not both')
   for (const list of [pageDatasets, undatedDatasets, [...mayBeUndated]]) assert.deepEqual(list.filter(name => !datasets.includes(name)), [])
   // The names a tool's `dataset` or `datasets` parameter accepts (through optional and array).
   const accepted = schema => (schema.options ? schema.options : accepted(schema.element ?? schema.unwrap()))

@@ -17,6 +17,7 @@ import { loadRegulation } from './regulation.mjs'
 import { loadEvents } from './events.mjs'
 import { loadAtlas } from './atlas.mjs'
 import { loadRegistry, publishedPages, isPublished, effectiveStatus } from './registry.mjs'
+import { loadStudy, studyKey, agentStudy } from './arxiv_study.mjs'
 import { paperDataset, meetingDataset, reportDataset, newsDataset, SITE } from './public_data.mjs'
 import {
   journalDataset, libraryPaperDataset, csPaperDataset, scholarDataset, scholarPaperDataset, overseasDataset, capitalDataset,
@@ -94,6 +95,7 @@ export function publicDatasets(builtAt, origin = SITE) {
  */
 export const AGENT_COVERAGE = {
   data: {
+    arxiv_study: { tools: ['get_paper'], note: 'the full-text breakdowns (#171) shown on radar paper pages, arXiv (study.json) and proceedings (study_doi.json) alike: get_paper returns a paper\'s breakdown with it (publicStudies)' },
     atlas: { datasets: ['atlas_milestones', 'library_papers', 'papers'], note: 'milestones.yaml; the maps place the papers of library_papers and the radar' },
     capital: { datasets: ['capital_deals'], note: 'fx.json gives amount_usd; world.json is the map' },
     conferences: { datasets: ['meetings'], note: 'dashboard.json and sessions.json count and group the same presentations' },
@@ -146,6 +148,20 @@ export const AGENT_COVERAGE = {
 }
 
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'))
+
+/**
+ * { paper id: breakdown } for the published radar papers whose full text the site has read, the same
+ * breakdowns their pages show (arxiv_study.mjs). null without the papers or the study files.
+ */
+export function publicStudies(papers, studies = loadStudy()) {
+  if (!papers?.records?.length || !studies.size) return null
+  const found = {}
+  for (const { id } of papers.records) {
+    const entry = studies.get(id) || studies.get(studyKey(id))
+    if (entry) found[id] = agentStudy(entry)
+  }
+  return Object.keys(found).length ? found : null
+}
 
 // Reference files that travel with the records: what the taxonomy IDs are called,
 // the site's own digest of each research direction, and the paper vectors the

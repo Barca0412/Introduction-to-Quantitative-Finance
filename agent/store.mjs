@@ -154,6 +154,35 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
     }
     return cache.get(key)
   }
+  // One paper's full-text breakdown (the catalog's `studies`, see writeSnapshot): only the part that
+  // holds it is read. null when the paper has none or the snapshot carries no breakdowns.
+  async function studyPart(studies, at, cache) {
+    const part = studies.parts?.[at]
+    check(part && /^[a-f0-9]{64}$/.test(part.sha256) && part.file === 'studies-' + part.sha256 + '.json'
+      && Number.isSafeInteger(part.bytes) && part.bytes > 0 && part.bytes <= MAX_FILE, 'Invalid study file')
+    const key = 'study:' + part.file
+    if (!cache.has(key)) {
+      cache.set(key, (async () => {
+        const bytes = await read(part.file)
+        check(bytes.length === part.bytes && sha256(bytes) === part.sha256, 'Snapshot integrity check failed')
+        return JSON.parse(bytes)
+      })().catch(error => { cache.delete(key); throw error }))
+    }
+    return cache.get(key)
+  }
+  dataset.study = async id => {
+    const { catalog: promise, cache } = snapshot()
+    const studies = (await promise)?.studies
+    if (!studies?.index || !Object.hasOwn(studies.index, id)) return null
+    return (await studyPart(studies, studies.index[id], cache))[id] ?? null
+  }
+  // Every breakdown, for `snapshot` (an offline copy of the whole catalog). null without any.
+  dataset.studies = async () => {
+    const { catalog: promise, cache } = snapshot()
+    const studies = (await promise)?.studies
+    if (!studies?.parts?.length) return null
+    return Object.assign({}, ...await Promise.all(studies.parts.map((_, at) => studyPart(studies, at, cache))))
+  }
   dataset.names = async () => {
     const catalog = await snapshot().catalog
     return catalog ? datasets.filter(name => Object.hasOwn(catalog.datasets, name)) : ['papers', 'meetings']

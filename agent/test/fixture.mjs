@@ -73,8 +73,8 @@ export function datasets() {
 }
 
 /** A snapshot directory and a store that must not touch the network. */
-export function fixture({ extras = EXTRAS, storeOptions = {} } = {}) {
+export function fixture({ extras = EXTRAS, storeOptions = {}, studies = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'radar-tools-'))
-  const catalog = writeSnapshot(dir, datasets(), extras)
+  const catalog = writeSnapshot(dir, datasets(), extras, studies)
   return { dir, catalog, get: createStore({ dir, fetchFile: () => assert.fail('network access'), ...storeOptions }) }
 }

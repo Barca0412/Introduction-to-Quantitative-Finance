@@ -54,7 +54,7 @@ claude mcp get finpaperradar
 | `search_journal_papers` | 按本站整理的结构化字段查顶刊论文：`data_source`（数据来源，如 中国工业企业数据库、CSMAR、CRSP）、`variable`（变量名或度量方式）、`identification`（识别方法，如 双重差分、工具变量、断点回归）、`theory`（理论），也可用 `q`、`journal`、标签和日期筛选。每条结果给出本站概括、标签、数据说明；读过全文的还给数据来源、样本期和基准与识别步骤，并说明是哪部分命中的。结构化参数只在有这部分的论文里查，`scope` 写明这次查了多少篇（例如「本次只查了已结构化的 591 篇」），转述结果时要说明。 |
 | `get_journal_paper` | 一篇顶刊论文的详细整理：样本、样本期、筛选步骤、每个变量和控制变量的度量与页码、数据来源、研究问题、理论、模型、假设、贡献和每一步分析。用 `parts`、`steps` 和 `lang` 只取需要的部分和一种语言。没有的部分是本站还没读，不能补。 |
 | `search_papers` | 按 `q`、`author`、`venue`、`source`、`status`、`domain`、`method`、`core` 组合筛选，返回雷达页和原文地址。 |
-| `get_paper` | 传入搜索结果的完整 `id`，例如 `nber:w34861`。查看中英文要点、局限和已有的会议或期刊信息。 |
+| `get_paper` | 传入搜索结果的完整 `id`，例如 `nber:w34861`。查看中英文要点、局限和已有的会议或期刊信息。网站读过原文的论文（雷达上大部分 arXiv 论文和部分会议论文），还会在 `study` 里返回原文拆解：研究问题、任务的输入输出、数据、方法各部分、基线、指标、主要结果、消融、回测设置、贡献和局限，每项注明出自原文哪里；`has_study` 说明有没有。传 `lang`（`zh` 或 `en`）只要一种语言。 |
 | `aggregate_papers` | 接受相同的论文筛选参数。用 `group_by` 指定 `source`、`status`、`month`、`method` 或 `domain`，统计全部匹配记录。 |
 | `search_meetings` | 按 `conference`（如 `afa`）和 `q` 查询金融会议议程。保留分会场、议程日期、作者展示名和原议程链接。 |
 | `discover_papers` | 研究问题的入口。传 `question`（用户原话，最多 4,000 字符）和 `keywords`（你从问题里提炼的搜索词）。中英文都能搜，“因子挖掘”会同时匹配 alpha mining。可加 `market`、`task`、`method`、`domain`、`has_code` 等筛选。每条结果说明是靠哪些词找到的，并返回 `task_id`，后续调用带上它。 |

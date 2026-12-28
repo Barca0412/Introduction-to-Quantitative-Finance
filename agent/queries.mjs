@@ -135,6 +135,19 @@ function counted(records, ...paths) {
 const span = values => { const known = values.filter(Number.isFinite); return known.length ? [Math.min(...known), Math.max(...known)] : null }
 
 
+// A breakdown with only one language: `question_zh` and `question_en` become `question`.
+function oneLanguage(value, lang) {
+  if (Array.isArray(value)) return value.map(v => oneLanguage(v, lang))
+  if (!value || typeof value !== 'object') return value
+  const out = {}
+  for (const [key, v] of Object.entries(value)) {
+    const split = key.match(/^(.+)_(zh|en)$/)
+    if (!split) out[key] = oneLanguage(v, lang)
+    else if (split[2] === lang) out[split[1]] = oneLanguage(v, lang)
+  }
+  return out
+}
+
 const extra = async (get, name) => (get.extra ? get.extra(name).catch(() => null) : null)
 
 /** The taxonomy names of this snapshot, also taught to the search as translations. */
@@ -210,13 +223,22 @@ export const tools = {
     },
   },
   get_paper: {
-    description: 'Look up a radar ID verbatim, e.g. nber:w34861. Returns bilingual generated points, limitations, venue evidence and original URL. Verify claims against the original.',
-    inputSchema: z.strictObject({ id: recordId, ...trace }),
-    async run(get, { id }) {
+    description: 'Look up a radar ID verbatim, e.g. nber:w34861. Returns bilingual generated points, limitations, venue evidence and original URL. '
+      + 'When the site has read the paper\'s full text (most arXiv papers on the radar and some proceedings papers), `study` adds what was read from it: '
+      + 'the research question, the task\'s inputs, outputs and horizon, the data sets, the parts of the method, the baselines, the metrics and how they are computed, '
+      + 'the main results against the best baseline, ablations, backtest settings, contributions and limitations, each with where in the paper it is. '
+      + 'Pass lang to get the breakdown in one language. `has_study` says whether there is one. Verify claims against the original.',
+    inputSchema: z.strictObject({
+      id: recordId,
+      lang: z.enum(['zh', 'en']).optional().describe('Language of `study`: zh or en. Both when omitted.'),
+      ...trace,
+    }),
+    async run(get, { id, lang }) {
       const data = await get('papers')
       const paper = data.records.find(p => p.id === id)
       if (!paper) throw new Error('Paper ID not found in this public snapshot. Use search_papers first.')
-      return { ...metadata('papers', data), paper }
+      const study = get.study ? await get.study(id) : null
+      return { ...metadata('papers', data), paper, has_study: Boolean(study), ...(study && { study: lang ? oneLanguage(study, lang) : study }) }
     },
   },
   aggregate_papers: {
