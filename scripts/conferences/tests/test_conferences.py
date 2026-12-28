@@ -146,6 +146,36 @@ class Program(unittest.TestCase):
         self.assertEqual(a["discussants"], [{"name": "阿卜杜凯尤木赛麦提", "org": "湖南大学金融与统计学院"}])
         self.assertEqual(b["title"], "延迟退休的储蓄效应：基于养老模式的视角")
 
+    def test_xueshuo_streams(self):
+        # 2020/2021: no presenter; an author who discusses another paper of the session gives the institution.
+        y2020 = {"planName": "年会分会场六十一：货币理论与政策7组", "planCode": "p61", "startTime": "2020-10-31 14:00:00",
+                 "remark": "<p>议题：货币理论与政策7组</p><p>主持人：骆兴国（浙江大学）</p>"
+                           "<p>金融周期、宏观经济波动与“双支柱”政策调控</p><p>郭娜 张骏</p><p>评论人：杨柳（华中师范大学）</p>"
+                           "<p>Employee Sentiment and Stock Returns</p><p>Jian Chen Guohao Tang Jiaquan Yao Guofu Zhou</p>"
+                           "<p>评论人：张骏（天津财经大学）</p><p>第十七届金融学年会直播专题页 https://x</p>"}
+        # 2022: submission numbers, a date line, a discussant glued to the next title, a hidden BOM, English labels.
+        y2022 = {"planName": "分会场 50：企业可持续发展", "planCode": "p50", "startTime": "2022-10-30 09:00:00",
+                 "remark": "<p>主持人：王春峰 天津大学</p><p>10 月 30 日 </p><p>09:00-11:40</p>"
+                           "<p>18 中国上市公司科技创新指标构建</p><p>俞红海 雷欣南</p><p>宣讲人：雷欣南 南京大学</p>"
+                           "<p>点评人：胡金帅 厦门大学246“乘风而起”还是“化茧成蝶”</p><p>彭红枫 祝小全</p><p>宣讲人：祝小全 对外经济贸易大学</p>"
+                           "<p>点评人：何枫 天津财经大学</p><p>1093 Biased News and Irrational Investors</p>"
+                           "<p>Jiatao Liu宣讲人：Jiatao Liu, Xi&#39;an Jiaotong-Liverpool University </p>"
+                           "<p><span>\ufeff</span>Discussant: Shen Zhao, The Chinese University of Hong Kong, Shenzhen</p>"}
+        keynote = {"planName": "主会场：开幕式", "planCode": "k", "startTime": "2022-10-29 08:30:00", "remark": "<p>主持人：某某</p>"}
+        a, b = collect.xueshuo_program([y2020], "cfam", 2020)
+        self.assertEqual((a["id"], a["session"], a["date"], a["time"]), ("cfam:2020:61-1", "货币理论与政策7组", "2020-10-31", "14:00"))
+        self.assertEqual(a["authors"], [{"name": "郭娜", "org": ""}, {"name": "张骏", "org": "天津财经大学"}])
+        self.assertEqual(a["chair"], [{"name": "骆兴国", "org": "浙江大学"}])
+        self.assertEqual([x["name"] for x in b["authors"]], ["Jian Chen", "Guohao Tang", "Jiaquan Yao", "Guofu Zhou"])
+        self.assertEqual(b["url"], "https://www.51xueshuo.com/#/viewLive?planCode=p61")
+        c, d, e = collect.xueshuo_program([keynote, y2022], "cfam", 2022)
+        self.assertEqual((c["title"], c["time"], c["presenter"]), ("中国上市公司科技创新指标构建", "09:00–11:40", {"name": "雷欣南", "org": "南京大学"}))
+        self.assertEqual((c["discussants"], d["title"]), ([{"name": "胡金帅", "org": "厦门大学"}], "“乘风而起”还是“化茧成蝶”"))
+        self.assertEqual((e["title"], [x["name"] for x in e["authors"]]), ("Biased News and Irrational Investors", ["Jiatao Liu"]))
+        self.assertEqual(e["presenter"], {"name": "Jiatao Liu", "org": "Xi'an Jiaotong-Liverpool University"})
+        self.assertEqual(e["discussants"], [{"name": "Shen Zhao", "org": "The Chinese University of Hong Kong, Shenzhen"}])
+        self.assertEqual(collect._cn_number("六十五"), 65)
+
 
 class Schools(unittest.TestCase):
     def test_chinese_names(self):
