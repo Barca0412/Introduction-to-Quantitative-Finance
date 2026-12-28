@@ -13,14 +13,15 @@ name: arXiv Radar data update
 
 on:
   schedule:
-    # 03:17 UTC (11:17 Beijing), every day: after arXiv's daily announcement
-    # (20:00 US Eastern = 00:00/01:00 UTC), so each run sees the newest batch.
+    # 01:47 UTC (09:47 Beijing), every day: after arXiv's daily announcement
+    # (20:00 US Eastern = 00:00/01:00 UTC, i.e. 08:00/09:00 Beijing), so each run sees the newest batch.
     # Off the top of the hour, as GitHub advises. Even so, scheduled runs have
     # started 8–23 hours late (Nov–Dec 2026), so the server also triggers this
-    # workflow at 03:10 UTC with `auto: true` (scripts/site/DEPLOYMENT.md).
+    # workflow at 01:40 UTC (09:40 Beijing) with `auto: true` (scripts/site/DEPLOYMENT.md). Both start
+    # after 01:30 UTC, which the guard takes as the start of the day's batch, so they count as the same day.
     # Whichever comes second is skipped by the `guard` job.
     # The fetch looks back 7 days, so a missed or failed day is picked up later.
-    - cron: '17 3 * * *'
+    - cron: '47 1 * * *'
   workflow_dispatch:
     inputs:
       auto:

@@ -65,3 +65,14 @@ test('the daily workflow guards automatic runs and skips the rest of the chain',
   assert.equal(daily.jobs['deploy-site'].uses, './.github/workflows/deploy-site.yml')
   for (const name of KEY_JOBS) assert.ok(names.includes(name), name)
 })
+
+test('the 09:40 Beijing server trigger and the 09:47 schedule fall in the same batch (2026-12-28)', () => {
+  const wf = parse(readFileSync(new URL('../../../.github/workflows/daily-arxiv.yml', import.meta.url), 'utf8'))
+  assert.equal(wf.on.schedule[0].cron, '47 1 * * *')
+  // The server run at 01:40 UTC did the batch; the schedule at 01:47 and the old 03:10 trigger stop.
+  const done = [run(2, '2026-12-29T01:40:20Z')]
+  assert.equal(decide({ runs: done, now: at('2026-12-29T01:47:00Z'), currentRunId: 3 }).run, false)
+  assert.equal(decide({ runs: done, now: at('2026-12-29T03:10:00Z'), currentRunId: 4 }).run, false)
+  // The next morning is a new batch.
+  assert.equal(decide({ runs: done, now: at('2026-12-30T01:40:00Z'), currentRunId: 5 }).run, true)
+})
