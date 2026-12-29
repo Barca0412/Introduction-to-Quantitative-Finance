@@ -25,11 +25,16 @@ const { t, fmt, code } = useI18n()
 const root = ref(null)
 const bar = ref(null)
 const locked = computed(() => auth.ready && !signedIn.value)
-// 没登录时：研究脉络露出上半张图（12-29 定），其余三张从图的上沿起就要登录。
+// 没登录时：研究脉络露出最新的几年，从纵轴「2025」那一行起往下要登录（12-29 定）；其余三张从图的上沿起就要登录。
+const FLOW_CUT_YEAR = '2025'
 const chartCut = () => {
   const fig = root.value?.querySelector('.atlas-fig')
   const top = beforeElement(root.value, fig)
-  return top === null || current.value !== 'flow' ? top : top + fig.getBoundingClientRect().height / 2
+  if (top === null || current.value !== 'flow') return top
+  const box = fig.getBoundingClientRect()
+  const label = [...fig.querySelectorAll('.years text')].find((el) => el.textContent.trim() === FLOW_CUT_YEAR)
+  // 图里没有这一年的刻度（数据换了）时退回到半张图
+  return top + (label ? Math.max(0, label.getBoundingClientRect().top - box.top - 6) : box.height / 2)
 }
 const tabs = data.map ? ['flow', 'chain', 'map', 'scatter'] : ['flow', 'scatter']
 const current = ref('flow')

@@ -9,8 +9,6 @@ import { auth, closeOnboarding, onboardingMode, resumeAfterOnboarding, updateRea
 import { useI18n } from '../../i18n/index.js'
 import { data as feed } from '../../accountFeed.data.js'
 import { feeds as ALL_FEEDS } from './preferences.mjs'
-import { packs } from '../../../../../agent/reader-skills.mjs'
-import { skillsSoon } from './skillsSoon.mjs'
 import { PURPOSES, OTHER, OTHER_MAX, NOTE_MAX, ROLE_IDS, presetTopics, presetFollows, withRoleFeeds, cleanDetail } from './purposes.mjs'
 
 const { t, pick, link, code } = useI18n()
@@ -67,27 +65,19 @@ function toggleOption(p, q, id) {
   // 点了细项就算选了这个用途；取消用途时细项留着不清，再勾回来还在
   if (group[q].length && !has(p)) d.purposes = [...d.purposes, p]
 }
+// 每个细项的「全选」：选上除「其他」以外的全部（「其他」要自己写，不替读者选）；已经全选时再点是清空
+const listed = (q) => q.options.map((x) => x.id).filter((id) => id !== OTHER)
+const allPicked = (p, q) => listed(q).every((id) => answers(p, q.id).includes(id))
+function toggleAllOptions(p, q) {
+  const group = d.detail[p] || (d.detail[p] = {})
+  const other = answers(p, q.id).filter((id) => id === OTHER)
+  group[q.id] = allPicked(p, q) ? other : [...listed(q), ...other]
+  if (group[q.id].length && !has(p)) d.purposes = [...d.purposes, p]
+}
 const detail = computed(() => cleanDetail(d.purposes, d.detail))
 const name = (x) => pick(x.zh, x.en)
-const topicName = (key) => t(`subscribe.${key.startsWith('d:') ? 'domain' : 'task'}.${key.slice(2)}`)
-const feedName = (id) => { const f = ALL_FEEDS.find((x) => x.id === id); return f ? name(f) : id }
-const sep = computed(() => pick('、', ', '))
-
 const preTopics = computed(() => presetTopics(d.purposes, detail.value))
 const preFollows = computed(() => presetFollows(d.purposes, detail.value, feed))
-const packsOn = computed(() => packs.filter((p, i) => i === 0 || d.purposes.includes(p.id)))
-// 「先帮你选好」只列真会写进账号的：已经有方向、栏目或关注的读者，那一项不动，也就不列
-const gets = computed(() => {
-  if (!d.purposes.length) return []
-  const rows = []
-  if (!keepsTopics.value && preTopics.value.length) rows.push([pick(`关注方向 ${preTopics.value.length} 个`, `${preTopics.value.length} research areas`), preTopics.value.map(topicName).join(sep.value)])
-  if (!keepsFollows.value && (preFollows.value.journals.length || preFollows.value.events.length)) rows.push([pick('关注期刊和会议', 'Journals and conferences'),
-    [preFollows.value.journals.length && pick(`${preFollows.value.journals.length} 本期刊`, `${preFollows.value.journals.length} journals`), preFollows.value.events.length && pick(`${preFollows.value.events.length} 个会议`, `${preFollows.value.events.length} conferences`)].filter(Boolean).join(sep.value) + pick('；个人主页「关注」里可以改', '; change them under Following')])
-  if (!keepsFeeds.value) rows.push([pick(`周报栏目：全部 ${ALL_FEEDS.length} 个`, `All ${ALL_FEEDS.length} digest sections`), pick('个人主页里可以减', 'Remove any in your account')])
-  // 待上线期间不提技能；读者自己保存过技能的，以他保存的为准，也不提
-  if (!skillsSoon && !Array.isArray(user.value.skills)) rows.push([pick(`研究技能默认开 ${packsOn.value.length * 3} 项`, `${packsOn.value.length * 3} research skills on by default`), packsOn.value.map(name).join(sep.value) + pick('各 3 项', ', 3 each')])
-  return rows
-})
 
 // ---- 下一步 ----
 // 至少选一个用途，或写一句其他用途；细项选填。
@@ -216,7 +206,6 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
 
         <!-- 1 用途 -->
         <div v-if="step === 1" class="ob-one">
-          <div>
             <h2 id="ob-title" tabindex="-1">{{ mode === 'edit' ? pick('你主要用这个站做什么？', 'What do you mainly use this site for?') : carried.length ? pick('欢迎回来。你主要用这个站做什么？', 'Welcome back. What do you mainly use this site for?') : pick('欢迎。你主要用这个站做什么？', 'Welcome. What do you mainly use this site for?') }}</h2>
             <p class="ob-sub">{{ pick('可多选。下面的细项选填，之后都能改。', 'Choose all that apply. The details under each are optional, and you can change everything later.') }}</p>
             <div class="ob-opts">
@@ -225,27 +214,21 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
                   <input type="checkbox" :checked="has(p.id)" @change="togglePurpose(p.id)">
                   <span><b>{{ name(p) }}</b><small>{{ pick(p.descZh, p.descEn) }}</small></span>
                 </label>
-                <div class="ob-subq">
-                  <fieldset v-for="q in p.questions" :key="q.id">
-                    <legend>{{ name(q) }}<em v-if="q.hintZh">{{ pick(q.hintZh, q.hintEn) }}</em></legend>
+                <div class="ob-subq" :class="{ wide: code === 'en' }">
+                  <div v-for="q in p.questions" :key="q.id" class="ob-q" role="group" :aria-label="name(q)">
+                    <span class="ob-q-name">{{ name(q) }}
+                      <button type="button" class="ob-all" @click="toggleAllOptions(p.id, q)">{{ allPicked(p.id, q) ? pick('取消全选', 'Clear') : pick('全选', 'Select all') }}</button></span>
                     <div class="ob-pills">
                       <button v-for="x in q.options" :key="x.id" type="button" :aria-pressed="answers(p.id, q.id).includes(x.id)" @click="toggleOption(p.id, q.id, x.id)">{{ name(x) }}</button>
                     </div>
                     <input v-if="answers(p.id, q.id).includes(OTHER)" v-model="d.detail[p.id][q.id + '_other']" class="ob-own" type="text" :maxlength="OTHER_MAX" :aria-label="name(q) + pick('：其他', ': other')" :placeholder="pick('自己写，30 字以内', 'In your own words')">
-                  </fieldset>
+                  </div>
                 </div>
               </div>
               <label class="ob-note">{{ pick('其他用途', 'Another use') }}
                 <input v-model="d.note" type="text" :maxlength="NOTE_MAX" :placeholder="pick('写一句，比如「做金融科技报道」', 'One sentence, e.g. “I report on fintech”')">
               </label>
             </div>
-          </div>
-          <aside class="ob-side">
-            <h3>{{ pick('按你的选择，我们会先帮你选好', 'From your choices, we will set up') }}</h3>
-            <ul v-if="gets.length"><li v-for="[head, body] in gets" :key="head">{{ head }}<small>{{ body }}</small></li></ul>
-            <p v-else>{{ d.purposes.length ? pick('你已经选过关注方向和周报栏目，这些不会被改动。', 'Your research areas and digest sections are already set and stay as they are.') : pick('选了用途后，这里会列出先帮你选好的关注方向和周报栏目。', 'Pick a purpose to see the research areas and digest sections we would set up for you.') }}</p>
-            <p class="ob-small">{{ pick('这些只是起点，个人主页里随时能改。', 'These are a starting point; change them any time in your account.') }}</p>
-          </aside>
         </div>
 
         <!-- 2 身份与单位 -->
@@ -311,15 +294,24 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
 .ob h2 { margin:12px 0 0; padding:0; border:0; font-size:clamp(22px,2.4vw,26px); font-weight:600; line-height:1.35; letter-spacing:-.01em; }
 .ob h2:focus { outline:none; }
 .ob-sub { margin:6px 0 18px; color:var(--muted); }
-.ob-one { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:44px; align-items:start; }
-.ob-opts { display:grid; gap:8px; }
+/* 细项的「全选」：放在题名下面（手机上跟在题名后面），不占选项的位置 */
+.ob-all { display:block; margin-top:1px; font-size:12.5px; font-weight:400; color:var(--muted); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--control); }
+.ob-all:hover { color:var(--ink); }
+/* 用途卡片两列排；每个细项一行：左边题名，右边选项 */
+.ob-opts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
 .ob-opt { border:1px solid var(--rule); border-radius:8px; padding:11px 14px; }
 .ob-opt.on { border-color:var(--ink); }
 .ob-opt-head { display:grid; grid-template-columns:20px minmax(0,1fr); gap:10px; cursor:pointer; }
 .ob-opt-head input { appearance:auto; accent-color:var(--ink); width:16px; height:16px; margin:5px 0 0; }
 .ob-opt-head b { display:block; font-weight:600; }
 .ob-opt-head small { display:block; font-size:13px; line-height:1.55; color:var(--muted); }
-.ob-subq { display:grid; gap:12px; margin:10px 0 2px 30px; padding-top:10px; border-top:1px solid var(--rule); }
+.ob-subq { display:grid; gap:7px; margin:9px 0 2px; padding-top:9px; border-top:1px solid var(--rule); }
+.ob-q { display:grid; grid-template-columns:5em minmax(0,1fr); column-gap:10px; align-items:baseline; }
+.ob-q-name { font-size:13px; font-weight:600; line-height:1.5; }
+.ob-q .ob-pills { margin-top:0; gap:5px; }
+.ob-q .ob-pills button { min-height:28px; padding:2px 10px; }
+.ob-q .ob-own { grid-column:2; }
+.ob-subq.wide .ob-q { grid-template-columns:7.5em minmax(0,1fr); }
 .ob fieldset { min-width:0; margin:0; padding:0; border:0; }
 .ob legend { padding:0; font-size:13px; font-weight:600; }
 .ob legend em { font-style:normal; font-weight:400; color:var(--muted); margin-left:8px; }
@@ -333,14 +325,8 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
 .ob input[type=text]:focus-visible, .ob select:focus-visible { outline:2px solid var(--focus); outline-offset:0; }
 .ob input::placeholder { color:var(--muted); opacity:.75; }
 .ob .ob-own { display:block; width:min(260px,100%); margin-top:6px; min-height:34px; font-size:14px; }
-.ob-note { display:block; margin-top:4px; font-size:13px; color:var(--muted); }
+.ob-note { display:block; align-self:stretch; border:1px solid var(--rule); border-radius:8px; padding:11px 14px; font-size:14px; font-weight:600; color:var(--ink); }
 .ob-note input { display:block; width:100%; margin-top:6px; }
-.ob-side { border:1px solid var(--rule); border-radius:8px; padding:16px 18px; font-size:14px; }
-.ob-side h3, .ob-feeds h3 { margin:0; padding:0; border:0; font-size:14px; font-weight:600; line-height:1.6; }
-.ob-side ul { list-style:none; margin:8px 0 0; padding:0; }
-.ob-side li { padding:9px 0; border-top:1px solid var(--rule); }
-.ob-side li small { display:block; font-size:12.5px; color:var(--muted); }
-.ob-side > p { margin:6px 0 0; font-size:13.5px; color:var(--muted); }
 .ob .ob-small { margin:10px 0 0; font-size:13px; color:var(--muted); }
 .ob-grid { display:grid; grid-template-columns:auto minmax(0,1fr); gap:40px; align-items:start; }
 .ob-matrix { min-width:0; }
@@ -381,12 +367,15 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
 :global(html.dark .ob-toast) { background:#222226; border:1px solid #34343a; }
 @media (prefers-reduced-motion:reduce) { .ob-toast-enter-active, .ob-toast-leave-active { transition:none; } }
 @media (max-width:900px) {
-  .ob-one, .ob-grid, .ob-fields { grid-template-columns:minmax(0,1fr); gap:22px; }
+  .ob-opts, .ob-grid, .ob-fields { grid-template-columns:minmax(0,1fr); }
+  .ob-grid, .ob-fields { gap:22px; }
   .ob-body { padding:22px 18px 40px; }
   .ob-feeds h3 small { display:block; margin:2px 0 0; }
 }
 @media (max-width:540px) {
-  .ob-subq { margin-left:0; }
+  .ob-q, .ob-subq.wide .ob-q { grid-template-columns:minmax(0,1fr); row-gap:4px; }
+  .ob-q .ob-own { grid-column:1; }
+  .ob-all { display:inline; margin:0 0 0 10px; }
   .ob-carry small { margin-left:0; }
   .ob-count { width:100%; margin-left:0; }
   .ob-toast { bottom:76px; flex-wrap:wrap; gap:4px 14px; width:calc(100vw - 32px); }
