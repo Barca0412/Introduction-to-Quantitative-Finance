@@ -11,7 +11,7 @@ import { paperDataset, writeSnapshot } from '../../scripts/site/public_data.mjs'
 import { csPaperDataset, libraryPaperDataset } from '../../scripts/site/public_sections.mjs'
 import { withStudies } from '../../scripts/site/agent_data.mjs'
 import { studyUniverses } from '../../scripts/site/arxiv_study.mjs'
-import { query } from '../queries.mjs'
+import { query, createRosterLimit, rosterPoints, pointsFor } from '../queries.mjs'
 import { createStore } from '../store.mjs'
 
 const stamp = '2026-12-15T10:00:00Z'
@@ -92,7 +92,11 @@ test('a roundup by venue and year lists every conference paper the site has, eac
   assert.deepEqual(r.by_venue_year, [
     { venue: 'ACL', year: 2026, papers: 2 }, { venue: 'KDD', year: 2025, papers: 1 }, { venue: 'NeurIPS', year: 2025, papers: 1 }])
   // What the site read of the KDD paper: one market, its pools joined, made-up data left out.
-  assert.deepEqual(r.items.find(p => p.id === R.kdd.id).universes, [{
+  // A list carries the flag; the pools come with get_paper, one paper at a time.
+  assert.equal(r.items.find(p => p.id === R.kdd.id).universes, undefined)
+  assert.equal(r.items.find(p => p.id === R.kdd.id).has_study, true)
+  const { paper } = await query(get, 'get_paper', { id: R.kdd.id })
+  assert.deepEqual(paper.universes, [{
     market: { zh: '中国 A 股', en: 'China A-shares' }, assets: { zh: '沪深 300 成分股；中证 1000 成分股', en: 'CSI 300 constituents; CSI 1000 constituents' }, where: 'p. 5' }])
   assert.equal(r.items.find(p => p.id === R.findings.id).has_study, false)
   // The scope says the conferences were screened in full, and only the rest may need another search.
@@ -162,7 +166,7 @@ test('studyUniverses keeps market data first, one row per market, short', () => 
   assert.deepEqual(studyUniverses({ data: [{ kind: 'synthetic', assets_en: 'random' }] }), [])
 })
 
-test('a conference paper off the radar that the site read in full carries its pools and code', async () => {
+test('a conference paper off the radar that the site read in full is flagged in lists, its pools and code one paper at a time', async () => {
   const { withListedStudies } = await import('../../scripts/site/agent_data.mjs')
   const read = new Map([['cs_proceedings_n1', { code: { public: true, links: ['https://github.com/example/n1'] },
     data: [{ kind: 'price', market_en: 'China A-shares', assets_en: 'CSI 300 constituents', where: '§5' }] }]])
@@ -175,8 +179,13 @@ test('a conference paper off the radar that the site read in full carries its po
   const r = await query(get, 'discover_papers', { ...ask, venue: 'NeurIPS', limit: 5 })
   const row = r.items.find(p => p.id === 'cs:proceedings:n1')
   assert.equal(row.has_study, true)
-  assert.deepEqual(row.code, { status: "authors' code linked in the paper", links: ['https://github.com/example/n1'] })
-  assert.equal(row.universes[0].assets.en, 'CSI 300 constituents')
+  // In the list only flags; get_record gives the code link and the pools.
+  assert.equal(row.code, undefined)
+  assert.equal(row.universes, undefined)
+  assert.equal(row.has_code, true)
+  const { record } = await query(get, 'get_record', { dataset: 'cs_conference_papers', id: 'cs:proceedings:n1' })
+  assert.deepEqual(record.code.links, ['https://github.com/example/n1'])
+  assert.equal(record.universes[0].assets.en, 'CSI 300 constituents')
   // Pool filters reach it too.
   assert.deepEqual((await query(get, 'discover_papers', { ...ask, universe: '沪深300', limit: 5 })).items.map(p => p.id).sort(), [R.kdd.id, 'cs:proceedings:n1'].sort())
   // A row the radar has keeps no copy: the radar record answers for it.
@@ -214,4 +223,91 @@ test('an empty meeting search lists the series and years the site holds', async 
   assert.match(none.coverage.note, /no programs of the series wfa/)
   const found = await query(get, 'search_meetings', { conference: 'afa' })
   assert.equal(found.coverage, undefined)
+})
+
+// Site owner, 2026-12-29: a list gives what the proceedings show plus flags; what the site made
+// (summaries in a whole-conference list, study fields, code addresses) comes one paper at a time.
+const SITE_MADE = ['summary', 'universes', 'code', 'code_urls', 'points', 'study', 'title_zh']
+const noSiteMade = (rows, also = []) => {
+  for (const row of rows) for (const key of [...SITE_MADE, ...also]) assert.equal(row[key], undefined, key + ' in ' + row.id)
+}
+
+test('a whole conference year lists titles, ids and flags only, 50 at most, and says the list is complete', async () => {
+  const get = fixture()
+  const r = await query(get, 'discover_papers', { question: 'KDD 2025 的全部论文', venue: 'KDD', year: 2025 })
+  assert.deepEqual(r.items.map(p => p.id), [R.kdd.id], 'the arXiv and both proceedings records are one paper')
+  noSiteMade(r.items, ['found_by', 'matched_keywords', 'score', 'affiliations', 'summary_zh'])
+  assert.deepEqual(Object.keys(r.items[0]).sort(), ['arxiv_id', 'authors', 'has_code', 'has_study', 'id', 'title', 'url', 'venue', 'year'])
+  assert.equal(r.items[0].arxiv_id, '2501.00001')
+  assert.equal(r.items[0].has_study, true)
+  assert.equal(r.total, 1)
+  assert.match(r.scope, /these 1 papers are all the AI x finance papers the site found there/)
+  assert.deepEqual(r.cost, { points: 1, rule: 'Listing a whole conference year costs 1 point per 20 rows returned.' })
+  // A conference paper off the radar comes with its dataset to open it by.
+  const neurips = await query(get, 'discover_papers', { question: 'NeurIPS 2025', venue: 'NeurIPS', year: 2025 })
+  assert.deepEqual(neurips.items.map(p => [p.dataset, p.id]), [['cs_conference_papers', 'cs:proceedings:n1']])
+  noSiteMade(neurips.items, ['library_id', 'site_url'])
+  // With keywords it is a topic search again: the summary comes back, the pools and code stay out.
+  const topic = await query(get, 'discover_papers', { ...ask, venue: 'KDD, NeurIPS', year: 2025 })
+  assert.ok(topic.items.some(p => p.summary), 'a topic search keeps the site\'s summary')
+  for (const row of topic.items) for (const key of ['universes', 'code', 'code_urls', 'points']) assert.equal(row[key], undefined, key)
+  assert.equal(topic.cost, undefined, 'a topic search is priced by the tool, not by rows')
+  // Radar-only listing through search_papers works the same way.
+  const radar = await query(get, 'search_papers', { venue: 'KDD', year: 2025 })
+  assert.ok(radar.items.length >= 1)
+  noSiteMade(radar.items)
+})
+
+test('a whole conference year is cut at 50 rows and costs 1 point per 20 rows returned', async () => {
+  const many = Array.from({ length: 63 }, (_, i) => ({ ...base, id: '2502.' + String(10000 + i), a: ['Au ' + i], t: 'Alpha mining study number ' + i,
+    d: '2025-02-01', v: accepted('KDD', 2025), u: 'https://arxiv.org/abs/2502.' + String(10000 + i) }))
+  const get = fixture(many)
+  const first = await query(get, 'discover_papers', { question: 'KDD 2025', venue: 'KDD', year: 2025, limit: 200 })
+  assert.equal(first.items.length, 50)
+  assert.equal(first.total, 64, '63 radar papers and one the site lists off the radar')
+  assert.equal(first.cost.points, 3)
+  assert.match(first.more, /14 more follow: call again with offset=50/)
+  assert.match(first.limit_note, /at most 50/)
+  const rest = await query(get, 'discover_papers', { question: 'KDD 2025', venue: 'KDD', year: 2025, offset: 50 })
+  assert.equal(rest.items.length, 14)
+  assert.equal(rest.cost.points, 1)
+  assert.deepEqual([rosterPoints(1), rosterPoints(20), rosterPoints(21), rosterPoints(50)], [1, 1, 2, 3])
+  assert.equal(pointsFor(first, 2), 3)
+  assert.equal(pointsFor({ items: [] }, 2), 2, 'other calls keep the tool\'s price')
+  // A topic search stays at 20 a call.
+  assert.equal((await query(get, 'discover_papers', { ...ask, limit: 200 })).items.length, 20)
+})
+
+test('each account may list so many whole conference years a day; then it is told so, and the next day it may again', async () => {
+  const get = fixture()
+  let day = new Date('2026-12-29T08:00:00Z')
+  const rosterLimit = createRosterLimit({ perDay: 2, now: () => day })
+  const list = (account, args = {}) => query(get, 'discover_papers', { question: 'KDD 2025', venue: 'KDD', year: 2025, ...args }, { account, rosterLimit })
+  assert.equal((await list('ann')).lists_left_today, 1)
+  assert.equal((await list('ann')).lists_left_today, 0)
+  await assert.rejects(list('ann'), /Daily limit reached.*2 whole conference years today/s)
+  assert.equal((await list('bo')).lists_left_today, 1, 'one account\'s count is its own')
+  // A topic search is not a whole-conference list and is never limited by it.
+  assert.ok((await list('ann', { keywords: ['alpha mining'] })).items.length)
+  // A whole program of a meeting counts too.
+  await assert.rejects(query(get, 'search_meetings', { group_by: 'session' }, { account: 'ann', rosterLimit }), /Daily limit reached/)
+  day = new Date('2026-12-30T00:30:00Z')
+  assert.equal((await list('ann')).lists_left_today, 1)
+  // No account (the CLI, stdio): no limit.
+  for (let i = 0; i < 4; i++) await query(get, 'discover_papers', { question: 'KDD 2025', venue: 'KDD', year: 2025 }, { rosterLimit })
+  assert.equal(await createRosterLimit({ perDay: 0 }).left('ann'), null, '0 turns the limit off')
+})
+
+test('site-wide and code lists give flags, not code addresses', async () => {
+  const { fixture: full, P } = await import('./fixture.mjs')
+  const { get } = full()
+  const reports = await query(get, 'search_research', { datasets: ['reports'], has_code: true, limit: 10 })
+  assert.ok(reports.datasets[0].items.length)
+  for (const row of reports.datasets[0].items) { assert.equal(row.has_code, true); assert.equal(row.code_urls, undefined) }
+  const all = await query(get, 'search_research', { q: 'alpha', limit: 10 })
+  for (const group of all.datasets) for (const row of group.items || []) for (const key of ['code_urls', 'code_url', 'universes', 'points', 'data_note', 'full_text']) assert.equal(row[key], undefined, group.dataset + ' ' + key)
+  const fresh = await query(get, 'whats_new', { since: '2000-01-01', datasets: ['papers'], limit: 10 })
+  for (const row of fresh.datasets[0].items) assert.equal(row.code_urls, undefined)
+  const code = await query(get, 'get_paper_code', { ids: [P.mining.id] })
+  assert.deepEqual(code.papers[0].links.map(l => l.url), ['https://github.com/example/alpha'], 'one paper at a time the address is there')
 })

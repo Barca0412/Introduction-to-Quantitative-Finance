@@ -145,7 +145,7 @@ test('a real MCP client connects without signing in, and the private path leaves
   assert.match(client.getInstructions(), /keeps the question, keywords and filters/)
   const { tools } = await client.listTools()
   assert.equal(tools.length, Object.keys(TOOLS).length)
-  assert.ok(tools.every(tool => tool.annotations.readOnlyHint && !tool.annotations.destructiveHint))
+  assert.ok(tools.every(tool => (tool.name === 'request_quota' ? !tool.annotations.readOnlyHint : tool.annotations.readOnlyHint) && !tool.annotations.destructiveHint))
   const found = await client.callTool({ name: 'discover_papers', arguments: { question: '强化学习做交易执行，考虑交易成本', keywords: ['强化学习', '交易成本'] } })
   assert.equal(found.structuredContent.items[0].id, P.execution.id)
   const missing = await client.callTool({ name: 'get_paper', arguments: { id: 'nope', task_id: found.structuredContent.task_id } })

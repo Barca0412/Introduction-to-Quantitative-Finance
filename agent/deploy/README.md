@@ -64,6 +64,36 @@ sudo -u finpaperradar "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/sys
 
 原始记录每天一个文件，满 180 天后程序自动把那一天折算成一行汇总数字（`summary.jsonl`）并删掉原文件。
 
+## 整届列出的每日上限
+
+登录的账号每天能整届列出（会议加年份不带关键词，或会议议程按分会场全列）的次数默认 20 次，按 UTC 日期算，记在内存里，服务重启后当天重新计。要改就在服务的环境变量里设 `FINPAPERRADAR_ROSTER_PER_DAY`，0 为不限。上限只对登录的账号生效：调用工具时要把账号传给 `query` 的第四个参数 `{ account }`；按条数扣点用 `pointsFor(result, 工具单价)`。
+
+## 读者申请更多额度
+
+`request_quota` 收到的申请存在 `FINPAPERRADAR_APPLICATIONS` 指的文件里，建议放在状态目录下 `/var/lib/finpaperradar/applications.json`，和 `points.json` 放在一起，不能放进网站目录。不设这个变量时，申请只存在内存里，重启就没了。当场临时给多少用 `FINPAPERRADAR_TEMPORARY_GRANTS` 改，例如 `roster_per_day=10,points=200,papers_per_day=50`。
+
+审核：后台「额度申请」页还没做。做好之前，调 `applications.decide(编号, { status: 'approved', amount, until })` 或 `{ status: 'declined', reply }`。批准的每日次数到 `until` 那天为止有效；批下来的点数由扣点模块用 `pointsToAdd(账号)` 取走，加到余额里。
+
+## 论文总目录和缺口
+
+`check_papers` 和 `report_gap` 要用论文总目录：本站看过的全部论文（整会筛过的会议、雷达抓过的 arXiv、所收期刊），每篇标着读过全文、收录还是看过不收。目录只给这两个工具查，**不要放到网站目录下**（`/var/www/quant/data/v1` 是公开的）。
+
+1. 生成（在网站仓库里，先用 `snap.mjs` 或构建得到 data/v1 快照）：
+
+   ```sh
+   python -m scripts.research.coverage build <data/v1 快照目录> coverage-index.json.gz --venues data/venue_library --radar data/papers.json
+   ```
+
+2. 放到服务器 `/var/lib/finpaperradar/coverage-index.json.gz`，服务启动参数加 `--coverage /var/lib/finpaperradar/coverage-index.json.gz`（或设环境变量 `FINPAPERRADAR_COVERAGE`）。文件换了会自动重读，不用重启。没有这个文件时，两个工具照常回答，但会说明目录没加载。
+
+3. 缺口报告：AI 查了本站没有的论文、或在别处找到后报上来的，按标题合并计数，已经补进本站的自动去掉。
+
+   ```sh
+   sudo -u finpaperradar "$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' /etc/systemd/system/finpaperradar.service)" agent/gaps.mjs --log-dir /var/lib/finpaperradar/usage --coverage /var/lib/finpaperradar/coverage-index.json.gz --days 30 > /var/lib/finpaperradar/export/gaps.json
+   ```
+
+   后台看板在 config.env 里填 `AGENT_GAPS=/var/lib/finpaperradar/export/gaps.json`，就会在「Agent / MCP 调用」下面出现「站里缺的论文」。
+
 ## 出问题时
 
 - `systemctl status finpaperradar`、`journalctl -u finpaperradar -n 50`

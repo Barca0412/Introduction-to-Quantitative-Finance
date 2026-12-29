@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
 import { datasets, undatedDatasets, recordDate, matchesRecord, matches, compile, nearest, searchText, contains, during, fold, page, searchRecords, glossary } from '../docs/.vitepress/theme/components/agent/research.mjs'
 import { sources, statuses, VERSION, SITE } from '../scripts/site/public_data.mjs'
-import { paperPasses, brief, scope, NOT_COLLECTED, screenedConferences, venueNames, teach, vectorTable, neighbours, overlap, discover, codeLink, round, topicList, topicDigest, once } from './core.mjs'
+import { paperPasses, brief, listBrief, scope, NOT_COLLECTED, screenedConferences, venueNames, teach, vectorTable, neighbours, overlap, discover, codeLink, round, topicList, topicDigest, once } from './core.mjs'
+import { answer } from './coverage.mjs'
+import { WHAT, PURPOSES, REASON, ApplicationError, createApplications } from './applications.mjs'
 import { searchJournals, journalRow, journalPaper, journalCoverage, journalGaps, PARTS, STEPS } from './journals.mjs'
 
 const text = z.string().trim().min(1).max(160)
@@ -20,6 +22,7 @@ const codeOf = study => {
   }
 }
 const recordId = z.string().trim().min(1).max(512)
+export const STUDY_NOTE = 'Read from the full text: stock pools, periods, transaction costs, metrics and results, each with the page or section it is on. Use them as they are; open the original only where an item says not stated, or to check one item.'
 export const MAX_QUESTION = 4000
 // Lets the site relate the calls of one research task in its usage statistics.
 // Nothing else depends on it; a client may leave it out.
@@ -37,6 +40,9 @@ const common = {
 const CAP = 20
 const limit = (fallback, what = 'Rows to return', cap = CAP) => z.number().int().min(1).max(1000).default(fallback)
   .describe(what + ', at most ' + cap + ' per call. A larger number is cut to ' + cap + '; page with offset where the tool has one.')
+// No default in the schema: a whole-conference list takes up to ROSTER_CAP when the caller names no number.
+const listLimit = fallback => z.number().int().min(1).max(1000).optional()
+  .describe('Rows to return: default ' + fallback + ', at most ' + CAP + ' per call (a larger number is cut). A whole conference year (venue and year, no search words): default and at most 50. Page with offset.')
 const paging = {
   limit: limit(5),
   offset: z.number().int().nonnegative().default(0),
@@ -132,8 +138,89 @@ async function listedPapers(get, radar) {
 const listedBrief = p => ({
   dataset: p.dataset, id: p.id, title: p.title, title_zh: p.title_zh, authors: p.authors, venue: { name: p.venue.name, year: p.venue.year },
   track: p.track, url: p.url, site_url: p.site_url, library_id: p.library_id, ai_finance: p.ai_finance, checked: p.checked, summary: p.summary,
-  on_radar: false, has_study: p.has_study, ...(p.universes && { universes: p.universes }), ...(p.code && { code: p.code }),
+  on_radar: false, has_study: p.has_study, has_code: Boolean(p.code?.links?.length),
 })
+
+// ---- lists: public facts and flags; the site's own work one paper at a time (site owner, 2026-12-29) ----
+
+// What the site made itself, per collection. A list leaves it out; get_record, get_paper,
+// get_paper_code and get_journal_paper give it for one record.
+const SITE_MADE = {
+  papers: ['code_urls', 'universes', 'points'], cs_conference_papers: ['code', 'universes'], reports: ['code_urls'],
+  replication_code: ['code_url'], journal_papers: ['data_note', 'named_datasets', 'theory', 'full_text'],
+}
+function listRow(name, row) {
+  const drop = SITE_MADE[name]
+  if (!drop) return row
+  const out = { ...row }
+  for (const key of drop) delete out[key]
+  // A row searchRecords already trimmed has its has_code; only set it where the links are still here.
+  if ('code_urls' in row) out.has_code = Boolean(row.code_urls?.length)
+  if (name === 'cs_conference_papers' && 'code' in row) out.has_code = Boolean(row.code?.links?.length)
+  return out
+}
+const listGroups = found => ({ ...found, datasets: found.datasets?.map(group => group.items ? { ...group, items: group.items.map(row => listRow(group.dataset, row)) } : group) })
+
+// A whole conference year: venue and year with no search words. Only what the proceedings show,
+// at most 50 rows a call, 1 point per 20 rows, and a daily number of such lists per account.
+export const ROSTER_CAP = 50
+export const ROSTER_ROWS_PER_POINT = 20
+export const rosterPoints = rows => Math.max(1, Math.ceil(rows / ROSTER_ROWS_PER_POINT))
+export const ROSTER_PER_DAY = 20
+const year = z.number().int().min(1990).max(2100).optional()
+  .describe('One venue year, e.g. 2026. With venue and no search words it lists every paper of that conference year the site has (up to ' + ROSTER_CAP + ' a call, page with offset): title, authors, venue, arXiv or DOI, the official link and the has_study and has_code flags, 1 point per ' + ROSTER_ROWS_PER_POINT + ' rows. With search words it narrows the search to that year.')
+const rosterIds = id => {
+  const raw = String(id).replace(/^cs:/, '')
+  return /^\d{4}\.\d{4,5}$/.test(raw) ? { arxiv_id: raw } : raw.startsWith('doi:') ? { doi: raw.slice(4) } : {}
+}
+async function rosterRow(get, p) {
+  const study = p.has_study && !p.dataset && get.study ? await get.study(p.id).catch(() => null) : null
+  return {
+    ...(p.dataset && { dataset: p.dataset }), id: p.id, title: p.title, authors: p.authors, venue: p.venue?.name || null, year: p.venue?.year ?? null,
+    ...rosterIds(p.id), url: p.url || null, has_study: Boolean(p.has_study),
+    has_code: Boolean(p.code_urls?.length || p.code?.links?.length || study?.code?.links?.length),
+  }
+}
+const rosterNote = n => ({ cost: { points: rosterPoints(n), rule: 'Listing a whole conference year costs 1 point per ' + ROSTER_ROWS_PER_POINT + ' rows returned.' },
+  next: 'This list has titles and ids only. For one paper\'s summary, data, stock pools and code use get_paper (radar ids) or get_record (dataset cs_conference_papers); get_paper_code for code links.' })
+
+/** How many whole-conference lists an account may take a day. FINPAPERRADAR_ROSTER_PER_DAY; 0 turns the limit off. */
+export function rosterPerDay(env = process.env) {
+  const v = env.FINPAPERRADAR_ROSTER_PER_DAY
+  if (v === undefined || v === '') return ROSTER_PER_DAY
+  const n = Number(v)
+  if (!Number.isInteger(n) || n < 0) throw new Error('FINPAPERRADAR_ROSTER_PER_DAY must be a whole number, 0 for no limit')
+  return n
+}
+// Told to the AI wherever a limit is reached or near: it may apply for more on the user's behalf.
+export const APPLY_HINT = 'The user can ask for more: ask them why they need it (their own words, e.g. a literature review, a course, a research project) and roughly how much, '
+  + 'then call request_quota. The first application for each thing gives a little more at once. '
+  + '用户可以申请更多额度：先问用户为什么需要、大概要多少，再用 request_quota 替他申请；第一次申请会当场临时多给一点。'
+
+/**
+ * Counts each account's whole-conference lists per UTC day, in memory (a restart starts the day again).
+ * An account's own limit comes from `applications` (approved or granted at once) where it has one.
+ */
+export function createRosterLimit({ perDay = rosterPerDay(), now = () => new Date() } = {}) {
+  const used = new Map()
+  const today = () => now().toISOString().slice(0, 10)
+  const usedBy = account => { const [day, n] = used.get(account) || []; return day === today() ? n : 0 }
+  const capOf = async (account, applications) => (applications ? applications.dailyLimit(account, 'roster_per_day', perDay) : perDay)
+  return {
+    perDay,
+    async check(account, applications) {
+      if (!account || !perDay) return
+      const cap = await capOf(account, applications)
+      if (usedBy(account) < cap) return
+      throw new Error('Daily limit reached: this account has listed ' + cap + ' whole conference years today. Search with keywords instead, or try again tomorrow (UTC). '
+        + '今天整届列出的次数已用完（这个账号每天 ' + cap + ' 次）：请改用关键词搜索，或明天再试。 ' + APPLY_HINT)
+    },
+    count(account) { if (account && perDay) used.set(account, [today(), usedBy(account) + 1]) },
+    async left(account, applications) { return perDay ? Math.max(0, (await capOf(account, applications)) - usedBy(account)) : null },
+    used: usedBy,
+  }
+}
+const ROSTER_LIMIT = createRosterLimit()
 
 // A venue's series without its year: "KDD 2025" -> KDD. The screened conferences go by their own names.
 function seriesOf(name, known) {
@@ -281,6 +368,33 @@ function meetingCoverage(records, args) {
       + 'programs_held lists every series and the years of its programs on the site; programs outside them were not collected. Future conferences without a published program may be in search_events.' }
 }
 
+// Every paper of a conference year the site has: radar and listed, each paper once, as titles and flags.
+async function roster(get, data, listed, args) {
+  const pool = [...data.records, ...listed.rows].filter(p => paperPasses(p, args))
+  const merged = samePaper(pool).map(({ row, best }) => best || row)
+    .sort((a, b) => (a.venue?.name || '').localeCompare(b.venue?.name || '') || a.title.localeCompare(b.title))
+  const result = page(merged, { ...args, limit: args.limit ?? ROSTER_CAP })
+  result.items = await Promise.all(result.items.map(p => rosterRow(get, p)))
+  const unread = result.next_offset === null ? null : merged.length - result.next_offset
+  return {
+    ...metadata('papers', data), ...result, by_venue_year: byVenueYear(merged, listed.screened?.names || []),
+    ...(unread && { more: unread + ' more follow: call again with offset=' + result.next_offset + '.' }),
+    task_id: args.task_id || randomBytes(6).toString('hex'),
+    ...(!result.total && { not_found: NOT_COLLECTED }),
+    scope: scope(data, listed.screened, args) + complete(listed.screened, args, merged.length), ...rosterNote(result.items.length),
+  }
+}
+
+// With results too: whether the venues and years asked were all screened in full, so the list is the whole answer.
+function complete(screened, args, total) {
+  const asked = venueNames(args.venue)
+  if (!screened || !asked.length || !total) return ''
+  const spans = asked.map(n => [...screened.years].find(([name]) => fold(name) === n))
+  if (spans.some(s => !s)) return ''
+  const inside = spans.every(([, [low, high]]) => (args.year_from ?? low) >= low && (args.year_to ?? high) <= high)
+  return inside ? ' Every venue and year asked was screened paper by paper: these ' + total + ' papers are all the AI x finance papers the site found there. Do not look the proceedings up again; check particular titles with check_papers.' : ''
+}
+
 export const tools = {
   list_datasets: {
     description: 'Inspect every collection the site has: coverage, filters, update times and provenance. AI x finance papers (radar), finance meeting programs, broker reports, news, top finance and economics journal papers with their data, variables and methods, papers at AI conferences and finance meetings, scholars and their papers, overseas institutions\' research, AI x finance funding deals, AI regulation in finance, conference and competition deadlines, the industry pages, replication code, open-source projects and the research map\'s milestones. Collections can overlap.',
@@ -301,7 +415,7 @@ export const tools = {
         .describe('Results per dataset: default 2 when searching every collection, 3 when you pass datasets or a report/news filter. At most 10; page with offset.'),
       datasets: z.array(z.enum(datasets)).min(1).max(datasets.length).optional(),
       broker: text.optional().describe('Broker name substring, reports only'),
-      has_code: z.boolean().optional().describe('Has a replication code link, reports only'),
+      has_code: z.boolean().optional().describe('True keeps broker reports the site has replication code for (reports only; 68 of them as of 12-2026). Rows say has_code; get_record gives the code link.'),
       kind: z.enum(['regulation', 'institution', 'product', 'capital', 'research']).optional().describe('News category'),
       provider: text.optional().describe('News provider name substring in Chinese or English'),
       official_only: z.boolean().optional().describe('Return news with an official source and prefer its link'), ...trace,
@@ -324,7 +438,7 @@ export const tools = {
       const none = found.datasets?.length && found.datasets.every(d => d.unavailable || !d.total)
       const terms = absent.size && compile(args.q).terms.length > absent.size ? [...absent] : []
       return {
-        ...found,
+        ...listGroups(found),
         ...(terms.length && { terms_not_found: terms,
           warning: 'No record of the collections searched has ' + terms.map(t => '"' + t + '"').join(', ') + ': the results match only the other words, so they are not about that. Say the site has nothing on it rather than presenting these.' }),
         ...(!terms.length && !none && found.datasets.every(d => d.unavailable || !d.total || d.relaxed) && {
@@ -343,21 +457,119 @@ export const tools = {
       return { ...metadata(dataset, data), record }
     },
   },
+  check_papers: {
+    description: 'Check whether the site has given papers, by title, DOI or arXiv id (up to 20 at once). The site keeps an index of every paper it went through: '
+      + 'all papers of the conferences it screens in full, every paper its arXiv radar fetched, and every paper of the journals it holds. '
+      + 'Each answer says studied (full text read: get_paper or get_record for the notes), listed (on the site), screened (seen and judged not AI x finance), '
+      + 'or not_in_index; `scope` says which conferences, journals, arXiv categories and years the index covers, so you can tell a gap in the site from a paper outside it. '
+      + 'Use it before saying the site does or does not have a paper, and for papers you found elsewhere. Pass the user\'s question too: papers the site lacks show it what to add.',
+    inputSchema: z.strictObject({
+      papers: z.array(z.string().trim().min(3).max(400)).min(1).max(20).describe('Titles, DOIs or arXiv ids, one per entry.'),
+      question: z.string().trim().max(MAX_QUESTION).optional().describe('The user\'s question, as asked. Leave out names, contact details and secrets.'),
+      ...trace,
+    }),
+    async run(get, { papers: asked }) {
+      const index = get.coverage ? await get.coverage() : null
+      if (!index) return { index_loaded: false, note: 'The paper index is not loaded on this server, so this tool cannot say what the site lacks. Use discover_papers or search_research for what it has.' }
+      const results = asked.map(q => answer(index, q))
+      const missing = results.filter(r => r.status === 'not_in_index').length
+      return {
+        index_loaded: true, counts: index.counts, results, scope: index.scope,
+        ...(missing && { not_found: missing + ' of ' + results.length + ' not in the index. ' + NOT_COLLECTED + ' If you find one of them elsewhere and it is AI x finance, call report_gap.' }),
+      }
+    },
+  },
+  report_gap: {
+    description: 'Tell the site about AI x finance papers it lacks: after the site\'s tools had nothing, or check_papers said not_in_index, and you found relevant papers elsewhere. '
+      + 'Give each paper\'s title and link, where it appeared and why it is relevant to the user\'s question. The site reviews these reports to add papers and sources. '
+      + 'Costs no points. Leave out names, contact details and secrets.',
+    inputSchema: z.strictObject({
+      question: z.string().trim().max(MAX_QUESTION).optional().describe('The user\'s question, as asked.'),
+      papers: z.array(z.strictObject({
+        title: z.string().trim().min(3).max(400),
+        url: z.string().trim().url().max(600).optional(),
+        venue: z.string().trim().max(160).optional().describe('Conference, journal, arXiv or SSRN, as the source names it.'),
+        year: z.number().int().min(1900).max(2100).optional(),
+        why: z.string().trim().max(400).optional().describe('Why it is relevant to the question, in a sentence.'),
+      })).min(1).max(10),
+      ...trace,
+    }),
+    async run(get, { papers: reported }) {
+      const index = get.coverage ? await get.coverage() : null
+      // A paper reported as missing may be on the site after all: say so, so the answer can use it.
+      const present = index ? reported.map(p => answer(index, p.title)).filter(r => r.status !== 'not_in_index') : []
+      return {
+        received: reported.length,
+        note: 'Thank you: the site keeps these reports to add what researchers need.',
+        ...(present.length && { already_on_site: present }),
+      }
+    },
+  },
+  request_quota: {
+    writes: true,
+    description: 'Ask the platform for more on the user\'s behalf when a limit stops their research: more whole-conference lists a day (roster_per_day), more points (points), '
+      + 'more papers read in detail a day (papers_per_day), or bulk data and cooperation (bulk_data). Only with the user\'s consent and in their words: before calling, '
+      + 'ask them why they need it and roughly how much, and pass what they said as reason; never write a reason yourself. The first application for each thing gives a little more at once; '
+      + 'the rest waits for the platform to review it, the result goes to the account\'s email. Costs no points. Needs a signed-in account. Leave out names, contact details and secrets.',
+    inputSchema: z.strictObject({
+      what: z.enum(WHAT).describe('roster_per_day: whole conference years listed a day. points: more points. papers_per_day: papers read in detail a day. bulk_data: whole data sets, commercial use or cooperation.'),
+      reason: z.string().trim().min(REASON.min).max(REASON.max).describe('Why the user needs it, in the user\'s own words and language, ' + REASON.min + ' to ' + REASON.max + ' characters. Ask them; do not write it yourself.'),
+      purpose: z.enum(PURPOSES).describe('What it is for: research_project, review_or_paper (a literature review or a paper), teaching, learning, commercial or other.'),
+      amount: z.number().int().min(1).max(1_000_000).optional().describe('How much the user asks for: lists or papers a day, or points. Optional.'),
+      until: z.iso.date().optional().describe('Until when the user needs it (YYYY-MM-DD). Optional.'),
+      question: z.string().trim().max(MAX_QUESTION).optional().describe('The research question the user is working on, if there is one.'),
+      ...trace,
+    }),
+    async run(get, args, { account = null, usage = null } = {}) {
+      if (!account) return { received: false, sign_in: SITE + '/agent/', note: 'Applying needs a signed-in account: connect with the hosted endpoint and sign in first. 申请需要先登录：请用托管地址接入并登录。' }
+      const store = get.applications || (get.applications = createApplications())
+      const { what, reason, purpose, amount, until, question } = args
+      let out
+      try { out = await store.apply(account, { what, reason, purpose, amount: amount ?? null, until: until ?? null, question: question ?? null }, { usage }) }
+      catch (error) {
+        if (error instanceof ApplicationError && error.message === 'daily') return { received: false, note: 'This account has sent 3 applications today: try again tomorrow. 这个账号今天已提交 3 份申请，请明天再提。' }
+        throw error
+      }
+      if (out.existing) return { received: false, application: out.existing,
+        note: 'An application for this is already waiting for review: the platform will answer it by email. 这一项已有一份申请在等审核，平台会通过邮件回复。' }
+      const a = out.application
+      const now = a.granted_now?.amount
+      const unit = { roster_per_day: ['more whole-conference lists today', '次整届列出（今天有效）'], points: ['points', '点'],
+        papers_per_day: ['more papers in detail today', '篇详情（今天有效）'], bulk_data: ['', ''] }[what]
+      return {
+        received: true, application: { id: a.id, what, status: a.status, created_at: a.created_at },
+        granted_now: now ? { amount: now, what: unit[0] } : null,
+        next: 'The platform reviews it by hand, usually within 2 working days. The answer goes to the account\'s email; the personal page shows it under points and limits.',
+        tell_user: 'Application ' + a.id + ' sent.' + (now ? ' ' + now + ' ' + unit[0] + ' were added at once.' : '') + ' The platform usually reviews it within 2 working days and writes to your account email.'
+          + ' / 已提交申请（编号 ' + a.id + '）。' + (now ? '已当场多给 ' + now + ' ' + unit[1] + '。' : '') + (what === 'bulk_data' ? '平台会通过邮件和你联系。' : '平台一般 2 个工作日内审核，结果会发到你的账号邮箱，个人主页「点数与额度」里也能看到。'),
+      }
+    },
+  },
   search_papers: {
-    description: 'Search public FinPaperRadar papers (including archived months) by topic, author, source, status, venue and venue year. Newest radar dates first. Use get_paper for details.',
-    inputSchema: z.strictObject({ ...filters, ...paging, ...trace }),
+    description: 'Search public FinPaperRadar papers (including archived months) by topic, author, source, status, venue and venue year. Newest radar dates first. Use get_paper for details. venue with year and no q lists that conference year\'s radar papers as titles and ids (discover_papers with venue and year lists the papers the site has off the radar too).',
+    inputSchema: z.strictObject({ ...filters, year, limit: listLimit(5), offset: paging.offset, ...trace }),
+    roster: args => Boolean(args.venue && args.year != null && !args.q),
     async run(get, args) {
       const data = await get('papers')
+      if (args.year != null) args = { ...args, year_from: args.year, year_to: args.year }
+      if (tools.search_papers.roster(args)) {
+        const rows = papers(data, args).sort((a, b) => (a.venue?.name || '').localeCompare(b.venue?.name || '') || a.title.localeCompare(b.title))
+        const result = page(rows, { ...args, limit: args.limit ?? ROSTER_CAP })
+        result.items = await Promise.all(result.items.map(p => rosterRow(get, p)))
+        return { ...metadata('papers', data), ...result, ...rosterNote(result.items.length), scope: scope(data),
+          note: 'Radar papers only. discover_papers with the same venue and year adds the papers of a conference the site screened in full that are not on the radar.' }
+      }
+      args = { ...args, limit: args.limit ?? 5 }
       let rows = papers(data, args)
       const near = !rows.length && args.q
         ? nearest(data.records.filter(p => paperPasses(p, args)), args.q, p => searchText('papers', p)) : null
       const results = page(near ? near.rows : rows, args)
       if (near) results.relaxed = near.relaxed
-      results.items = results.items.map(brief)
+      results.items = results.items.map(listBrief)
       return {
         ...metadata('papers', data), ...results,
         ...((args.venue || args.year_from || args.year_to) && { note: 'Radar papers only. For every AI x finance paper of a conference the site screened in full, also those not on the radar, use discover_papers with venue and year_from.' }),
-        ...(!results.total && { scope: scope(data), not_found: NOT_COLLECTED }),
+        ...(!results.total && { scope: scope(data), not_found: NOT_COLLECTED + ' To check particular titles against everything the site went through, use check_papers.' }),
       }
     },
   },
@@ -380,7 +592,7 @@ export const tools = {
       if (!paper) throw new Error('Paper ID not found: the site has no radar paper with this id. Use discover_papers or search_papers with the title or authors; the paper may be a conference paper the site lists without radar notes (cs_conference_papers). ' + NOT_COLLECTED)
       let study = get.study ? await get.study(id) : null
       if (study && parts) study = Object.fromEntries(Object.entries(study).filter(([key]) => parts.some(part => key === part || key.startsWith(part + '_'))))
-      return { ...metadata('papers', data), paper: parts ? brief(paper) : paper, has_study: Boolean(study), ...(study && { study: lang ? oneLanguage(study, lang) : study }) }
+      return { ...metadata('papers', data), paper: parts ? brief(paper) : paper, has_study: Boolean(study), ...(study && { study: lang ? oneLanguage(study, lang) : study, study_note: STUDY_NOTE }) }
     },
   },
   aggregate_papers: {
@@ -395,7 +607,8 @@ export const tools = {
     description: 'Search financial conference programs, including future sessions. Dates are scheduled presentations, not publication dates. Author displays may be truncated. Cite the program URL.',
     inputSchema: z.strictObject({ ...common, ...paging, conference: text.optional().describe('Exact series ID, e.g. afa or cicf'),
       session: text.optional().describe('Words in the session title, e.g. machine learning. `sessions` in the answer lists every session of the matches, so one call shows a program\'s structure.'),
-      group_by: z.enum(['session']).optional().describe('session: every matching talk at once (up to 600), grouped by session, as title and authors only. Use it to read a whole program instead of paging.'), ...trace }),
+      group_by: z.enum(['session']).optional().describe('session: every matching talk at once (up to 600), grouped by session, as title and authors only, with the official program link. Use it to read a whole program instead of paging. 1 point per ' + ROSTER_ROWS_PER_POINT + ' talks returned.'), ...trace }),
+    roster: args => args.group_by === 'session',
     async run(get, args) {
       const data = await get('meetings')
       const rows = data.records.filter(m => matchesRecord('meetings', m, args)
@@ -409,7 +622,9 @@ export const tools = {
           groups.get(key).talks.push({ id: m.id, title: m.title, authors: m.authors_display })
         }
         return { ...metadata('meetings', data), total: rows.length, ...(rows.length > 600 && { cut: 'First 600 talks only: narrow with q, session or dates.' }),
-          program_url: rows[0]?.url || null, sessions: [...groups.values()], next: 'get_record with dataset meetings and a talk id for its full record.' }
+          program_url: rows[0]?.url || null, sessions: [...groups.values()],
+          cost: { points: rosterPoints(Math.min(rows.length, 600)), rule: 'A whole program costs 1 point per ' + ROSTER_ROWS_PER_POINT + ' talks returned.' },
+          next: 'get_record with dataset meetings and a talk id for its full record, including the site\'s Chinese summary.' }
       }
       const counts = new Map()
       for (const m of rows) if (m.session) counts.set(m.session, (counts.get(m.session) || 0) + 1)
@@ -429,13 +644,17 @@ export const tools = {
       method: many.describe('Method IDs, any of: llm-agent, llm, rl, deep-ts, graph, generative, classic-ml, econometrics'),
       domain: many.describe('Finance domain IDs, any of: asset-pricing, trading, portfolio-risk, derivatives, credit-banking, fin-nlp, crypto-defi ...'),
       paper_type: filters.paper_type, has_code: filters.has_code, source: filters.source, status: filters.status,
-      venue: filters.venue, year_from: filters.year_from, year_to: filters.year_to,
+      venue: filters.venue, year, year_from: filters.year_from, year_to: filters.year_to,
       from: common.from, to: common.to,
-      limit: limit(8), offset: paging.offset, ...trace,
+      limit: listLimit(8), offset: paging.offset, ...trace,
     }),
+    roster: args => Boolean(args.venue && args.year != null && !args.keywords?.length),
     async run(get, args) {
       const data = await get('papers')
       const listed = await listedPapers(get, data)
+      if (args.year != null) args = { ...args, year_from: args.year, year_to: args.year }
+      if (tools.discover_papers.roster(args)) return roster(get, data, listed, args)
+      args = { ...args, limit: args.limit ?? 8 }
       const found = discover(data, await vectors(get), args, listed.rows)
       // Accepted papers ahead of preprints that match as well; each paper once.
       const scored = found.results.map(r => ({ ...r, score: r.score + (accepted(r.paper) ? ACCEPTED_BONUS : 0) }))
@@ -446,8 +665,10 @@ export const tools = {
       }))
       const result = page(merged, args)
       result.items = await Promise.all(result.items.map(async ({ paper, score, found_by, matched_keywords, same_paper }) => {
-        const code = paper.has_study && get.study ? codeOf(await get.study(paper.id).catch(() => null)) : null
-        return { ...(paper.dataset ? listedBrief(paper) : brief(paper)), found_by, matched_keywords, score: round(score), ...(same_paper.length && { same_paper }), ...(code && { code }) }
+        // The flag only: the code's address comes from get_paper_code or get_paper, one paper at a time.
+        const read = paper.has_study && !paper.dataset && get.study ? await get.study(paper.id).catch(() => null) : null
+        const row = paper.dataset ? listedBrief(paper) : listBrief(paper)
+        return { ...row, has_code: row.has_code || Boolean(read?.code?.links?.length), found_by, matched_keywords, score: round(score), ...(same_paper.length && { same_paper }) }
       }))
       const tx = await taxonomy(get)
       const unread = result.next_offset === null ? null : merged.length - result.next_offset
@@ -460,9 +681,9 @@ export const tools = {
         terms_read_from_question: found.understood,
         ...(args.keywords.length && found.unmatched.length === new Set(args.keywords).size && {
           warning: 'None of your keywords occurs in this collection. Any results come from single words of the question and are probably off topic: the site may not cover this. Say so instead of presenting them as an answer.', not_found: NOT_COLLECTED }),
-        ...(!result.total && { not_found: NOT_COLLECTED }),
+        ...(!result.total && { not_found: NOT_COLLECTED + ' If you then find relevant papers elsewhere, check them with check_papers and report the ones the site lacks with report_gap.' }),
         ...(!result.total && tx && { available_filters: { market: tx.markets.map(t => t.id), task: tx.tasks.map(t => t.id), method: tx.methods.map(t => t.id), domain: tx.domains.map(t => t.id) } }),
-        scope: scope(data, listed.screened, args),
+        scope: scope(data, listed.screened, args) + complete(listed.screened, args, merged.length),
         next: 'get_paper for one paper\'s notes, compare_papers to set papers side by side, related_papers to widen, get_paper_code for code links, topic_overview for the whole direction. '
           + 'A row with dataset cs_conference_papers is a conference paper the site lists without radar notes: get_record with that dataset and id, or with library_papers and its library_id for the site\'s summary.',
       }
@@ -480,7 +701,7 @@ export const tools = {
       return {
         ...metadata('papers', data), paper: { id: paper.id, title: paper.title },
         basis: table?.rows.has(paper.id) ? 'cosine similarity of title-and-abstract vectors (' + table.model + ')' : 'shared tags and keywords',
-        items: neighbours(paper, pool, table, args.limit).map(({ paper: other, similarity }) => ({ ...brief(other), similarity: round(similarity), shares: overlap(paper, other) })),
+        items: neighbours(paper, pool, table, args.limit).map(({ paper: other, similarity }) => ({ ...listBrief(other), similarity: round(similarity), shares: overlap(paper, other) })),
         scope: scope(data),
       }
     },
@@ -502,7 +723,8 @@ export const tools = {
             id, found: true, title: paper.title, url: paper.url, links,
             says_code_is_released: paper.code_stated,
             ...(!links.length && { closest_papers_with_code: neighbours(paper, withCode, table, 3).map(({ paper: other, similarity }) => ({
-              id: other.id, title: other.title, similarity: round(similarity), code_urls: other.code_urls })) }),
+              id: other.id, title: other.title, similarity: round(similarity), has_code: true })),
+              closest_note: 'Pass their ids to get_paper_code for their links.' }),
           }
         }),
         community_reproductions: 'not tracked',
@@ -583,14 +805,14 @@ export const tools = {
       const result = await forEachDataset(get, names, (name, rows) => {
         if (name !== 'papers') return searchRecords(name, rows, { from: args.since, offset: 0, limit: args.limit })
         const found = page(rows.filter(p => paperPasses(p, { ...args, from: args.since })), { offset: 0, limit: args.limit })
-        found.items = found.items.map(brief)
+        found.items = found.items.map(listBrief)
         return found
       })
-      return { since: args.since, ...result, dates: 'Papers and reports: publication date. News: event day. Meetings: scheduled talk date. Journal papers: online date. Deals: announcement. Regulation: publication. Events: when held. Some dates are months. The site adds records some days after these dates.' }
+      return { since: args.since, ...listGroups(result), dates: 'Papers and reports: publication date. News: event day. Meetings: scheduled talk date. Journal papers: online date. Deals: announcement. Regulation: publication. Events: when held. Some dates are months. The site adds records some days after these dates.' }
     },
   },
   search_journal_papers: {
-    description: 'Papers in top finance and economics journals (JF, JFE, RFS, JFQA, AER, QJE, Econometrica, Management Science, 金融研究, 管理世界, 中国工业经济, 世界经济 and others; list_datasets names them) by what the site has structured: data_source (a database or source, e.g. 中国工业企业数据库, CSMAR, CRSP), variable (a variable\'s name or how it is measured), identification (e.g. 双重差分, instrumental variable, regression discontinuity), theory, plus free text, journal, tags and dates. Each result has the site\'s summary, its tags, its data note and, for papers read in full, the data sources, the period and the baseline and identification steps, and says what matched. Each structured parameter searches only the papers that have that part, and scope says how many that is: report it. So far most structured papers are in the Chinese journals. get_journal_paper gives one paper\'s variables, theories, hypotheses, contributions and every analysis step.',
+    description: 'Papers in top finance and economics journals (JF, JFE, RFS, JFQA, AER, QJE, Econometrica, Management Science, 金融研究, 管理世界, 中国工业经济, 世界经济 and others; list_datasets names them) by what the site has structured: data_source (a database or source, e.g. 中国工业企业数据库, CSMAR, CRSP), variable (a variable\'s name or how it is measured), identification (e.g. 双重差分, instrumental variable, regression discontinuity), theory, plus free text, journal, tags and dates. Each result has the site\'s summary, its tags, whether the site read it in full, and what matched; get_journal_paper gives its data note, data sources, period and analysis steps. Each structured parameter searches only the papers that have that part, and scope says how many that is: report it. So far most structured papers are in the Chinese journals. get_journal_paper gives one paper\'s variables, theories, hypotheses, contributions and every analysis step.',
     inputSchema: z.strictObject({
       q: text.optional().describe('Words in the title, our summary, tags, data note, theory, variable and source names, Chinese or English. Every term must match.'),
       data_source: text.optional().describe('A data source or database, e.g. 中国工业企业数据库, CSMAR, Wind, CRSP, 中国家庭金融调查. Matched in the data note, named datasets, the sources and the sample read from the full text.'),
@@ -611,7 +833,8 @@ export const tools = {
       const data = await get('journal_papers')
       const found = searchJournals(data.records, args)
       const result = page(found.rows, args)
-      result.items = result.items.map(row => journalRow(row, args.lang))
+      // The summary and tags; the data note, sources, period and analysis steps come from get_journal_paper.
+      result.items = result.items.map(row => { const { data_note, named_datasets, theory, data_sources, period, analysis, variables, controls, ...rest } = journalRow(row, args.lang); return rest })
       return {
         ...metadata('journal_papers', data), ...result, ...(found.relaxed && { relaxed: found.relaxed }), scope: found.scope,
         ...(() => { const gaps = !result.total || (args.journal || []).length ? journalGaps(data.records, args) : null; return gaps ? { coverage: gaps } : {} })(),
@@ -643,14 +866,30 @@ export const tools = {
   },
 }
 
-export async function query(get, name, input) {
+/**
+ * `account` is the signed-in account the hosted endpoint passes; without one (the CLI, stdio, a
+ * hosted call before sign-in) there is no daily limit on whole-conference lists. `usage` is what the
+ * endpoint knows of the account (signed up, calls in 7 days, points spent): kept with an application.
+ */
+export async function query(get, name, input, { account = null, usage = null, rosterLimit = ROSTER_LIMIT } = {}) {
   if (!Object.hasOwn(tools, name)) throw new Error('Unknown tool')
   const tool = tools[name]
   const args = tool.inputSchema.parse(input)
   if (args.from && args.to && args.from > args.to) throw new Error('from must be on or before to')
   await taxonomy(get)
-  const cap = tool.cap ?? CAP
-  if (!(args.limit > cap)) return tool.run(get, args)
-  const asked = args.limit
-  return { ...await tool.run(get, { ...args, limit: cap }), limit_note: 'You asked for ' + asked + ' rows; one call returns at most ' + cap + '. Narrow the filters or page with offset for more.' }
+  const roster = Boolean(tool.roster?.(args))
+  if (roster) await rosterLimit.check(account, get.applications)
+  const cap = roster ? ROSTER_CAP : tool.cap ?? CAP
+  const over = args.limit > cap
+  const result = await tool.run(get, over ? { ...args, limit: cap } : args, { account, usage, rosterLimit })
+  if (roster && account) {
+    rosterLimit.count(account)
+    result.lists_left_today = await rosterLimit.left(account, get.applications)
+    if (result.lists_left_today !== null && result.lists_left_today <= 3) result.can_apply = APPLY_HINT
+  }
+  if (!over) return result
+  return { ...result, limit_note: 'You asked for ' + args.limit + ' rows; one call returns at most ' + cap + '. Narrow the filters or page with offset for more.' }
 }
+
+/** What a call costs in points: a whole-conference list by its rows, everything else the tool's price. */
+export const pointsFor = (result, price) => result?.cost?.points ?? price

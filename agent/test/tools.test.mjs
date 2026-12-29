@@ -194,7 +194,7 @@ test('a hosted server picks up a new deployment of the data without a restart', 
 })
 
 test('every tool is read-only, describes itself and accepts a task id', () => {
-  assert.deepEqual(Object.keys(tools), ['list_datasets', 'search_research', 'get_record', 'search_papers', 'get_paper', 'aggregate_papers', 'search_meetings',
+  assert.deepEqual(Object.keys(tools), ['list_datasets', 'search_research', 'get_record', 'check_papers', 'report_gap', 'request_quota', 'search_papers', 'get_paper', 'aggregate_papers', 'search_meetings',
     'discover_papers', 'related_papers', 'get_paper_code', 'topic_overview', 'compare_papers', 'whats_new', 'search_journal_papers', 'get_journal_paper'])
   for (const [name, tool] of Object.entries(tools)) {
     assert.ok(tool.description.length > 40, name)

@@ -28,7 +28,7 @@ function pack(out) {
   const stage = mkdtempSync(join(tmpdir(), 'finpaperradar-'))
   try {
     const top = join(stage, 'finpaperradar')
-    const files = [...sources(['agent/server.mjs', 'agent/usage.mjs']), 'agent/package.json', 'agent/package-lock.json',
+    const files = [...sources(['agent/server.mjs', 'agent/usage.mjs', 'agent/gaps.mjs']), 'agent/package.json', 'agent/package-lock.json',
       ...DEPLOY]
     for (const file of files) { mkdirSync(dirname(join(top, file)), { recursive: true }); cpSync(join(root, file), join(top, file)) }
     const { version } = JSON.parse(readFileSync(join(root, 'agent/package.json'), 'utf8'))

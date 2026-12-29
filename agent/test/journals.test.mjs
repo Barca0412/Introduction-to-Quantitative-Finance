@@ -82,7 +82,9 @@ test('a structured search looks only where the site has that part, and says how 
   const found = await query(get, 'search_journal_papers', { data_source: '工业企业数据库', identification: '双重差分' })
   assert.deepEqual(found.items.map(r => r.id), ['journal:cie-1'])
   assert.deepEqual(Object.keys(found.items[0].matched), ['data_source', 'identification'])
-  assert.deepEqual(found.items[0].analysis, ['baseline: 多时点双重差分'])
+  // A list gives the summary and tags; the reading notes come from get_journal_paper, one paper at a time.
+  for (const key of ['analysis', 'data_sources', 'period', 'data_note', 'named_datasets', 'theory', 'full_text']) assert.equal(found.items[0][key], undefined, key)
+  assert.equal(found.items[0].read_in_full, true)
   assert.equal(found.scope.searched, 2)
   assert.equal(found.scope.of, 3)
   assert.match(found.scope.note_zh, /本次只查了已结构化的 2 篇/)

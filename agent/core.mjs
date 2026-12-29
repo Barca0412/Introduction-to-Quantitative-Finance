@@ -56,6 +56,16 @@ export function brief({ points, terms, affiliations, code_stated, ...paper }) {
   return { ...paper, has_code: Boolean(paper.code_urls?.length) }
 }
 
+/**
+ * A paper as a row of a list (site owner, 2026-12-29): what the venue or the authors made public,
+ * the site's one-paragraph summary, and flags. What the site worked out itself (the stock pools read
+ * from the full text, the code addresses) comes one paper at a time, from get_paper or get_paper_code.
+ */
+export function listBrief(paper) {
+  const { code_urls, universes, code, ...row } = brief(paper)
+  return { ...row, has_code: Boolean(code_urls?.length) || Boolean(code?.links?.length) }
+}
+
 // Daily collection is younger than the oldest paper, so a plain date range would read as
 // full coverage of the whole period. Say how many are recent instead.
 export const scope = (data, screened = null, args = {}) => {
@@ -284,7 +294,7 @@ export function mentions(name, data, names, { from, limit = 5 } = {}) {
     return hits ? { row, hits } : null
   }).filter(Boolean).sort((a, b) => b.hits - a.hits).slice(0, limit).map(({ row }) => {
     const { links, code_urls, summary, ...rest } = row
-    return { ...rest, ...(code_urls && { has_code: Boolean(code_urls.length), code_urls }) }
+    return { ...rest, ...(code_urls && { has_code: Boolean(code_urls.length) }) }
   })
 }
 
@@ -339,7 +349,7 @@ export function topicDigest(data, { digest, tx, reports, meetings, today = new D
     by_status: count(rows, p => p.status), by_market: count(rows, p => p.markets), by_task: count(rows, p => p.tasks), by_paper_type: count(rows, p => p.paper_type),
     representative: (topic?.representative || []).map(pid => byId.get(pid)).filter(Boolean).map(paperLine),
     latest: rows.slice(0, 8).map(paperLine),
-    with_code: withCode.slice(0, 8).map(p => ({ ...paperLine(p), code_urls: p.code_urls })),
+    with_code: withCode.slice(0, 8).map(paperLine),
     with_code_total: withCode.length,
     broker_reports_mentioning_it: reports ? mentions('reports', reports, names) : null,
     upcoming_conference_talks: meetings ? mentions('meetings', meetings, names, { from: today }) : null,

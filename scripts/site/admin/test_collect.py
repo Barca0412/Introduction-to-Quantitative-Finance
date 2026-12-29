@@ -614,5 +614,19 @@ class Run(unittest.TestCase):
             self.assertTrue(snap["sources"]["subscribe"]["error"])
 
 
+class AgentGaps(unittest.TestCase):
+    def test_the_gap_report_joins_the_agent_report_and_is_optional(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report, gaps = Path(tmp) / "30d.json", Path(tmp) / "gaps.json"
+            report.write_text(json.dumps({"totals": {"calls": 3}}), encoding="utf-8")
+            data = c.collect_agent({"AGENT_REPORT": str(report)}, NOW)
+            self.assertNotIn("paper_gaps", data)
+            gaps.write_text(json.dumps({"total": 1, "checks": 2, "reports": 1, "index_loaded": True, "period": {"days": 30},
+                                        "gaps": [{"title": "A New SSRN Paper", "times": 1}]}), encoding="utf-8")
+            data = c.collect_agent({"AGENT_REPORT": str(report), "AGENT_GAPS": str(gaps)}, NOW)
+            self.assertEqual(data["paper_gaps"]["total"], 1)
+            self.assertEqual(data["paper_gaps"]["rows"][0]["title"], "A New SSRN Paper")
+
+
 if __name__ == "__main__":
     unittest.main()
