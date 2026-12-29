@@ -26,7 +26,13 @@ printf -v ssh_command 'ssh -i %q -p %q -o IdentitiesOnly=yes -o BatchMode=yes -o
 # --checksum: every build rewrites every file, so all modification times differ while most
 # contents are the same. Comparing contents skips the unchanged files instead of re-sending each
 # one (on 2026-12-21 about 12,600 of 17,200 files were unchanged).
-rsync -az --checksum --delete --delay-updates --exclude=/files/ --itemize-changes -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
+# --delete-delay, not --delete: plain --delete removes the previous build's scripts and styles while
+# the new files are still travelling, and --delay-updates only puts the new pages in place at the
+# end, so for the whole upload the old pages point at files that are gone (2026-12-29: the site did
+# not load for about 20 minutes during a large release). With --delete-delay the old files stay
+# until every new file is in place. Measured with GNU rsync 3.2 on 20,000 files: the old page had
+# its files missing in 77% of samples with --delete, in none with --delete-delay.
+rsync -az --checksum --delete-delay --delay-updates --exclude=/files/ --itemize-changes -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
 if [[ -n "$files_dir" ]]; then
   # Only new and changed PDFs travel; a PDF removed from the repository is removed here too.
   # -L: the staged folder may hold links; the server gets plain files.
