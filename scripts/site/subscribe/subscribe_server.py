@@ -1388,6 +1388,10 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                     except Exception as exc:  # stored; `send-confirms` can mail it later
                         store.unmark_sent(email)
                         sys.stderr.write(f"{now_iso()} confirm mail failed: {type(exc).__name__}\n")
+                        # the mail server would not take this address (12-30): the reader is told to check it,
+                        # not that we failed
+                        if isinstance(exc, smtplib.SMTPRecipientsRefused):
+                            return self._json(400, {"ok": False, "error": "mail-rejected"})
                         return self._json(502, {"ok": False, "error": "mail-failed"})
                 where = f"（在{'英文站' if page_lang == 'en' else '中文站'}订阅）" if page_lang else ""
                 where += f"｜来自 {source_page}" if source_page else ""

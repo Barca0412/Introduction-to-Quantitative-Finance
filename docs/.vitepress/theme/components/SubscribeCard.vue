@@ -14,6 +14,7 @@ import { closeSubscribe, markSubscribed, subscribeEndpoint, subscribeState } fro
 import { watchConfirmation } from '../subscribeWatch.mjs'
 import { useLiveStats } from '../liveStats.js'
 import { track } from '../analytics.js'
+import { tidyEmail, emailOk } from '../emailRule.mjs'
 import { useI18n } from '../i18n/index.js'
 const { t, link, isZh } = useI18n()
 const LANGS = [{ code: 'zh', name: '中文' }, { code: 'en', name: 'English' }]
@@ -44,13 +45,15 @@ const MESSAGES = {
   'bad-email': 'subscribe.badEmail',
   'too-many': 'subscribe.tooMany',
   'mail-failed': 'subscribe.mailFailed',
+  'mail-rejected': 'subscribe.mailRejected',
 }
 
 // step 1: a well-formed email address, then the choice of language
 function submit() {
   if (state.value === 'sending') return
   error.value = ''
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) { error.value = MESSAGES['bad-email']; return }
+  email.value = tidyEmail(email.value)
+  if (!emailOk(email.value)) { error.value = MESSAGES['bad-email']; return }
   state.value = 'lang'
 }
 

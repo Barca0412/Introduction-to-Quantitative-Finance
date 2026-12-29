@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createPoints } from '../points.mjs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { AccountError, createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -172,6 +172,11 @@ test('the answer to asking for a code does not say whether the address has an ac
   assert.deepEqual(known.body, unknown.body)
   assert.equal(known.status, unknown.status)
   assert.equal((await call('/code', { email: 'not an address' })).body.error, 'email_invalid')
+  // an address the mail server refuses: 400 email_rejected, which the page words as "this address gets no mail"
+  users.sendCode = async () => { throw new AccountError(400, 'email_rejected') }
+  const refused = await call('/code', { email: 'refused@example.com' })
+  assert.equal(refused.status, 400)
+  assert.equal(refused.body.error, 'email_rejected')
 })
 
 test('the profile can be changed only by the signed-in reader, and only to allowed values', async t => {
@@ -293,7 +298,13 @@ test('settings and input checks', () => {
   assert.deepEqual([...config.origins], ['https://site.example.test', 'https://a.test', 'https://b.test'])
   assert.equal(config.endpoint, 'https://auth.example.test')
   assert.equal(cleanEmail('  A.B+c@Example.COM '), 'a.b+c@example.com')
-  for (const bad of ['', 'a@b', 'a b@example.com', 'a@@example.com', '<a@example.com>', 'x'.repeat(130) + '@example.com', 42]) assert.throws(() => cleanEmail(bad), /email_invalid/)
+  // what an input method slips in is put right, as the page does (emailRule.mjs): full-width, 。, spaces
+  assert.equal(cleanEmail('１８２５＠ｑｑ．ｃｏｍ'), '1825@qq.com')
+  assert.equal(cleanEmail('reader@qq。com'), 'reader@qq.com')
+  assert.equal(cleanEmail(' read er@\u200bqq.com '), 'reader@qq.com')
+  // and only letters, digits and . _ % + - are taken: mail servers refuse the rest (501 Bad address syntax)
+  for (const bad of ['', 'a@b', 'a,b@example.com', 'a@@example.com', '<a@example.com>', '读者@qq.com', 'reader@qq', 'reader@qq.c0m',
+    'x'.repeat(130) + '@example.com', 42]) assert.throws(() => cleanEmail(bad), /email_invalid/, String(bad))
   assert.deepEqual(cleanProfile({ role: 'other', affiliation: 'A\u0000B', name: '<b>x</b>' }), { role: 'other', affiliation: 'A B', name: 'b x /b' })
   assert.throws(() => cleanProfile({ affiliation: 'x'.repeat(101) }), /profile_invalid/)
   assert.deepEqual(cleanProfile({}), {})
@@ -303,7 +314,10 @@ test('the login-service adapter sends what the management API expects and reads 
   const seen = []
   const answers = {
     'POST /oidc/token': () => Response.json({ access_token: 'tok', expires_in: 3600 }),
-    'POST /api/verification-codes': () => new Response(null, { status: 204 }),
+    'POST /api/verification-codes': body => body.email === 'refused@example.com'
+      ? Response.json({ code: 'connector.general', data: { message: "Can't send mail - all recipients were rejected: 501 Bad address syntax" } }, { status: 400 })
+      : body.email === 'odd@example.com' ? Response.json({ code: 'connector.general', data: { message: 'SMTP connection timed out' } }, { status: 400 })
+        : new Response(null, { status: 204 }),
     'POST /api/verification-codes/verify': body => body.verificationCode === '123456' ? new Response(null, { status: 204 })
       : Response.json({ code: body.verificationCode === '111111' ? 'verification_code.expired' : 'verification_code.code_mismatch' }, { status: 400 }),
     'GET /api/users': () => Response.json([{ id: 'u9', primaryEmail: 'Reader@Example.com' }, { id: 'u8', primaryEmail: 'reader@example.com.cn' }]),
@@ -326,6 +340,10 @@ test('the login-service adapter sends what the management API expects and reads 
   const users = logtoUsers(accountConfig(ENV), { fetch: fetchFake })
   const by_ = call => seen.filter(s => s.call === call)
   assert.equal(await users.sendCode('reader@example.com'), 'sent')
+  // the mail server would not take the address: the reader is told so, not that the service is down (12-30)
+  await assert.rejects(users.sendCode('refused@example.com'), (e) => e.status === 400 && e.error === 'email_rejected')
+  // any other refusal stays a fault of ours, kept in the log
+  await assert.rejects(users.sendCode('odd@example.com'), (e) => !e.status && /HTTP 400 .*timed out/.test(e.message))
   assert.equal(await users.checkCode('reader@example.com', '123456'), 'ok')
   assert.equal(await users.checkCode('reader@example.com', '111111'), 'expired')
   assert.equal(await users.checkCode('reader@example.com', '222222'), 'wrong')

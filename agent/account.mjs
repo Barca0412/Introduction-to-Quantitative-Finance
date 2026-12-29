@@ -83,7 +83,11 @@ const SIGNUP_AUDIENCE = 'iqf-signup'
 // 'industry' is the old name of finance + tech (before 12-29); accounts that hold it keep it.
 export const ROLES = ['student', 'faculty', 'finance', 'tech', 'public', 'other', 'industry']
 export const PASSWORD_MIN = 8, PASSWORD_MAX = 128
-const EMAIL = /^[^\s@"(),:;<>[\\\]]{1,64}@[^\s@"(),:;<>[\\\]]{1,180}\.[^\s@"(),.:;<>[\\\]]{2,}$/
+// The site's one rule for an address (docs/.vitepress/theme/emailRule.mjs, kept equal by a test there): letters,
+// digits and . _ % + - only. Mail servers refuse other characters ("501 Bad address syntax", 12-30).
+const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
+// The login service's answer when the mail server would not take the address (12-30): the reader's address, not us.
+const REFUSED_ADDRESS = /recipients were rejected|\b(501|550|553)\b[^"]*(address|recipient|mailbox|user)/i
 
 const list = value => String(value || '').split(',').map(s => s.trim()).filter(Boolean)
 
@@ -133,7 +137,9 @@ export class AccountError extends Error {
 
 /** An address as it is kept: trimmed and in lower case. Throws when it is not an address. */
 export function cleanEmail(value) {
-  const email = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  // as the page tidies it (emailRule.mjs tidyEmail): full-width characters made plain, 。 a dot, no spaces
+  const email = typeof value === 'string'
+    ? value.normalize('NFKC').replace(/[。｡]/g, '.').replace(/[\s\u00AD\u200B-\u200F\u2060\uFEFF]/g, '').toLowerCase() : ''
   if (!email || email.length > 128 || !EMAIL.test(email)) throw new AccountError(400, 'email_invalid')
   return email
 }
@@ -288,6 +294,11 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
     async sendCode(email) {
       const response = await api('/verification-codes', { method: 'POST', body: { email } })
       if (response.status === 429) return 'limited'
+      if (response.status === 400) {
+        const text = await response.text().catch(() => '')
+        if (REFUSED_ADDRESS.test(text)) throw new AccountError(400, 'email_rejected')
+        throw new Error('login service refused to send a code: HTTP 400 ' + text.slice(0, 300))
+      }
       if (!response.ok) throw await failed('refused to send a code', response)
       return 'sent'
     },

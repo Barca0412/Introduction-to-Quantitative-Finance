@@ -2,6 +2,7 @@
 import email
 import email.policy
 import json
+import smtplib
 from contextlib import redirect_stdout
 import sqlite3
 import io
@@ -377,6 +378,27 @@ class FlowTest(unittest.TestCase):
         with OPENER.open(req) as r:
             self.assertEqual(r.status, 200)
         self.assertEqual(self.store.subscribed(), [])
+
+
+class RefusedAddressTest(FlowTest):
+    """12-30: the mail server would not take the address. The reader is told to check it (400 mail-rejected);
+    any other failure stays ours (502 mail-failed)."""
+    def test_refused_address_and_other_failures(self):
+        class Refusing(ss.Mailer):
+            def send(self, to, *args, **kwargs):
+                if to == "refused@example.com":
+                    raise smtplib.SMTPRecipientsRefused({to: (501, b"Bad address syntax")})
+                raise TimeoutError()
+        handler = ss.make_handler(self.store, Refusing(self.cfg), self.cfg, ss.RateLimiter(3, 3600), ss.Feishu(self.cfg))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.base = f"http://127.0.0.1:{server.server_address[1]}"
+        status, body, _ = self.post("/api/subscribe", {"email": "refused@example.com", "domains": ["d:trading"]})
+        self.assertEqual((status, body.get("error")), (400, "mail-rejected"))
+        status, body, _ = self.post("/api/subscribe", {"email": "slow@example.com", "domains": ["d:trading"]})
+        self.assertEqual((status, body.get("error")), (502, "mail-failed"))
 
 
 class QueueModeTest(FlowTest):
