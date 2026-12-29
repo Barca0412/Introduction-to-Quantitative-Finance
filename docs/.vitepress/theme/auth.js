@@ -84,7 +84,10 @@ export function findDemoUser(email) {
 }
 
 // ---- other tabs of the same reader follow sign-in, sign-out and changes ----
-const channel = typeof BroadcastChannel !== 'undefined' && accountMode === 'live' ? new BroadcastChannel('iqf-account') : null
+// Browser only. Node has BroadcastChannel too, and an open one keeps the process alive: the site build
+// rendered every page, printed "build complete" and then never exited (both deployments of 2026-12-29
+// with sign-in on ran into the 60-minute limit this way).
+const channel = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined' && accountMode === 'live' ? new BroadcastChannel('iqf-account') : null
 function tell() { try { channel?.postMessage('changed') } catch { /* closed */ } }
 channel?.addEventListener('message', () => { refresh() })
 
