@@ -1,6 +1,7 @@
 // What readers ask us to build (RequestForm.vue): their own requests, from the account service
 // (agent/account.mjs, /account/api/requests) or, in the local preview, from this tab's storage.
 import { api, auth, failed, previewEnabled, previewRead, previewWrite } from '../../auth.js'
+import { track } from '../../analytics.js'
 
 export const KINDS = [
   ['pack', '一个研究方向的整套技能', 'A full set of skills for a research area'],
@@ -72,6 +73,10 @@ async function call(path, body) {
 /** { ok, requests } newest first. */
 export async function listRequests() { return previewEnabled ? { ok: true, requests: demo.list() } : call('/requests') }
 /** { ok, request, duplicate? }: `duplicate` when the same words were sent within a day and that request is returned instead. */
-export async function createRequest(fields) { return previewEnabled ? demo.create(fields) : call('/requests', fields) }
+export async function createRequest(fields) {
+  const answer = previewEnabled ? demo.create(fields) : await call('/requests', fields)
+  if (answer.ok && !answer.duplicate) track('request-sent', { kind: String(fields.kind || 'other').slice(0, 20) })
+  return answer
+}
 export async function updateRequest(fields) { return previewEnabled ? demo.update(fields) : call('/requests/update', fields) }
 export async function withdrawRequest(id) { return previewEnabled ? demo.withdraw(id) : call('/requests/withdraw', { id }) }

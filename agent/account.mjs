@@ -488,7 +488,7 @@ export function readerSummary(accounts, requests, at) {
     for (const id of purposes || []) { const name = PURPOSE_BY_ID.get(id)?.zh || id; counts.purposes[name] = (counts.purposes[name] || 0) + 1 }
     counts.roles[role || '未填'] = (counts.roles[role || '未填'] || 0) + 1
     return {
-      email: user.primaryEmail || null, created_at: when(user.createdAt), last_sign_in_at: when(user.lastSignInAt), suspended: Boolean(user.isSuspended),
+      id: user.id, email: user.primaryEmail || null, created_at: when(user.createdAt), last_sign_in_at: when(user.lastSignInAt), suspended: Boolean(user.isSuspended),
       role, affiliation: typeof data.affiliation === 'string' && data.affiliation ? data.affiliation : null,
       onboarded: purposes !== null && Boolean(data.role),
       purposes: (purposes || []).map(id => PURPOSE_BY_ID.get(id)?.zh || id),

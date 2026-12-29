@@ -862,7 +862,7 @@ function pagePaths() {
     tile('算得出时长的访问', sm.timed_visits, { sub: sm.visits ? `占全部访问的 ${Math.round((100 * sm.timed_visits) / sm.visits)}%` : '' })))
   const grid = h('div', { class: 'grid' })
   grid.append(card('一次访问看了几页', { src: '访问次数' }, bars(Object.entries(ppv).filter(([k]) => k !== '0').map(([k, n]) => [k === '6' ? '6 页及以上' : `${k} 页`, n]), { share: true })))
-  for (const f of t.funnels.filter((f) => !f.name.startsWith('订阅框') && f.name !== '网站注册')) {
+  for (const f of t.funnels.filter((f) => !f.name.startsWith('订阅框') && !['网站注册', '需求表单'].includes(f.name))) {
     grid.append(card(`${f.name}漏斗`, { src: '访客在这段时间里先后做到哪一步', umami: 'funnels' }, funnel(f.steps)))
   }
   grid.append(card('最常见的浏览路径', { full: true, src: '每次访问的前三步', umami: 'journeys' }, bars(t.journeys, { limit: 20 })))
@@ -908,6 +908,18 @@ function pageOps() {
       : h('p', { class: 'err', text: `查不到（${err.accounts || ''}）` })))
   grid.append(card('Agent 服务', { src: '127.0.0.1:8732' },
     h('p', { text: o.agent_service ? `HTTP ${o.agent_service.http}` + (o.agent_service.ok != null ? `，ok=${o.agent_service.ok}` : '') + (o.agent_service.usage_log_failures ? `，调用记录写入失败 ${o.agent_service.usage_log_failures} 次` : '') : `查不到（${err.agent_service || ''}）` })))
+  // errors readers' browsers reported in the last 7 days (analytics.js, 12-30)
+  const wk = s.visitors && s.visitors.tables ? s.visitors.tables['7'] : null
+  if (wk) {
+    const ep = wk.event_props || {}
+    const jsPages = ep['js-error|page'] || [], loads = ep['load-error|what'] || []
+    grid.append(card('网站出错（近 7 天）', { src: 'Umami 事件', note: '读者浏览器里报的错：脚本出错每页最多记 3 次，数据没加载出来每页每处记 1 次。浏览器插件和别的网站的错不算。' },
+      jsPages.length || loads.length ? [
+        h('p', { class: 'note', text: '数据没加载出来' }), bars(loads.map(([k, v]) => [FAIL_NAMES[k] || k, v]), { limit: 5, empty: '没有' }),
+        h('p', { class: 'note', text: '脚本出错的页面' }), bars(jsPages, { limit: 5, empty: '没有' }),
+        h('p', { class: 'note', text: '出错信息' }), bars(ep['js-error|msg'] || [], { limit: 5, empty: '没有' }),
+      ] : h('p', { class: 'empty', text: '近 7 天没有出错记录。网站 12-30 起才报错，上线新版网站以后才有数。' })))
+  }
   const gh = o.github
   grid.append(card('GitHub', { full: true, src: gh ? `查询于 ${bj(gh.at)}` : '' },
     gh ? h('div', {}, h('div', { class: 'tiles' }, tile('Star', gh.stars), tile('Fork', gh.forks), tile('关注', gh.watchers), tile('未关闭的 issue 和 PR', gh.open_issues)),
@@ -1074,6 +1086,14 @@ async function loadReaders(force) {
   LIVE.at = Date.now()
   if (S.tab === 'readers') render()
 }
+// The pages an account read, from the snapshot (Umami ties the visits to the account id; collect.py account_trails)
+function trailCell(id) {
+  const at = ((S.snap || {}).visitors || {}).account_trails
+  const tr = at && at.accounts ? at.accounts[id] : null
+  if (!tr) return null
+  return h('details', { class: 'trail' }, h('summary', { text: `${num(tr.pageviews)} 页，${num(tr.days)} 天` }),
+    h('ul', {}, ...tr.pages.map((p) => h('li', {}, h('span', { class: 'note', text: bj(p.t, true) + '　' }), p.title || p.path))))
+}
 function readersLive() {
   const out = [h('h2', { text: '每位读者的回答和需求' })]
   if (LIVE.state !== 'done') { loadReaders(); out.push(h('p', { class: 'empty', text: '正在向账号服务要数据…' })); return out }
@@ -1091,11 +1111,12 @@ function readersLive() {
   }
   const d = LIVE.data
   const asked = d.requests.filter((r) => r.status === 'received').length
-  out.push(h('p', { class: 'note', text: `${bj(d.at, true)} 从新加坡的账号服务取到；这些资料只在这个页面里显示，不存到看板的服务器上。测试站注册的账号也在里面。` }))
+  out.push(h('p', { class: 'note', text: `${bj(d.at, true)} 从新加坡的账号服务取到；这些资料只在这个页面里显示，不存到看板的服务器上。测试站注册的账号也在里面。「看过的页面」是登录以后在 Umami 里记下的，近 90 天、每人最近 30 页；12-30 新版网站上线以后才有。` }))
   out.push(h('div', { class: 'tiles' },
     tile('账号', d.accounts),
     tile('填完引导', d.onboarded, { sub: d.accounts ? `占 ${Math.round((100 * d.onboarded) / d.accounts)}%` : null }),
-    tile('提的需求', d.requests.length, { sub: `还没处理 ${num(asked)}` })))
+    tile('提的需求', d.requests.length, { sub: `还没处理 ${num(asked)}` }),
+    tile('近 7 天来过', ((S.snap.visitors || {}).account_trails || {}).active_7d ?? null, { sub: '登录后看过页面的账号', na: '还没有' })))
   const grid = h('div', { class: 'grid' })
   const sorted = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1])
   grid.append(card('用途', { note: '一个人可以选几项。没填完引导的人不在里面。' }, bars(sorted(d.purposes), { empty: '还没有人填' })))
@@ -1115,6 +1136,7 @@ function readersLive() {
       { t: '细项', f: (r) => (r.details.length ? h('div', {}, ...r.details.map((x) => h('div', { text: x }))) : null) },
       { t: '补充', f: (r) => r.note },
       { t: '最近登录', nw: true, f: (r) => (r.last_sign_in_at ? ago(r.last_sign_in_at) : null) },
+      { t: '看过的页面', f: (r) => trailCell(r.id) },
     ], rows, { empty: '没有符合的读者' }))
   }
   draw()
@@ -1127,6 +1149,51 @@ function readersLive() {
     { t: '状态', nw: true, f: (r) => { const [label, cls] = STATUS[r.status] || [r.status, '']; return h('span', { class: 'tag ' + cls, text: label }) } },
     { t: '邮箱', f: (r) => r.email },
   ], d.requests, { empty: '还没有人提' })))
+  return out
+}
+const AREA_NAMES = { 'arxiv/papers': '论文雷达', 'arxiv/semantic': '论文雷达（语义搜索）', 'arxiv/nber': 'NBER 工作论文', 'library/scholars': '学者名录',
+  'library/reports': '卖方投研报告', 'library/papers': '期刊与工作论文', 'library/conferences': '会议论文', 'library/overseas': '海外机构研究',
+  'library/opensource': '开源项目', capital: '资本', industry: '产业', news: '资讯', events: '活动', regulation: '监管', atlas: '全景图', home: '首页' }
+const areaName = (k) => AREA_NAMES[k] || k
+const FAIL_NAMES = { radar: '论文雷达各页', 'radar-papers': '论文雷达列表', 'radar-semantic': '雷达语义搜索', conference: '会议页', 'cs-conferences': '计算机会议',
+  scholars: '学者名录', 'home-radar': '首页的雷达新论文' }
+const CHANGE_NAMES = { reading: '收藏页面', follows: '关注期刊和会议', topics: '关注的方向', feeds: '周报栏目', subscribed: '订阅或退订周报', language: '语言',
+  overview: '概览里的模块', overview_left: '概览版面', role: '身份', org: '单位', skills: '技能', launchNotify: '开通提醒' }
+// 功能使用 (12-30): what readers do besides reading, from the events analytics.js and auth.js send
+function featureUse(t, props, n) {
+  const out = [h('h2', { text: '功能使用' })]
+  out.push(h('div', { class: 'tiles' },
+    tile('下载文件', n('file-download'), { sub: '数据、代码等不是 PDF 的文件' }),
+    tile('打开论文弹窗', n('paper-open'), { sub: '雷达和期刊列表里点开' }),
+    tile('改设置', n('account-change'), { sub: '登录后改过任一设置的访客' }),
+    tile('订阅活动日历', n('calendar-subscribe') + (((props['file-download|ext'] || []).find((x) => x[0] === 'ics') || [0, 0])[1]), { sub: '复制订阅地址或下载 .ics' })))
+  const grid = h('div', { class: 'grid' })
+  grid.append(card('下载的文件类型', { note: '每点一次算一次；PDF 另在「阅读」页。' }, bars((props['file-download|ext'] || []).map(([k, v]) => [k === 'none' ? '（没有扩展名）' : '.' + k, v]))))
+  grid.append(card('下载最多的文件', {}, bars(props['file-download|file'] || [], { limit: 8 })))
+  grid.append(card('登录后改了哪些设置', { note: '同一页面同一项只算一次。引导里的回答不算在这里。' }, bars((props['account-change|what'] || []).map(([k, v]) => [CHANGE_NAMES[k] || k, v]))))
+  const req = t.funnels.find((f) => f.name === '需求表单')
+  if (req) grid.append(card('需求表单', { note: '打开「意见与需求」表单到提交成功；同样的话一天内重复提交不算。' }, funnel(req.steps)))
+  grid.append(card('论文弹窗从哪里打开', {}, bars((props['paper-open|source'] || []).map(([k, v]) => [{ radar: '论文雷达', journal: '期刊列表' }[k] || k, v]))))
+  grid.append(card('筛选按钮用在哪些栏目', { note: '每页每个栏目只算一次。' }, bars((props['filter|area'] || []).map(([k, v]) => [areaName(k), v]))))
+  grid.append(card('切换语言和深浅色', {}, bars([
+    ...(props['lang-switch|to'] || []).map(([k, v]) => [`切到${{ en: '英文', zh: '中文', 'zh-CN': '中文' }[k] || k}`, v]),
+    ...(props['theme-toggle|to'] || []).map(([k, v]) => [k === 'dark' ? '切到深色' : '切到浅色', v])], { empty: '这段时间没人切换' })))
+  out.push(grid)
+  return out
+}
+// 大家在搜什么 (12-30): the words typed into the site's search boxes, by part of the site
+function searchBlock(t) {
+  const all = t.searches || {}
+  const areas = Object.keys(all)
+  const out = [h('h2', { text: '大家在搜什么' })]
+  if (!areas.length) { out.push(h('p', { class: 'empty', text: '这段时间还没有搜索记录。网站 12-30 起才记搜索词，上线新版网站以后才有数。' })); return out }
+  if (!areas.includes(S.searchArea)) S.searchArea = areas[0]
+  out.push(h('div', { class: 'row' }, seg(areas.map((a) => [a, `${areaName(a)}（${num(all[a].n)}）`]), S.searchArea, (k) => { S.searchArea = k; render() })))
+  const a = all[S.searchArea]
+  const grid = h('div', { class: 'grid' })
+  grid.append(card(`热门搜索词 · ${areaName(S.searchArea)}`, { note: `${num(a.visitors)} 位访客搜了 ${num(a.n)} 次。同一页面同样的词只算一次，英文按小写合并。` }, bars(a.top, { limit: 10 })))
+  grid.append(card('没搜到结果的词', { note: '页面上显示 0 条结果时记下的。内容缺口和该加的同义词从这里找。' }, bars(a.empty, { limit: 10, empty: '都搜到了' })))
+  out.push(grid)
   return out
 }
 function pageReaders() {
@@ -1158,6 +1225,7 @@ function pageReaders() {
         : h('p', { class: 'empty', text: '没有出错' })))
     grid.append(card('登录墙出现在哪些页面', { note: '每个页面只算第一次挡住。' }, bars(props['login-wall|page'] || [], { limit: 5 })))
     out.push(grid)
+    out.push(...featureUse(t, props, n), ...searchBlock(t))
   }
   out.push(...readersLive())
   return out

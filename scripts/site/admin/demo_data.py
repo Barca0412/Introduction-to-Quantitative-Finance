@@ -111,6 +111,7 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
     rows = [SCHEMA]
     sessions, events, data = [], [], []
     people = []  # returning visitors keep their session id for a while
+    ids = {}  # session -> account id, for the readers who signed in (the site's umami.identify)
     for d in range(days, -1, -1):
         day = now - timedelta(days=d)
         n = int(25 + 15 * (days - d) / days + rng.randint(-6, 8))
@@ -222,12 +223,47 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                         if rng.random() < 0.8:
                             new = rng.random() < 0.6
                             lev("login-verified", 90, who="new" if new else "returning", why=reason)
+                            ids.setdefault(sid, f"user_demo_{len(ids) + 1}")
                             if new:
                                 lev("signup-done", 92, why=reason)
                                 if rng.random() < 0.7:
                                     lev("onboarding-done", 160, purposes=str(rng.randint(1, 3)), weekly="yes")
                     elif rng.random() < 0.5:
                         lev("login-close", 35, why=reason)
+                if rng.random() < 0.12:  # the other features (analytics.js, 12-30)
+                    def fev(name, sec, **props):
+                        e4 = str(uuid.uuid4())
+                        events.append((e4, sid, vid, t + timedelta(seconds=sec), path, None, (None,) * 3, None, title, 2, name))
+                        data.extend((e4, k, v) for k, v in props.items())
+                    kind = rng.choice(["search", "search", "search", "download", "paper", "filter", "change", "switch", "error", "request"])
+                    if kind == "search":
+                        area, words = rng.choice([("arxiv/papers", ["LLM 因子", "强化学习 组合", "transformer", "期权定价", "高频"]),
+                                                  ("library/scholars", ["清华", "Bryan Kelly", "王", "机器学习"]),
+                                                  ("library/reports", ["华泰 金工", "因子择时", "ChatGPT", "大模型 选股"]),
+                                                  ("arxiv/semantic", ["用新闻文本预测收益", "量化交易中的强化学习"])])
+                        word = rng.choice(words)
+                        fev("search", 25, area=area, q=word, results="0" if word in ("高频", "王", "因子择时") else rng.choice(["1-9", "10+"]))
+                    elif kind == "download":
+                        fev("file-download", 40, **rng.choice([{"file": "data.zip", "ext": "zip"}, {"file": "replication.do", "ext": "do"},
+                                                              {"file": "factors.csv", "ext": "csv"}, {"file": "events-zh.ics", "ext": "ics"}]))
+                    elif kind == "paper":
+                        fev("paper-open", 20, source=rng.choice(["radar", "radar", "journal"]), id="2412.0" + str(rng.randint(1000, 9999)))
+                    elif kind == "filter":
+                        fev("filter", 15, area=rng.choice(["arxiv/papers", "library/reports", "capital", "news", "library/scholars"]))
+                    elif kind == "change":
+                        fev("account-change", 30, what=rng.choice(["reading", "reading", "follows", "topics", "subscribed", "feeds"]))
+                    elif kind == "switch":
+                        name, to = rng.choice([("lang-switch", "en"), ("lang-switch", "zh"), ("theme-toggle", "dark"), ("theme-toggle", "light")])
+                        fev(name, 5, to=to)
+                    elif kind == "error":
+                        if rng.random() < 0.5:
+                            fev("load-error", 3, what=rng.choice(["radar-papers", "scholars", "radar-semantic"]), page=path)
+                        else:
+                            fev("js-error", 3, page=path, msg="TypeError: Cannot read properties of undefined (reading 'length')")
+                    else:
+                        fev("request-open", 10, **{"from": "skills"})
+                        if rng.random() < 0.4:
+                            fev("request-sent", 60, kind=rng.choice(["data", "method", "pack"]))
                 if rng.random() < 0.1:
                     e2 = str(uuid.uuid4())
                     events.append((e2, sid, vid, t + timedelta(seconds=30), path, None, (None,) * 3, None, title, 2, "github-click"))
@@ -240,7 +276,7 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
         for k in range(30):
             events.append((str(uuid.uuid4()), sid, str(uuid.uuid4()), now - timedelta(days=d, minutes=k), "/arxiv/papers", None, (None,) * 3, None, "x", 1, None))
     for s in sessions:
-        rows.append("INSERT INTO session VALUES (" + ",".join([q(s[0]), q(WEBSITE), *[q(x) for x in s[1:9]], "NULL", q(s[9].isoformat())]) + ");")
+        rows.append("INSERT INTO session VALUES (" + ",".join([q(s[0]), q(WEBSITE), *[q(x) for x in s[1:9]], q(ids.get(s[0])), q(s[9].isoformat())]) + ");")
     for e in events:
         eid, sid, vid, t, path, query, utm, ref, title, et, name = e
         rows.append("INSERT INTO website_event (event_id, website_id, session_id, visit_id, created_at, url_path, url_query, utm_source, utm_medium, utm_campaign, referrer_domain, page_title, event_type, event_name) VALUES ("

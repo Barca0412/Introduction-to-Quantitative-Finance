@@ -529,6 +529,12 @@ WHERE s.session_id IN (SELECT DISTINCT e.session_id FROM website_event e JOIN se
         "event_data": f"""SELECT d.website_event_id AS event_id, d.data_key, coalesce(d.string_value, d.number_value::text, '') AS value
 FROM event_data d JOIN website_event e ON e.event_id = d.website_event_id JOIN session s ON s.session_id = e.session_id
 WHERE {people};""",
+        # signed-in readers (12-30): the site calls umami.identify(account id), which Umami keeps as the session's
+        # distinct_id. Asked on its own, so an Umami without that column only loses the accounts' trails.
+        "identities": f"""SELECT s.session_id, s.distinct_id
+FROM session s
+WHERE s.distinct_id IS NOT NULL AND s.distinct_id <> ''
+  AND s.session_id IN (SELECT DISTINCT e.session_id FROM website_event e JOIN session s ON s.session_id = e.session_id WHERE {people});""",
         "totals": f"""SELECT count(*) AS visitors,
   to_char(min(s.created_at) AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS since
 FROM session s WHERE s.website_id = '{wid}' AND NOT ({EXA_PATTERN});""",
@@ -593,6 +599,30 @@ def real_visitors(events_rows: List[Dict], session_rows: List[Dict]) -> Tuple[se
     kept = everyone - bots - short
     return kept, {"all": len(everyone), "automated": len(everyone & bots), "short": len(short), "kept": len(kept),
                   "min_seconds": REAL_MIN_SECONDS, "setups": [label for label, _rule in AUTOMATED_SETUPS]}
+
+
+TRAIL_PAGES = 30
+
+
+def account_trails(events_rows: List[Dict], identities: List[Dict], now: datetime) -> Dict[str, Any]:
+    """Pages each signed-in account read (12-30), keyed by the account id the site gave Umami; never an address.
+    The admin page puts the id next to the reader it fetched from the account service."""
+    who = {r["session_id"]: r["distinct_id"] for r in identities if r.get("distinct_id")}
+    by_id: Dict[str, List[Dict]] = defaultdict(list)
+    for e in events_rows:
+        account = who.get(e["session_id"])
+        if account and str(e.get("event_type") or "1") == "1":
+            t = parse_time(e.get("ts"))
+            if t:
+                by_id[account].append({"t": t, "path": clean_path(e["url_path"]), "title": e.get("page_title") or ""})
+    week = now - timedelta(days=7)
+    out = {}
+    for account, pages in by_id.items():
+        pages.sort(key=lambda p: p["t"])
+        out[account] = {"pageviews": len(pages), "days": len({bj_day(p["t"]) for p in pages}), "last": iso(pages[-1]["t"]),
+                        "pages": [{"t": iso(p["t"]), "path": p["path"], "title": p["title"]} for p in reversed(pages[-TRAIL_PAGES:])]}
+    return {"accounts": out, "active_7d": sum(1 for v in out.values() if parse_time(v["last"]) >= week),
+            "tied": bool(identities)}
 
 
 def analyse_real(events_rows: List[Dict], session_rows: List[Dict], data_rows: List[Dict],
@@ -1121,6 +1151,23 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 if value != "":
                     props[f"{e['event_name']}|{key}"][value] += 1
         events_table = [{"name": k, "n": v, "visitors": len(ev_people[k])} for k, v in top(ev_counts, 60)]
+        # what readers typed into the site's search boxes (12-30), by part of the site; results 0 = found nothing
+        search_by: Dict[str, Dict[str, Any]] = {}
+        for e in custom:
+            if e["event_name"] != "search":
+                continue
+            d = dict(data_by_event.get(e["event_id"], []))
+            q = re.sub(r"\s+", " ", d.get("q", "")).strip().lower()
+            if not q:
+                continue
+            slot = search_by.setdefault(d.get("area") or "其他", {"n": 0, "people": set(), "top": Counter(), "empty": Counter()})
+            slot["n"] += 1
+            slot["people"].add(e["session_id"])
+            slot["top"][q] += 1
+            if d.get("results") == "0":
+                slot["empty"][q] += 1
+        searches = {area: {"n": v["n"], "visitors": len(v["people"]), "top": top(v["top"], 20), "empty": top(v["empty"], 20)}
+                    for area, v in sorted(search_by.items(), key=lambda kv: -kv[1]["n"])}
         # the site sends read-50 and read-90, and only on lecture and knowledge-base pages (analytics.js, DEPTHS)
         depth = {k: ev_counts.get(f"read-{k}", 0) for k in (50, 90)}
 
@@ -1154,6 +1201,10 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                  and ("who", "new") in data_by_event.get(e["event_id"], [])),
                 ("建好账号", lambda e: e.get("event_name") == "signup-done"),
                 ("填完引导", lambda e: e.get("event_name") == "onboarding-done"),
+            ])},
+            {"name": "需求表单", "steps": _funnel(by_session, [
+                ("打开表单", lambda e: e.get("event_name") == "request-open"),
+                ("提交成功", lambda e: e.get("event_name") == "request-sent"),
             ])},
             {"name": "卖方投研报告", "steps": _funnel(by_session, [
                 ("首页", lambda e: _is_page(e, "首页")),
@@ -1222,6 +1273,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             "regions": top(_per_visitor(lambda s: region_name(s.get("region")), sids, sessions), 30),
             "cities": top(_per_visitor(lambda s: s.get("city") or "未知", sids, sessions), 30),
             "events": events_table,
+            "searches": searches,
             "event_props": {k: top(v, 15) for k, v in props.items()},
             "read_depth": depth,
             "reading": reading_stats(custom, data_by_event, titles),
@@ -2083,6 +2135,11 @@ def run(cfg: Dict[str, str], now: Optional[datetime] = None, force_umami: bool =
             rows = (run_psql(cfg, q["events"], 120), run_psql(cfg, q["sessions"]), run_psql(cfg, q["event_data"]))
             result = analyse_umami(*rows, now, int(cfg["UMAMI_DAYS"]))
             result["real"] = analyse_real(*rows, now, int(cfg["UMAMI_DAYS"]))
+            try:
+                identities = run_psql(cfg, q["identities"])
+            except Exception:
+                identities = []  # an older Umami without session.distinct_id
+            result["account_trails"] = account_trails(rows[0], identities, now)
             content = read_json(data_dir / "page-content.json", {}) or {}
             with_content(result, content)
             with_content(result["real"], content)

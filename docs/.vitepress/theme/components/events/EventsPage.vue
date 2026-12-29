@@ -14,6 +14,7 @@ import {
 import './events.css'
 import LoginCut from '../auth/LoginCut.vue'
 import { auth, requireLogin, signedIn, gateLink } from '../../auth.js'
+import { track } from '../../analytics.js'
 import { afterElement } from '../auth/cut.mjs'
 
 const { t, link, code, fmt } = useI18n()
@@ -141,6 +142,7 @@ const copied = ref(false)
 async function copyIcs() {
   if (!signedIn.value) return requireLogin('eventsCalendar', copyIcs)
   const url = new URL(ics.value, location.href).href.replace(/^https?:/, 'webcal:')
+  track('calendar-subscribe', { how: 'copy' })
   try { await navigator.clipboard.writeText(url); copied.value = true; setTimeout(() => { copied.value = false }, 2500) } catch { window.prompt(t('events.railCalCopy'), url) }
 }
 const checkedText = (date) => t('events.checked', { date })

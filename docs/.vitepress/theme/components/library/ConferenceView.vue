@@ -6,6 +6,7 @@ import { onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as boards } from '../../conferences.data.js'
 import { useI18n } from '../../i18n/index.js'
+import { trackLoadError } from '../../analytics.js'
 import ConferenceDashboard from './ConferenceDashboard.vue'
 import OverseasLatest from './OverseasLatest.vue'
 
@@ -23,6 +24,7 @@ async function loadList() {
     list.value = { sources: (data.sources || []).filter((s) => s.count), items: data.items || [] }
   } catch {
     failed.value = true
+    trackLoadError('conference')
   }
 }
 onMounted(() => { if (props.mode === 'list' || !boards) loadList() })

@@ -165,7 +165,7 @@ const host = (u) => u.split('/')[2].replace(/^www\./, '')
           <button v-for="x in g.items" :key="x.id" type="button" :aria-pressed="f[g.key] === x.id" @click="toggle(g.key, x.id)">{{ pick(x.label) }}<small>{{ x.n }}</small></button>
         </div>
         <div class="in-filter-foot">
-          <label class="in-search"><Search :size="16" aria-hidden="true" /><input v-model="f.q" type="search" @focus="gateFocus('industry', $event)" :placeholder="ui('search')" :aria-label="ui('search')" /></label>
+          <label class="in-search"><Search :size="16" aria-hidden="true" /><input v-model="f.q" type="search" :data-results="shown.length" @focus="gateFocus('industry', $event)" :placeholder="ui('search')" :aria-label="ui('search')" /></label>
           <span class="in-count">{{ unit(shown.length, { companies: 'orgs', labs: 'teams', applications: 'apps', 'agentic-commerce': 'protocols' }[view]) }}</span>
           <button v-if="filtered" type="button" class="in-clear" @click="clear">{{ ui('clear') }}</button>
           <span class="in-checked">{{ ui('checked') }} {{ data.checked }}</span>

@@ -219,6 +219,41 @@ class Umami(unittest.TestCase):
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
 
 
+    def test_searches_by_area_with_the_ones_that_found_nothing(self):
+        events = [
+            ev("s1", "v1", 50, "/library/scholars"),
+            ev("s1", "v1", 49, "/library/scholars", et=2, name="search", eid="q1"),
+            ev("s2", "v2", 40, "/library/scholars"),
+            ev("s2", "v2", 39, "/library/scholars", et=2, name="search", eid="q2"),
+            ev("s2", "v2", 38, "/library/scholars", et=2, name="search", eid="q3"),
+            ev("s2", "v2", 37, "/library/scholars", et=2, name="request-open"),
+            ev("s2", "v2", 36, "/library/scholars", et=2, name="request-sent"),
+        ]
+        data = [{"event_id": "q1", "data_key": "area", "value": "library/scholars"}, {"event_id": "q1", "data_key": "q", "value": "Bryan  Kelly"},
+                {"event_id": "q1", "data_key": "results", "value": "1-9"},
+                {"event_id": "q2", "data_key": "area", "value": "library/scholars"}, {"event_id": "q2", "data_key": "q", "value": "bryan kelly"},
+                {"event_id": "q2", "data_key": "results", "value": "1-9"},
+                {"event_id": "q3", "data_key": "area", "value": "library/scholars"}, {"event_id": "q3", "data_key": "q", "value": "某某"},
+                {"event_id": "q3", "data_key": "results", "value": "0"}]
+        t = c.analyse_umami(events, [sess("s1"), sess("s2")], data, NOW, days=90)["tables"]["7"]
+        sch = t["searches"]["library/scholars"]
+        self.assertEqual((sch["n"], sch["visitors"]), (3, 2))
+        self.assertEqual(sch["top"][0], ["bryan kelly", 2])
+        self.assertEqual(sch["empty"], [["某某", 1]])
+        req = next(f for f in t["funnels"] if f["name"] == "需求表单")["steps"]
+        self.assertEqual([s["n"] for s in req], [1, 1])
+
+    def test_account_trails_are_keyed_by_account_id(self):
+        events = [ev("s1", "v1", 50, "/arxiv/", title="论文雷达"), ev("s1", "v1", 49, "/arxiv/papers", title="论文列表"),
+                  ev("s1", "v1", 48, "/arxiv/papers", et=2, name="search"), ev("s2", "v2", 30, "/news/")]
+        out = c.account_trails(events, [{"session_id": "s1", "distinct_id": "user_1"}], NOW)
+        self.assertEqual(list(out["accounts"]), ["user_1"])
+        a = out["accounts"]["user_1"]
+        self.assertEqual((a["pageviews"], a["days"]), (2, 1))
+        self.assertEqual(a["pages"][0]["title"], "论文列表")  # newest first, events left out
+        self.assertEqual(out["active_7d"], 1)
+        self.assertEqual(c.account_trails(events, [], NOW), {"accounts": {}, "active_7d": 0, "tied": False})
+
     def test_site_sign_up_funnel_counts_new_readers_only(self):
         events = [
             # a new reader: the wall, a code, verified as new, the account, the two onboarding pages

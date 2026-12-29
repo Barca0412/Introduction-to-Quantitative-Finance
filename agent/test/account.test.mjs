@@ -757,6 +757,7 @@ test('the reader summary is for the platform\'s own addresses only, and says eac
   assert.equal(r.body.onboarded, 1)
   const a = r.body.readers.find(x => x.email === 'a@uni.edu')
   assert.equal(a.role, '学生')
+  assert.match(a.id, /^user_/, 'the account id, to match the dashboard\'s Umami records')
   assert.equal(a.affiliation, '某大学')
   assert.equal(a.onboarded, true)
   assert.equal(a.note, '想看期权')

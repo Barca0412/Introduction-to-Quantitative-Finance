@@ -28,7 +28,7 @@ const results = computed(() => {
     <h1>{{ t('radar.nberTitle') }}</h1>
     <p class="intro">{{ t('radar.nberIntro') }}</p>
     <div v-if="papers.length" class="tools">
-      <input v-model="query" type="search" :aria-label="t('radar.nberSearch')" :placeholder="t('radar.nberSearch')">
+      <input v-model="query" type="search" :data-results="results.length" :aria-label="t('radar.nberSearch')" :placeholder="t('radar.nberSearch')">
       <span role="status">{{ t('radar.nberCount', { n: results.length }) }}</span>
     </div>
     <ol v-if="results.length" class="nber-list">

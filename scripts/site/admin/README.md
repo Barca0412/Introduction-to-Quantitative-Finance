@@ -90,6 +90,16 @@ python3 -m unittest scripts/site/admin/test_collect.py scripts/site/admin/test_a
   - AI 读取的小时计数存在 `state.json` 的 `ai_hours`，只留今天和昨天。新版第一次运行时用还留着的日志把今天和昨天补上，日志最早一行之前的小时显示「没有数据」，不当成 0。
 - **注册账号**（概览、运维，12-30 起）：每 10 分钟问一次账号服务的总数（`ACCOUNT_COUNT`，默认 `https://quant.hfthnu.com/account/api/count`，不用配置）。账号存在新加坡的 Logto 里，测试站注册的账号也算。新注册数 = 现在的总数减去时段开始前一天最后记下的总数，所以从看板开始记的那天起才有；删掉的账号会让新注册数偏少。每天的总数存在 `state.json` 的 `accounts_days`。
 - **网站登录和注册**（读者页，12-30 起）：网站的登录组件发 Umami 事件，只记走到哪一步，不记邮箱、验证码或输入的内容。`login-shown`（登录框弹出，`why` 是从哪里弹出）、`login-wall`（登录墙挡住内容，`page` 是哪一页，每页只记第一次）、`login-code`（验证码发出）、`login-verified`（验证码通过，`who` 分新老读者）、`signup-done`（建好账号）、`onboarding-done`（第一次填完两页引导）、`login-password`（密码登录）、`login-close`（没登录就关掉）、`login-error`（`step` 哪一步、`error` 什么错）。注册转化按访客先后做到哪一步算，只算新读者。网站带着这些事件上线以前，这部分是空的。
+- **功能使用、搜索词和出错**（12-30 起，网站 `analytics.js` 发）：
+  - `file-download {file, ext}`：本站 `/files/` 下不是 PDF 的文件和带 download 的链接（数据、代码、.ics）；
+  - `search {area, q, results}`：站内所有搜索框，读者停下 1 秒、至少 2 个字才记，同页同词只记一次，q 截到 60 字，results 是页面上显示的结果数分档（0、1-9、10+）；论文雷达原来的 `radar-search` 从这天起不再发；
+  - `filter {area}`：列表页的筛选按钮，每页每个栏目只记一次（原来只有论文雷达的 `radar-filter`）；
+  - `paper-open {source, id}`：雷达和期刊列表里点开论文弹窗；
+  - `account-change {what}`：登录后改了哪项设置（收藏、关注、方向、周报栏目、订阅等），同页同项一次；`request-open`、`request-sent {kind}`：意见与需求表单；`password-set`、`logout`；`calendar-subscribe`：复制活动日历订阅地址；
+  - `lang-switch {to}`、`theme-toggle {to}`；
+  - `load-error {what, page}`：页面数据没加载出来；`js-error {page, msg}`：网站自己的脚本出错，每页最多 3 次。
+  `area` 是去掉 /en/ 以后地址的前两段，例如 library/scholars。
+- **登录账号看过的页面**（读者页表格最后一列）：读者登录后，网站用账号 id 调 `umami.identify`，Umami 把这个 id 记在会话的 `distinct_id` 上，以后的浏览都归到这个账号；登录前的浏览不算，退出后这次会话也不会解绑。收集程序单独查这一列（查不到就留空，不影响别的），每个账号存近 90 天最近 30 页，存的是 id 不是邮箱；看板页面用下半页取到的读者 id 对上。
 - **每位读者的回答和需求**（读者页下半）：看板服务器在广州，读者资料在新加坡。这部分由看板页面在平台自己的浏览器里，带着平台在网站上的登录去取，所以要先在同一个浏览器里用平台的邮箱登录网站；平台的邮箱写在新加坡那台 `account.env` 的 `FPR_ACCOUNT_ADMINS`。账号服务一分钟内只问 Logto 一次。
 - **访问时长**：一次访问里第一个和最后一个动作的时间差。只看了一页就走的访问算不出时长。
 - **回访**：Umami 的访客编号每月换一次，跨月回来的人会被当成新访客，所以回访比例偏低。

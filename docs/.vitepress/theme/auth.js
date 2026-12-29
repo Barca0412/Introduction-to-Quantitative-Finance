@@ -11,8 +11,8 @@
 //         reads as it did before accounts. Also what a live page falls back to when the account service
 //         cannot be reached, so a broken service never locks readers out of the text.
 import { currentFeeds } from './components/auth/preferences.mjs'
-import { track } from './analytics.js'
-import { computed, nextTick, reactive } from 'vue'
+import { track, trackOnce, identify } from './analytics.js'
+import { computed, nextTick, reactive, watch } from 'vue'
 
 const local = import.meta.env.DEV && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const flag = import.meta.env.VITE_ACCOUNT
@@ -22,6 +22,8 @@ export const accountEnabled = accountMode !== 'off'
 export const auth = reactive({ user: null, ready: false, dialog: null, covers: 0, cuts: 0, unavailable: false, saving: 0, error: '', onboarding: null, resume: null, requests: false })
 // Whether the page may show what readers see after signing in. With accounts off (or out of reach) that is
 // everyone, as before accounts; `hasAccount` is for what needs a real account (menu, reading list, settings).
+// A signed-in reader's visits are tied to the account id in Umami (analytics.js identify), 12-30.
+watch(() => auth.user?.id, (id) => { if (id && accountMode === 'live') identify(id) })
 export const signedIn = computed(() => !accountEnabled || auth.unavailable || Boolean(auth.user))
 export const hasAccount = computed(() => Boolean(auth.user))
 // The two pages asked once after the first sign-in (Onboarding.vue, 12-29). An account whose settings hold no
@@ -40,7 +42,7 @@ export function closeOnboarding() { auth.onboarding = null }
  */
 export function openRequests(topic = '') {
   if (!accountEnabled) return
-  const show = () => { auth.requests = topic === 'open' ? 'open' : true }
+  const show = () => { auth.requests = topic === 'open' ? 'open' : true; track('request-open', { from: topic === 'open' ? 'open' : 'skills' }) }
   if (hasAccount.value) { show(); return }
   if (auth.unavailable) return
   requireLogin('request', show)
@@ -196,6 +198,7 @@ export async function setPassword(code, password) {
   }
   try {
     const answer = await api('/password', { code, password })
+    if (answer.status === 200) track('password-set')
     return answer.status === 200 ? { ok: true } : failed(answer)
   } catch { return { ok: false, error: 'serviceDown' } }
 }
@@ -311,6 +314,9 @@ export function updateReader(fields) {
   if (!accountEnabled || !auth.user) return Promise.resolve(false)
   const { email } = auth.user
   // the first answers of the two onboarding pages (an edit later is not counted again)
+  // which settings readers change on the personal page and elsewhere (saving a page, following, the digest): once per field and page;
+  // not the onboarding's answers, which are onboarding-done
+  if (!('purposes' in fields)) for (const what of Object.keys(fields)) if (!['email', 'setup_nudge', 'purposes', 'purpose_detail', 'purpose_note'].includes(what)) trackOnce('account-change', { what }, 'account-change:' + what)
   if ('purposes' in fields && notAsked(auth.user)) track('onboarding-done', { purposes: String((fields.purposes || []).length), weekly: fields.subscribed === true ? 'yes' : 'no' })
   // The reader changed the areas or digest sections that were set for them: the overview stops reminding (AccountHome.vue).
   if (('topics' in fields || 'feeds' in fields) && !('setup_nudge' in fields) && auth.user.setup_nudge && auth.user.setup_nudge !== 'done') fields = { ...fields, setup_nudge: 'done' }
@@ -358,6 +364,7 @@ export function updateReader(fields) {
   return job
 }
 export async function signOut() {
+  if (auth.user) track('logout')
   auth.dialog = null
   auth.onboarding = null
   auth.resume = null

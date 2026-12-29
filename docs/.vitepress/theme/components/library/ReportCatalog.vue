@@ -360,7 +360,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
           <div class="rc-toolbar">
             <label class="rc-search">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-              <input v-model="query" type="search" :placeholder="T('Search')" :aria-label="T('Search')" @focus="gateFocus('reports', $event)" />
+              <input v-model="query" type="search" :data-results="shown.length" :placeholder="T('Search')" :aria-label="T('Search')" @focus="gateFocus('reports', $event)" />
             </label>
             <div v-if="isReports" class="rc-seg" role="group" :aria-label="t('resources.rcView')">
               <button type="button" :aria-pressed="view === 'series'" @click="view = 'series'">{{ t('resources.rcBySeries') }}</button>

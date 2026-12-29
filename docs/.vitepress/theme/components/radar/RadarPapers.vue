@@ -11,6 +11,7 @@ import { useI18n } from '../../i18n/index.js'
 import { orgLabel } from '../../orgNames.mjs'
 import { createSemanticClient, SEARCH_MODEL, SEARCH_DIMENSION } from './semanticClient.js'
 import { auth, loadAuth, signedIn } from '../../auth.js'
+import { track, trackLoadError } from '../../analytics.js'
 import LoginCover from '../auth/LoginCover.vue'
 import './papers.css'
 
@@ -30,6 +31,7 @@ const ready = ref(false)
 const mounted = ref(false)
 const loading = ref(true)
 const loadError = ref('')
+watch(loadError, (error) => { if (error) trackLoadError('radar-papers') })
 const shown = ref(60)
 const filtersOpen = ref(false)
 const filterPanel = ref(null)
@@ -237,6 +239,7 @@ async function runSemantic() {
     semanticError.value = t('papers.semError')
     state.mode = 'kw'
     semanticStatus.value = 'error'
+    trackLoadError('radar-semantic')
   } finally { clearTimeout(deadline) }
 }
 function retrySemantic() { semanticError.value = ''; state.mode = 'sem' }
@@ -254,6 +257,7 @@ async function openPaper(paper, focus = true) {
   if (locked.value) return
   if (!selected.value) previousFocus = document.activeElement
   const ticket = ++detailRequest
+  if (selected.value?.id !== paper.id) track('paper-open', { source: 'radar', id: String(paper.id || '').slice(0, 120) })
   selected.value = paper
   detailLoading.value = true
   detailError.value = ''
@@ -395,7 +399,7 @@ onBeforeUnmount(() => {
     <div ref="toolbar" class="rp-toolbar" :inert="locked || undefined">
       <form class="rp-search" role="search" @submit.prevent="state.mode === 'sem' && runSemantic()">
         <label class="rp-vh" for="radar-paper-query">{{ t('papers.searchLabel') }}</label>
-        <input id="radar-paper-query" v-model="state.query" type="search" autocomplete="off" :placeholder="state.mode === 'sem' ? t('papers.searchPlaceholderSem') : t('papers.searchPlaceholderKw')">
+        <input id="radar-paper-query" v-model="state.query" type="search" :data-results="loading ? '' : filtered.length" :data-area="state.mode === 'sem' ? 'arxiv/semantic' : undefined" autocomplete="off" :placeholder="state.mode === 'sem' ? t('papers.searchPlaceholderSem') : t('papers.searchPlaceholderKw')">
         <div class="rp-seg" role="group" :aria-label="t('papers.searchMode')">
           <button type="button" :aria-pressed="state.mode === 'kw'" @click="state.mode = 'kw'; semanticError = ''">{{ t('papers.modeKeyword') }}</button>
           <button type="button" :aria-pressed="state.mode === 'sem'" @click="state.mode = 'sem'">{{ t('papers.modeMeaning') }}</button>
@@ -448,7 +452,7 @@ onBeforeUnmount(() => {
         <button v-if="shown < filtered.length" type="button" class="rp-more" @click="shown += 60">{{ t('papers.more', { n: Math.min(60, filtered.length - shown) }) }}</button>
         <p class="rp-archive"><a :href="link('/arxiv/archive/')">{{ t('paperArchive.fromList') }}</a></p>
       </section>
-      <aside id="radar-paper-filters" ref="filterPanel" class="rp-filters" :class="{ 'is-open': filtersOpen }" :role="filtersOpen ? 'dialog' : undefined" :aria-modal="filtersOpen ? 'true' : undefined" :aria-label="t('papers.filters')">
+      <aside id="radar-paper-filters" data-area="arxiv/papers" ref="filterPanel" class="rp-filters" :class="{ 'is-open': filtersOpen }" :role="filtersOpen ? 'dialog' : undefined" :aria-modal="filtersOpen ? 'true' : undefined" :aria-label="t('papers.filters')">
         <div class="rp-filters-head"><p>{{ t('papers.filters') }}</p><button type="button" @click="toggleFilters(false)">{{ t('papers.done') }}</button></div>
         <div class="rp-mobile-controls rp-panel">
           <button type="button" class="rp-toggle" :aria-pressed="state.core" @click="state.core = !state.core">{{ t('papers.coreOnly') }}</button>
