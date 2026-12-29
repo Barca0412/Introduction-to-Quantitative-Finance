@@ -107,14 +107,20 @@
 .rp-points dt { font-size: 13px; line-height: 24px; font-weight: 600; }
 .rp-points dd { font-size: 15px; line-height: 24px; }
 .rp-drawer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 18px !important; }
-.rp-drawer-actions a { display: inline-flex; align-items: center; justify-content: center; block-size: 38px; padding-inline: 18px; border-radius: 999px; font-size: 14px; background: var(--surface); }
-.rp-drawer-actions a:hover { background: var(--rp-press); }
-.rp-drawer-actions .rp-action-primary { background: var(--ink); color: var(--bg); }
+/* The drawer's actions are one kind of button, side by side (radar and journal drawers alike). */
+.rp-drawer-actions a { display: inline-flex; align-items: center; justify-content: center; block-size: 38px; padding-inline: 18px; border-radius: 999px; font-size: 14px; background: var(--ink); color: var(--bg); }
+.rp-drawer-actions a:hover { background: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
 .rp-drawer-section { margin-block-start: 28px; }
 .rp-drawer-section h3 { font-size: 13px; font-weight: 600; margin-block-end: 8px; }
 .rp-kvs { display: grid; gap: 6px; }
 .rp-kvs > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 12px; font-size: 14px; line-height: 22px; }
 .rp-kvs dt { color: var(--muted); }
+/* What was read from the full text (its button sits with the actions); the journal drawer's "see all
+   variables" line is a button like the actions (JournalPaperDrawer.vue .jp-more). */
+.rp-study h3 span { margin-inline-start: 6px; color: var(--muted); font-weight: 400; }
+.rp-study .rp-kvs dd a { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; overflow-wrap: anywhere; }
+.radar-paper-overlay.jp-overlay .jp-more a { display: inline-flex; align-items: center; min-block-size: 38px; padding: 8px 18px; border-radius: 999px; font-size: 14px; line-height: 22px; background: var(--ink); color: var(--bg); text-decoration: none; }
+.radar-paper-overlay.jp-overlay .jp-more a:hover { background: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
 .rp-code { overflow-wrap: anywhere; }
 .rp-similar a { display: grid; padding-block: 9px; transition: background-color 100ms ease-out; }
 .rp-similar li + li a { border-block-start: 1px solid var(--rule); }

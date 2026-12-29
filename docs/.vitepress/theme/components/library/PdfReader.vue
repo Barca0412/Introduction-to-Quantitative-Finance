@@ -71,6 +71,7 @@ const paperPage = computed(() => (arxivId.value ? withBase(paperSitePath(arxivId
 // The PDF the viewer loads; for arXiv papers the "open on arXiv" link always goes to arXiv itself.
 const fileUrl = computed(() => (isArxiv ? arxivSource.value.url : path.value ? withBase(filesHref(path.value, '/')) : ''))
 const outUrl = computed(() => (isArxiv ? (arxivId.value ? arxivPdfUrl(arxivId.value) : '') : fileUrl.value))
+const absUrl = computed(() => (isArxiv && arxivId.value ? `https://arxiv.org/abs/${arxivId.value}` : ''))
 const copyNote = computed(() => {
   const s = arxivSource.value
   if (!isArxiv || s.from !== 'site' || !s.license) return null
@@ -332,6 +333,8 @@ async function openPdf() {
     console.error('PDF reader:', error)
     state.value = 'error'
     reading?.error(error)
+    // An arXiv paper this page cannot show opens as arXiv's own PDF instead (the reader is in its own tab).
+    if (isArxiv && outUrl.value) location.replace(outUrl.value)
   }
 }
 onBeforeUnmount(() => {
@@ -387,6 +390,7 @@ onBeforeUnmount(() => {
         <CommentsDrawer button-class="rd-pill rd-comments" />
         <button v-if="locked" type="button" class="rd-pill rd-dl" :aria-label="t('auth.downloadLocked')" @click="lockForm?.focus()"><span class="rd-dl-long">{{ t('auth.downloadLocked') }}</span><span class="rd-dl-short">{{ t('resources.rdDownload') }}</span></button>
         <a v-else-if="!isArxiv" class="rd-pill rd-dl" :href="fileUrl" :download="fileName">{{ outLabel }}</a>
+        <a v-else-if="absUrl" class="rd-pill rd-dl" :href="absUrl" target="_blank" rel="noopener" @click="exitSource">{{ outLabel }}</a>
       </div>
     </header>
     <div class="rd-stage" :class="{ 'rd-has-cover': cover }">

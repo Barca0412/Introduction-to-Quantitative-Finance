@@ -116,9 +116,9 @@ const hasNext = computed(() => Boolean(paper.value?.byAuthors?.length || paper.v
     </section>
 
     <p class="pp-actions iqf-locked" :inert="locked">
-      <a v-if="readerHref" class="pp-primary" :href="readerHref">{{ t('papers.openPdf') }}</a>
+      <a v-if="readerHref" class="pp-primary" :href="readerHref" target="_blank" rel="noopener">{{ t('papers.openPdf') }}</a>
       <a v-else-if="paper.pdf" class="pp-primary" :href="paper.pdf" target="_blank" rel="noopener">{{ t('papers.openPdf') }}</a>
-      <a v-if="paper.abs" :class="{ 'pp-primary': !paper.pdf }" :href="paper.abs" target="_blank" rel="noopener">{{ paper.isArxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a>
+      <a v-if="paper.abs && (!paper.isArxiv || (!readerHref && !paper.pdf))" :class="{ 'pp-primary': !paper.pdf }" :href="paper.abs" target="_blank" rel="noopener">{{ paper.isArxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a>
       <a v-if="mainCode" :href="mainCode.url" target="_blank" rel="noopener">{{ t('papers.code') }}</a>
       <a :href="listHref">{{ t('paperPage.openInList') }}</a>
     </p>

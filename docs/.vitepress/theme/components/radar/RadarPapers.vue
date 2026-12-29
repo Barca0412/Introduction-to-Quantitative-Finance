@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
-import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail,
+import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail, loadStudyBrief,
   loadGroupVectors, scoreAgainst, vectorFor, hydratePaper, taxonomyFrom } from '../../radarData.js'
 import { data as snapshot } from '../../radarSnapshot.data.js'
 import { paperReaderPath, paperSitePath } from './paperLinks.mjs'
@@ -39,6 +39,8 @@ const closeButton = ref(null)
 const selected = shallowRef(null)
 const detailLoading = ref(false)
 const detailError = ref('')
+// What was read from the full text (scripts/site/arxiv_study_brief.mjs): only what the abstract's points do not say.
+const studyBrief = shallowRef(null)
 const similarPapers = shallowRef([])
 const similarLoading = ref(false)
 const similarError = ref('')
@@ -85,6 +87,25 @@ const sideGroups = ['pub', 'discipline', 'method', 'type', 'market']
 const pointData = computed(() => (isZh.value ? selected.value?.detail?.points : selected.value?.detail?.points_en) || {})
 const hasPoints = computed(() => Object.values(pointData.value).some(Boolean))
 // The first repository (else the first model or dataset) as a button next to the PDF.
+const studyRows = computed(() => {
+  const b = studyBrief.value
+  if (!b) return []
+  const sep = isZh.value ? '、' : ', '
+  const list = (part) => (part.n > part.names.length ? t('papers.studyNames', { names: part.names.join(sep), n: part.n }) : part.names.join(sep))
+  const rows = []
+  if (b.ex?.names.length) rows.push([t('papers.studyExisting'), list(b.ex)])
+  if (b.own?.names.length) rows.push([t('papers.studyOwn'), list(b.own) + (b.sy ? (isZh.value ? '，' : ', ') + t('papers.studySyntheticMore', { n: b.sy }) : '')])
+  else if (b.sy) rows.push([t('papers.studySynthetic'), t('papers.studySyntheticN', { n: b.sy })])
+  if (b.f && (isZh.value ? b.f.zh : b.f.en)) rows.push([t('papers.studyFinding'), isZh.value ? b.f.zh : b.f.en])
+  else if (b.s) rows.push([t('papers.studyBest'), t('papers.studyBestText', b.s)])
+  else if (b.r) rows.push([t('papers.studyResult'), t('papers.studyResultText', b.r)])
+  const compare = [b.nb && t('papers.studyBaselines', { n: b.nb }), b.nm && t('papers.studyMetrics', { n: b.nm })].filter(Boolean)
+  if (compare.length) rows.push([t('papers.studyCompare'), compare.join(sep)])
+  if (b.bt) rows.push([t('papers.studyBacktest'), t('papers.studyBacktestText', { a: b.bt[0], n: b.bt[1] })])
+  // The radar's own code links already show under the actions and in the classification.
+  if (!selected.value?.code_links?.length) rows.push([t('papers.studyCode'), b.code || t('papers.studyNoCode'), b.code || ''])
+  return rows
+})
 const drawerCode = computed(() => selected.value?.code_links?.find((c) => c.source) || selected.value?.code_links?.[0] || null)
 const drawerReason = computed(() => isZh.value ? selected.value?.detail?.reason : selected.value?.detail?.reason_en)
 const relevanceName = computed(() => taxonomy.value?.relevance?.[selected.value?.relevance === 3 ? 3 : 2] || (selected.value?.relevance === 3 ? t('papers.core') : ''))
@@ -116,6 +137,8 @@ function label(group, id, short = false) { return facetLabel(taxonomy.value || s
 // carry .vp-raw so VitePress' router (which handles clicks first) leaves them to us.
 function paperHref(paper) { return withBase(paperSitePath(paper.id, code.value)) }
 // An arXiv paper opens in the site's own reader (the PDF still comes from arXiv); others link to their PDF.
+// The reader links to arXiv itself (PdfReader.vue), so an arXiv paper that opens there or as a PDF needs no arXiv button.
+function showAbs(paper) { return !paper.is_arxiv || (!readerHref(paper) && !paper.pdf_link) }
 function readerHref(paper) { const path = paper.is_arxiv ? paperReaderPath(paper.id, code.value) : ''; return path ? withBase(path) : '' }
 function onPaperClick(event, paper) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -236,6 +259,8 @@ async function openPaper(paper, focus = true) {
   detailError.value = ''
   similarPapers.value = []
   similarError.value = ''
+  studyBrief.value = null
+  loadStudyBrief(paper.id).then((brief) => { if (ticket === detailRequest && !disposed) studyBrief.value = brief })
   syncUrl()
   await nextTick()
   if (focus) closeButton.value?.focus({ preventScroll: true })
@@ -466,7 +491,10 @@ onBeforeUnmount(() => {
           <p v-if="detailError" class="rp-status" role="status">{{ detailError }} <button type="button" @click="openPaper(selected)">{{ t('papers.retry') }}</button></p>
           <dl v-if="isZh || hasPoints || detailLoading" class="rp-points"><div v-for="[key, name] in pointFields" :key="key"><dt>{{ name }}</dt><dd>{{ pointData[key] || (detailLoading ? t('papers.pointLoading') : t('papers.pointMissing')) }}</dd></div></dl>
           <p v-else-if="!detailError" class="rp-status">{{ t('papers.noPoints') }}</p>
-          <p class="rp-drawer-actions"><a v-if="readerHref(selected)" class="rp-action-primary" :href="readerHref(selected)">{{ t('papers.openPdf') }}</a><a v-else-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link && !readerHref(selected) }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
+          <section v-if="studyRows.length" class="rp-drawer-section rp-study" aria-labelledby="rp-study-h"><h3 id="rp-study-h">{{ t('papers.studyTitle') }} <span>{{ t('papers.studyFrom') }}</span></h3><dl class="rp-kvs">
+            <div v-for="[name, text, href] in studyRows" :key="name"><dt>{{ name }}</dt><dd><a v-if="href" :href="href" target="_blank" rel="noopener noreferrer" lang="en">{{ text }}</a><template v-else>{{ text }}</template></dd></div>
+          </dl></section>
+          <p class="rp-drawer-actions"><a v-if="readerHref(selected)" class="rp-action-primary" :href="readerHref(selected)" target="_blank" rel="noopener">{{ t('papers.openPdf') }}</a><a v-else-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="studyRows.length" class="rp-action-primary" :href="`${paperHref(selected)}#rs-task-h`">{{ t('papers.studyMore') }}</a><a v-if="selected.abs_link && showAbs(selected)" :class="{ 'rp-action-primary': !selected.pdf_link && !readerHref(selected) }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a v-if="!studyRows.length" :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
           <section class="rp-drawer-section"><h3>{{ t('papers.classification') }}</h3><dl class="rp-kvs">
             <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ relevanceName }}</b>　{{ drawerReason }}</dd></div>
             <div v-for="group in ['type', 'domain', 'task', 'method', 'market']" v-show="values(selected, group).length" :key="group"><dt>{{ facetTitle(group, code) }}</dt><dd>{{ values(selected, group).map((id) => label(group, id)).join(' · ') }}</dd></div>
