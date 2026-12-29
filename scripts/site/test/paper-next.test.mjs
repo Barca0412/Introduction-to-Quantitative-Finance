@@ -1,8 +1,9 @@
 // Where a paper page sends its reader next (the authors' other papers, the research areas) and
 // the paper's share image (scripts/site/paper_images.mjs). Run with `npm run test:site`.
 import test from 'node:test'
+import { parse } from 'yaml'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import opentype from 'opentype.js'
@@ -103,8 +104,10 @@ test('one image per shown paper; images of papers no longer shown are removed', 
   const first = await writeImages({ dir, out, cache })
   assert.deepEqual(first, { written: 5, rendered: 5 })
   assert.deepEqual(readdirSync(out).sort(), ['2612.00001.png', '2612.00002.png', '2612.00003.png', '2612.00004.png', '2612.00005.png'])
+  writeFileSync(join(cache, 'unused.png'), 'a drawing no paper uses any more')
   const again = await writeImages({ dir, out, cache })
   assert.deepEqual(again, { written: 5, rendered: 0 })
+  assert.equal(readdirSync(cache).length, 5) // the cache travels between deployments: it must not grow for ever
   assert.ok(existsSync(join(out, '2612.00005.png')))
   const svg = paperSvg(imageList(dir)[0].paper)
   assert.match(svg, /^<svg [^>]*width="1200" height="630"/)
@@ -215,4 +218,13 @@ test('reader tracking: every page turned to, in order, with the seconds on it', 
   none.r.ready(9)
   none.r.leave()
   assert.deepEqual(none.sent, [])
+})
+
+test('the workflow keeps the paper images between builds, after npm ci has emptied node_modules', () => {
+  const { steps } = parse(readFileSync(new URL('../../../.github/workflows/deploy-site.yml', import.meta.url), 'utf8')).jobs.build
+  const at = (find) => steps.findIndex(find)
+  const cache = at((s) => s.with?.path === 'node_modules/.cache/paper-og')
+  assert.ok(cache > at((s) => /npm ci/.test(s.run || '')) && cache > at((s) => /arxiv:site-data/.test(s.run || '')))
+  assert.ok(cache < at((s) => /docs:build:dual/.test(s.run || '')))
+  assert.equal(steps[cache].with['restore-keys'], 'paper-og-')
 })

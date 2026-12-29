@@ -57,6 +57,9 @@ const OPEN = ['dependent', 'explanatory']
 // A text of paragraphs and equations, typeset at build time (journalPaper.mjs, richBlocks).
 const Rich = (props) => props.blocks.map((block) => h(block.math ? 'div' : 'p', { class: block.math ? 'pp-math' : 'pp-par', innerHTML: unpackTags(block.math || block.html) }))
 Rich.props = ['blocks']
+// A sentence, with its symbols typeset when it has any (journalPaper.mjs, lineOf).
+const Line = (props) => (props.text?.html ? h('span', { innerHTML: unpackTags(props.text.html) }) : props.text)
+Line.props = ['text']
 
 // The page's own contents, beside the text on a wide screen: every section, and under the one being
 // read its parts. Sections already passed are filled in, so the column also shows how far down the
@@ -238,8 +241,9 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
       <section class="pp-section pp-study" aria-labelledby="pp-study-h">
         <h2 id="pp-study-h">{{ t('resources.jpStudy') }}</h2>
         <dl class="pp-kvs">
-          <div v-if="study.question"><dt>{{ t('resources.jpQuestion') }}</dt><dd>{{ study.question }}</dd></div>
-          <div v-if="study.object"><dt>{{ t('resources.jpObject') }}</dt><dd>{{ study.object }}</dd></div>
+          <div v-if="study.question"><dt>{{ t('resources.jpQuestion') }}</dt><dd><Line :text="study.question" /></dd></div>
+          <div v-if="study.object"><dt>{{ t('resources.jpObject') }}</dt><dd><Line :text="study.object" /></dd></div>
+          <div v-if="study.version"><dt>{{ t('resources.jpVersion') }}</dt><dd>{{ t(`resources.jpVersion_${study.version.kind}`, { dated: study.version.dated }) }}<template v-if="study.differs"><br>{{ t('resources.jpDiffers') }}<Line :text="study.differs" /></template><template v-else-if="study.version.uncompared"><br>{{ t('resources.jpUncompared') }}</template></dd></div>
         </dl>
       </section>
 
@@ -277,42 +281,42 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
       <section v-if="study.theories.length || study.model.length || study.hypotheses.length || study.contributions.length" class="pp-section pp-study" aria-labelledby="pp-theory-h">
         <h2 id="pp-theory-h">{{ t('resources.jpTheory') }}</h2>
         <dl class="pp-kvs">
-          <div v-if="study.theories.length" id="pp-theories"><dt>{{ t('resources.jpTheories') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.theories" :key="index"><strong>{{ item.name }}</strong><span v-if="item.coined" aria-hidden="true"> ※</span><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><Rich :blocks="item.use" /></li></ul></dd></div>
+          <div v-if="study.theories.length" id="pp-theories"><dt>{{ t('resources.jpTheories') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.theories" :key="index"><strong><Line :text="item.name" /></strong><span v-if="item.coined" aria-hidden="true"> ※</span><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><Rich :blocks="item.use" /></li></ul></dd></div>
           <div v-if="study.model.length" id="pp-model"><dt>{{ t('resources.jpModel') }}</dt><dd class="pp-rich"><Rich :blocks="study.model" /></dd></div>
-          <div v-if="study.hypotheses.length" id="pp-hypotheses"><dt>{{ t('resources.jpHypotheses') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.hypotheses" :key="index"><strong>{{ item.label }}</strong><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><p>{{ item.text }}</p></li></ul></dd></div>
-          <div v-if="study.contributions.length" id="pp-contributions"><dt>{{ t('resources.jpContributions') }}</dt><dd><ol class="pp-steps pp-points"><li v-for="(item, index) in study.contributions" :key="index">{{ item }}</li></ol></dd></div>
+          <div v-if="study.hypotheses.length" id="pp-hypotheses"><dt>{{ t('resources.jpHypotheses') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.hypotheses" :key="index"><strong>{{ item.label }}</strong><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><p><Line :text="item.text" /></p></li></ul></dd></div>
+          <div v-if="study.contributions.length" id="pp-contributions"><dt>{{ t('resources.jpContributions') }}</dt><dd><ol class="pp-steps pp-points"><li v-for="(item, index) in study.contributions" :key="index"><Line :text="item" /></li></ol></dd></div>
         </dl>
       </section>
 
       <section class="pp-section pp-study" aria-labelledby="pp-methods-h">
         <h2 id="pp-methods-h">{{ t('resources.jpMethods') }}</h2>
         <dl class="pp-kvs">
-          <div v-for="group in study.steps" :id="`pp-step-${group.step}`" :key="group.step"><dt>{{ t(`resources.jpStep_${group.step}`) }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in group.items" :key="index"><strong>{{ item.name }}</strong><Rich :blocks="item.how" /></li></ul></dd></div>
+          <div v-for="group in study.steps" :id="`pp-step-${group.step}`" :key="group.step"><dt>{{ t(`resources.jpStep_${group.step}`) }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in group.items" :key="index"><strong><Line :text="item.name" /></strong><Rich :blocks="item.how" /></li></ul></dd></div>
         </dl>
-        <p class="pp-gen">{{ t('resources.jpStudyNote') }}</p>
+        <p class="pp-gen">{{ t(study.version ? 'resources.jpStudyNoteOverseas' : 'resources.jpStudyNote') }}</p>
       </section>
     </template>
 
     <section v-if="full" class="pp-section pp-data" aria-labelledby="pp-data-h">
       <h2 id="pp-data-h">{{ t('resources.jpData') }}</h2>
       <dl id="pp-data-sample" class="pp-kvs">
-        <div><dt>{{ t('resources.jpSample') }}</dt><dd>{{ full.sample }}</dd></div>
+        <div><dt>{{ t('resources.jpSample') }}</dt><dd><Line :text="full.sample" /></dd></div>
         <div v-if="full.period"><dt>{{ t('resources.jpPeriod') }}</dt><dd>{{ full.period }}</dd></div>
-        <div v-if="full.filters.length"><dt>{{ t('resources.jpFilters') }}</dt><dd><ol class="pp-steps"><li v-for="(step, index) in full.filters" :key="index">{{ step }}</li></ol></dd></div>
+        <div v-if="full.filters.length"><dt>{{ t('resources.jpFilters') }}</dt><dd><ol class="pp-steps"><li v-for="(step, index) in full.filters" :key="index"><Line :text="step" /></li></ol></dd></div>
         <div v-if="full.sources.length"><dt>{{ t('resources.jpSources') }}</dt><dd><ul class="pp-sources"><li v-for="source in full.sources" :key="source.name"><strong>{{ source.name }}</strong><template v-if="source.provides">{{ colon }}{{ source.provides }}</template><small v-if="source.page" class="pp-page">{{ t('resources.jpPage', { n: source.page }) }}</small></li></ul></dd></div>
       </dl>
       <details v-for="group in full.groups" :id="`pp-role-${group.role}`" :key="group.role" class="pp-vars" :open="OPEN.includes(group.role)">
         <summary>{{ t(`resources.jpRole_${group.role}`) }}<span class="pp-count">{{ group.items.length }}</span></summary>
         <ul>
           <li v-for="(item, index) in group.items" :key="index">
-            <p class="pp-var-name">{{ item.name }}<code v-if="item.symbol">{{ item.symbol }}</code><span v-if="item.coined" aria-hidden="true"> ※</span><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small></p>
-            <p class="pp-var-how" :class="{ 'is-missing': !item.measure }">{{ item.measure || t('resources.jpNoMeasure') }}</p>
+            <p class="pp-var-name">{{ item.name }}<span v-if="item.original" class="pp-original" lang="en"> {{ item.original }}</span><code v-if="item.symbol"><Line :text="item.symbol" /></code><span v-if="item.coined" aria-hidden="true"> ※</span><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small></p>
+            <p class="pp-var-how" :class="{ 'is-missing': !item.measure }"><Line :text="item.measure || t('resources.jpNoMeasure')" /></p>
           </li>
         </ul>
       </details>
       <details v-if="full.controls.length" id="pp-controls" class="pp-vars" open>
         <summary>{{ t('resources.jpControls') }}<span class="pp-count">{{ full.controls.length }}</span></summary>
-        <p class="pp-controls"><template v-for="(item, index) in full.controls" :key="index"><span v-if="index">{{ sep }}</span><span class="pp-control">{{ item.name }}<code v-if="item.symbol">{{ item.symbol }}</code><span v-if="item.coined" aria-hidden="true"> ※</span></span></template></p>
+        <p class="pp-controls"><template v-for="(item, index) in full.controls" :key="index"><span v-if="index">{{ sep }}</span><span class="pp-control">{{ item.name }}<span v-if="item.original" class="pp-original" lang="en"> {{ item.original }}</span><code v-if="item.symbol"><Line :text="item.symbol" /></code><span v-if="item.coined" aria-hidden="true"> ※</span></span></template></p>
       </details>
       <p class="pp-gen">{{ t('resources.jpDataNote') }}<template v-if="coined"> {{ t('resources.jpCoined') }}</template></p>
     </section>
@@ -405,6 +409,8 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
 .pp-study :deep(.pp-math .katex) { font-size: 1.12em; }
 .pp-study :deep(.pp-tex) { font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13px; overflow-wrap: anywhere; }
 .pp-rich > :deep(.pp-par:first-child) { margin-block-start: 0 !important; }
+/* The name an overseas paper itself uses, after its Chinese translation. */
+.pp-original { margin-inline-start: 4px; color: var(--muted); font-weight: 400; }
 .pp-study .pp-kvs { gap: 12px; }
 .pp-study > .pp-gen { margin-block-start: 14px !important; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
 .pp-data > .pp-gen { margin-block-start: 14px !important; padding-block-start: 12px; border-block-start: 1px solid var(--rule); }
