@@ -41,7 +41,7 @@ function start() {
   Object.assign(d, {
     purposes: [...(u.purposes || [])], detail: JSON.parse(JSON.stringify(u.purpose_detail || {})), note: u.purpose_note || '',
     topics: keepsTopics.value ? [...(u.topics || [])] : [], feeds: [...(u.feeds || [])],
-    subscribe: false, language: u.language || code.value, role: ROLE_IDS.includes(u.role) ? u.role : '', org: u.org || '',
+    subscribe: mode.value === 'first' && u.weekly !== 'unsubscribed', language: u.language || code.value, role: ROLE_IDS.includes(u.role) ? u.role : '', org: u.org || '',
   })
   touched.topics = false; touched.feeds = false; error.value = ''; step.value = 1
   // 中途关掉页面的，回来从上次那一页接着（只存在这个标签页里）
@@ -121,7 +121,7 @@ async function finish() {
   if (d.language !== u.language) fields.language = d.language
   if (d.role && d.role !== u.role) fields.role = d.role
   if (d.org.trim() && d.org.trim() !== u.org) fields.org = d.org.trim().slice(0, 100)
-  // 订阅只在读者自己勾上时才发（12-28 定：登录和改偏好都不碰订阅）
+  // 订阅框默认勾上（站长 12-29 定），读者可以取消；以前退订过的人、以及事后从「关注」重新打开的，默认不勾，免得替他重新订上
   if (d.subscribe && weekly.value !== 'subscribed' && weekly.value !== 'unknown') fields.subscribed = true
   const first = mode.value === 'first'
   finishing.value = true
