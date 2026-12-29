@@ -3,6 +3,7 @@
 // 关注 = 研究方向矩阵（user.topics，和周报订阅同一份，最多 9 个）+ 期刊 + 会议：概览按它筛新内容和截稿，周报按它挑论文。
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { auth, hasAccount, accountEnabled, previewEnabled, signOut, updateReader, editPurposes, onboardingMode } from '../../auth.js'
+import { ChevronDown, ChevronUp } from 'lucide-vue-next'
 import { useI18n } from '../../i18n/index.js'
 import { data as feed } from '../../accountFeed.data.js'
 import { journalSitePath } from '../library/journalPaper.mjs'
@@ -94,7 +95,7 @@ const updates = computed(() => {
 })
 const recent = computed(() => updates.value.filter((u) => u.d >= sinceDay))
 const kindFilter = ref('all')
-const shown = computed(() => (kindFilter.value === 'all' ? updates.value : updates.value.filter((u) => u.kind === kindFilter.value)).slice(0, 8))
+const shown = computed(() => (kindFilter.value === 'all' ? updates.value : updates.value.filter((u) => u.kind === kindFilter.value)).slice(0, 20))
 const deadlines = computed(() => {
   const mine = follows.value.events
   const rows = mine.length ? feed.deadlines.filter((r) => mine.includes(r.event)) : feed.deadlines
@@ -114,30 +115,51 @@ const num = (n) => Number(n).toLocaleString('en-US')
 // 新版 MCP 待上线期间（skillsSoon）不显示余额，也不去请求
 watch(() => user.value?.email, async (email) => { points.value = null; if (email && !skillsSoon) points.value = await readPoints() }, { immediate: true })
 const stats = computed(() => [
-  [recent.value.length, pick('关注的方向一周内新增', 'New this week in what you follow'), 'follow'],
-  [soon.value.length, pick(follows.value.events.length ? '关注的会议两周内截止' : '两周内截止的会议', 'Deadlines within two weeks'), 'follow'],
-  [reading.value.length, pick('收藏的内容', 'Saved items'), 'saved'],
+  [recent.value.length, pick('本周新论文', 'New papers this week'), 'follow'],
+  [soon.value.length, pick('两周内截稿', 'Deadlines within two weeks'), 'follow'],
+  [reading.value.length, pick('我的收藏', 'Saved'), 'saved'],
   // 新版 MCP 待上线期间，不放技能和点数的数字
-  ...(skillsSoon ? [] : [[skillsOn.value.length, pick('已开的研究技能', 'Research skills on'), 'skills']]),
+  ...(skillsSoon ? [] : [[skillsOn.value.length, pick('已开研究技能', 'Research skills on'), 'skills']]),
 ])
-// ---- 概览的版面：读者自己选放哪几块（12-29）。存在账号的 overview 里；没存过就是前三块 ----
+// ---- 概览的版面（12-29）：读者自己定放哪几块、谁在前、放左栏还是右栏。----
+// 账号里 overview 是显示的块，先后就是显示顺序；overview_left 是放在左边宽栏的块。没存过就用默认。
+// 每块：[编号, 中文名, 英文名, 中文小字, 英文小字]
 const BLOCKS = [
-  ['updates', '为你更新', 'For you'], ['deadlines', '快到的截止', 'Upcoming deadlines'], ['saved', '收藏', 'Saved'],
-  ['news', '资讯', 'News'], ...(skillsSoon ? [] : [['skills', '研究技能', 'Research skills']]),
+  ['updates', '新论文', 'New papers', '按你关注的方向和期刊', 'From the areas and journals you follow'],
+  ['news', '最新资讯', 'Latest news', '按你在「周报」里选的分类', 'In the categories chosen under Weekly digest'],
+  ['deadlines', '近期截稿', 'Upcoming deadlines', '你关注的会议与比赛', 'Conferences and competitions you follow'],
+  ['saved', '我的收藏', 'Saved', '', ''],
+  ...(skillsSoon ? [] : [['skills', '研究技能', 'Research skills', '', '']]),
 ]
+const BLOCK_IDS = BLOCKS.map(([id]) => id)
 const DEFAULT_BLOCKS = ['updates', 'deadlines', 'saved']
-const blocks = computed(() => (Array.isArray(user.value?.overview) ? user.value.overview : DEFAULT_BLOCKS).filter((id) => BLOCKS.some(([key]) => key === id)))
+const DEFAULT_LEFT = ['updates', 'news']
+const known = (list, fallback) => (Array.isArray(list) ? list : fallback).filter((id) => BLOCK_IDS.includes(id))
+const blocks = computed(() => known(user.value?.overview, DEFAULT_BLOCKS))
+const leftIds = computed(() => known(user.value?.overview_left, DEFAULT_LEFT))
 const on = (id) => blocks.value.includes(id)
+const isLeft = (id) => leftIds.value.includes(id)
+const columns = computed(() => [
+  { side: 'left', ids: blocks.value.filter(isLeft) },
+  { side: 'right', ids: blocks.value.filter((id) => !isLeft(id)) },
+].filter((col) => col.ids.length))
+const blockOf = (id) => { const [, zh, en, note, noteEn] = BLOCKS.find(([key]) => key === id); return { title: pick(zh, en), note: pick(note, noteEn) } }
+// 调整版面的面板：和页面上一样，先左栏、再右栏，各按显示顺序；收起的排最后
+const arranged = computed(() => [...columns.value.flatMap((col) => col.ids), ...BLOCK_IDS.filter((id) => !on(id))])
 const arranging = ref(false)
-function toggleBlock(id) {
-  const next = BLOCKS.map(([key]) => key).filter((key) => (key === id ? !on(key) : on(key)))
-  updateReader({ overview: next })
+const saveLayout = (overview, left = leftIds.value) => updateReader({ overview, overview_left: left })
+const toggleBlock = (id) => saveLayout(on(id) ? blocks.value.filter((x) => x !== id) : [...blocks.value, id])
+const setSide = (id, side) => saveLayout(blocks.value, side === 'left' ? [...new Set([...leftIds.value, id])] : leftIds.value.filter((x) => x !== id))
+// 上移、下移：和同一栏里相邻的那一块换位置
+const peer = (id, step) => { const col = blocks.value.filter((x) => isLeft(x) === isLeft(id)); return col[col.indexOf(id) + step] }
+function move(id, step) {
+  const other = peer(id, step)
+  if (!other) return
+  saveLayout(blocks.value.map((x) => (x === id ? other : x === other ? id : x)))
 }
-const wide = computed(() => on('updates') || on('news'))
-const side = computed(() => on('deadlines') || on('saved') || on('skills'))
 // 资讯：按「周报」里选的资讯分类挑；一类都没选就各类都放
 const newsKinds = computed(() => (user.value?.feeds || []).filter((id) => id.startsWith('news-')).map((id) => id.slice(5)))
-const news = computed(() => (feed.news?.[code.value] || []).filter((n) => !newsKinds.value.length || newsKinds.value.includes(n.k)).slice(0, 6))
+const news = computed(() => (feed.news?.[code.value] || []).filter((n) => !newsKinds.value.length || newsKinds.value.includes(n.k)).slice(0, 20))
 
 // 登录后问过的用途（Onboarding.vue）；改的时候重新打开那三页
 const purposeNames = computed(() => PURPOSES.filter((p) => (user.value?.purposes || []).includes(p.id)).map((p) => pick(p.zh, p.en)))
@@ -195,8 +217,23 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
             <button type="button" class="cs-link" :aria-expanded="arranging" @click="arranging = !arranging">{{ arranging ? pick('完成', 'Done') : pick('调整版面', 'Arrange') }}</button>
           </div>
           <div v-if="arranging" class="cs-arrange">
-            <p>{{ pick('概览里放哪几块，点一下显示或收起，马上生效。', 'Choose what your overview shows. Click to show or hide; changes apply at once.') }}</p>
-            <div class="cs-pick"><button v-for="[id, zh, en] in BLOCKS" :key="id" type="button" :aria-pressed="on(id)" @click="toggleBlock(id)">{{ pick(zh, en) }}</button></div>
+            <p>{{ pick('选概览里放哪几块、谁排在前、放左栏还是右栏。点了马上生效。', 'Choose what your overview shows, in what order and on which side. Changes apply at once.') }}</p>
+            <ul>
+              <li v-for="id in arranged" :key="id" :class="{ off: !on(id) }">
+                <b>{{ blockOf(id).title }}</b>
+                <span class="cs-tools">
+                  <template v-if="on(id)">
+                    <span class="cs-seg" role="group" :aria-label="pick('放在哪一栏', 'Column')">
+                      <button type="button" :aria-pressed="isLeft(id)" @click="setSide(id, 'left')">{{ pick('左栏', 'Left') }}</button>
+                      <button type="button" :aria-pressed="!isLeft(id)" @click="setSide(id, 'right')">{{ pick('右栏', 'Right') }}</button>
+                    </span>
+                    <button type="button" class="cs-mv" :disabled="!peer(id, -1)" :aria-label="pick('上移', 'Move up') + '：' + blockOf(id).title" @click="move(id, -1)"><ChevronUp :size="16" aria-hidden="true" /></button>
+                    <button type="button" class="cs-mv" :disabled="!peer(id, 1)" :aria-label="pick('下移', 'Move down') + '：' + blockOf(id).title" @click="move(id, 1)"><ChevronDown :size="16" aria-hidden="true" /></button>
+                  </template>
+                  <button type="button" class="cs-show" :aria-pressed="on(id)" @click="toggleBlock(id)">{{ on(id) ? pick('显示中', 'Shown') : pick('已收起', 'Hidden') }}</button>
+                </span>
+              </li>
+            </ul>
           </div>
           <div v-if="!topics.length && !follows.journals.length" class="cs-start">
             <h2>{{ pick('你最关心哪几个方向？选两三个，这里和周报就按它们给你挑。', 'Which areas matter most to you? Pick a few and this page and your digest will follow them.') }}</h2>
@@ -208,52 +245,55 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <div class="cs-stats" :class="{ three: stats.length === 3 }">
             <button v-for="[n, label, to] in stats" :key="label" type="button" @click="go(to)"><b>{{ n }}</b><span>{{ label }}</span></button>
           </div>
-          <p v-if="!wide && !side" class="cs-empty">{{ pick('版面里一块都没选。点右上角「调整版面」选几块。', 'Nothing is shown. Use Arrange to choose what appears here.') }}</p>
-          <div v-else class="cs-two" :class="{ one: !wide || !side }">
-            <div v-if="wide" class="cs-col">
-            <section v-if="on('updates')">
-              <div class="cs-head">
-                <h2>{{ pick('为你更新', 'For you') }}</h2>
-                <div class="cs-tabs" v-if="updates.length">
-                  <button v-for="[id, zh, en] in [['all','全部','All'],['radar','AI+金融论文雷达','AI + finance papers'],['journal','期刊','Journals']]" :key="id" type="button" :aria-pressed="kindFilter === id" @click="kindFilter = id">{{ pick(zh, en) }}</button>
+          <p v-if="!columns.length" class="cs-empty">{{ pick('版面里一块都没选。点右上角「调整版面」选几块。', 'Nothing is shown. Use Arrange to choose what appears here.') }}</p>
+          <div v-else class="cs-two" :class="{ one: columns.length === 1 }">
+            <div v-for="col in columns" :key="col.side" class="cs-col" :class="col.side">
+              <section v-for="id in col.ids" :key="id" class="cs-box" :data-block="id">
+                <div class="cs-head">
+                  <h2>{{ blockOf(id).title }}<small v-if="blockOf(id).note">{{ blockOf(id).note }}</small></h2>
+                  <a v-if="id === 'news'" :href="link('/news/')">{{ pick('全部资讯', 'All news') }}</a>
+                  <a v-else-if="id === 'deadlines'" :href="link('/events/')">{{ pick('全部日程', 'All dates') }}</a>
+                  <button v-else-if="id === 'saved'" type="button" @click="go('saved')">{{ pick('全部', 'All') }}</button>
+                  <button v-else-if="id === 'skills'" type="button" @click="go('skills')">{{ pick('管理', 'Manage') }}</button>
                 </div>
-              </div>
-              <ul v-if="shown.length" class="cs-rows">
-                <li v-for="u in shown" :key="u.key">
-                  <a :href="u.href" :class="{ en: u.en }">{{ u.title }}</a>
-                  <p class="cs-sum">{{ u.sum }}</p>
-                  <p class="cs-meta">{{ u.tag }}　{{ day(u.d) }}</p>
-                </li>
-              </ul>
-              <p v-else class="cs-empty">{{ followCount ? pick('你关注的方向和期刊最近没有新内容。', 'Nothing new in what you follow yet.') : pick('选了关注之后，这里会列出相关的新论文。', 'Follow a few areas to see new papers here.') }}</p>
-            </section>
-            <section v-if="on('news')">
-              <div class="cs-head"><h2>{{ pick('资讯', 'News') }}</h2><a :href="link('/news/')">{{ pick('全部资讯', 'All news') }}</a></div>
-              <ul v-if="news.length" class="cs-rows">
-                <li v-for="n in news" :key="n.id"><a :href="link(`/news/item/${n.id}/`)">{{ n.t }}</a><p class="cs-meta">{{ n.kn }}　{{ day(n.d) }}</p></li>
-              </ul>
-              <p v-else class="cs-empty">{{ pick('这几天没有你选的那几类资讯。分类在「周报」里改。', 'No recent stories in the categories you chose. Change them under Weekly digest.') }}</p>
-            </section>
+                <div v-if="id === 'updates' && updates.length" class="cs-tabs">
+                  <button v-for="[k, zh, en] in [['all','全部','All'],['radar','AI+金融论文雷达','AI + finance papers'],['journal','期刊','Journals']]" :key="k" type="button" :aria-pressed="kindFilter === k" @click="kindFilter = k">{{ pick(zh, en) }}</button>
+                </div>
+                <!-- 区内上下滚动；tabindex 让键盘也能滚 -->
+                <div class="cs-scroll" tabindex="0" role="group" :aria-label="blockOf(id).title">
+                  <template v-if="id === 'updates'">
+                    <ul v-if="shown.length" class="cs-rows">
+                      <li v-for="u in shown" :key="u.key">
+                        <a :href="u.href" :class="{ en: u.en }">{{ u.title }}</a>
+                        <p class="cs-sum">{{ u.sum }}</p>
+                        <p class="cs-meta">{{ u.tag }}　{{ day(u.d) }}</p>
+                      </li>
+                    </ul>
+                    <p v-else class="cs-empty">{{ followCount ? pick('你关注的方向和期刊最近没有新论文。', 'No new papers in what you follow yet.') : pick('选了关注之后，这里会列出相关的新论文。', 'Follow something and its new papers will be listed here.') }}</p>
+                  </template>
+                  <template v-else-if="id === 'news'">
+                    <ul v-if="news.length" class="cs-rows">
+                      <li v-for="n in news" :key="n.id"><a :href="link(`/news/item/${n.id}/`)">{{ n.t }}</a><p class="cs-meta">{{ n.kn }}　{{ day(n.d) }}</p></li>
+                    </ul>
+                    <p v-else class="cs-empty">{{ pick('这几天没有你选的那几类资讯。分类在「周报」里改。', 'No recent stories in the categories you chose. Change them under Weekly digest.') }}</p>
+                  </template>
+                  <template v-else-if="id === 'deadlines'">
+                    <ul v-if="deadlines.length" class="cs-rows cs-dl">
+                      <li v-for="r in deadlines" :key="r.id"><span>{{ r.name }}</span><b>{{ day(r.when) }}</b></li>
+                    </ul>
+                    <p v-else class="cs-empty">{{ pick('你关注的会议近期没有截稿。', 'No upcoming deadlines for what you follow.') }}</p>
+                  </template>
+                  <template v-else-if="id === 'saved'">
+                    <ul v-if="reading.length" class="cs-rows"><li v-for="r in reading" :key="r.href"><a :href="r.href">{{ r.title }}</a></li></ul>
+                    <p v-else class="cs-empty">{{ pick('读到想留着的论文，点「加入阅读清单」就会出现在这里。', 'Use “Save for later” on any paper to keep it here.') }}</p>
+                  </template>
+                  <template v-else-if="id === 'skills'">
+                    <ul v-if="skillsOn.length" class="cs-rows"><li v-for="k in skillsOn" :key="k.id">{{ pick(k.zh, k.en) }}</li></ul>
+                    <p v-else class="cs-empty">{{ pick('还没开研究技能。', 'No research skills on yet.') }}</p>
+                  </template>
+                </div>
+              </section>
             </div>
-            <aside v-if="side">
-              <section v-if="on('deadlines')">
-                <div class="cs-head"><h2>{{ pick('快到的截止', 'Upcoming deadlines') }}</h2><a :href="link('/events/')">{{ pick('全部日程', 'All dates') }}</a></div>
-                <ul v-if="deadlines.length" class="cs-rows cs-dl">
-                  <li v-for="r in deadlines.slice(0, 5)" :key="r.id"><span>{{ r.name }}</span><b>{{ day(r.when) }}</b></li>
-                </ul>
-                <p v-else class="cs-empty">{{ pick('你关注的会议近期没有截止。', 'No upcoming deadlines for what you follow.') }}</p>
-              </section>
-              <section v-if="on('saved')">
-                <div class="cs-head"><h2>{{ pick('收藏', 'Saved') }}</h2><button type="button" @click="go('saved')">{{ pick('全部', 'All') }}</button></div>
-                <ul v-if="reading.length" class="cs-rows"><li v-for="r in reading.slice(0, 3)" :key="r.href"><a :href="r.href">{{ r.title }}</a></li></ul>
-                <p v-else class="cs-empty">{{ pick('读到想留着的论文，点「加入阅读清单」就会出现在这里。', 'Use “Save for later” on any paper to keep it here.') }}</p>
-              </section>
-              <section v-if="on('skills')">
-                <div class="cs-head"><h2>{{ pick('研究技能', 'Research skills') }}</h2><button type="button" @click="go('skills')">{{ pick('管理', 'Manage') }}</button></div>
-                <ul v-if="skillsOn.length" class="cs-rows"><li v-for="s in skillsOn.slice(0, 5)" :key="s.id">{{ pick(s.zh, s.en) }}</li></ul>
-                <p v-else class="cs-empty">{{ pick('还没开研究技能。', 'No research skills on yet.') }}</p>
-              </section>
-            </aside>
           </div>
         </template>
 
@@ -419,11 +459,36 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
 .cs-arrange { margin-top:14px; padding:14px 16px; border:1px solid var(--rule); border-radius:8px; }
 .cs-arrange p { font-size:14px; color:var(--muted); }
-.cs-two { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:40px; }
+.cs-arrange ul { list-style:none; padding:0; margin:10px 0 0; }
+.cs-arrange li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; padding:9px 0; border-top:1px solid var(--rule); }
+.cs-arrange li b { font-size:15px; font-weight:600; }
+.cs-arrange li.off b { color:var(--muted); font-weight:500; }
+.cs-tools { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.cs-seg { display:inline-flex; gap:2px; }
+.cs-seg button,.cs-show { font-size:13px; line-height:1.3; min-height:32px; padding:5px 12px; border:1px solid var(--rule); color:var(--ink); }
+.cs-seg button:first-child { border-radius:999px 0 0 999px; }
+.cs-seg button:last-child { border-radius:0 999px 999px 0; }
+.cs-seg button[aria-pressed=true],.cs-show[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.cs-show { border-radius:999px; min-width:68px; }
+.cs-mv { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border:1px solid var(--rule); border-radius:50%; color:var(--ink); }
+.cs-mv:hover:not(:disabled),.cs-seg button:hover,.cs-show:hover { border-color:var(--ink); }
+.cs-mv:disabled { opacity:.35; cursor:default; }
+.cs-two { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; align-items:start; }
 .cs-two.one { grid-template-columns:minmax(0,1fr); }
-.cs-col > section + section { margin-top:28px; }
+.cs-col { min-width:0; }
+.cs-col > section + section { margin-top:20px; }
+/* 一块一个区：整圈细边框、小圆角，标题行不动，下面的列表在区内滚动。宽栏约四条，窄栏约五行 */
+.cs-box { border:1px solid var(--rule); border-radius:8px; padding:14px 16px 4px; }
+.cs-box .cs-head { margin-bottom:6px; }
+.cs-box .cs-head h2 small { margin-left:10px; font-size:13px; font-weight:400; color:var(--muted); }
+.cs-box .cs-tabs { margin:0 0 8px -6px; flex-wrap:wrap; }
+.cs-scroll { max-height:236px; overflow-y:auto; margin-right:-10px; padding-right:10px; scrollbar-width:thin; }
+.cs-col.left .cs-scroll,.cs-two.one .cs-scroll { max-height:404px; }
+.cs-scroll:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:4px; }
+.cs-box .cs-rows li:first-child { border-top:0; }
+.cs-box .cs-rows li:last-child { border-bottom:0; }
+.cs-box .cs-empty { margin:4px 0 12px; }
 .cs-inline .cs-pick { margin-top:0; }
-.cs-two aside > section + section { margin-top:28px; }
 .cs-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; margin-bottom:8px; }
 .cs-head h2,.cs-block h2 { font-size:18px; font-weight:600; line-height:1.5; }
 .cs-head a,.cs-head > button { font-size:13px; }
@@ -469,13 +534,16 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 :global(html.dark .account-home .cs-tabs button[aria-pressed=true]) { color:var(--bg); }
 :global(html.dark .account-home .cs-bad) { color:#ffb1a1; }
 .cs-link { color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--rule); font-size:inherit; }
+/* 文字按钮只有一行字高，手机上不好点：加一圈看不见的点击区（12-29 全站检查） */
+.cs-link,.cs-head > a,.cs-head > button { position:relative; }
+.cs-link::after,.cs-head > a::after,.cs-head > button::after { content:''; position:absolute; inset:-9px -6px; }
 .cs-save { display:flex; align-items:center; gap:14px; margin-top:28px; }
 .cs-save .btn { min-height:42px; font-size:14px; }
 .cs-save span { font-size:14px; color:var(--muted); }
 .cs-out { margin-top:36px; padding-top:18px; border-top:1px solid var(--rule); }
 .cs-out button { font-size:14px; color:var(--muted); text-decoration:underline; text-underline-offset:4px; }
 .cs-scope { margin-top:44px; font-size:13px; line-height:1.65; color:var(--muted); }
-@media (max-width:980px) { .cs-two { grid-template-columns:1fr; gap:28px; } }
+@media (max-width:980px) { .cs-two { grid-template-columns:1fr; gap:20px; } }
 @media (max-width:810px) {
   .cs { display:block; }
   .cs-nav { position:static; }
@@ -489,5 +557,16 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
   .cs-stats button:nth-child(4) { border-top:1px solid var(--rule); }
   .cs-stats b { font-size:26px; }
   .cs-block h2 small { display:block; margin:2px 0 0; }
+  .cs-box .cs-head h2 small { display:block; margin:0; }
+  /* 手机上「调整版面」收紧：字小一号、按钮矮一点，尽量一块一行 */
+  .cs-top .cs-link { font-size:14px; }
+  .cs-arrange { padding:10px 12px; }
+  .cs-arrange p { font-size:13px; line-height:1.6; }
+  .cs-arrange li { padding:7px 0; gap:6px 8px; }
+  .cs-arrange li b { font-size:14px; }
+  .cs-tools { gap:6px; }
+  .cs-seg button,.cs-show { font-size:12px; min-height:30px; padding:4px 9px; }
+  .cs-show { min-width:56px; }
+  .cs-mv { width:30px; height:30px; }
 }
 </style>

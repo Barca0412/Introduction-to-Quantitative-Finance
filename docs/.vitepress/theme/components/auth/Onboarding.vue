@@ -396,6 +396,9 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
 .ob-foot .btn:disabled { opacity:.5; }
 .ob-back { color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 .ob-back:hover { color:var(--ink); }
+/* 文字按钮本身只有一行字高，手机上不好点：加一圈看不见的点击区（12-29 全站检查） */
+.ob-back { position:relative; }
+.ob-back::after { content:''; position:absolute; inset:-9px -6px; }
 .ob-bad { color:#ac3e25; font-size:13.5px; }
 .ob-count { margin-left:auto; font-size:13px; color:var(--muted); }
 .ob-toast { position:fixed; z-index:1290; left:50%; bottom:28px; transform:translateX(-50%); display:flex; align-items:center; gap:18px; max-width:calc(100vw - 32px); margin:0; padding:10px 18px; border-radius:8px; background:#0d2a1c; color:#fff; font-family:var(--font); font-size:14px; line-height:1.5; box-shadow:0 12px 32px rgb(0 0 0 / .18); }

@@ -66,7 +66,7 @@
 // Logto's own password check has no rate limit of its own, so this service counts tries.
 import http from 'node:http'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint } from 'jose'
@@ -106,6 +106,7 @@ export function accountConfig(env = process.env) {
     requestsFile: env.FPR_ACCOUNT_REQUESTS_FILE || (env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'requests.json') : ''),
     origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
     cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
+    feishu: { url: String(env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() },
     sessionDays: number('FPR_ACCOUNT_SESSION_DAYS', 30),
     mailsPerDay: number('FPR_ACCOUNT_MAILS_PER_DAY', 300),
   }
@@ -209,6 +210,12 @@ const SITE_FIELDS = {
   overview(v) {
     const picked = ids(v, OVERVIEW_BLOCKS.length, 'overview')
     if (!picked.every(id => OVERVIEW_BLOCKS.includes(id))) throw bad('overview')
+    return picked
+  },
+  // Which of those blocks sit in the wide left column; the others are in the narrow right one.
+  overview_left(v) {
+    const picked = ids(v, OVERVIEW_BLOCKS.length, 'overview_left')
+    if (!picked.every(id => OVERVIEW_BLOCKS.includes(id))) throw bad('overview_left')
     return picked
   },
 }
@@ -381,6 +388,38 @@ export function pointsReader(config, { fetch: get = fetch } = {}) {
 // One JSON file, written only here: to a temporary file first, then renamed over the old one, so a crash
 // never leaves half a file. It is read again on every call, so a record edited by hand (the status, the
 // reply) shows at once and is not overwritten by what this process remembered.
+// ---- Telling the team in Feishu (12-29) ----
+// A reader's request, and its later change or withdrawal, is posted to an internal Feishu group through a
+// custom group bot (the same kind the subscription service uses). Without FPR_ACCOUNT_FEISHU_WEBHOOK nothing
+// is sent. FPR_ACCOUNT_FEISHU_SECRET is needed only when the bot has "signature verification" on.
+// A failed post is logged and never reaches the reader: their request is already kept.
+const KIND_NAMES = { pack: '整套技能', method: '具体方法', data: '数据', other: '其他', issue: '网站问题', idea: '改进建议' }
+const ROLE_NAMES = { student: '学生', faculty: '高校教师或研究人员', finance: '金融机构从业者', tech: '科技公司从业者', public: '政府与监管', other: '其他', industry: '业界从业者' }
+export function feishuBody(text, secret, seconds) {
+  const body = { msg_type: 'text', content: { text } }
+  if (!secret) return body
+  // Feishu's rule: the key of the HMAC is "<timestamp>\n<secret>", the message is empty.
+  return { ...body, timestamp: String(seconds), sign: createHmac('sha256', seconds + '\n' + secret).update('').digest('base64') }
+}
+/** What the group reads. `what`: 'new' | 'changed' | 'withdrawn'. */
+export function requestNotice(what, request, reader) {
+  const head = { new: '读者意见', changed: '读者修改了意见', withdrawn: '读者撤回了意见' }[what]
+  const who = [reader.email, ROLE_NAMES[reader.role], reader.affiliation].filter(Boolean).join('｜')
+  return [head + '｜' + (KIND_NAMES[request?.kind] || '其他'), request?.text, request?.ref && '参考：' + request.ref, who && '来自：' + who].filter(Boolean).join('\n')
+}
+export function feishuNotifier({ url, secret } = {}, { fetch: post = fetch, now = () => Date.now() } = {}) {
+  return async text => {
+    if (!url) return false
+    try {
+      const response = await post(url, { method: 'POST', signal: AbortSignal.timeout(10_000), headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(feishuBody(text, secret, Math.floor(now() / 1000))) })
+      const answer = await response.json().catch(() => ({}))
+      if (!response.ok || (answer.code ?? 0) !== 0) { console.error('feishu rejected: HTTP ' + response.status + ', code ' + answer.code); return false }
+      return true
+    } catch (error) { console.error('feishu post failed: ' + (error?.name || 'error')); return false }
+  }
+}
+
 export const REQUEST_KINDS = ['pack', 'method', 'data', 'other', 'issue', 'idea']   // the last two: about the site itself, from the personal page
 export const REQUEST_STATUSES = ['received', 'reviewing', 'scheduled', 'live', 'declined']
 export const REQUEST_LIMITS = { text: 300, ref: 500, perDay: 5, open: 10, perAccount: 200 }
@@ -475,7 +514,7 @@ export async function sessionKey(stateDir) {
 }
 
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
-export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), log = line => console.log(JSON.stringify(line)) } = {}) {
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), log = line => console.log(JSON.stringify(line)) } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
@@ -543,7 +582,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
     if (!users) return { id: claims.sub, email: claims.email || null }
     const user = await profileOf(claims.sub)
     if (!user || user.isSuspended) throw new AccountError(401, 'signed_out')
-    return { id: user.id, email: user.primaryEmail || claims.email || null }
+    return { id: user.id, email: user.primaryEmail || claims.email || null, role: user.customData?.role, affiliation: user.customData?.affiliation }
   }
 
   const routes = {
@@ -708,7 +747,10 @@ export function createAccountApp(config, { key, users = config.management ? logt
     async 'POST /requests'(req, res) {
       const reader = await requester(req)
       const answer = await requests.create(reader.id, reader.email, cleanRequest(await readJson(req)))
-      if (!answer.duplicate) event(req, 'request', { account: reader.id, id: answer.request.id, kind: answer.request.kind })
+      if (!answer.duplicate) {
+        event(req, 'request', { account: reader.id, id: answer.request.id, kind: answer.request.kind })
+        notify(requestNotice('new', answer.request, reader))   // not awaited: the reader does not wait for Feishu
+      }
       send(req, res, 200, { request: answer.request, ...(answer.duplicate && { duplicate: true }) })
     },
     async 'POST /requests/update'(req, res) {
@@ -716,13 +758,16 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const body = await readJson(req)
       const answer = await requests.edit(reader.id, String(body.id || ''), cleanRequest(body))
       event(req, 'request_update', { account: reader.id, id: answer.request.id })
+      notify(requestNotice('changed', answer.request, reader))
       send(req, res, 200, { request: answer.request })
     },
     async 'POST /requests/withdraw'(req, res) {
       const reader = await requester(req)
       const id = String((await readJson(req)).id || '')
+      const gone = (await requests.list(reader.id)).find(r => r.id === id)
       await requests.edit(reader.id, id, null)
       event(req, 'request_withdraw', { account: reader.id, id })
+      notify(requestNotice('withdrawn', gone, reader))
       send(req, res, 200, { ok: true })
     },
     // Asked by every visitor of the home page, so the login service is asked at most once in ten minutes.
@@ -786,8 +831,15 @@ export async function listen({ port = '8734', host = '127.0.0.1' } = {}, env = p
 
 if (isEntry(import.meta.url)) {
   try {
-    const { values } = parseArgs({ options: { port: { type: 'string' }, host: { type: 'string' } } })
-    await listen(values)
+    const { values, positionals } = parseArgs({ options: { port: { type: 'string' }, host: { type: 'string' } }, allowPositionals: true })
+    // `node agent/account.mjs feishu-test`: one test message to the Feishu group, to check the bot's address.
+    if (positionals[0] === 'feishu-test') {
+      const url = String(process.env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim()
+      if (!url) throw new Error('FPR_ACCOUNT_FEISHU_WEBHOOK is not set')
+      const sent = await feishuNotifier({ url, secret: String(process.env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() })('测试：AI+金融开放平台的读者意见会发到这个群。')
+      console.log(sent ? 'sent' : 'not sent')
+      if (!sent) process.exitCode = 1
+    } else await listen(values)
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

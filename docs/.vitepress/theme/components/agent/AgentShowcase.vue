@@ -207,7 +207,10 @@ function vote() {
 h1, h2, h3, h4, p, dl, dd, dt, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 button { cursor: pointer; font: inherit; color: inherit; }
-.btn { block-size: 40px; padding-inline: 20px; font-size: 14px; gap: 7px; }
+/* `button { font: inherit; color: inherit }` above outranks the site's .btn rules, so their weight and the
+   dark text on yellow are stated again here (in the dark theme the yellow button had light text). */
+.btn { block-size: 40px; padding-inline: 20px; font-size: 14px; font-weight: 600; gap: 7px; }
+.btn-accent { color: var(--accent-ink); }
 .btn-line { border: 1px solid var(--control); font-weight: 600; background: none; }
 .btn-line:hover { border-color: var(--ink); }
 .btn:disabled { opacity: .45; cursor: default; }

@@ -141,6 +141,9 @@ test('the overview keeps only blocks the page has; the two site kinds of a reque
   assert.deepEqual(cleanSettings({ overview: [] }), { overview: [] })
   assert.throws(() => cleanSettings({ overview: ['updates', 'ads'] }), { error: 'settings_invalid' })
   assert.throws(() => cleanSettings({ overview: 'updates' }), { error: 'settings_invalid' })
+  // the order is the reader's own; which blocks are in the wide column is kept beside it
+  assert.deepEqual(cleanSettings({ overview: ['news', 'saved', 'updates'], overview_left: ['news', 'saved'] }), { overview: ['news', 'saved', 'updates'], overview_left: ['news', 'saved'] })
+  assert.throws(() => cleanSettings({ overview_left: ['ads'] }), { error: 'settings_invalid' })
   // requests.mjs needs the browser's build to load, so its kinds are read from the source
   const kinds = [...readFileSync(AUTH + 'requests.mjs', 'utf8').matchAll(/^  \['([a-z]+)', '/gm)].map((m) => m[1])
   assert.deepEqual(kinds.sort(), [...REQUEST_KINDS].sort())

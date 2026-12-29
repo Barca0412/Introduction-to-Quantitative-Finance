@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
@@ -6,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createPoints } from '../points.mjs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -39,11 +40,11 @@ function fakeUsers() {
   }
 }
 
-async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') } } = {}) {
+async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify } = {}) {
   const config = accountConfig({ ...ENV, ...env })
   const key = await sessionKey('')
   const events = []
-  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line) }))
+  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }) }))
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
   const base = 'http://127.0.0.1:' + server.address().port + '/account/api'
@@ -641,4 +642,46 @@ test('anyone may ask how many accounts there are; the login service is asked onc
   assert.deepEqual(first.body, { accounts: 2 })
   users.add('three@example.com')
   assert.deepEqual((await call('/count')).body, { accounts: 2 })
+})
+
+test('a request, its change and its withdrawal are each told to the Feishu group, with who asked', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-requests-'))
+  const said = []
+  const { call, signIn, users } = await start(t, { env: { FPR_ACCOUNT_STATE_DIR: dir }, notify: async text => { said.push(text) } })
+  users.add('reader@example.com', { customData: { role: 'finance', affiliation: 'Example Asset Management' } })
+  await signIn('reader@example.com')
+  const made = (await call('/requests', { text: 'the PDF does not open on a phone', kind: 'issue', ref: 'https://example.com/a' })).body.request
+  assert.equal(said[0], '读者意见｜网站问题\nthe PDF does not open on a phone\n参考：https://example.com/a\n来自：reader@example.com｜金融机构从业者｜Example Asset Management')
+  await call('/requests', { text: 'the PDF does not open on a phone', kind: 'issue', ref: 'https://example.com/a' })
+  assert.equal(said.length, 1)   // the same request sent twice is told once
+  await call('/requests/update', { id: made.id, text: 'the PDF does not open on any phone', kind: 'issue' })
+  assert.match(said[1], /^读者修改了意见｜网站问题\nthe PDF does not open on any phone\n来自：/)
+  await call('/requests/withdraw', { id: made.id })
+  assert.match(said[2], /^读者撤回了意见｜网站问题\nthe PDF does not open on any phone\n/)
+})
+
+test('Feishu: nothing is sent without an address; a signed message carries the bot\'s signature; a failure never throws', async () => {
+  let posted = null
+  const post = async (url, init) => { posted = { url, body: JSON.parse(init.body) }; return { ok: true, status: 200, json: async () => ({ code: 0 }) } }
+  assert.equal(await feishuNotifier({ url: '' }, { fetch: post })('hello'), false)
+  assert.equal(posted, null)
+  assert.equal(await feishuNotifier({ url: 'https://example.com/hook' }, { fetch: post })('hello'), true)
+  assert.deepEqual(posted, { url: 'https://example.com/hook', body: { msg_type: 'text', content: { text: 'hello' } } })
+  // The signature Feishu documents: HMAC-SHA256 keyed by "<timestamp>\n<secret>" over nothing, in base64.
+  const signed = feishuBody('hello', 'demo-secret', 1700000000)
+  assert.equal(signed.timestamp, '1700000000')
+  assert.equal(signed.sign, createHmac('sha256', '1700000000\ndemo-secret').update('').digest('base64'))
+  assert.equal(await feishuNotifier({ url: 'https://example.com/hook' }, { fetch: async () => { throw new Error('down') } })('hello'), false)
+  assert.equal(await feishuNotifier({ url: 'https://example.com/hook' }, { fetch: async () => ({ ok: true, status: 200, json: async () => ({ code: 19021 }) }) })('hello'), false)
+  assert.equal(requestNotice('new', { kind: 'data', text: 'minute bars' }, { email: null }), '读者意见｜数据\nminute bars')
+})
+
+test('a reader is not kept waiting, and their request is kept, when Feishu cannot be reached', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-requests-'))
+  const { call, signIn, users } = await start(t, { env: { FPR_ACCOUNT_STATE_DIR: dir }, notify: feishuNotifier({ url: 'http://127.0.0.1:9/hook' }) })
+  users.add('reader@example.com')
+  await signIn('reader@example.com')
+  const answer = await call('/requests', { text: 'something to build', kind: 'other' })
+  assert.equal(answer.status, 200)
+  assert.equal((await call('/requests')).body.requests.length, 1)
 })

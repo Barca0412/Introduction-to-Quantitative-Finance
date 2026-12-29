@@ -80,6 +80,8 @@ function toggleCell(d, k) { if (!covered(d, k)) toggle(cellKey(d, k)) }
 .sub-pick-title span { margin-inline-start: 8px; color: var(--muted); font-weight: 400; font-size: var(--step-small); }
 .sub-pick-count { display: flex; gap: 10px; align-items: baseline; color: var(--muted); font-size: var(--step-small); white-space: nowrap; }
 .sub-pick-count button { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.sub-pick-count button { position: relative; }
+.sub-pick-count button::after { content: ''; position: absolute; inset: -9px -6px; }
 .sub-grid-wrap { margin-block-start: 8px; overflow-x: auto; }
 .sub-grid { --cell: 34px; --dot: 16px; border-collapse: collapse; margin-inline: auto; font-size: 12.5px; }
 .sub-grid caption { caption-side: bottom; padding-block-start: 10px; color: var(--muted); font-size: 12px; text-align: start; }

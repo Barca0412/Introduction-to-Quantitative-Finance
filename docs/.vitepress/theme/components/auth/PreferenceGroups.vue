@@ -30,6 +30,7 @@ const all = group => group.items.every(s=>picks.value.includes(s.id))
 .preferences legend { padding:0 5.3em 0 0; font-size:14px; font-weight:600; }
 .select-group { position:absolute; right:0; top:-27px; font-size:13px; color:var(--muted); line-height:26px; }
 .select-group:hover { color:var(--ink); text-decoration:underline; }
+.select-group::after { content:''; position:absolute; inset:-6px -6px; }
 .preferences fieldset>div { display:flex; flex-wrap:wrap; gap:7px; margin-top:8px; }
 .preferences label { position:relative; cursor:pointer; }
 .preferences input { position:absolute; width:1px; height:1px; opacity:0; }
