@@ -446,6 +446,9 @@ export default defineConfig({
     }],
     // Local preview only (npm run docs:dev): the home page's visitor counts come from the
     // live site, which does not allow localhost to read them directly. The build ignores this.
+    // agent/skill-preview.mjs 只在本机预览里用（SkillLab.vue 的 import.meta.env.DEV 分支），它依赖的 MCP SDK 装在 agent/ 下面，
+    // 发布流程不装那一份。构建时不去解析它，否则「找不到模块」会让整个构建失败（12-29 #183 合并后的第一次部署）。
+    build: { rollupOptions: { external: [/^@modelcontextprotocol\/sdk\//] } },
     server: {
       proxy: {
         [`${BASE}site-stats.json`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: () => '/site-stats.json' },

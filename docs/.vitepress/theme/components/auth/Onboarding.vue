@@ -297,6 +297,9 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
 /* 细项的「全选」：放在题名下面（手机上跟在题名后面），不占选项的位置 */
 .ob-all { display:block; margin-top:1px; font-size:12.5px; font-weight:400; color:var(--muted); text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--control); }
 .ob-all:hover { color:var(--ink); }
+/* 文字很小，点按范围向外放大一圈（和「上一步」同一做法） */
+.ob-all { position:relative; }
+.ob-all::after { content:''; position:absolute; inset:-9px -6px; }
 /* 用途卡片两列排；每个细项一行：左边题名，右边选项 */
 .ob-opts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
 .ob-opt { border:1px solid var(--rule); border-radius:8px; padding:11px 14px; }
@@ -376,6 +379,7 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
   .ob-q, .ob-subq.wide .ob-q { grid-template-columns:minmax(0,1fr); row-gap:4px; }
   .ob-q .ob-own { grid-column:1; }
   .ob-all { display:inline; margin:0 0 0 10px; }
+  .ob-q .ob-pills button { min-height:32px; }
   .ob-carry small { margin-left:0; }
   .ob-count { width:100%; margin-left:0; }
   .ob-toast { bottom:76px; flex-wrap:wrap; gap:4px 14px; width:calc(100vw - 32px); }
