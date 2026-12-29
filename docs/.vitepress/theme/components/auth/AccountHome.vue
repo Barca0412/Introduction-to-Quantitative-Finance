@@ -176,6 +176,8 @@ const news = computed(() => (feed.news?.[code.value] || []).filter((n) => !newsK
 
 // 登录后问过的用途（Onboarding.vue）；改的时候重新打开引导的用途那一页
 const purposeNames = computed(() => PURPOSES.filter((p) => (user.value?.purposes || []).includes(p.id)).map((p) => pick(p.zh, p.en)))
+// 改版前只勾了用途大框、下面一项没选的账号：提醒一句，点「重新设置用途」补上（Onboarding.vue 里旧用途不会丢）
+const purposeBare = computed(() => PURPOSES.some((p) => (user.value?.purposes || []).includes(p.id) && !p.questions.some((q) => (user.value?.purpose_detail?.[p.id]?.[q.id] || []).length)))
 // 身份：现在六项；老账号可能还是 industry，照样显示出来，改了才换
 const roleOptions = computed(() => (draft.role === 'industry' ? [...ROLE_IDS.slice(0, 2), 'industry', ...ROLE_IDS.slice(2)] : ROLE_IDS))
 
@@ -326,6 +328,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
             <h2>{{ pick('用途', 'What You Use the Site For') }} <small>{{ pick('决定先帮你选好哪些方向和周报栏目', 'Sets which areas and digest sections are picked for you first') }}</small></h2>
             <p class="cs-note"><template v-if="purposeNames.length">{{ purposeNames.join(pick('、', ', ')) }}</template><template v-else>{{ pick('还没选。', 'Not chosen yet.') }}</template>
               <button type="button" class="cs-link" @click="editPurposes">{{ pick('重新设置用途', 'Change') }}</button></p>
+            <p v-if="purposeBare" class="cs-note cs-bare">{{ pick('还没选具体方向，选上后推荐更准。', 'No details chosen yet. Add them for closer recommendations.') }}</p>
           </section>
           <section class="cs-block">
             <h2>{{ pick('研究方向', 'Research Areas') }} <small>{{ pick('概览和周报里的论文都按这里挑', 'Your overview and digest pick papers from here') }}</small></h2>
@@ -552,6 +555,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-points span { display:block; font-size:13px; color:var(--muted); line-height:1.5; }
 .cs-purpose .cs-note { margin-top:6px; color:var(--ink); }
 .cs-purpose .cs-link { margin-left:12px; color:var(--muted); }
+.cs-purpose .cs-bare { margin-top:4px; font-size:13.5px; color:var(--muted); }
 /* 深色：浅色下写死的白底、白字在近黑页面上看不见（12-29 站长在测试站看到）。浅色的样子不变，只补这几条。 */
 :global(html.dark .account-home .cs-start) { background:var(--surface); }
 :global(html.dark .account-home .cs-pick button) { background:var(--bg); }

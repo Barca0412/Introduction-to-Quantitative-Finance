@@ -1,7 +1,8 @@
 <script setup>
 // 第一次登录后的两页引导（12-29 定版，原来是三页，样稿在 reports/account-purpose-onboarding-20261229/index.html）：
 // 用途 → 身份与单位。盖在读者正在看的页面上面，问完就回到原页原来的位置。
-// 用途不限个数，至少选一个（或写一句其他用途）；每个用途下面的细项一直展开，选填。
+// 用途不单独勾选（12-30 改：有读者只勾了大框，以为等于下面全选）：读者直接选每个用途下面的细项，选了细项就算选了这个用途。
+// 至少选一项（或写一句其他用途）。
 // 关注方向、周报栏目不在这里问：完成时按用途先设好（方向按用途预设，周报栏目全选），个人主页「概览」会提醒读者去调整。
 // 个人主页「关注」里的「重新设置用途」打开的是同一个（mode = 'edit'，只有用途一页，可以关掉）。存什么见 purposes.mjs。
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -39,12 +40,13 @@ function start() {
     subscribe: mode.value === 'first' && u.weekly !== 'unsubscribed', language: u.language || code.value, role: ROLE_IDS.includes(u.role) ? u.role : '', org: u.org || '',
   })
   error.value = ''
+  legacy.value = d.purposes.filter((id) => { const p = PURPOSES.find((x) => x.id === id); return p && !picksIn(p) })
   // 用途问过、只差身份的老账号（注册时没填单位的）：直接到第 2 页
   step.value = mode.value === 'first' && u.purposes !== undefined ? 2 : 1
   // 中途关掉页面的，回来从上次那一页接着（只存在这个标签页里）
   if (mode.value === 'first') try {
     const saved = JSON.parse(sessionStorage.getItem(DRAFT()))
-    if (saved && typeof saved === 'object') { Object.assign(d, saved.d); if (saved.step === 2) step.value = 2 }
+    if (saved && typeof saved === 'object') { Object.assign(d, saved.d); syncPurposes(); if (saved.step === 2) step.value = 2 }
   } catch { /* 没有草稿 */ }
 }
 watch([d, step], () => {
@@ -54,16 +56,20 @@ watch([d, step], () => {
 
 // ---- 第 1 页 ----
 const has = (id) => d.purposes.includes(id)
-function togglePurpose(id) {
-  d.purposes = has(id) ? d.purposes.filter((x) => x !== id) : [...d.purposes, id]
-}
 const answers = (p, q) => d.detail[p]?.[q] || []
+// 用途由细项推出：下面选了任何一项就算选了这个用途，全部取消就不算。
+// 例外是改版前只勾了大框、没选细项的老账号（legacy）：他原来的用途留着不丢，直到他自己在里面选了细项。
+const legacy = ref([])
+const picksIn = (p) => p.questions.some((q) => answers(p.id, q.id).length)
+function syncPurposes() {
+  legacy.value = legacy.value.filter((id) => !picksIn(PURPOSES.find((p) => p.id === id)))
+  d.purposes = PURPOSES.filter((p) => picksIn(p) || legacy.value.includes(p.id)).map((p) => p.id)
+}
 function toggleOption(p, q, id) {
   const group = d.detail[p] || (d.detail[p] = {})
   const list = group[q] || []
   group[q] = list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
-  // 点了细项就算选了这个用途；取消用途时细项留着不清，再勾回来还在
-  if (group[q].length && !has(p)) d.purposes = [...d.purposes, p]
+  syncPurposes()
 }
 // 每个细项的「全选」：选上除「其他」以外的全部（「其他」要自己写，不替读者选）；已经全选时再点是清空
 const listed = (q) => q.options.map((x) => x.id).filter((id) => id !== OTHER)
@@ -72,7 +78,18 @@ function toggleAllOptions(p, q) {
   const group = d.detail[p] || (d.detail[p] = {})
   const other = answers(p, q.id).filter((id) => id === OTHER)
   group[q.id] = allPicked(p, q) ? other : [...listed(q), ...other]
-  if (group[q.id].length && !has(p)) d.purposes = [...d.purposes, p]
+  syncPurposes()
+}
+// 整个用途的「全选」：这个用途下每一题都全选（同样不含「其他」）；已经都选上时再点是清空
+const allInPurpose = (p) => p.questions.every((q) => allPicked(p.id, q))
+function toggleAllInPurpose(p) {
+  const clear = allInPurpose(p)
+  const group = d.detail[p.id] || (d.detail[p.id] = {})
+  for (const q of p.questions) {
+    const other = answers(p.id, q.id).filter((id) => id === OTHER)
+    group[q.id] = clear ? other : [...listed(q), ...other]
+  }
+  syncPurposes()
 }
 const detail = computed(() => cleanDetail(d.purposes, d.detail))
 const name = (x) => pick(x.zh, x.en)
@@ -80,9 +97,9 @@ const preTopics = computed(() => presetTopics(d.purposes, detail.value))
 const preFollows = computed(() => presetFollows(d.purposes, detail.value, feed))
 
 // ---- 下一步 ----
-// 至少选一个用途，或写一句其他用途；细项选填。
+// 至少选一项，或写一句其他用途。
 function toStep2() {
-  if (!d.purposes.length && !d.note.trim()) { error.value = pick('请至少选择一个用途，或在「其他用途」里写一句', 'Choose at least one purpose, or describe yours under “Another use”'); return }
+  if (!d.purposes.length && !d.note.trim()) { error.value = pick('请至少选一项，或在「其他用途」里写一句', 'Pick at least one option, or describe yours under “Another use”'); return }
   if (mode.value === 'edit') return finish()
   go(2)
 }
@@ -207,13 +224,14 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
         <!-- 1 用途 -->
         <div v-if="step === 1" class="ob-one">
             <h2 id="ob-title" tabindex="-1">{{ mode === 'edit' ? pick('你主要用这个站做什么？', 'What do you mainly use this site for?') : carried.length ? pick('欢迎回来。你主要用这个站做什么？', 'Welcome back. What do you mainly use this site for?') : pick('欢迎。你主要用这个站做什么？', 'Welcome. What do you mainly use this site for?') }}</h2>
-            <p class="ob-sub">{{ pick('可多选。下面的细项选填，之后都能改。', 'Choose all that apply. The details under each are optional, and you can change everything later.') }}</p>
+            <p class="ob-sub">{{ pick('在和你有关的用途下面选几项，可以跨用途选。关注方向、周报栏目和为你关注的期刊会议按这些来配，之后都能改。', 'Pick what applies under any purpose; you can choose across several. Your topics, digest sections and the journals and conferences followed for you are set from these, and you can change everything later.') }}</p>
             <div class="ob-opts">
               <div v-for="p in PURPOSES" :key="p.id" class="ob-opt" :class="{ on: has(p.id) }">
-                <label class="ob-opt-head">
-                  <input type="checkbox" :checked="has(p.id)" @change="togglePurpose(p.id)">
+                <div class="ob-opt-head">
                   <span><b>{{ name(p) }}</b><small>{{ pick(p.descZh, p.descEn) }}</small></span>
-                </label>
+                  <button type="button" class="ob-all" :aria-label="name(p) + pick('：', ': ') + (allInPurpose(p) ? pick('取消全选', 'Clear') : pick('全选', 'Select all'))" @click="toggleAllInPurpose(p)">{{ allInPurpose(p) ? pick('取消全选', 'Clear') : pick('全选', 'Select all') }}</button>
+                </div>
+                <p v-if="legacy.includes(p.id)" class="ob-legacy">{{ pick('之前选过这个用途，还没选具体方向。', 'You chose this purpose before, without the details.') }}</p>
                 <div class="ob-subq" :class="{ wide: code === 'en' }">
                   <div v-for="q in p.questions" :key="q.id" class="ob-q" role="group" :aria-label="name(q)">
                     <span class="ob-q-name">{{ name(q) }}
@@ -304,8 +322,9 @@ const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation'
 .ob-opts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
 .ob-opt { border:1px solid var(--rule); border-radius:8px; padding:11px 14px; }
 .ob-opt.on { border-color:var(--ink); }
-.ob-opt-head { display:grid; grid-template-columns:20px minmax(0,1fr); gap:10px; cursor:pointer; }
-.ob-opt-head input { appearance:auto; accent-color:var(--ink); width:16px; height:16px; margin:5px 0 0; }
+.ob-opt-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:start; }
+.ob-opt-head .ob-all { margin-top:4px; white-space:nowrap; }
+.ob-legacy { margin:6px 0 0; font-size:13px; color:var(--muted); }
 .ob-opt-head b { display:block; font-weight:600; }
 .ob-opt-head small { display:block; font-size:13px; line-height:1.55; color:var(--muted); }
 .ob-subq { display:grid; gap:7px; margin:9px 0 2px; padding-top:9px; border-top:1px solid var(--rule); }
