@@ -58,7 +58,7 @@
    - 两个都加进文件每日同步之后，旧的预览会跳过。
 4. nginx 加 [nginx-account.conf](nginx-account.conf)：填上新加坡账号服务的地址和 MCP 服务 /check 的入口，现有 `/api/subscribe/` 里加清头的两行。`nginx -t` 通过后再 reload。
 5. 订阅服务 config.env 加 `ACCOUNT_ENDPOINT=1`，重启。
-6. 网站构建加 `VITE_ACCOUNT=live`（只在服务器那份构建加，GitHub Pages 那份不加）。不加这个开关时，网站和现在一样：没有登录，顶栏照旧「一键订阅」。账号服务连不上时，网站也自动退回这个样子。
+6. 网站构建打开登录：在 GitHub 仓库的 Settings → Secrets and variables → Actions → Variables 里新建 `SITE_ACCOUNT`，值填 `live`，再运行一次网站部署。发布流程只给服务器那份构建加 `VITE_ACCOUNT=live`，GitHub Pages 那份不加。新版 MCP 开通前，同一处再建 `SKILLS_SOON`（填 `1`）和 `SKILLS_LIVE_AT`（倒计时走到的时刻，如 `2027-01-05T00:00:00+08:00`）。不加这个开关时，网站和现在一样：没有登录，顶栏照旧「一键订阅」。账号服务连不上时，网站也自动退回这个样子。
 
 上线顺序建议：先在新加坡测试站把整套跑通（真实验证码信只发 juxue1@waveworld.org），再上国内。上国内时先装账号转发和周报，最后再加挡文件那几段。
 

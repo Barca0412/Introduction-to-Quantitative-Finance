@@ -7,6 +7,13 @@ const read = (p) => readFileSync(new URL(`../../../${p}`, import.meta.url), 'utf
 
 test('filing numbers show on the main-site build only', () => {
   assert.match(read('scripts/site/build_dual.mjs'), /SITE_FILING: name === 'server' \? 'cn' : ''/)
+  // Sign-in is switched on for the server build alone, and only by the repository variable.
+  assert.match(read('scripts/site/build_dual.mjs'), /VITE_ACCOUNT: name === 'server' && \(process\.env\.SITE_ACCOUNT \|\| ''\)\.trim\(\) === 'live' \? 'live' : 'off'/)
+  const workflow = read('.github/workflows/deploy-site.yml')
+  assert.match(workflow, /SITE_ACCOUNT: \$\{\{ vars\.SITE_ACCOUNT \}\}/)
+  assert.match(workflow, /VITE_SKILLS_SOON: \$\{\{ vars\.SKILLS_SOON \}\}/)
+  assert.match(workflow, /VITE_SKILLS_LIVE_AT: \$\{\{ vars\.SKILLS_LIVE_AT \}\}/)
+  assert.doesNotMatch(workflow, /^\s+VITE_ACCOUNT:/m)
   assert.match(read('docs/.vitepress/config.ts'), /__SITE_FILING__: JSON\.stringify\(process\.env\.SITE_FILING === 'cn'\)/)
   assert.match(read('docs/.vitepress/theme/components/SiteFooter.vue'), /v-if="showFiling"/)
 })

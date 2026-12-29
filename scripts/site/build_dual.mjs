@@ -35,6 +35,9 @@ for (const [name, base, umamiId, umamiDomain] of targets) {
     SITE_FILING: name === 'server' ? 'cn' : '',
     // The server build links library PDFs to its own /files/ copy (scripts/site/library_files.mjs).
     SITE_FILES: name === 'server' ? '1' : '',
+    // Sign-in needs the account service behind the site's own address, which only the server has; the
+    // Pages copy is always built without it, whatever the variable says.
+    VITE_ACCOUNT: name === 'server' && (process.env.SITE_ACCOUNT || '').trim() === 'live' ? 'live' : 'off',
   })
   const actual = createHash('sha256').update(readFileSync(join(outDir, 'arxiv-data/manifest.json'))).digest('hex')
   if (actual !== digest) throw new Error('Data changed between the two site builds')
