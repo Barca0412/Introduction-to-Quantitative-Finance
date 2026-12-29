@@ -13,6 +13,7 @@ import { journalSitePath, journalView } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 import '../radar/papers.css'
 import { auth, signedIn } from '../../auth.js'
+import { track } from '../../analytics.js'
 import LoginCover from '../auth/LoginCover.vue'
 import ReadAccess from '../auth/ReadAccess.vue'
 
@@ -80,6 +81,7 @@ function onKey(event) {
 }
 watch(() => props.item, async (now, before) => {
   if (typeof document === 'undefined') return
+  if (now && now !== before) track('paper-open', { source: 'journal', id: String(now.p || '').slice(0, 120) })
   if (now && !before) {
     previousFocus = document.activeElement
     savedOverflow = document.body.style.overflow

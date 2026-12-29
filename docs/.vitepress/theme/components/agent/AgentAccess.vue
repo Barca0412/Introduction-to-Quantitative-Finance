@@ -124,7 +124,7 @@ async function run(value, from = 'typed') {
       <summary>{{ t('agent.trial') }}</summary>
         <form role="search" @submit.prevent="run(input)">
           <Search :size="19" aria-hidden="true" />
-          <input v-model="input" type="search" maxlength="160" required :aria-label="t('agent.input')" :placeholder="t('agent.input')" />
+          <input v-model="input" type="search" data-no-track maxlength="160" required :aria-label="t('agent.input')" :placeholder="t('agent.input')" />
           <button class="btn btn-ink" :disabled="busy || !input.trim()">{{ t(busy ? 'agent.trying' : 'agent.search') }}</button>
         </form>
         <div class="examples">

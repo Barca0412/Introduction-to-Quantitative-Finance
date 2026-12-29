@@ -1,7 +1,10 @@
 <script setup>
+import { watch } from 'vue'
 import { useI18n } from '../../i18n/index.js'
+import { trackLoadError } from '../../analytics.js'
 const { t } = useI18n()
-defineProps({ loading: Boolean, error: String })
+const props = defineProps({ loading: Boolean, error: String, what: { type: String, default: 'radar' } })
+watch(() => props.error, (error) => { if (error) trackLoadError(props.what) })
 defineEmits(['retry'])
 </script>
 

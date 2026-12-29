@@ -154,6 +154,8 @@ FPR_ACCOUNT_URL=https://网站的地址/account
 
 网站和这个服务不在同一个域名下时再加两行：`FPR_ACCOUNT_ORIGINS=https://网站的地址` 和 `FPR_ACCOUNT_COOKIE_DOMAIN=hfthnu.com`。
 
+后台看板的「读者」页要看每位读者的身份、单位、用途和提的需求，再加一行 `FPR_ACCOUNT_ADMINS=平台的邮箱`（几个邮箱用逗号隔开）。看板页面在平台自己的浏览器里，带着平台在网站上的登录去取 `/account/api/admin/readers`，所以读者资料不会复制到看板所在的服务器上；不在名单里的账号取不到。
+
 **2. 装系统服务**：
 
 ```bash

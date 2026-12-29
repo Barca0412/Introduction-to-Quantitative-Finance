@@ -16,6 +16,7 @@ import LoginCut from '../auth/LoginCut.vue'
 import { beforeElement } from '../auth/cut.mjs'
 import { auth, signedIn, requireLogin, gateFocus } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
+import { trackLoadError } from '../../analytics.js'
 import { orgLabel } from '../../orgNames.mjs'
 import ScholarWorks from './ScholarWorks.vue'
 import ScholarPapers from './ScholarPapers.vue'
@@ -179,6 +180,7 @@ onMounted(async () => {
     data.value = await r.json()
   } catch {
     failed.value = true
+    trackLoadError('scholars')
   }
   ready.value = true
   const person = p.get('person') && people.value.find((x) => x.id === p.get('person'))
@@ -245,7 +247,7 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model="query" type="search" @focus="gateFocus('scholarFilter', $event)" :placeholder="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" :aria-label="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" />
+          <input v-model="query" type="search" :data-results="shown.length" @focus="gateFocus('scholarFilter', $event)" :placeholder="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" :aria-label="t(view === 'paper' ? 'resources.slSearchPaper' : 'resources.slSearch')" />
         </label>
         <div class="rc-seg" role="group" :aria-label="t('resources.slView')">
           <button type="button" :aria-pressed="view === 'person'" @click="view = 'person'">{{ t('resources.slByPerson') }}</button>

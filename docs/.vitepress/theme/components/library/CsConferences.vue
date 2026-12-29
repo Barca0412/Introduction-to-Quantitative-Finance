@@ -8,6 +8,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { trackLoadError } from '../../analytics.js'
 import { requireLogin, gateFocus } from '../../auth.js'
 import { libraryPaperPath, paperSitePath } from '../radar/paperLinks.mjs'
 
@@ -101,6 +102,7 @@ onMounted(async () => {
     data.value = await r.json()
   } catch {
     failed.value = true
+    trackLoadError('cs-conferences')
   }
   ready.value = true
 })
@@ -155,7 +157,7 @@ watch([venue, year, track, ai, query], () => {
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model="query" type="search" @focus="gateFocus('csConf', $event)" :placeholder="t('resources.ccSearch')" :aria-label="t('resources.ccSearch')" />
+          <input v-model="query" type="search" :data-results="shown.length" @focus="gateFocus('csConf', $event)" :placeholder="t('resources.ccSearch')" :aria-label="t('resources.ccSearch')" />
         </label>
       </div>
       <p class="rc-status" aria-live="polite">

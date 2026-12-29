@@ -208,7 +208,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model="query" type="search" :placeholder="L('Search')" :aria-label="L('Search')" @focus="gateFocus(gateReason, $event)" />
+          <input v-model="query" type="search" :data-results="shown.length" :placeholder="L('Search')" :aria-label="L('Search')" @focus="gateFocus(gateReason, $event)" />
         </label>
         <button v-if="aiCount" type="button" class="rc-toggle" :aria-pressed="aiOnly" @click="gate(() => { aiOnly = !aiOnly })">
           <span class="rc-dot" aria-hidden="true"></span>{{ t('resources.jlAiOnly', { n: aiCount }) }}

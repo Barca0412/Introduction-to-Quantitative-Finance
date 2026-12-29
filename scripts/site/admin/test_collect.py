@@ -85,9 +85,12 @@ class PageNames(unittest.TestCase):
             "/tutorials/lecture-01/": ("开源与数据", "教程与方法笔记"),
             "/resources/method-factors": ("开源与数据", "教程与方法笔记"),
             "/agent/": ("Agent 接入", "Agent 接入页"),
-            "/subscribe/confirmed": ("订阅、关于与联系", "订阅页面"),
-            "/about": ("订阅、关于与联系", "关于"),
-            "/contact": ("订阅、关于与联系", "投稿与联系"),
+            "/subscribe/confirmed": ("账号、订阅与关于", "订阅页面"),
+            "/about": ("账号、订阅与关于", "关于"),
+            "/contact": ("账号、订阅与关于", "投稿与联系"),
+            "/account/": ("账号、订阅与关于", "个人主页"),
+            "/privacy": ("账号、订阅与关于", "隐私政策与用户协议"),
+            "/terms": ("账号、订阅与关于", "隐私政策与用户协议"),
         }
         for path, (top, part) in cases.items():
             for p in (path, "/en" + path):  # the English site has the same structure under /en/
@@ -209,10 +212,70 @@ class Umami(unittest.TestCase):
         self.assertEqual(([s["n"] for s in zh], [s["n"] for s in en]), ([1, 1, 0], [1, 0, 0]))
         lib = next(f for f in t["funnels"] if f["name"] == "卖方投研报告")["steps"]
         self.assertEqual([s["n"] for s in lib], [1, 1, 1])
+
         self.assertEqual(dict(t["screens"])["手机（< 768）"], 1)
         self.assertEqual(out["daily"][-1]["visitors"], 3)
         self.assertEqual(len(out["recent_visits"]), 3)
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
+
+
+    def test_searches_by_area_with_the_ones_that_found_nothing(self):
+        events = [
+            ev("s1", "v1", 50, "/library/scholars"),
+            ev("s1", "v1", 49, "/library/scholars", et=2, name="search", eid="q1"),
+            ev("s2", "v2", 40, "/library/scholars"),
+            ev("s2", "v2", 39, "/library/scholars", et=2, name="search", eid="q2"),
+            ev("s2", "v2", 38, "/library/scholars", et=2, name="search", eid="q3"),
+            ev("s2", "v2", 37, "/library/scholars", et=2, name="request-open"),
+            ev("s2", "v2", 36, "/library/scholars", et=2, name="request-sent"),
+        ]
+        data = [{"event_id": "q1", "data_key": "area", "value": "library/scholars"}, {"event_id": "q1", "data_key": "q", "value": "Bryan  Kelly"},
+                {"event_id": "q1", "data_key": "results", "value": "1-9"},
+                {"event_id": "q2", "data_key": "area", "value": "library/scholars"}, {"event_id": "q2", "data_key": "q", "value": "bryan kelly"},
+                {"event_id": "q2", "data_key": "results", "value": "1-9"},
+                {"event_id": "q3", "data_key": "area", "value": "library/scholars"}, {"event_id": "q3", "data_key": "q", "value": "某某"},
+                {"event_id": "q3", "data_key": "results", "value": "0"}]
+        t = c.analyse_umami(events, [sess("s1"), sess("s2")], data, NOW, days=90)["tables"]["7"]
+        sch = t["searches"]["library/scholars"]
+        self.assertEqual((sch["n"], sch["visitors"]), (3, 2))
+        self.assertEqual(sch["top"][0], ["bryan kelly", 2])
+        self.assertEqual(sch["empty"], [["某某", 1]])
+        req = next(f for f in t["funnels"] if f["name"] == "需求表单")["steps"]
+        self.assertEqual([s["n"] for s in req], [1, 1])
+
+    def test_account_trails_are_keyed_by_account_id(self):
+        events = [ev("s1", "v1", 50, "/arxiv/", title="论文雷达"), ev("s1", "v1", 49, "/arxiv/papers", title="论文列表"),
+                  ev("s1", "v1", 48, "/arxiv/papers", et=2, name="search"), ev("s2", "v2", 30, "/news/")]
+        out = c.account_trails(events, [{"session_id": "s1", "distinct_id": "user_1"}], NOW)
+        self.assertEqual(list(out["accounts"]), ["user_1"])
+        a = out["accounts"]["user_1"]
+        self.assertEqual((a["pageviews"], a["days"]), (2, 1))
+        self.assertEqual(a["pages"][0]["title"], "论文列表")  # newest first, events left out
+        self.assertEqual(out["active_7d"], 1)
+        self.assertEqual(c.account_trails(events, [], NOW), {"accounts": {}, "active_7d": 0, "tied": False})
+
+    def test_site_sign_up_funnel_counts_new_readers_only(self):
+        events = [
+            # a new reader: the wall, a code, verified as new, the account, the two onboarding pages
+            ev("s1", "v1", 50, "/library/reports"),
+            ev("s1", "v1", 49, "/library/reports", et=2, name="login-wall"),
+            ev("s1", "v1", 48, "/library/reports", et=2, name="login-code"),
+            ev("s1", "v1", 47, "/library/reports", et=2, name="login-verified", eid="v1"),
+            ev("s1", "v1", 46, "/library/reports", et=2, name="signup-done"),
+            ev("s1", "v1", 45, "/library/reports", et=2, name="onboarding-done"),
+            # a returning reader: does not count past the second step
+            ev("s2", "v2", 30, "/agent/"),
+            ev("s2", "v2", 29, "/agent/", et=2, name="login-shown", eid="w2"),
+            ev("s2", "v2", 28, "/agent/", et=2, name="login-code"),
+            ev("s2", "v2", 27, "/agent/", et=2, name="login-verified", eid="v2"),
+        ]
+        data = [{"event_id": "v1", "data_key": "who", "value": "new"}, {"event_id": "v2", "data_key": "who", "value": "returning"},
+                {"event_id": "w2", "data_key": "why", "value": "agent"}]
+        out = c.analyse_umami(events, [sess("s1"), sess("s2")], data, NOW, days=90)
+        t = out["tables"]["7"]
+        steps = next(f for f in t["funnels"] if f["name"] == "网站注册")["steps"]
+        self.assertEqual([s["n"] for s in steps], [2, 2, 1, 1, 1])
+        self.assertEqual(t["event_props"]["login-shown|why"], [["agent", 1]])
 
     def test_today_table_and_hours(self):
         # NOW is 14:00 in Beijing: 13:10, 13:50 and 09:00 today, 13:30 yesterday, 02:00 two days ago
@@ -707,7 +770,7 @@ class Run(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             cfg = dict(c.DEFAULTS, DATA_DIR=d, UMAMI_PSQL="false", NGINX_LOG=str(Path(d) / "none.log"),
                        SUBSCRIBE_DB=str(Path(d) / "none.db"), SITE_STATS_JSON=str(Path(d) / "none.json"),
-                       SYNC_LOG=str(Path(d) / "none.log"), SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/",
+                       SYNC_LOG=str(Path(d) / "none.log"), SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", ACCOUNT_COUNT="http://127.0.0.1:9/",
                        CERT_HOSTS="", GITHUB_EVERY_MINUTES="100000")
             state = {"github_at": NOW.isoformat(), "github": {"stars": 1, "workflows": []}}
             Path(d, "state.json").write_text(json.dumps(state))
@@ -721,12 +784,32 @@ class Run(unittest.TestCase):
             self.assertEqual(levels["library"], "unknown")
             self.assertEqual(oct(os.stat(Path(d, "snapshot.json")).st_mode & 0o777), "0o600")
 
+    def test_accounts_counted_every_10_minutes_and_new_ones_by_day(self):
+        from unittest import mock
+        cfg = dict(c.DEFAULTS)
+        answers = iter([(200, b'{"accounts": 7}'), (200, b'{"accounts": 9}'), (502, b"")])
+        state = {"accounts_days": {"2026-12-17": 5, "2026-12-11": 2}}
+        with mock.patch.object(c, "http_get", side_effect=lambda *a, **k: next(answers)) as get:
+            out = c.update_accounts(cfg, state, NOW)
+            self.assertEqual((out["accounts"], out["new"]), (7, {"today": 2, "7d": 5, "30d": None}))
+            c.update_accounts(cfg, state, NOW + timedelta(minutes=5))  # asked at most every 10 minutes
+            self.assertEqual(get.call_count, 1)
+            out = c.update_accounts(cfg, state, NOW + timedelta(minutes=10))
+            self.assertEqual((out["accounts"], state["accounts_days"]["2026-12-18"]), (9, 9))
+            out = c.update_accounts(cfg, state, NOW + timedelta(minutes=20))  # the service is down
+        self.assertEqual((out["http"], out["accounts"]), (502, 9))  # the last count, and a red light
+        self.assertEqual(state["accounts_since"], "2026-12-18")
+        light = next(l for l in c.lights({"ops": {"accounts": out}}, NOW) if l["key"] == "accounts")
+        self.assertEqual(light["level"], "bad")
+        ok = next(l for l in c.lights({"ops": {"accounts": dict(out, http=200)}}, NOW) if l["key"] == "accounts")
+        self.assertEqual(ok["level"], "ok")
+
     def test_last_good_part_is_kept_when_a_source_fails(self):
         with tempfile.TemporaryDirectory() as d:
             prev = {"subscribe": {"counts": {"pending": 1}}, "sources": {"subscribe": {"at": "2026-12-18T05:00:00+00:00", "error": None}}}
             Path(d, "snapshot.json").write_text(json.dumps(prev))
             cfg = dict(c.DEFAULTS, DATA_DIR=d, UMAMI_PSQL="false", NGINX_LOG=str(Path(d) / "x"), SUBSCRIBE_DB=str(Path(d) / "none.db"),
-                       SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", CERT_HOSTS="",
+                       SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", ACCOUNT_COUNT="http://127.0.0.1:9/", CERT_HOSTS="",
                        GITHUB_EVERY_MINUTES="100000")
             Path(d, "state.json").write_text(json.dumps({"github_at": NOW.isoformat(), "github": {"workflows": []}}))
             snap = c.run(cfg, NOW)

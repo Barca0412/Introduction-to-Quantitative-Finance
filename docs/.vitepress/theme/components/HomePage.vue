@@ -16,6 +16,7 @@ import SectionOverview from './SectionOverview.vue'
 import { useLiveStats } from '../liveStats.js'
 import RadarNotice from './radar/RadarNotice.vue'
 import { useI18n } from '../i18n/index.js'
+import { trackLoadError } from '../analytics.js'
 import { lectureView } from '../paths.js'
 const { t, link, fmt, code, isZh } = useI18n()
 const { stats, subscriberCount } = useLiveStats()
@@ -68,7 +69,7 @@ onMounted(async () => {
     papers.value = feed
     taxonomy.value = names
   } catch {
-    if (!snapshot) error.value = 'loadError'
+    if (!snapshot) { error.value = 'loadError'; trackLoadError('home-radar') }
   }
 })
 watch(code, async c => {

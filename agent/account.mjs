@@ -107,6 +107,9 @@ export function accountConfig(env = process.env) {
     requestsFile: env.FPR_ACCOUNT_REQUESTS_FILE || (env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'requests.json') : ''),
     origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
     cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
+    // Who may read the reader summary on the admin dashboard (GET /admin/readers, 12-30): the platform's own
+    // addresses, signed in on the site like any reader. Empty: nobody, the dashboard says it is not set up.
+    admins: new Set(list(env.FPR_ACCOUNT_ADMINS).map(email => email.toLowerCase())),
     feishu: { url: String(env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() },
     // New accounts go to their own group when it is set (the one that already hears of new subscriptions);
     // without it they go where readers' requests go.
@@ -366,6 +369,18 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       }
       return out
     },
+    /** Every account, a hundred a page: for the reader summary on the admin dashboard. */
+    async all() {
+      const out = []
+      for (let page = 1; page <= 1000; page++) {
+        const response = await api('/users?' + new URLSearchParams({ page: String(page), page_size: '100' }))
+        if (!response.ok) throw await failed('user list', response)
+        const batch = await response.json()
+        out.push(...batch)
+        if (batch.length < 100) break
+      }
+      return out
+    },
     /** How many accounts there are. Logto reports the total of a list in a header. */
     async count() {
       const response = await api('/users?page_size=1')
@@ -475,6 +490,33 @@ export function signupNotice({ email, site, user, finished, weekly, accounts, ba
     Number.isSafeInteger(accounts) && accounts > 0 && '注册合计 ' + (base + accounts) + ' 人',
   ].filter(Boolean).join('\n')
 }
+/** The reader summary on the admin dashboard (12-30): each account's answers and every request, in words. */
+const when = value => { const t = typeof value === 'number' ? value : Date.parse(value); return Number.isFinite(t) ? new Date(t).toISOString() : null }
+export function readerSummary(accounts, requests, at) {
+  const counts = { purposes: {}, roles: {} }
+  const readers = accounts.map(user => {
+    const data = user.customData || {}, settings = (data.site && typeof data.site === 'object' && !Array.isArray(data.site)) ? data.site : {}
+    const purposes = Array.isArray(settings.purposes) ? settings.purposes : null
+    const role = ROLE_NAMES[data.role] || null
+    for (const id of purposes || []) { const name = PURPOSE_BY_ID.get(id)?.zh || id; counts.purposes[name] = (counts.purposes[name] || 0) + 1 }
+    counts.roles[role || '未填'] = (counts.roles[role || '未填'] || 0) + 1
+    return {
+      id: user.id, email: user.primaryEmail || null, created_at: when(user.createdAt), last_sign_in_at: when(user.lastSignInAt), suspended: Boolean(user.isSuspended),
+      role, affiliation: typeof data.affiliation === 'string' && data.affiliation ? data.affiliation : null,
+      onboarded: purposes !== null && Boolean(data.role),
+      purposes: (purposes || []).map(id => PURPOSE_BY_ID.get(id)?.zh || id),
+      details: purposeLines(settings).slice(1).map(l => l.trim()),
+      note: typeof settings.purpose_note === 'string' && settings.purpose_note ? settings.purpose_note : null,
+      language: settings.language || null,
+    }
+  }).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+  return {
+    at: new Date(at).toISOString(), accounts: readers.length, onboarded: readers.filter(r => r.onboarded).length, ...counts,
+    readers,
+    requests: requests.map(r => ({ id: r.id, created_at: r.created_at, kind: KIND_NAMES[r.kind] || '其他', text: r.text, ref: r.ref || null,
+      status: r.status, email: r.email, reply: r.reply || null })),
+  }
+}
 /** Asks the subscription service; null when it cannot be reached, so the message just leaves those lines out. */
 export function peopleAsker({ subscribeUrl } = {}, users, { fetch: post = fetch } = {}) {
   return async email => {
@@ -536,6 +578,8 @@ export function requestStore(file, { now = () => Date.now() } = {}) {
   const view = ({ account, email, ...rest }) => ({ ...rest, status: REQUEST_STATUSES.includes(rest.status) ? rest.status : 'received', skill_ids: Array.isArray(rest.skill_ids) ? rest.skill_ids : [] })
   return {
     async list(account) { return mine(await load(), account).map(view) },
+    /** Every request with who sent it, newest first: for the admin dashboard. */
+    async all() { return (await load()).requests.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map(r => ({ ...view(r), email: r.email || null, account: r.account })) },
     create(account, email, fields) {
       return change(data => {
         const own = mine(data, account), today = stamp().slice(0, 10)
@@ -597,7 +641,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
-  let counted = null
+  let counted = null, summarized = null
 
   const signed = (claims, audience, lifetime) => new SignJWT(claims).setProtectedHeader({ alg: 'ES256', kid: key.kid })
     .setIssuer(config.url).setAudience(audience).setIssuedAt(seconds()).setExpirationTime(seconds() + lifetime).sign(key.privateKey)
@@ -884,6 +928,16 @@ export function createAccountApp(config, { key, users = config.management ? logt
     async 'GET /count'(req, res) {
       if (!counted || now() - counted.at > 600_000) counted = { at: now(), accounts: await users.count() }
       send(req, res, 200, { accounts: counted.accounts }, { 'Cache-Control': 'public, max-age=300' })
+    },
+    // The reader summary for the admin dashboard (12-30). Read by the dashboard page in the platform's own browser,
+    // with the platform's own sign-in, so nothing about readers is copied to the dashboard's server.
+    async 'GET /admin/readers'(req, res) {
+      need()
+      const reader = await requester(req)
+      if (!reader.email || !config.admins.has(reader.email.toLowerCase())) throw new AccountError(403, config.admins.size ? 'not_admin' : 'no_admins')
+      if (!summarized || now() - summarized.at > 60_000) summarized = { at: now(), body: readerSummary(await users.all(), await requests.all(), now()) }
+      event(req, 'admin_readers', { account: reader.id })
+      send(req, res, 200, summarized.body)
     },
     async 'GET /requests/live'(req, res) { send(req, res, 200, { items: await requests.live() }, { 'Cache-Control': 'public, max-age=300' }) },
     async 'POST /logout'(req, res) {
