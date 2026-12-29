@@ -135,7 +135,7 @@ onBeforeUnmount(()=>{document.removeEventListener('keydown',onKey);restore()})
           </div>
           <div class="lp-side"><LoginForm ref="pageForm" tone="dark" heading-id="lg-title" :title="promptTitle" :lead="lead" /></div>
         </div>
-        <footer class="lp-foot" v-if="pageOpen">© 2026 {{ t('site.siteName') }}<span>{{t('auth.previewOnly')}}</span></footer>
+        <footer class="lp-foot" v-if="pageOpen">© 2026 {{ t('site.siteName') }}<span v-if="previewEnabled">{{t('auth.previewOnly')}}</span></footer>
       </div>
     </div>
     <div v-if="account" ref="box"><AccountPreview /></div>
