@@ -76,7 +76,7 @@ test('a known account signs in with the code and stays signed in', async t => {
   assert.ok(!JSON.stringify(events).includes('reader@'), 'addresses stay out of the log')
 })
 
-test('a new address finishes signing up with role, affiliation and the terms; nothing is made before that', async t => {
+test('a new address finishes signing up once the terms are accepted; role and affiliation, when sent, are checked; nothing is made before that', async t => {
   const { call, users } = await start(t)
   await call('/code', { email: 'new@example.com' })
   const verified = await call('/verify', { email: 'new@example.com', code: users.mailed.get('new@example.com') })
@@ -99,6 +99,20 @@ test('a new address finishes signing up with role, affiliation and the terms; no
   // Using the ticket again does not make a second account.
   await call('/signup', { ticket, role: 'student', affiliation: 'HNU', accept: true })
   assert.equal(users.accounts.size, 1)
+})
+
+test('a new address may sign up with the terms alone: role and affiliation are asked after sign-in', async t => {
+  const { call, users } = await start(t)
+  await call('/code', { email: 'new@example.com' })
+  const ticket = (await call('/verify', { email: 'new@example.com', code: users.mailed.get('new@example.com') })).body.signup
+  const made = await call('/signup', { ticket, accept: true })
+  assert.equal(made.status, 200)
+  assert.deepEqual({ ...made.body.user, id: null }, { id: null, email: 'new@example.com', name: null, role: null, affiliation: null })
+  const kept = [...users.accounts.values()][0].customData
+  assert.ok(kept.terms_accepted_at)
+  assert.equal(kept.role ?? kept.affiliation, undefined)
+  // The onboarding's second page then fills them in.
+  assert.equal((await call('/profile', { role: 'student', affiliation: 'HNU' })).body.user.role, 'student')
 })
 
 test('a signup ticket lasts fifteen minutes and a session token is not a ticket', async t => {
@@ -445,7 +459,11 @@ test('the purposes asked after the first sign-in are kept with the settings: abs
   assert.deepEqual(saved.body.settings, { purposes: ['quant', 'empirical'], purpose_note: '做金融科技报道',
     purpose_detail: { quant: { asset: ['options', 'other'], asset_other: '外汇', freq: [] }, empirical: { field: ['finance'] } } })
   const refused = async (body, field) => assert.deepEqual((await call('/settings', body)).body, { error: 'settings_invalid', field })
-  await refused({ purposes: ['quant', 'ai', 'industry', 'learning'] }, 'purposes')
+  // Any number of purposes (12-29: no longer capped at three), as long as each is a known one.
+  assert.deepEqual((await call('/settings', { purposes: ['quant', 'ai', 'industry', 'learning'] })).body.settings.purposes, ['quant', 'ai', 'industry', 'learning'])
+  // When the overview next reminds the reader to look over what was set for them.
+  for (const mark of ['2027-01-05', '2027-02-04+', 'done']) assert.equal((await call('/settings', { setup_nudge: mark })).body.settings.setup_nudge, mark)
+  await refused({ setup_nudge: 'soon' }, 'setup_nudge')
   await refused({ purposes: ['core'] }, 'purposes')
   await refused({ purposes: 'quant' }, 'purposes')
   await refused({ purpose_detail: { core: {} } }, 'purpose_detail')

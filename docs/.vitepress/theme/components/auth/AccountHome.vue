@@ -42,6 +42,19 @@ function go(id) {
 onMounted(() => { fromHash(); addEventListener('hashchange', fromHash) })
 onBeforeUnmount(() => removeEventListener('hashchange', fromHash))
 
+// ---- 提醒调整 ----
+// 引导不再问关注方向和周报栏目（12-29），完成时先替读者设好。这里提醒他看一眼：第一次进来就显示，
+// 点「先这样」7 天后再提醒一次，再点隔 30 天；自己改过方向或栏目就不再提醒（auth.js 的 updateReader 记成 done）。
+const nudge = computed(() => {
+  const mark = user.value?.setup_nudge
+  return typeof mark === 'string' && mark !== 'done' && mark.slice(0, 10) <= new Date().toISOString().slice(0, 10)
+})
+function later() {
+  const again = user.value.setup_nudge.endsWith('+')
+  const date = new Date(Date.now() + (again ? 30 : 7) * 86400000).toISOString().slice(0, 10)
+  updateReader({ setup_nudge: date + '+' })
+}
+
 // ---- 关注 ----
 const follows = computed(() => ({ journals: [], events: [], ...(user.value?.follows || {}) }))
 const topics = computed({ get: () => user.value?.topics || [], set: (list) => updateReader({ topics: [...list] }) })
@@ -161,7 +174,7 @@ function move(id, step) {
 const newsKinds = computed(() => (user.value?.feeds || []).filter((id) => id.startsWith('news-')).map((id) => id.slice(5)))
 const news = computed(() => (feed.news?.[code.value] || []).filter((n) => !newsKinds.value.length || newsKinds.value.includes(n.k)).slice(0, 20))
 
-// 登录后问过的用途（Onboarding.vue）；改的时候重新打开那三页
+// 登录后问过的用途（Onboarding.vue）；改的时候重新打开引导的用途那一页
 const purposeNames = computed(() => PURPOSES.filter((p) => (user.value?.purposes || []).includes(p.id)).map((p) => pick(p.zh, p.en)))
 // 身份：现在六项；老账号可能还是 industry，照样显示出来，改了才换
 const roleOptions = computed(() => (draft.role === 'industry' ? [...ROLE_IDS.slice(0, 2), 'industry', ...ROLE_IDS.slice(2)] : ROLE_IDS))
@@ -180,7 +193,7 @@ function resetDraft() {
   })
 }
 watch(() => user.value?.email, resetDraft, { immediate: true })
-// 三步引导（Onboarding.vue）改的是同一个账号：它关掉以后草稿重填，不然这里点保存会把刚选的栏目和身份写回旧值
+// 引导（Onboarding.vue）改的是同一个账号：它关掉以后草稿重填，不然这里点保存会把刚选的栏目和身份写回旧值
 watch(onboardingMode, (now, before) => { if (before && !now) resetDraft() })
 const saved = ref('')
 function flash(id) { saved.value = id; setTimeout(() => { if (saved.value === id) saved.value = '' }, 2400) }
@@ -234,6 +247,14 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
                 </span>
               </li>
             </ul>
+          </div>
+          <div v-if="nudge" class="cs-nudge">
+            <p>{{ pick(`已按你的用途为你选好 ${topics.length} 个关注方向和 ${(user.feeds || []).length} 个周报栏目，可以按自己的需要调整。`, `Your account starts with ${topics.length} research areas and ${(user.feeds || []).length} digest sections chosen from your purposes. Adjust them to suit you.`) }}</p>
+            <span>
+              <button type="button" class="cs-link" @click="go('follow')">{{ pick('调整关注方向', 'Adjust areas') }}</button>
+              <button type="button" class="cs-link" @click="go('weekly')">{{ pick('调整周报栏目', 'Adjust digest') }}</button>
+              <button type="button" class="cs-link cs-later" @click="later">{{ pick('先这样', 'Not now') }}</button>
+            </span>
           </div>
           <div v-if="!topics.length && !follows.journals.length" class="cs-start">
             <h2>{{ pick('你最关心哪几个方向？选两三个，这里和周报就按它们给你挑。', 'Which areas matter most to you? Pick a few and this page and your digest will follow them.') }}</h2>
@@ -443,6 +464,10 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-lead { color:var(--muted); font-size:15px; line-height:1.7; margin-top:8px; }
 .cs-note,.cs-empty { color:var(--muted); font-size:14px; line-height:1.7; margin-top:10px; }
 .cs-empty a,.cs-head a,.cs-head > button { color:var(--ink); text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--rule); }
+.cs-nudge { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px 24px; margin-top:16px; padding:12px 16px; border:1px solid var(--rule); border-radius:8px; font-size:14px; }
+.cs-nudge p { margin:0; }
+.cs-nudge span { display:flex; flex-wrap:wrap; gap:6px 18px; }
+.cs-nudge .cs-later { color:var(--muted); }
 .cs-start { margin-top:20px; padding:20px 22px; background:#fff; border:1px solid var(--rule); border-radius:8px; }
 .cs-start h2 { font-size:18px; font-weight:600; line-height:1.5; }
 .cs-pick { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }

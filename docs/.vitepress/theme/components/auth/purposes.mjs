@@ -1,10 +1,10 @@
-// What a reader uses the site for (12-29, the three pages after the first sign-in: Onboarding.vue).
+// What a reader uses the site for (12-29, the two pages after the first sign-in: Onboarding.vue).
 // A purpose changes nothing by itself: it fills in the settings that do (the topic table, the digest's
 // sections, the journals and conferences followed) so the reader does not start from empty lists.
 // The research skills follow `purposes` on their own (agent/reader-skills.mjs), nothing is written for them.
 //
 // Stored with the account's settings (agent/account.mjs):
-//   purposes        ['quant', 'empirical']                       at most three; no field = not asked yet
+//   purposes        ['quant', 'empirical']                       any number; no field = not asked yet
 //   purpose_detail  { quant: { asset: ['options', 'other'], asset_other: '外汇' } }
 //   purpose_note    one sentence for uses the five do not cover
 //
@@ -12,7 +12,6 @@
 // (`feeds`, ids of preferences.mjs), follow journal groups (`journals`: 'cn' | 'overseas') or conferences
 // (`events`: a field 'finance' | 'aifin' | 'cs', or '@SHORT' for one conference). Options without any of
 // these are only kept. `hint` under a question is shown to the reader, so it must stay true to the above.
-export const MAX_PURPOSES = 3
 export const MAX_TOPICS = 9
 export const OTHER = 'other'
 export const OTHER_MAX = 30
@@ -39,7 +38,7 @@ export const PURPOSES = [
         o('en-journals', '英文期刊', 'English-language journals', { journals: ['overseas'], feeds: ['journals'] }),
         o('working-papers', '工作论文', 'Working papers', { feeds: ['journals'] }),
         o('conference-papers', '会议论文', 'Conference papers', { feeds: ['conference'] }),
-      ], '决定先选哪些论文栏目', 'Sets which paper sections are picked first'),
+      ]),
       q('doing', '近期在做', 'Working on', [
         o('thesis', '学位论文或课题', 'A thesis or project'),
         o('submit-journal', '准备投稿期刊', 'A journal submission'),
@@ -70,7 +69,7 @@ export const PURPOSES = [
         o('execution', '交易执行', 'Execution', { topics: ['d:trading'] }),
         o('alt-data', '另类数据与文本', 'Alternative data and text', { topics: ['d:fin-nlp'] }),
         o('ml', '机器学习与大模型', 'Machine learning and LLMs'),
-      ], '决定第 2 页点亮的方向', 'Sets the areas lit up on the next page'),
+      ], '决定先关注哪些方向', 'Sets which research areas you follow first'),
     ] },
   { id: 'ai', zh: 'AI 与模型研究', en: 'AI and model research',
     descZh: '做金融大模型、智能体或评测，关注 arXiv 和顶会', descEn: 'Financial LLMs, agents and evaluation; arXiv and top conferences',

@@ -4,9 +4,11 @@ import { useI18n } from '../../i18n/index.js'
 import { findDemoUser, signIn, previewEnabled, accountEnabled, sendCode, verifyCode, register, passwordLogin, lastLogin, forgetLogin, previewRead } from '../../auth.js'
 
 const props = defineProps({tone:{type:String,default:'site'}, title:String, lead:String, headingId:String})
-const { t } = useI18n()
+const { t, link } = useI18n()
 const step = ref(1), email = ref(''), code = ref(''), error = ref(''), first = ref(null)
-const role = ref(''), org = ref(''), accepted = ref(false), wait = ref(0)
+const wait = ref(0)
+// 12-29：默认是注册，下面给「已有账号？登录」。两种状态走的是同一条路（邮箱加验证码），服务器按邮箱判断新老读者。
+const mode = ref('register')
 const uid = useId()
 // 12-28：在这台浏览器登录过的人看到的是登录框（欢迎回来、邮箱已填好），不再看新用户的介绍；
 // 密码是备选，默认验证码，上次用密码登录的默认密码。
@@ -15,10 +17,17 @@ onMounted(()=>{
   const last = lastLogin()
   if (!last) return
   known.value = true
+  mode.value = 'login'
   email.value = last.email
   method.value = last.method
 })
-const label = computed(()=>step.value===3?t('auth.complete'):step.value===2?t('auth.codeTitle'):known.value?t('auth.welcomeBack'):props.title || t('auth.combined'))
+const label = computed(()=>step.value===2?t('auth.codeTitle'):known.value?t('auth.welcomeBack'):props.title || t(mode.value==='login'?'auth.loginTitle':'auth.registerTitle'))
+function setMode(next){
+  mode.value = next
+  if (next==='register' && method.value==='password') return useMethod('code')
+  error.value = ''
+  nextTick(focus)
+}
 const leadText = computed(()=>known.value ? (props.title || t('auth.welcomeLead')) : props.lead)
 function useMethod(next){
   method.value = next
@@ -29,6 +38,7 @@ function useMethod(next){
 function otherEmail(){
   forgetLogin()
   known.value = false
+  mode.value = 'register'
   email.value = ''
   password.value = ''
   error.value = ''
@@ -48,7 +58,6 @@ function change(s){
   nextTick(focus)
 }
 const busy = ref(false)
-let ticket = ''
 function countdown(){
   clearInterval(interval)
   wait.value=60
@@ -93,9 +102,7 @@ async function submit(){
     const typed=code.value.replace(/\s/g,'')
     if (previewEnabled) {
       if(typed!=='123456'){error.value=t('auth.invalidDemo');focus();return}
-      const user=findDemoUser(email.value)
-      if(user) return signIn(user)
-      return change(3)
+      return signIn(findDemoUser(email.value) || { email:email.value })
     }
     if(!/^\d{6}$/.test(typed)){error.value=t('auth.wrongCode');focus();return}
     busy.value=true
@@ -103,20 +110,17 @@ async function submit(){
     busy.value=false
     if(!answer.ok){error.value=t('auth.'+answer.error);focus();return}
     if(answer.user) return signIn(answer.user)
-    ticket=answer.ticket
-    return change(3)
+    // 新读者：验证码通过就建账号。身份和单位在登录后的引导里问，不在这里问第二遍。
+    busy.value=true
+    const made=await register(answer.ticket)
+    busy.value=false
+    if(!made.ok){
+      error.value=t('auth.'+made.error)
+      if(made.error==='ticketExpired') change(1)
+      return
+    }
+    signIn(made.user)
   }
-  if(!role.value||!org.value.trim()||!accepted.value){error.value=t('auth.required');return}
-  if (previewEnabled) return signIn({ email:email.value, role:role.value, org:org.value.trim() })
-  busy.value=true
-  const answer=await register(ticket, role.value, org.value.trim())
-  busy.value=false
-  if(!answer.ok){
-    error.value=t('auth.'+answer.error)
-    if(answer.error==='ticketExpired') change(1)
-    return
-  }
-  signIn(answer.user)
 }
 </script>
 
@@ -135,19 +139,21 @@ async function submit(){
       <p class="lf-lead">{{ email }}<br>{{ previewEnabled ? t('auth.demoCode') : t('auth.codeMailed') }}</p>
       <input ref="first" class="lf-input digits" type="text" v-model="code" maxlength="6" inputmode="numeric" autocomplete="off" :placeholder="t('auth.codePh')" :aria-label="t('auth.codeLabel')" required />
     </template>
-    <template v-else>
-      <p class="lf-lead">{{ email }}</p>
-      <div class="lf-role" role="group" :aria-label="t('auth.role')"><span>{{ t('auth.role') }}</span>
-        <div><button v-for="(key, i) in ['student','faculty','finance','tech','public','other']" :key="key" :ref="el => { if (i === 0) first = el }" type="button" :aria-pressed="role === key" @click="role = key">{{ t('auth.'+key) }}</button></div>
-      </div>
-      <label>{{ t('auth.affiliation') }}<input class="lf-input" v-model="org" maxlength="100" required :placeholder="t('auth.orgHint')" autocomplete="off"></label>
-      <label class="accept"><input type="checkbox" v-model="accepted" required> {{ t('auth.consent') }}</label>
-    </template>
     <p v-if="error" class="lf-error" role="alert">{{error}}</p>
-    <button class="lf-btn" type="submit" :disabled="!accountEnabled || busy || (step===3 && (!role || !org.trim() || !accepted))">{{ t(step===1?(method==='password'?'auth.signInBtn':'auth.sendCode'):step===2?'auth.verify':'auth.confirm') }}</button>
+    <button class="lf-btn" type="submit" :disabled="!accountEnabled || busy">{{ t(step===1?(method==='password'?'auth.signInBtn':'auth.sendCode'):'auth.verify') }}</button>
+    <p class="lf-terms">{{ t('auth.agreeBefore') }}<a :href="link('/terms')" target="_blank" rel="noopener">{{ t('auth.terms') }}</a>{{ t('auth.agreeAnd') }}<a :href="link('/privacy')" target="_blank" rel="noopener">{{ t('auth.privacy') }}</a>{{ t('auth.agreeAfter') }}</p>
     <div class="lf-alt" v-if="step===1">
-      <button type="button" @click="useMethod(method==='password'?'code':'password')">{{ t(method==='password'?'auth.useCode':'auth.usePassword') }}</button>
-      <button type="button" v-if="known" @click="otherEmail">{{ t('auth.changeEmail') }}</button>
+      <template v-if="known">
+        <button type="button" @click="useMethod(method==='password'?'code':'password')">{{ t(method==='password'?'auth.useCode':'auth.usePassword') }}</button>
+        <button type="button" @click="otherEmail">{{ t('auth.changeEmail') }}</button>
+      </template>
+      <template v-else-if="mode==='register'">
+        <span>{{ t('auth.haveAccount') }}</span><button type="button" @click="setMode('login')">{{ t('auth.toSignIn') }}</button>
+      </template>
+      <template v-else>
+        <span>{{ t('auth.noAccount') }}</span><button type="button" @click="setMode('register')">{{ t('auth.toRegister') }}</button>
+        <button type="button" @click="useMethod(method==='password'?'code':'password')">{{ t(method==='password'?'auth.useCode':'auth.usePassword') }}</button>
+      </template>
     </div>
     <template v-if="step===2 && !previewEnabled">
       <div v-if="spamOpen" class="lf-spam" role="status"><b>{{ t('auth.spamTitle') }}</b>{{ t('auth.spamLead') }}
@@ -188,6 +194,9 @@ async function submit(){
 .lf .lf-spam b {font-weight:600}
 .lf .lf-spam ul {margin:6px 0 0 18px;padding:0;list-style:disc}
 .lf .lf-spam li {margin:0}
+.lf-alt span {font-size:13px;color:var(--hint);margin-inline-end:-10px}
+.lf .lf-terms {margin:10px 0 0;font-size:12px;line-height:1.6;color:var(--hint);text-align:center}
+.lf .lf-terms a {color:inherit;text-decoration:underline;text-underline-offset:3px}
 .lf-alt button {font-size:13px;min-height:34px;text-decoration:underline;text-underline-offset:4px;color:var(--hint)}
 .lf label {display:block;font-size:13px;margin-top:12px}
 .lf label .lf-input {margin-top:4px;height:42px}

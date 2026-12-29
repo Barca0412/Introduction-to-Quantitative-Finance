@@ -8,7 +8,7 @@
 //   POST /account/api/verify    { email, code }           the login service checks it; a known
 //                                                         account is signed in, a new address
 //                                                         gets a ticket to finish signing up
-//   POST /account/api/signup    { ticket, role, affiliation, accept }   makes the account
+//   POST /account/api/signup    { ticket, accept, role?, affiliation? }   makes the account
 //   POST /account/api/password-login  { email, password }   for readers who set a password; the
 //                                                         same answer for a wrong password, an unknown
 //                                                         address and an account with no password
@@ -20,7 +20,7 @@
 //   POST /account/api/logout
 //   GET  /account/api/settings                            what the reader chose on their personal page
 //   POST /account/api/settings  { topics, follows, reading, feeds, skills, language,
-//                                 purposes, purpose_detail, purpose_note, overview }   any of them
+//                                 purposes, purpose_detail, purpose_note, overview, setup_nudge }   any of them
 //   GET  /account/api/requests                            what the signed-in reader asked us to build, newest first
 //   POST /account/api/requests  { text, kind, ref }       a new request
 //   POST /account/api/requests/update    { id, text, kind, ref }   only while it is still 'received'
@@ -182,7 +182,7 @@ const SITE_FIELDS = {
   language(v) { if (v !== 'zh' && v !== 'en') throw bad('language'); return v },
   // What the reader uses the site for, asked once after the first sign-in. No field: not asked yet; []: asked, nothing chosen.
   purposes(v) {
-    const picked = ids(v, 3, 'purposes')
+    const picked = ids(v, PURPOSES.length, 'purposes')
     if (!picked.every(id => PURPOSES.includes(id))) throw bad('purposes')
     return picked
   },
@@ -213,6 +213,12 @@ const SITE_FIELDS = {
     return picked
   },
   // Which of those blocks sit in the wide left column; the others are in the narrow right one.
+  // When the overview next reminds the reader to look over the areas and digest sections that were set for them:
+  // a date ('+' after it once they have put it off before), or 'done' once they have changed either themselves.
+  setup_nudge(v) {
+    if (v !== 'done' && !(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}\+?$/.test(v))) throw bad('setup_nudge')
+    return v
+  },
   overview_left(v) {
     const picked = ids(v, OVERVIEW_BLOCKS.length, 'overview_left')
     if (!picked.every(id => OVERVIEW_BLOCKS.includes(id))) throw bad('overview_left')
@@ -320,7 +326,7 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
     },
     /** A new account for a verified address. Someone signing up twice at once gets the account that exists. */
     async create({ email, role, affiliation, acceptedAt }) {
-      const response = await api('/users', { method: 'POST', body: { primaryEmail: email, customData: { role, affiliation, terms_accepted_at: acceptedAt, signed_up_on: 'site' } } })
+      const response = await api('/users', { method: 'POST', body: { primaryEmail: email, customData: { ...(role && { role }), ...(affiliation && { affiliation }), terms_accepted_at: acceptedAt, signed_up_on: 'site' } } })
       if (response.status === 422) { const existing = await users.findByEmail(email); if (existing) return existing }
       if (!response.ok) throw await failed('refused the new account', response)
       return response.json()
@@ -632,7 +638,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const ticket = typeof body.ticket === 'string' ? await checked(body.ticket, SIGNUP_AUDIENCE) : null
       if (!ticket?.sub) throw new AccountError(400, 'ticket_invalid')
       if (body.accept !== true) throw new AccountError(400, 'terms_required')
-      const profile = cleanProfile(body, { required: true })
+      // Role and affiliation are asked after sign-in (the onboarding's second page), so they may be absent here.
+      const profile = cleanProfile(body)
       const user = await users.create({ email: ticket.sub, role: profile.role, affiliation: profile.affiliation, acceptedAt: new Date(now()).toISOString() })
       if (user.isSuspended) throw new AccountError(403, 'suspended')
       profiles.set(user.id, { user, until: now() + 60_000 })

@@ -1,4 +1,4 @@
-// The three pages after the first sign-in (theme/components/auth/purposes.mjs) and the "not open yet"
+// The two pages after the first sign-in (theme/components/auth/purposes.mjs) and the "not open yet"
 // countdown (skillsSoon.mjs). Run with `npm run test:site`.
 import test from 'node:test'
 import assert from 'node:assert/strict'

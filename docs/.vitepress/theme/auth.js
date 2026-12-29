@@ -23,9 +23,10 @@ export const auth = reactive({ user: null, ready: false, dialog: null, covers: 0
 // everyone, as before accounts; `hasAccount` is for what needs a real account (menu, reading list, settings).
 export const signedIn = computed(() => !accountEnabled || auth.unavailable || Boolean(auth.user))
 export const hasAccount = computed(() => Boolean(auth.user))
-// The three pages asked once after the first sign-in (Onboarding.vue, 12-29). An account whose settings hold no
-// `purposes` has not been asked; `[]` means asked, nothing chosen. Settings that could not be read are not "not asked".
-const notAsked = (user) => Boolean(user) && user.purposes === undefined && !user.settingsUnknown
+// The two pages asked once after the first sign-in (Onboarding.vue, 12-29). An account whose settings hold no
+// `purposes` has not been asked; so has one with no role, since sign-up no longer asks for it.
+// Settings that could not be read are not "not asked".
+const notAsked = (user) => Boolean(user) && !user.settingsUnknown && (user.purposes === undefined || !user.role)
 export const onboardingDue = computed(() => accountEnabled && notAsked(auth.user))
 /** 'first' while the reader has not been asked, 'edit' when they reopened it from the personal page, else null. */
 export const onboardingMode = computed(() => (onboardingDue.value ? 'first' : auth.onboarding === 'edit' && auth.user ? 'edit' : null))
@@ -153,9 +154,11 @@ export async function verifyCode(email, code) {
     return answer.signup ? { ok: true, ticket: answer.signup } : { ok: true, user: await fullUser(answer.user) }
   } catch { return { ok: false, error: 'serviceDown' } }
 }
-export async function register(ticket, role, org) {
+// Continuing past the form is the reader's agreement to the terms (the line under its button says so).
+// Role and affiliation are asked after sign-in, on the onboarding's second page.
+export async function register(ticket) {
   try {
-    const answer = await api('/signup', { ticket, role, affiliation: org, accept: true })
+    const answer = await api('/signup', { ticket, accept: true })
     return answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer)
   } catch { return { ok: false, error: 'serviceDown' } }
 }
@@ -270,7 +273,7 @@ export function signIn(fields, method = 'code') {
     tell()
   }
   auth.dialog = null
-  // Not asked yet: the three pages come first and the reader ends on the page they were reading. What they
+  // Not asked yet: the two pages come first and the reader ends on the page they were reading. What they
   // clicked is not clicked for them afterwards (12-29), except the request form, which they asked to open, and
   // the launch mail, which they asked for.
   if (notAsked(auth.user)) { auth.resume = ['request', 'launch'].includes(intent) && action ? { action, path } : null; return }
@@ -279,7 +282,7 @@ export function signIn(fields, method = 'code') {
   })
   if (intent === 'weekly') openAccount('weekly')
 }
-/** After the three pages: what was held back by them. */
+/** After the two pages: what was held back by them. */
 export function resumeAfterOnboarding() {
   const held = auth.resume
   auth.resume = null
@@ -292,6 +295,8 @@ let queue = Promise.resolve()
 export function updateReader(fields) {
   if (!accountEnabled || !auth.user) return Promise.resolve(false)
   const { email } = auth.user
+  // The reader changed the areas or digest sections that were set for them: the overview stops reminding (AccountHome.vue).
+  if (('topics' in fields || 'feeds' in fields) && !('setup_nudge' in fields) && auth.user.setup_nudge && auth.user.setup_nudge !== 'done') fields = { ...fields, setup_nudge: 'done' }
   Object.assign(auth.user, { ...fields, email })
   if (previewEnabled) {
     previewWrite('current', auth.user)
@@ -304,7 +309,7 @@ export function updateReader(fields) {
   const profile = {}, settings = {}, weekly = {}
   if ('role' in fields) profile.role = fields.role
   if ('org' in fields) profile.affiliation = fields.org
-  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note', 'overview', 'overview_left']) if (key in fields) settings[key] = fields[key]
+  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note', 'overview', 'overview_left', 'setup_nudge']) if (key in fields) settings[key] = fields[key]
   if ('subscribed' in fields) weekly.subscribed = fields.subscribed
   if ('launchNotify' in fields) Object.assign(weekly, { launch_notify: Boolean(fields.launchNotify), path: location.pathname })
   const hasRow = fields.subscribed === true || (auth.user.weekly && !['none', 'unknown'].includes(auth.user.weekly))

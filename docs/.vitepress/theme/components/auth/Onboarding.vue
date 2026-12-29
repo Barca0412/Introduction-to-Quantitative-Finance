@@ -1,18 +1,17 @@
 <script setup>
-// 第一次登录后的三页引导（样稿 reports/account-purpose-onboarding-20261229/index.html 的做法 C，12-29）：
-// 用途 → 关注方向与周报 → 身份与单位。盖在读者正在看的页面上面，问完就回到原页原来的位置。
-// 没有「跳过」，一个用途都不选可以直接下一步；选了用途，它下面每个小问题至少选一项（都有「其他」）。存什么、每个选项会先帮读者选好什么，见 purposes.mjs。
-// 个人主页「关注」里的「重新设置用途」打开的是同一个（mode = 'edit'，可以关掉）。
+// 第一次登录后的两页引导（12-29 定版，原来是三页，样稿在 reports/account-purpose-onboarding-20261229/index.html）：
+// 用途 → 身份与单位。盖在读者正在看的页面上面，问完就回到原页原来的位置。
+// 用途不限个数，至少选一个（或写一句其他用途）；每个用途下面的细项一直展开，选填。
+// 关注方向、周报栏目不在这里问：完成时按用途先设好（方向按用途预设，周报栏目全选），个人主页「概览」会提醒读者去调整。
+// 个人主页「关注」里的「重新设置用途」打开的是同一个（mode = 'edit'，只有用途一页，可以关掉）。存什么见 purposes.mjs。
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { auth, closeOnboarding, onboardingMode, resumeAfterOnboarding, updateReader } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { data as feed } from '../../accountFeed.data.js'
-import TopicGrid from '../TopicGrid.vue'
-import PreferenceGroups from './PreferenceGroups.vue'
-import { channels, feeds as ALL_FEEDS } from './preferences.mjs'
+import { feeds as ALL_FEEDS } from './preferences.mjs'
 import { packs } from '../../../../../agent/reader-skills.mjs'
 import { skillsSoon } from './skillsSoon.mjs'
-import { PURPOSES, MAX_PURPOSES, MAX_TOPICS, OTHER, OTHER_MAX, NOTE_MAX, ROLE_IDS, ROLE_FEEDS, presetTopics, presetFeeds, presetFollows, suggestedTopics, addTopic, withRoleFeeds, cleanDetail } from './purposes.mjs'
+import { PURPOSES, OTHER, OTHER_MAX, NOTE_MAX, ROLE_IDS, presetTopics, presetFollows, withRoleFeeds, cleanDetail } from './purposes.mjs'
 
 const { t, pick, link, code } = useI18n()
 const mode = computed(() => onboardingMode.value)
@@ -21,8 +20,7 @@ const visible = computed(() => Boolean(mode.value) || finishing.value)
 const user = computed(() => auth.user || {})
 
 const step = ref(1)
-const d = reactive({ purposes: [], detail: {}, note: '', topics: [], feeds: [], subscribe: false, language: 'zh', role: '', org: '' })
-const touched = reactive({ topics: false, feeds: false })
+const d = reactive({ purposes: [], detail: {}, note: '', subscribe: false, language: 'zh', role: '', org: '' })
 const error = ref('')
 const toast = ref(false)
 const box = ref(null)
@@ -40,32 +38,34 @@ function start() {
   const u = user.value
   Object.assign(d, {
     purposes: [...(u.purposes || [])], detail: JSON.parse(JSON.stringify(u.purpose_detail || {})), note: u.purpose_note || '',
-    topics: keepsTopics.value ? [...(u.topics || [])] : [], feeds: [...(u.feeds || [])],
     subscribe: mode.value === 'first' && u.weekly !== 'unsubscribed', language: u.language || code.value, role: ROLE_IDS.includes(u.role) ? u.role : '', org: u.org || '',
   })
-  touched.topics = false; touched.feeds = false; error.value = ''; step.value = 1
+  error.value = ''
+  // 用途问过、只差身份的老账号（注册时没填单位的）：直接到第 2 页
+  step.value = mode.value === 'first' && u.purposes !== undefined ? 2 : 1
   // 中途关掉页面的，回来从上次那一页接着（只存在这个标签页里）
   if (mode.value === 'first') try {
     const saved = JSON.parse(sessionStorage.getItem(DRAFT()))
-    if (saved && typeof saved === 'object') { Object.assign(d, saved.d); Object.assign(touched, saved.touched); step.value = [1, 2, 3].includes(saved.step) ? saved.step : 1 }
+    if (saved && typeof saved === 'object') { Object.assign(d, saved.d); if (saved.step === 2) step.value = 2 }
   } catch { /* 没有草稿 */ }
 }
-watch([d, touched, step], () => {
+watch([d, step], () => {
   if (mode.value !== 'first' || finishing.value) return
-  try { sessionStorage.setItem(DRAFT(), JSON.stringify({ d, touched, step: step.value })) } catch { /* 无痕模式 */ }
+  try { sessionStorage.setItem(DRAFT(), JSON.stringify({ d, step: step.value })) } catch { /* 无痕模式 */ }
 }, { deep: true })
 
 // ---- 第 1 页 ----
 const has = (id) => d.purposes.includes(id)
 function togglePurpose(id) {
-  if (has(id)) d.purposes = d.purposes.filter((x) => x !== id)
-  else if (d.purposes.length < MAX_PURPOSES) d.purposes = [...d.purposes, id]
+  d.purposes = has(id) ? d.purposes.filter((x) => x !== id) : [...d.purposes, id]
 }
 const answers = (p, q) => d.detail[p]?.[q] || []
 function toggleOption(p, q, id) {
   const group = d.detail[p] || (d.detail[p] = {})
   const list = group[q] || []
   group[q] = list.includes(id) ? list.filter((x) => x !== id) : [...list, id]
+  // 点了细项就算选了这个用途；取消用途时细项留着不清，再勾回来还在
+  if (group[q].length && !has(p)) d.purposes = [...d.purposes, p]
 }
 const detail = computed(() => cleanDetail(d.purposes, d.detail))
 const name = (x) => pick(x.zh, x.en)
@@ -74,54 +74,31 @@ const feedName = (id) => { const f = ALL_FEEDS.find((x) => x.id === id); return 
 const sep = computed(() => pick('、', ', '))
 
 const preTopics = computed(() => presetTopics(d.purposes, detail.value))
-const preFeeds = computed(() => presetFeeds(d.purposes, detail.value))
 const preFollows = computed(() => presetFollows(d.purposes, detail.value, feed))
 const packsOn = computed(() => packs.filter((p, i) => i === 0 || d.purposes.includes(p.id)))
 // 「先帮你选好」只列真会写进账号的：已经有方向、栏目或关注的读者，那一项不动，也就不列
 const gets = computed(() => {
   if (!d.purposes.length) return []
   const rows = []
-  if (!keepsTopics.value && preTopics.value.length) rows.push([pick(`关注方向 ${preTopics.value.length} 个`, `${preTopics.value.length} research areas`), preTopics.value.map(topicName).join(sep.value) + pick('；下一页可以改', '; change them on the next page')])
+  if (!keepsTopics.value && preTopics.value.length) rows.push([pick(`关注方向 ${preTopics.value.length} 个`, `${preTopics.value.length} research areas`), preTopics.value.map(topicName).join(sep.value)])
   if (!keepsFollows.value && (preFollows.value.journals.length || preFollows.value.events.length)) rows.push([pick('关注期刊和会议', 'Journals and conferences'),
     [preFollows.value.journals.length && pick(`${preFollows.value.journals.length} 本期刊`, `${preFollows.value.journals.length} journals`), preFollows.value.events.length && pick(`${preFollows.value.events.length} 个会议`, `${preFollows.value.events.length} conferences`)].filter(Boolean).join(sep.value) + pick('；个人主页「关注」里可以改', '; change them under Following')])
-  if (!keepsFeeds.value && preFeeds.value.length) rows.push([pick(`周报栏目 ${preFeeds.value.length} 个`, `${preFeeds.value.length} digest sections`), preFeeds.value.map(feedName).join(sep.value)])
+  if (!keepsFeeds.value) rows.push([pick(`周报栏目：全部 ${ALL_FEEDS.length} 个`, `All ${ALL_FEEDS.length} digest sections`), pick('个人主页里可以减', 'Remove any in your account')])
   // 待上线期间不提技能；读者自己保存过技能的，以他保存的为准，也不提
   if (!skillsSoon && !Array.isArray(user.value.skills)) rows.push([pick(`研究技能默认开 ${packsOn.value.length * 3} 项`, `${packsOn.value.length * 3} research skills on by default`), packsOn.value.map(name).join(sep.value) + pick('各 3 项', ', 3 each')])
   return rows
 })
 
-// ---- 第 2 页 ----
-// 选了用途却没答它下面的小问题：不让过，标出第一处没答的。小问题决定先帮读者选好什么，空着就等于白选。
-const missing = ref('')
-function firstMissing() {
-  for (const p of PURPOSES) {
-    if (!has(p.id)) continue
-    for (const q of p.questions) if (!answers(p.id, q.id).length) return { p, q }
-  }
-  return null
-}
-watch(() => JSON.stringify(d.detail) + d.purposes.join(), () => { if (missing.value && !firstMissing()) { missing.value = ''; error.value = '' } })
+// ---- 下一步 ----
+// 至少选一个用途，或写一句其他用途；细项选填。
 function toStep2() {
-  const gap = firstMissing()
-  if (gap) {
-    missing.value = gap.p.id + '.' + gap.q.id
-    error.value = pick(`请为「${name(gap.p)}」选择${name(gap.q)}（至少一项）`, `Choose at least one under “${name(gap.q)}” for ${name(gap.p)}`)
-    nextTick(() => box.value?.querySelector('fieldset.need')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
-    return
-  }
-  missing.value = ''
-  if (!keepsTopics.value && !touched.topics) d.topics = [...preTopics.value]
-  if (!keepsFeeds.value && !touched.feeds) d.feeds = [...preFeeds.value]
+  if (!d.purposes.length && !d.note.trim()) { error.value = pick('请至少选择一个用途，或在「其他用途」里写一句', 'Choose at least one purpose, or describe yours under “Another use”'); return }
+  if (mode.value === 'edit') return finish()
   go(2)
 }
-const topics = computed({ get: () => d.topics, set: (list) => { d.topics = [...list]; touched.topics = true } })
-const feedPicks = computed({ get: () => d.feeds, set: (list) => { d.feeds = [...list]; touched.feeds = true } })
-const more = computed(() => (keepsTopics.value || touched.topics ? suggestedTopics(d.purposes, detail.value, d.topics) : []))
-function add(key) { d.topics = addTopic(d.topics, key); touched.topics = true }
+watch(() => d.purposes.length + d.note, () => { if (step.value === 1) error.value = '' })
 const mailTo = computed(() => user.value.email || '')
 
-// ---- 第 3 页 ----
-const roleNote = computed(() => (ROLE_FEEDS[d.role] || []).map(feedName).join(sep.value))
 // 回到哪一页：盖在原页上面，问完就是原页。按钮上写页面标题（去掉站名）。
 const pageTitle = ref('')
 const doneLabel = computed(() => (mode.value === 'edit' ? t('auth.save') : pick('完成', 'Done')))
@@ -130,18 +107,24 @@ function go(n) { step.value = n; error.value = ''; nextTick(() => { box.value?.s
 
 async function finish() {
   if (finishing.value) return
+  const first = mode.value === 'first'
+  if (first && (!d.role || !d.org.trim())) { error.value = pick('请选择身份并填写单位', 'Choose your role and enter your affiliation'); return }
   const u = user.value
   const fields = { purposes: [...d.purposes], purpose_detail: detail.value, purpose_note: d.note.trim().slice(0, NOTE_MAX) }
-  const feeds = withRoleFeeds(d.feeds, d.role)
-  if (JSON.stringify(d.topics) !== JSON.stringify(u.topics || []) || u.topicsFrom !== 'site') fields.topics = [...d.topics]
-  if (JSON.stringify(feeds) !== JSON.stringify(u.feeds || [])) fields.feeds = feeds
+  if (first) {
+    // 方向和栏目不在引导里问：没有的先替读者设好，已经有的不动
+    if (!keepsTopics.value) fields.topics = [...preTopics.value]
+    const feeds = keepsFeeds.value ? withRoleFeeds(u.feeds || [], d.role) : ALL_FEEDS.map((x) => x.id)
+    if (JSON.stringify(feeds) !== JSON.stringify(u.feeds || [])) fields.feeds = feeds
+    // 设好的东西请读者过目：个人主页「概览」从今天起提醒（AccountHome.vue）
+    if ((!keepsTopics.value || !keepsFeeds.value) && !u.setup_nudge) fields.setup_nudge = new Date().toISOString().slice(0, 10)
+  }
   if (!keepsFollows.value && (preFollows.value.journals.length || preFollows.value.events.length)) fields.follows = preFollows.value
-  if (d.language !== u.language) fields.language = d.language
-  if (d.role && d.role !== u.role) fields.role = d.role
-  if (d.org.trim() && d.org.trim() !== u.org) fields.org = d.org.trim().slice(0, 100)
+  if (first && d.language !== u.language) fields.language = d.language
+  if (first && d.role !== u.role) fields.role = d.role
+  if (first && d.org.trim() !== u.org) fields.org = d.org.trim().slice(0, 100)
   // 订阅框默认勾上（站长 12-29 定），读者可以取消；以前退订过的人、以及事后从「关注」重新打开的，默认不勾，免得替他重新订上
-  if (d.subscribe && weekly.value !== 'subscribed' && weekly.value !== 'unknown') fields.subscribed = true
-  const first = mode.value === 'first'
+  if (first && d.subscribe && weekly.value !== 'subscribed' && weekly.value !== 'unknown') fields.subscribed = true
   finishing.value = true
   const ok = await updateReader(fields)
   finishing.value = false
@@ -156,6 +139,23 @@ async function finish() {
 }
 
 // ---- 打开、关闭 ----
+// 浏览器的返回键：引导是盖在原页上的一层，本来不占历史记录，点返回会直接退到上一页（比如从中文页切到英文页的人
+// 会回到中文页），引导还盖在上面。所以打开时占一条历史记录：返回只在引导里起作用（第 2 页回第 1 页，
+// 「重新设置用途」则关掉），关掉时把这一条退掉。先把滚动位置记进原来那条，退回去时页面停在原处。
+let held = false
+function hold() {
+  history.replaceState({ ...history.state, scrollPosition: scrollY }, '')
+  history.pushState({ ...history.state, iqfOnboarding: true }, '')
+  held = true
+}
+function release() { if (held) { held = false; history.back() } }
+function onPop() {
+  if (!held) return
+  held = false
+  if (mode.value === 'edit') { closeOnboarding(); return }
+  if (step.value === 2) go(1)
+  if (visible.value) hold()
+}
 let oldOverflow
 function restore() { if (oldOverflow !== undefined) { document.body.style.overflow = oldOverflow; oldOverflow = undefined } }
 watch(mode, (now, before) => {
@@ -169,11 +169,12 @@ watch(mode, (now, before) => {
       if (!visible.value) return
       if (oldOverflow === undefined) oldOverflow = document.body.style.overflow
       document.body.style.overflow = 'hidden'
+      if (!held) hold()
       box.value?.focus({ preventScroll: true })
     })
   }
 }, { immediate: true })
-watch(visible, (now) => { if (!now) restore() })
+watch(visible, (now) => { if (!now) { restore(); release() } })
 function onKey(event) {
   if (!visible.value || auth.dialog || auth.requests) return
   if (event.key === 'Escape' && mode.value === 'edit') { event.preventDefault(); closeOnboarding(); return }
@@ -185,9 +186,9 @@ function onKey(event) {
     event.preventDefault(); (event.shiftKey ? z : a).focus()
   }
 }
-onMounted(() => document.addEventListener('keydown', onKey))
-onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore() })
-const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and digest'], ['身份与单位', 'Role and affiliation']]
+onMounted(() => { document.addEventListener('keydown', onKey); addEventListener('popstate', onPop) })
+onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); removeEventListener('popstate', onPop); restore() })
+const STEPS = [['用途', 'Purpose'], ['身份与单位', 'Role and Affiliation']]
 </script>
 
 <template>
@@ -201,29 +202,31 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
         <p v-if="step === 1 && mode === 'first' && carried.length" class="ob-carry">
           <b>{{ weekly === 'subscribed' ? pick('你已订阅周报，已为你带过来：', 'You already get the weekly digest. Carried over:') : pick('你之前提交过周报订阅，已为你带过来：', 'You signed up for the weekly digest before. Carried over:') }}</b>
           <span>{{ pick(`${carried.length} 个关注方向、${user.language === 'en' ? '英文' : '中文'}周报`, `${carried.length} research areas, digest in ${user.language === 'en' ? 'English' : 'Chinese'}`) }}</span>
-          <small>{{ pick('下一页可以改', 'Change them on the next page') }}</small>
+          <small>{{ pick('个人主页里可以改', 'Change them in your account') }}</small>
         </p>
-        <div class="ob-intro">
-          <b>{{ pick('设置你的个人主页和周报', 'Set up your home page and weekly digest') }}</b>
-          <span>{{ pick('共三步，约一分钟。我们按你的用途和关注方向，为你选好个人主页的内容和每周周报。', 'Three steps, about a minute. From what you use the site for and the areas you follow, we set up your home page and your weekly digest.') }}<template v-if="mode === 'first'">{{ pick('完成后回到你刚才阅读的页面，继续阅读。', ' When you finish, you return to the page you were reading.') }}</template></span>
-        </div>
-        <ol class="ob-steps">
-          <li v-for="([zh, en], i) in STEPS" :key="i" :class="{ now: step === i + 1, done: step > i + 1 }" :aria-current="step === i + 1 ? 'step' : undefined">{{ i + 1 }}　{{ pick(zh, en) }}</li>
-        </ol>
+        <template v-if="mode === 'first'">
+          <div class="ob-intro">
+            <b>{{ pick('设置你的个人主页和周报', 'Set Up Your Home Page and Weekly Digest') }}</b>
+            <span>{{ pick('共两步，约半分钟。平台按你的用途为你选好个人主页的内容和每周周报，填完回到刚才的页面继续阅读。', 'Two steps, about half a minute. Your answers set up your home page and weekly digest, and then you return to the page you were reading.') }}</span>
+          </div>
+          <ol class="ob-steps">
+            <li v-for="([zh, en], i) in STEPS" :key="i" :class="{ now: step === i + 1, done: step > i + 1 }" :aria-current="step === i + 1 ? 'step' : undefined">{{ i + 1 }}　{{ pick(zh, en) }}</li>
+          </ol>
+        </template>
 
         <!-- 1 用途 -->
         <div v-if="step === 1" class="ob-one">
           <div>
             <h2 id="ob-title" tabindex="-1">{{ mode === 'edit' ? pick('你主要用这个站做什么？', 'What do you mainly use this site for?') : carried.length ? pick('欢迎回来。你主要用这个站做什么？', 'Welcome back. What do you mainly use this site for?') : pick('欢迎。你主要用这个站做什么？', 'Welcome. What do you mainly use this site for?') }}</h2>
-            <p class="ob-sub">{{ pick(`可多选，最多 ${MAX_PURPOSES} 项。选中后下面会展开几个细一点的问题，之后都能改。`, `Choose up to ${MAX_PURPOSES}. Each opens a few finer questions; everything can be changed later.`) }}</p>
+            <p class="ob-sub">{{ pick('可多选。下面的细项选填，之后都能改。', 'Choose all that apply. The details under each are optional, and you can change everything later.') }}</p>
             <div class="ob-opts">
               <div v-for="p in PURPOSES" :key="p.id" class="ob-opt" :class="{ on: has(p.id) }">
                 <label class="ob-opt-head">
-                  <input type="checkbox" :checked="has(p.id)" :disabled="!has(p.id) && d.purposes.length >= MAX_PURPOSES" @change="togglePurpose(p.id)">
+                  <input type="checkbox" :checked="has(p.id)" @change="togglePurpose(p.id)">
                   <span><b>{{ name(p) }}</b><small>{{ pick(p.descZh, p.descEn) }}</small></span>
                 </label>
-                <div v-if="has(p.id)" class="ob-subq">
-                  <fieldset v-for="q in p.questions" :key="q.id" :class="{ need: missing === p.id + '.' + q.id }">
+                <div class="ob-subq">
+                  <fieldset v-for="q in p.questions" :key="q.id">
                     <legend>{{ name(q) }}<em v-if="q.hintZh">{{ pick(q.hintZh, q.hintEn) }}</em></legend>
                     <div class="ob-pills">
                       <button v-for="x in q.options" :key="x.id" type="button" :aria-pressed="answers(p.id, q.id).includes(x.id)" @click="toggleOption(p.id, q.id, x.id)">{{ name(x) }}</button>
@@ -245,65 +248,37 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
           </aside>
         </div>
 
-        <!-- 2 关注方向与周报 -->
-        <div v-else-if="step === 2">
-          <h2 id="ob-title" tabindex="-1">{{ pick('你关注哪些方向，周报里想看什么？', 'Which areas do you follow, and what should your digest include?') }}</h2>
-          <p class="ob-sub">{{ carried.length && mode === 'first' ? pick('下面是你订阅周报时选的方向，可以增减。', 'These are the areas you chose when you subscribed; add or remove any.')
-            : keepsTopics ? pick('下面是你现在关注的方向，可以增减。', 'These are the areas you follow now; add or remove any.')
-              : d.topics.length ? pick('已按你第 1 页的选择帮你选好了，可以增减。', 'Set from your choices on the first page; add or remove any.')
-                : pick('可以先选一两个感兴趣的领域：点行名选整行，点列名选整列，点格子选一格。', 'Start with one or two areas: click a row name, a column name or a single cell.') }}</p>
-          <div class="ob-grid">
-            <div class="ob-matrix">
-              <TopicGrid v-model="topics" />
-              <p v-if="more.length" class="ob-more">{{ pick('按你选的用途，还可以加：', 'From your purposes, you could add:') }}
-                <button v-for="key in more" :key="key" type="button" :disabled="d.topics.length >= MAX_TOPICS" @click="add(key)">+ {{ topicName(key) }}</button></p>
-            </div>
-            <aside class="ob-side">
-              <h3>{{ pick('这些方向会用在', 'Where These Areas Are Used') }}</h3>
-              <p>{{ pick('个人主页「概览」：只列这些方向一周内的新论文。', 'Your overview lists only the past week’s new papers in these areas.') }}</p>
-              <p>{{ pick('每周周报：这些方向的论文排在最前面。', 'Your weekly digest puts papers in these areas first.') }}</p>
-              <div class="ob-mail">
-                <p v-if="weekly === 'subscribed'" class="ob-subd"><i aria-hidden="true"></i><span>{{ pick('你已订阅，发到 ', 'Subscribed, sent to ') }}{{ mailTo }}<small>{{ pick('改了方向，下一期周报就按新方向排。', 'Change the areas and the next issue follows them.') }}</small></span></p>
-                <template v-else-if="weekly !== 'unknown'">
-                  <label class="ob-check"><input type="checkbox" v-model="d.subscribe"><span>{{ pick('订阅每周周报，发到 ', 'Send me the weekly digest at ') }}{{ mailTo }}</span></label>
-                  <p v-if="weekly === 'pending'" class="ob-small">{{ pick('你之前提交过订阅，还没确认。勾上就开始收，不用再去邮箱点确认。', 'You signed up before but never confirmed. Tick the box to start; no confirmation email needed.') }}</p>
-                  <p v-else-if="weekly === 'unsubscribed'" class="ob-small">{{ pick('你之前退订过，想再收可以勾上。', 'You unsubscribed before; tick the box to get it again.') }}</p>
-                </template>
-                <div class="ob-lang" role="group" :aria-label="pick('周报语言', 'Digest language')"><span>{{ pick('周报语言', 'Digest language') }}</span><span class="ob-pills"><button v-for="[k, label] in [['zh', '中文'], ['en', 'English']]" :key="k" type="button" :aria-pressed="d.language === k" @click="d.language = k">{{ label }}</button></span></div>
-              </div>
-            </aside>
-          </div>
-          <section class="ob-feeds">
-            <h3>{{ pick('周报里放哪些栏目', 'Sections in Your Digest') }}<small>{{ pick('选好的栏目先存进账号，周报按栏目编排上线后直接按这里发', 'Saved to your account now; the digest will follow them once per-section issues go out') }}</small></h3>
-            <PreferenceGroups v-model="feedPicks" :groups="channels" />
-          </section>
-        </div>
-
-        <!-- 3 身份与单位 -->
+        <!-- 2 身份与单位 -->
         <div v-else class="ob-three">
           <h2 id="ob-title" tabindex="-1">{{ pick('你现在在哪里学习或工作？', 'Where do you study or work?') }}</h2>
-          <p class="ob-sub">{{ pick('按身份，我们会在你的周报栏目里补上几类内容：学生补征稿与竞赛、教程与方法，金融机构从业者补卖方研报、监管与央行。只加不减，个人主页里可以改。', 'Your role adds a few sections to your digest: calls and tutorials for students, sell-side research and regulators for finance professionals. Nothing is removed, and you can change it in your account.') }}</p>
+          <p class="ob-sub">{{ pick('平台据此了解读者的需要，安排后续内容。不公开，也不会提供给第三方。', 'This tells the platform who its readers are and what to add next. It is not shown publicly and never shared with third parties.') }}</p>
           <div class="ob-fields">
             <fieldset>
               <legend>{{ t('auth.role') }}</legend>
               <div class="ob-pills ob-roles"><button v-for="id in ROLE_IDS" :key="id" type="button" :aria-pressed="d.role === id" @click="d.role = d.role === id ? '' : id">{{ t('auth.' + id) }}</button></div>
-              <p v-if="roleNote" class="ob-small">{{ pick('会补上的栏目：', 'Sections added: ') }}{{ roleNote }}</p>
             </fieldset>
             <label class="ob-field">{{ t('auth.affiliation') }}
               <input v-model="d.org" type="text" maxlength="100" autocomplete="organization" :placeholder="t('auth.orgHint')">
-              <small>{{ pick('不公开，也不会提供给第三方。', 'Not shown publicly and never shared with third parties.') }}</small>
             </label>
+          </div>
+          <div class="ob-mail">
+            <p v-if="weekly === 'subscribed'" class="ob-subd"><i aria-hidden="true"></i><span>{{ pick('你已订阅，发到 ', 'Subscribed, sent to ') }}{{ mailTo }}</span></p>
+            <template v-else-if="weekly !== 'unknown'">
+              <label class="ob-check"><input type="checkbox" v-model="d.subscribe"><span>{{ pick('订阅每周周报，发到 ', 'Send me the weekly digest at ') }}{{ mailTo }}</span></label>
+              <p v-if="weekly === 'pending'" class="ob-small">{{ pick('你之前提交过订阅，还没确认。勾上就开始收，不用再去邮箱点确认。', 'You signed up before but never confirmed. Tick the box to start; no confirmation email needed.') }}</p>
+              <p v-else-if="weekly === 'unsubscribed'" class="ob-small">{{ pick('你之前退订过，想再收可以勾上。', 'You unsubscribed before; tick the box to get it again.') }}</p>
+            </template>
+            <div class="ob-lang" role="group" :aria-label="pick('周报语言', 'Digest language')"><span>{{ pick('周报语言', 'Digest language') }}</span><span class="ob-pills"><button v-for="[k, label] in [['zh', '中文'], ['en', 'English']]" :key="k" type="button" :aria-pressed="d.language === k" @click="d.language = k">{{ label }}</button></span></div>
           </div>
         </div>
 
         <footer class="ob-foot">
-          <button v-if="step === 1" type="button" class="btn btn-accent" @click="toStep2">{{ pick('下一步', 'Next') }}</button>
-          <button v-else-if="step === 2" type="button" class="btn btn-accent" @click="go(3)">{{ pick('下一步', 'Next') }}</button>
+          <button v-if="step === 1" type="button" class="btn btn-accent" :disabled="finishing" @click="toStep2">{{ mode === 'edit' ? doneLabel : pick('下一步', 'Next') }}</button>
           <button v-else type="button" class="btn btn-accent ob-done" :disabled="finishing" @click="finish">{{ doneLabel }}</button>
           <button v-if="step > 1" type="button" class="ob-back" @click="go(step - 1)">{{ pick('上一步', 'Back') }}</button>
-          <span v-if="step === 3 && mode === 'first' && pageTitle" class="ob-to">{{ pick('完成后回到：', 'Then back to: ') }}{{ pageTitle }}</span>
+          <span v-if="step === 2 && mode === 'first' && pageTitle" class="ob-to">{{ pick('完成后回到：', 'Then back to: ') }}{{ pageTitle }}</span>
           <span v-if="error" class="ob-bad" role="alert">{{ error }}</span>
-          <span class="ob-count">{{ pick(`第 ${step} 步，共 3 步`, `Step ${step} of 3`) }}</span>
+          <span v-if="mode === 'first'" class="ob-count">{{ pick(`第 ${step} 步，共 2 步`, `Step ${step} of 2`) }}</span>
         </footer>
       </div>
     </div>
@@ -329,10 +304,6 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
 .ob-intro { margin:0 0 18px; padding-bottom:16px; border-bottom:1px solid var(--rule); }
 .ob-intro b { display:block; font-size:15px; font-weight:600; }
 .ob-intro span { display:block; margin-top:2px; color:var(--muted); font-size:14px; }
-.ob-subq fieldset.need legend { color:#ac3e25; }
-.ob-subq fieldset.need .ob-pills button:not([aria-pressed=true]) { border-color:#ac3e25; }
-:global(html.dark .ob-subq fieldset.need legend) { color:#ffb1a1; }
-:global(html.dark .ob-subq fieldset.need .ob-pills button:not([aria-pressed=true])) { border-color:#ffb1a1; }
 .ob-to { max-width:min(46ch, 100%); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--muted); }
 .ob-steps { display:flex; flex-wrap:wrap; gap:4px 22px; margin:0; padding:0; list-style:none; font-size:13px; color:var(--muted); }
 .ob-steps .now { color:var(--ink); font-weight:600; }
@@ -377,7 +348,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
 .ob-more button { margin:4px 0 0 6px; padding:2px 10px; border:1px dashed var(--control); border-radius:999px; color:var(--ink); font-size:13px; }
 .ob-more button:hover:not(:disabled) { border-color:var(--ink); }
 .ob-more button:disabled { opacity:.45; }
-.ob-mail { margin-top:14px; padding-top:12px; border-top:1px solid var(--rule); }
+.ob-mail { max-width:900px; margin-top:24px; padding-top:16px; border-top:1px solid var(--rule); }
 .ob-check { display:flex; align-items:flex-start; gap:8px; color:var(--ink); overflow-wrap:anywhere; cursor:pointer; }
 .ob-check input { appearance:auto; accent-color:var(--ink); flex:none; width:16px; height:16px; margin-top:4px; }
 .ob-subd { display:flex; gap:10px; margin:0; color:var(--ink); overflow-wrap:anywhere; }
