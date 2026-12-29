@@ -15,7 +15,7 @@ export default {
     retry: '重新加载',
   },
   en: {
-    nberTitle: 'NBER working papers',
+    nberTitle: 'NBER Working Papers',
     nberIntro: 'FinPaperRadar selects working papers from the National Bureau of Economic Research that apply AI to finance. Open a title for the research summary or a paper number for the original.',
     nberSearch: 'Search titles, authors, numbers or summaries',
     nberCount: ({ n }) => n === 1 ? '1 paper' : `${n} papers`,

@@ -120,7 +120,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
       <div v-if="open" :class="inline ? 'rq-page' : 'rq-scrim'" @click.self="inline || closeRequests()">
         <div ref="box" class="rq-card" :class="{ flat: inline }" :role="inline ? undefined : 'dialog'" :aria-modal="inline ? undefined : 'true'" :aria-labelledby="inline ? undefined : 'rq-title'">
           <div v-if="!inline" class="rq-top">
-            <h2 id="rq-title">{{ pick('告诉我们你需要什么', 'Tell us what you need') }}</h2>
+            <h2 id="rq-title">{{ pick('告诉我们你需要什么', 'Tell Us What You Need') }}</h2>
             <button type="button" class="rq-x" :aria-label="t('auth.close')" @click="closeRequests">×</button>
           </div>
           <p v-if="forOpen" class="rq-intro">{{ pick('数据源、因子目录和研报复现代码正在陆续上线。你想先用上哪一块、缺哪类数据或工具，写在这里；评估结果和上线进展会显示在下面。', 'Data sources, the factor catalog and reproduction code are going live in stages. Tell us which you want first and what data or tools you are missing; our assessment and progress will appear below.') }}</p>
@@ -145,7 +145,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
           </form>
 
           <section v-if="loaded && list.length" class="rq-hist">
-            <div class="rq-hist-h"><h3>{{ inline ? pick('我提过的', 'What I have sent') : pick('我提过的需求', 'My requests') }}</h3><span>{{ pick(list.length + ' 条', String(list.length)) }}</span></div>
+            <div class="rq-hist-h"><h3>{{ inline ? pick('我提过的', 'What I have sent') : pick('我提过的需求', 'My Requests') }}</h3><span>{{ pick(list.length + ' 条', String(list.length)) }}</span></div>
             <div v-for="r in shown" :key="r.id" class="rq-item" :class="{ open: opened === r.id }">
               <button type="button" class="rq-row" :aria-expanded="opened === r.id" @click="opened = opened === r.id ? '' : r.id">
                 <time :datetime="r.created_at">{{ day(r.created_at) }}</time>

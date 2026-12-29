@@ -25,8 +25,8 @@ const user = computed(() => auth.user)
 const DAY = 86400000
 const SECTIONS = [
   ['overview', '概览', 'Overview'], ['follow', '关注', 'Following'], ['saved', '收藏', 'Saved'],
-  ['weekly', '周报', 'Weekly digest'], ['skills', 'Agent 与技能', 'Agent & skills'], ['profile', '账号', 'Account'],
-  ['feedback', '意见与需求', 'Feedback & requests'],
+  ['weekly', '周报', 'Weekly Digest'], ['skills', 'Agent 与技能', 'Agent & Skills'], ['profile', '账号', 'Account'],
+  ['feedback', '意见与需求', 'Feedback & Requests'],
 ]
 const current = ref('overview')
 function fromHash() {
@@ -125,11 +125,11 @@ const stats = computed(() => [
 // 账号里 overview 是显示的块，先后就是显示顺序；overview_left 是放在左边宽栏的块。没存过就用默认。
 // 每块：[编号, 中文名, 英文名, 中文小字, 英文小字]
 const BLOCKS = [
-  ['updates', '新论文', 'New papers', '按你关注的方向和期刊', 'From the areas and journals you follow'],
-  ['news', '最新资讯', 'Latest news', '按你在「周报」里选的分类', 'In the categories chosen under Weekly digest'],
-  ['deadlines', '近期截稿', 'Upcoming deadlines', '你关注的会议与比赛', 'Conferences and competitions you follow'],
+  ['updates', '新论文', 'New Papers', '按你关注的方向和期刊', 'From the areas and journals you follow'],
+  ['news', '最新资讯', 'Latest News', '按你在「周报」里选的分类', 'In the categories chosen under Weekly Digest'],
+  ['deadlines', '近期截稿', 'Upcoming Deadlines', '你关注的会议与比赛', 'Conferences and competitions you follow'],
   ['saved', '我的收藏', 'Saved', '', ''],
-  ...(skillsSoon ? [] : [['skills', '研究技能', 'Research skills', '', '']]),
+  ...(skillsSoon ? [] : [['skills', '研究技能', 'Research Skills', '', '']]),
 ]
 const BLOCK_IDS = BLOCKS.map(([id]) => id)
 const DEFAULT_BLOCKS = ['updates', 'deadlines', 'saved']
@@ -302,12 +302,12 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <h1>{{ pick('关注', 'Following') }}</h1>
           <p class="cs-lead">{{ pick('概览里的「为你更新」和「快到的截止」都按这里的选择来。点一下就关注，再点一下取消，马上生效。', 'Your overview follows these choices. Click to follow or unfollow; changes apply at once.') }}</p>
           <section class="cs-block cs-purpose">
-            <h2>{{ pick('用途', 'What you use the site for') }} <small>{{ pick('决定先帮你选好哪些方向和周报栏目', 'Sets which areas and digest sections are picked for you first') }}</small></h2>
+            <h2>{{ pick('用途', 'What You Use the Site For') }} <small>{{ pick('决定先帮你选好哪些方向和周报栏目', 'Sets which areas and digest sections are picked for you first') }}</small></h2>
             <p class="cs-note"><template v-if="purposeNames.length">{{ purposeNames.join(pick('、', ', ')) }}</template><template v-else>{{ pick('还没选。', 'Not chosen yet.') }}</template>
               <button type="button" class="cs-link" @click="editPurposes">{{ pick('重新设置用途', 'Change') }}</button></p>
           </section>
           <section class="cs-block">
-            <h2>{{ pick('研究方向', 'Research areas') }} <small>{{ pick('概览和周报里的论文都按这里挑', 'Your overview and digest pick papers from here') }}</small></h2>
+            <h2>{{ pick('研究方向', 'Research Areas') }} <small>{{ pick('概览和周报里的论文都按这里挑', 'Your overview and digest pick papers from here') }}</small></h2>
             <TopicGrid v-model="topics" />
           </section>
           <section class="cs-block">
@@ -318,7 +318,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
             </div>
           </section>
           <section class="cs-block">
-            <h2>{{ pick('会议与比赛', 'Conferences and competitions') }} <small>{{ pick('截稿和报名日期', 'Deadlines') }}</small></h2>
+            <h2>{{ pick('会议与比赛', 'Conferences and Competitions') }} <small>{{ pick('截稿和报名日期', 'Deadlines') }}</small></h2>
             <div v-for="[id, zh, en, list] in eventGroups" :key="id" class="cs-sub">
               <h3>{{ pick(zh, en) }}</h3>
               <div class="cs-pick"><button v-for="e in list" :key="e.id" type="button" :aria-pressed="follows.events.includes(e.id)" :title="pick(e.zh, e.en)" @click="toggle('events', e.id)">{{ e.short }}</button></div>
@@ -340,7 +340,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 
         <!-- 周报 -->
         <form v-else-if="current === 'weekly'" class="cs-form" @submit.prevent="saveWeekly">
-          <h1>{{ pick('周报', 'Weekly digest') }}</h1>
+          <h1>{{ pick('周报', 'Weekly Digest') }}</h1>
           <p class="cs-lead">{{ pick('每周一封邮件，把你关注的方向、期刊和会议里最值得看的挑出来。', 'One email a week with the best of what you follow.') }}</p>
           <label class="cs-check"><input type="checkbox" v-model="draft.subscribed"><span>{{ t('auth.mailOn') }}</span>
             <small>{{ mailChanged ? pick('待保存', 'Not saved yet') : user.weekly === 'pending' ? pick('还没确认', 'Not confirmed') : t(user.subscribed ? 'auth.activeMail' : 'auth.inactiveMail') }}</small></label>
@@ -349,12 +349,12 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <div class="cs-field cs-inline" role="group" :aria-label="t('auth.language')"><span>{{ t('auth.language') }}</span><span class="cs-pick"><button v-for="[k, label] in [['zh', '中文'], ['en', 'English']]" :key="k" type="button" :aria-pressed="draft.language === k" @click="draft.language = k">{{ label }}</button></span></div>
           <p class="cs-note">{{ pick('收件邮箱：', 'Sent to: ') }}{{ user.email }}</p>
           <section class="cs-block">
-            <h2>{{ pick('周报里的论文按哪些方向挑', 'Research areas for your digest') }} <small>{{ pick('和「关注」里是同一份，点选马上生效', 'The same choices as under Following; changes apply at once') }}</small></h2>
+            <h2>{{ pick('周报里的论文按哪些方向挑', 'Research Areas for Your Digest') }} <small>{{ pick('和「关注」里是同一份，点选马上生效', 'The same choices as under Following; changes apply at once') }}</small></h2>
             <TopicGrid v-model="topics" />
             <p class="cs-note">{{ topics.length ? pick('已选 ' + topics.length + ' 个方向，周报里这些方向的论文排在最前面。', topics.length + ' selected; papers in these areas come first in your digest.') : pick('还没选方向，论文部分会各个方向均衡推荐。', 'No areas yet, so papers are a balanced mix.') }}</p>
           </section>
           <section class="cs-block">
-            <h2>{{ pick('周报里放哪些栏目', 'Sections in your digest') }} <small>{{ pick('留空就收综合精选', 'Leave blank for a balanced mix') }}</small></h2>
+            <h2>{{ pick('周报里放哪些栏目', 'Sections in Your Digest') }} <small>{{ pick('留空就收综合精选', 'Leave blank for a balanced mix') }}</small></h2>
             <PreferenceGroups v-model="draft.feeds" :groups="channels" />
           </section>
           <div class="cs-save"><button type="submit" class="btn btn-accent" :disabled="mailUnknown || auth.saving > 0">{{ weeklyLabel }}</button><span v-if="saved === 'weekly'" role="status">{{ pick('已保存', 'Saved') }}</span><span v-else-if="auth.error" role="alert" class="cs-bad">{{ t('auth.' + auth.error) }}</span></div>
@@ -362,10 +362,10 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 
         <!-- Agent 与技能 -->
         <form v-else-if="current === 'skills'" class="cs-form" @submit.prevent="saveSkills">
-          <h1>{{ pick('Agent 与技能', 'Agent & skills') }}</h1>
+          <h1>{{ pick('Agent 与技能', 'Agent & Skills') }}</h1>
           <template v-if="!skillsSoon">
           <section class="cs-block">
-            <h2>{{ pick('接入的客户端', 'Connected clients') }}</h2>
+            <h2>{{ pick('接入的客户端', 'Connected Clients') }}</h2>
             <p class="cs-empty">{{ pick('还没有客户端接入。在 Claude Code、Codex 等工具里添加本站的 MCP 地址并登录后，会在这里列出客户端、最近一次调用和本周用量。', 'No clients yet. After you add this site’s MCP address in Claude Code, Codex or a similar tool and sign in, it will be listed here with recent usage.') }}
               <a :href="link('/agent/')">{{ pick('去接入', 'Connect a client') }}</a></p>
           </section>
@@ -383,7 +383,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           </template>
           <section v-if="skillsSoon" class="cs-block"><SkillsSoon /></section>
           <section v-else class="cs-block">
-            <h2>{{ pick('研究技能', 'Research skills') }} <small>{{ pick('已选 ' + draft.skills.length + ' 项，接入的客户端会带上这些技能', draft.skills.length + ' selected; connected clients get these skills') }}</small></h2>
+            <h2>{{ pick('研究技能', 'Research Skills') }} <small>{{ pick('已选 ' + draft.skills.length + ' 项，接入的客户端会带上这些技能', draft.skills.length + ' selected; connected clients get these skills') }}</small></h2>
             <PreferenceGroups v-model="draft.skills" :groups="packs" />
           </section>
           <div v-if="!skillsSoon" class="cs-save"><button type="submit" class="btn btn-accent">{{ t('auth.save') }}</button><span v-if="saved === 'skills'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
@@ -392,7 +392,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 
         <!-- 意见与需求：和各页「告诉我们」是同一份记录 -->
         <template v-else-if="current === 'feedback'">
-          <h1>{{ pick('意见与需求', 'Feedback & requests') }}</h1>
+          <h1>{{ pick('意见与需求', 'Feedback & Requests') }}</h1>
           <p class="cs-lead">{{ pick('遇到问题、有建议，或者需要新的数据、方法和技能，写在这里。处理进展会显示在下面。', 'Report a problem, make a suggestion, or ask for new data, methods and skills. Progress is shown below.') }}</p>
           <RequestForm inline />
         </template>

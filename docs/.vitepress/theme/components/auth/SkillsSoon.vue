@@ -43,10 +43,10 @@ const ask = () => requireLogin('launch', () => set(true))
 
 <template>
   <section class="soon" aria-live="off">
-    <component :is="heading" class="soon-title">{{ title || pick('研究技能与点数', 'Research skills and points') }}<span class="soon-tag">{{ state === 'due' ? pick('即将上线', 'Opening soon') : pick('待上线', 'Not open yet') }}</span></component>
-    <p class="soon-text">{{ text || pick('新版 Agent 接入正在做上线前的检查。上线后可以在这里选择研究技能、查看点数余额和已接入的客户端。', 'The new Agent connection is in its final checks. Once it opens, you can choose research skills here and see your points and connected clients.') }}</p>
+    <component :is="heading" class="soon-title">{{ title || pick('研究技能与点数', 'Research Skills and Points') }}<span class="soon-tag">{{ state === 'due' ? pick('即将上线', 'Launching Soon') : pick('待上线', 'Coming Soon') }}</span></component>
+    <p class="soon-text">{{ text || pick('新版 Agent 接入正在做上线前的检查。上线后可以在这里选择研究技能、查看点数余额和已接入的客户端。', 'The new Agent connection is in final testing. After launch, this is where you choose research skills and see your points and connected clients.') }}</p>
     <p v-if="state === 'count'" class="soon-count">
-      <span>{{ pick('距上线', 'Opens in') }}</span>
+      <span>{{ pick('距上线', 'Launches in') }}</span>
       <b>{{ left.days }}</b><i>{{ pick('天', left.days === 1 ? 'day' : 'days') }}</i>
       <b>{{ two(left.hours) }}</b><i>{{ pick('小时', left.hours === 1 ? 'hour' : 'hours') }}</i>
       <b>{{ two(left.minutes) }}</b><i>{{ pick('分', 'min') }}</i>
@@ -55,10 +55,10 @@ const ask = () => requireLogin('launch', () => set(true))
     <p v-else class="soon-count" aria-hidden="true">&nbsp;</p>
     <div v-if="canAsk" class="soon-notify">
       <template v-if="asked">
-        <span role="status">{{ pick('已登记，正式开通后发邮件到 ', 'Noted. We will email ') }}<b>{{ masked }}</b>{{ pick('。', ' when it opens.') }}</span>
+        <span role="status">{{ pick('已登记，正式开通后发邮件到 ', 'Noted. We will email ') }}<b>{{ masked }}</b>{{ pick('。', ' at launch.') }}</span>
         <button type="button" class="soon-undo" :disabled="busy" @click="set(false)">{{ pick('取消', 'Cancel') }}</button>
       </template>
-      <button v-else type="button" class="btn btn-accent" :disabled="busy" @click="ask">{{ pick('正式开通后邮件通知我', 'Email me when it opens') }}</button>
+      <button v-else type="button" class="btn btn-accent" :disabled="busy" @click="ask">{{ pick('正式开通后邮件通知我', 'Email me at launch') }}</button>
       <span v-if="failed" role="alert" class="soon-bad">{{ pick('没有保存上，请稍后再试。', 'Not saved. Please try again later.') }}</span>
     </div>
   </section>

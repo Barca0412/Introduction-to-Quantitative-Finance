@@ -25,7 +25,12 @@ const { t, fmt, code } = useI18n()
 const root = ref(null)
 const bar = ref(null)
 const locked = computed(() => auth.ready && !signedIn.value)
-const chartCut = () => beforeElement(root.value, root.value?.querySelector('.atlas-fig'))
+// 没登录时：研究脉络露出上半张图（12-29 定），其余三张从图的上沿起就要登录。
+const chartCut = () => {
+  const fig = root.value?.querySelector('.atlas-fig')
+  const top = beforeElement(root.value, fig)
+  return top === null || current.value !== 'flow' ? top : top + fig.getBoundingClientRect().height / 2
+}
 const tabs = data.map ? ['flow', 'chain', 'map', 'scatter'] : ['flow', 'scatter']
 const current = ref('flow')
 
@@ -88,12 +93,13 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
     <h1>{{ t('atlas.title') }}</h1>
     <p v-if="atlas" class="meta">{{ t('atlas.meta', { version: atlas.version, n: entries.length, date: fmt.date(atlas.updated) }) }}</p>
     <p v-else class="meta">{{ t('atlas.empty') }}</p>
+    <p v-if="atlas" class="intro">{{ t('atlas.intro') }}</p>
   </header>
 
   <template v-if="atlas">
     <section :id="current" :aria-labelledby="current + '-title'" class="atlas-chart">
       <h2 :id="current + '-title'">{{ t(`atlas.${current}Title`) }}</h2>
-      <p v-if="!locked" class="lead">{{ t(`atlas.${current}Lead`) }}</p>
+      <p v-if="!locked || current === 'flow'" class="lead">{{ t(`atlas.${current}Lead`) }}</p>
       <figure class="atlas-fig" :class="{ wide: current !== 'scatter' }" :inert="locked || undefined">
         <AtlasFlow v-if="current === 'flow'" :entries="entries" :papers="data.flow || []" :version="atlas.version" :active="active" @hover="hovered = $event" @pick="pick" />
         <AtlasChain v-else-if="current === 'chain'" :entries="entries" :papers="papers" :active="active" @hover="hovered = $event" @pick="pick" />

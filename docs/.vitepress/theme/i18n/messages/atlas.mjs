@@ -5,7 +5,7 @@
 export default {
   zh: {
     title: 'AI × 金融全景图',
-    intro: '本页梳理 AI × 金融领域的代表性工作与近年研究，用四张图回答四个问题：这一领域的研究脉络如何形成；人工智能已进入金融业务的哪些环节，哪些环节仍较少涉及；近年研究集中在哪些主题、分别承接哪些代表性工作；哪些工作同时具有工程关注度与学术影响。',
+    intro: '全景图用四张图梳理 AI × 金融领域：研究脉络呈现主要研究路线的形成过程；业务地图标出人工智能已进入金融业务的哪些环节、哪些环节仍较少涉及；研究关系图按主题归类近年论文，并标出各自承接的代表性工作；影响力对照工程关注度与学术被引。',
     meta: '{version} · 收录 {n} 项代表性工作 · 核对截至 {date}',
     jump: '全景图分类',
     flowTab: '研究脉络', chainTab: '业务地图', mapTab: '研究关系图', scatterTab: '影响力',
@@ -128,13 +128,13 @@ export default {
   },
   en: {
     title: 'AI × Finance Atlas',
-    intro: 'This page maps representative work and recent research in AI × finance. Four figures address four questions: how the field’s lines of research developed; which parts of the financial business AI has reached and which remain little studied; which topics recent research concentrates on and which representative work each builds on; and which work combines engineering attention with academic influence.',
+    intro: 'The Atlas maps the field of AI × finance in four views. Lineage traces how its main lines of research developed. Business Map shows where AI is applied across financial services and where little work exists. Research Map groups recent papers by topic and links them to the work they build on. Impact compares developer interest with academic citations.',
     meta: '{version} · {n} representative works · verified as of {date}',
     jump: 'Atlas views',
-    flowTab: 'Lineage', chainTab: 'Business map', mapTab: 'Research map', scatterTab: 'Impact',
+    flowTab: 'Lineage', chainTab: 'Business Map', mapTab: 'Research Map', scatterTab: 'Impact',
     empty: 'The data is not available yet.',
 
-    flowTitle: 'Lineage: quantitative research and financial text analysis converge on agents',
+    flowTitle: 'Lineage: Quantitative Research and Financial Text Analysis Converge on AI Agents',
     flowLead: 'One line of work originates in empirical asset pricing and quantitative investing and runs through machine learning and deep learning to time-series foundation models. The other originates in financial text analysis and runs through pretrained language models to financial LLMs. Since 2023 the two have converged on LLM-based agents, which must both understand financial text and carry out quantitative research tasks such as factor mining and trading decisions. Credit risk, fraud and anti-money laundering, among the earliest applications of machine learning in banking and payments, form a separate column. The asset pricing column also includes the factor tests and replication studies that supplied machine learning methods with their questions and data. Time runs upward. Named bars are landmark works; select one for its description and sources. Small squares are representative papers; select one to open its paper page. The criteria for both are given at the end of the page.',
     flowAria: 'Evolution of representative work in AI × finance across five lines of research, time running upward',
     'lane.pricing': 'Empirical Asset Pricing & Machine Learning',
@@ -158,7 +158,7 @@ export default {
     openOf: '{open} of {n} open',
     download: 'Download this figure (PNG)',
 
-    mapTitle: 'Research map: papers since 2020 and representative work',
+    mapTitle: 'Research Map: Papers Since 2020 and Representative Work',
     mapLead: 'Each point is a paper or a representative work. The more similar two abstracts are and the more references they share, the closer the two sit, and each is linked to its two nearest neighbors. Small gray dots are papers; colored dots are representative works, colored by line of research and sized by citations or stars. Choose a period to see how topics shift; hover to highlight neighbors, and select a paper to open its page on this site.',
     mapAria: 'Research map: {papers} papers and {n} representative works arranged by semantic similarity',
     'domain.general': 'General Finance',
@@ -170,8 +170,8 @@ export default {
     mapUpdated: 'New papers are added every week without moving the existing points; the latest update, on {date}, added {n}.',
     mapCaption: '{papers} papers: {venue} from 18 leading computer-science venues and finance journals since 2020, {meeting} from finance annual meetings (AFA, EFA, CICF, CFAM, CFRC) and {radar} from this site’s paper radar. Each paper was classified from its title and abstract (by a large language model, with spot checks by the editors), and those that are not AI × finance research were removed. Similarity combines the cosine similarity of English sentence embeddings (all-MiniLM-L6-v2) with bibliographic coupling computed from OpenAlex reference lists; positions come from a force-directed layout of the nearest-neighbor graph. Computed on {date}.',
 
-    scatterTitle: 'Impact: engineering attention and academic influence',
-    scatterLead: 'The horizontal axis is the number of GitHub stars of the code repository; the vertical axis is citations per year (total citations divided by years since first public release); both are logarithmic. Work in the upper right draws wide engineering attention and is heavily cited; the upper left is mainly academic influence, the lower right mainly engineering attention. Filled points mark repositories updated within the past year; hollow points mark repositories not updated for more than a year or archived. Work without a code repository is placed in the column on the left; projects with no citation record yet are placed along the bottom.',
+    scatterTitle: 'Impact: Developer Interest and Academic Influence',
+    scatterLead: 'The horizontal axis is the number of GitHub stars of the code repository; the vertical axis is citations per year (total citations divided by years since first public release); both are logarithmic. Work in the upper right is both widely used by developers and heavily cited; the upper left is mainly academic influence, the lower right mainly developer interest. Filled points mark repositories updated within the past year; hollow points mark repositories archived or not updated for more than a year. Work without a code repository is placed in the column on the left; projects with no citation record yet are placed along the bottom.',
     scatterAria: 'Scatter plot of GitHub stars against citations per year for representative work',
     fetched: 'Indicators retrieved on {date}: stars and repository activity from GitHub, citations from OpenAlex.',
 
@@ -185,10 +185,10 @@ export default {
     radarLink: 'Latest papers in this area on this site',
     'stat.stars': 'stars', 'stat.cites': 'citations',
 
-    criteriaTitle: 'Inclusion criteria',
+    criteriaTitle: 'Inclusion Criteria',
     criteriaDef: 'A representative work, as used on this page, is one that introduced a question, method, dataset or evaluation that later research in one of the five lines of work adopted, or one that later research cites repeatedly. Representative works come in two tiers: landmark works, drawn by name as labeled bars in the lineage figure, are verified item by item by the editors, who also record what each builds on; representative papers, drawn as small squares, are selected from the research map’s corpus by fixed thresholds.',
     criteriaLead: 'A landmark work must meet at least one of the following, and its details must be verifiable against the paper, the official repository or an official page:',
-    criteria1: 'First: the paper or an authoritative survey shows that it was the first to introduce a kind of method, task, dataset or evaluation, or the first to carry out a kind of evaluation in a new market or task setting, and no earlier work of the same kind in the same line is listed.',
+    criteria1: 'First of its kind: the paper itself or an authoritative survey shows that it was the first to introduce a type of method, task, dataset or evaluation, or the first to carry out a type of evaluation in a new market or task setting. No earlier work of the same type appears in the same line of research in this atlas.',
     criteria2: 'Impact: at least 30 citations a year (OpenAlex citations divided by the number of years since publication, counting the year of publication), or at least 500 stars on the official repository.',
     criteria3: 'Adoption: cited by at least 5 papers on the research map, included as a standard model in a major open-source quantitative platform, or widely adopted by later research as a baseline, dataset or benchmark.',
     paperLead: 'Representative papers are drawn only from papers since 2020 judged to be AI × finance research, the same corpus as the research map, and must meet at least one of the following:',
@@ -201,7 +201,7 @@ export default {
     edit: 'View the data file and propose changes on GitHub',
     data: 'Download the data (JSON)',
 
-    useTitle: 'Citation and reuse',
+    useTitle: 'Citation and Reuse',
     useLead: 'The figures and data on this page are licensed under CC BY 4.0 and may be used in papers, teaching materials and reports with attribution:',
     citeText: 'AI + Finance Open Platform. AI × Finance Atlas ({version}). https://quant.hfthnu.com/en/atlas/',
     versions: 'A new edition is released every six months with a version number, and earlier editions are retained; stars and citation counts are refreshed more frequently.',
@@ -209,8 +209,8 @@ export default {
     criteria5: 'Industry practice: a system, model, dataset or public competition formally released by a financial institution or fintech company and documented by an official announcement, technical report or competition page, including systems and industry language models in business use, and public competitions set on real business problems and data. The influence of such work is poorly captured by citation counts.',
     criteria6: 'Representative of a niche: when no other item covers a business area or line of research (such as actuarial science or market making), its most representative work is included.',
     criteriaBasis: 'Items included under criteria 1, 5 and 6, or as widely adopted under criterion 3, are judged by the editors; the reasons are recorded in the basis_note field of the data file.',
-    chainTitle: 'Business map: which parts of the financial business AI has reached',
-    chainLead: 'This figure follows the structure of the financial industry itself: columns are business stages, ordered along the investment and trading process from research and data to compliance and operations; rows are business segments. Cell shading is the number of papers in the selected period, and each cell lists the representative work that falls in it. The stages follow the classifications of AI use cases in finance by the Financial Stability Board (FSB) and IOSCO, and the CFA Institute’s portfolio management process. Choose a period to see where research has moved; select the number in a cell to list its papers.',
+    chainTitle: 'Business Map: Where AI Is Applied Across Financial Services',
+    chainLead: 'This figure follows the structure of the financial industry. Columns are stages of the investment and trading process, from research and data to compliance and operations; rows are industry segments. Cell shading shows the number of papers in the selected period, and each cell lists the representative work that falls in it. The stages follow the classifications of AI use cases in finance by the Financial Stability Board (FSB) and the International Organization of Securities Commissions (IOSCO), and the CFA Institute’s portfolio management process. Choose a period to see where research has moved; select the number in a cell to list its papers.',
     chainAria: 'Business map: business segments by business stages, with paper counts and representative work in each cell',
     chainStage: 'Business stage',
     chainSegment: 'Segment',
@@ -221,7 +221,7 @@ export default {
     chainLess: 'Show fewer',
     chainListed: '{n} papers',
     chainTrim: '{n} more not listed.',
-    chainCaption: 'The papers are those of the research map. Each paper’s stage and segment were assigned from its title and abstract (by a large language model, with spot checks by the editors); the classification of representative work was checked by the editors and is in the data file. Work spanning several stages is placed in the stage it ultimately serves. Papers from 2025 onwards include recent preprints collected by this site’s paper radar, so coverage differs from earlier years; compare the shares of cells across periods rather than absolute counts.',
+    chainCaption: 'The papers are the same set as in the Research Map. Each paper’s stage and segment were assigned from its title and abstract by a large language model, with spot checks by the editors; the classification of representative work was checked by the editors and is in the data file. Work spanning several stages is placed in the stage it ultimately serves. Papers from 2025 onward include recent preprints collected by FinPaperRadar, so coverage differs from earlier years; compare the shares of cells across periods rather than absolute counts.',
     'stage.research': 'Research & Data',
     'stage.signal': 'Signals & Pricing',
     'stage.portfolio': 'Portfolio & Allocation',

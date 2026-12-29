@@ -99,7 +99,7 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
 .section-bar :is(a, span) { display: inline-flex; align-items: center; flex: none; }
 /* 栏目名在左右滑时固定在最左；左边那段页边距也用底色盖住，滑过去的项不会从栏目名左边露出来 */
 .section-bar .sb-up { position: sticky; inset-inline-start: 0; z-index: 1; box-shadow: calc(-1 * var(--margin)) 0 0 var(--bg); padding-inline-end: 16px; margin-inline-end: 8px; border-inline-end: 1px solid var(--rule); background: var(--bg); color: var(--ink); font-weight: 650; font-size: 0.9375rem; }
-.section-bar .sb-g { padding-inline: 8px 4px; color: var(--muted); font-size: 0.75rem; }
+.section-bar .sb-g { padding-inline: 8px 4px; color: var(--ink); font-size: 0.9375rem; font-weight: 650; }
 .section-bar .sb-split { margin-inline-start: 10px; padding-inline-start: 18px; border-inline-start: 1px solid var(--rule); }
 .section-bar .sb-i { padding-inline: 10px; color: var(--muted); font-size: 0.9375rem; box-shadow: inset 0 -2px 0 transparent; transition: color 120ms ease-out, box-shadow 120ms ease-out; }
 .section-bar a.sb-i:hover { color: var(--ink); }
@@ -179,7 +179,7 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   :root { --margin: 20px; }
   .radar-tabs { gap: 22px; }
   .section-bar .sb-in { min-block-size: 44px; }
-  .section-bar .sb-i { padding-inline: 8px; font-size: 0.875rem; }
+  .section-bar .sb-i, .section-bar .sb-g { padding-inline: 8px; font-size: 0.875rem; }
   .radar-fresh { display: none; }
   .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-foot { margin-block-start: 96px; }

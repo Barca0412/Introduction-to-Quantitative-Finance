@@ -74,7 +74,7 @@ function vote() {
 
   <section class="new" aria-labelledby="showcase-title">
     <h2 id="showcase-title">{{ mcpSoon ? c.soon.title : c.title }}</h2>
-    <p class="sub">{{ c.sub }}</p>
+    <p class="sub">{{ mcpSoon ? c.soon.sub : c.sub }}</p>
 
     <div class="part">
       <h3><span class="n">{{ c.nums[0] }}</span>{{ c.test.title }}</h3>

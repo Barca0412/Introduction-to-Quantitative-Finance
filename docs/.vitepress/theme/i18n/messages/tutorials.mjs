@@ -53,7 +53,7 @@ export default {
     levelAdvanced: 'Advanced',
     colReport: 'Report',
     colReproducedBy: 'Replicated in',
-    emptyReports: 'No lecture replicates a report yet. Reports will be listed here once a lecture does.',
+    emptyReports: 'No reports have been replicated in a lecture yet. They will be listed here once one has.',
     colLecture: 'Lecture',
     colLevel: 'Level',
     colDuration: 'Time',
@@ -69,6 +69,6 @@ export default {
     metaCode: 'View the code for this lecture',
     onThisPage: 'On this page',
     tocLabel: 'Contents of this lecture',
-    backlinksHeading: 'Lectures that put this into practice',
+    backlinksHeading: 'Lectures That Put This into Practice',
   },
 }

@@ -259,7 +259,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
                 <button v-for="key in more" :key="key" type="button" :disabled="d.topics.length >= MAX_TOPICS" @click="add(key)">+ {{ topicName(key) }}</button></p>
             </div>
             <aside class="ob-side">
-              <h3>{{ pick('这些方向会用在', 'Where these areas are used') }}</h3>
+              <h3>{{ pick('这些方向会用在', 'Where These Areas Are Used') }}</h3>
               <p>{{ pick('个人主页「概览」：只列这些方向一周内的新论文。', 'Your overview lists only the past week’s new papers in these areas.') }}</p>
               <p>{{ pick('每周周报：这些方向的论文排在最前面。', 'Your weekly digest puts papers in these areas first.') }}</p>
               <div class="ob-mail">
@@ -274,7 +274,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
             </aside>
           </div>
           <section class="ob-feeds">
-            <h3>{{ pick('周报里放哪些栏目', 'Sections in your digest') }}<small>{{ pick('选好的栏目先存进账号，周报按栏目编排上线后直接按这里发', 'Saved to your account now; the digest will follow them once per-section issues go out') }}</small></h3>
+            <h3>{{ pick('周报里放哪些栏目', 'Sections in Your Digest') }}<small>{{ pick('选好的栏目先存进账号，周报按栏目编排上线后直接按这里发', 'Saved to your account now; the digest will follow them once per-section issues go out') }}</small></h3>
             <PreferenceGroups v-model="feedPicks" :groups="channels" />
           </section>
         </div>

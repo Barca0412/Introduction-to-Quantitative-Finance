@@ -114,7 +114,7 @@ const layout = (n) => (n === 5 ? 'five' : n === 6 || n === 3 ? 'three' : '')
       <p v-if="section === 'open'" class="so-wish"><strong>{{ s('wishLead') }}</strong>{{ s('wishHow') }}</p>
     </header>
     <header v-else class="so-group">
-      <h2 id="h-sections">{{ s('homeTitle') }}</h2><span>{{ s('homeSub') }}</span>
+      <h2 id="h-sections">{{ s('homeTitle') }}</h2>
     </header>
     <template v-for="(g, gi) in cards" :key="gi">
       <header v-if="g.key" class="so-group">

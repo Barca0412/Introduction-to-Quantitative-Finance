@@ -1,5 +1,5 @@
 ---
-title: Read the paper
+title: Read the Paper
 layout: page
 sidebar: false
 ---

@@ -1,7 +1,7 @@
 ---
 layout: page
 sidebar: false
-title: About and citation
+title: About and Citation
 seoTitle: "About & Citation | AI + Finance Open Platform"
 description: "What AI + Finance Open Platform covers, authorship, licenses (MIT, CC BY 4.0), how to cite the project and the FinPaperRadar dataset, and how to reach us."
 lead: "What the platform covers, authorship and licenses, how to cite the project and the FinPaperRadar dataset, and how to contact us."
@@ -38,7 +38,7 @@ Different parts of the site have different authors: some come from individuals, 
 - FinPaperRadar dataset: the labels, summaries, scores and embeddings we generate are licensed under CC BY 4.0; the arXiv metadata itself is CC0.
 - Research reports and papers: copyright stays with the original authors and institutions. This project only indexes them for study and research.
 
-## How to cite
+## How to Cite
 
 To cite this project:
 
@@ -62,7 +62,7 @@ To cite the FinPaperRadar dataset:
 }
 ```
 
-## Collaboration and contact
+## Collaboration and Contact
 
 We are happy to talk about the lectures, using the dataset, course partnerships or research collaboration.
 
@@ -71,7 +71,7 @@ We are happy to talk about the lectures, using the dataset, course partnerships 
 - [About the Hunan University FinTech Association](https://www.guohaoqi.cn/hft-association) (in Chinese)
 - Questions and suggestions: [GitHub Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions)
 
-## Visitor statistics
+## Visitor Statistics
 
 To learn which content is useful to readers, this site records visits with [Umami](https://umami.is/), an open-source analytics tool that we host ourselves. It records things like page views, referring sites, time on page, and actions such as opening a PDF or clicking a link to code. In the on-site PDF reader it also records how long the PDF took to load, whether you reached a quarter, half, three quarters or the last page, and whether reading time passed 30 seconds, 2, 5 or 10 minutes. Each mark is recorded once.
 
@@ -87,7 +87,7 @@ The numbers on the home page (how many people and how many agents are reading ri
 - "Agents" means AI crawlers and AI assistants. The numbers come from the web server's access logs and only count agents that name themselves in the request, such as GPTBot, ClaudeBot, ChatGPT-User and PerplexityBot. Agents that present themselves as an ordinary browser cannot be distinguished and are counted as people. Ordinary search engines such as Google, Bing and Baidu are not counted as agents.
 - Only these totals and the list of agents that have visited are public. Nothing about any individual visitor is published.
 
-## Digest subscription and privacy
+## Digest Subscription and Privacy
 
 The "Subscribe" button at the top right signs you up for a weekly digest of AI × finance news and new papers from around the world, in English or Chinese, whichever you choose.
 

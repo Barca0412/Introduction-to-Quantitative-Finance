@@ -17,6 +17,7 @@
 
 .atlas h1, .atlas h2, .atlas h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
 .atlas h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
+.atlas-hero p.intro { margin-block-start: 14px; font-size: var(--step-body); line-height: 1.7; }
 .atlas-hero p.meta { margin-block-start: 12px; font-size: var(--step-small); color: var(--muted); font-variant-numeric: tabular-nums; }
 .atlas-tabs .sb-in { position: relative; }
 .atlas .atlas-chart { margin-block-start: clamp(28px, 3vw, 44px); }

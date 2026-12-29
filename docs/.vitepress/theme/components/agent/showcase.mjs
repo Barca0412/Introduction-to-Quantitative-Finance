@@ -169,7 +169,7 @@ export const SHOWCASE = {
     // While the new MCP service is held back (mcpSoon): what replaces the lines that say "sign in now".
     soon: {
       block: '新版 Agent 接入', blockText: '新版正在做上线前的检查。上线后需要登录，可查的资料更多，还能按研究方向选用研究技能。下面的当前版本现在照常可用。', stripLabel: '新版可查询的资料',
-      title: '新版连上以后有什么不一样',
+      title: '新版即将带来的功能', sub: '新版正在做上线前的测试，下面是它新增的内容。',
       testNote: '测试用的是即将上线的新版。',
       points: ['新版上线后，登录即送 1000 点', '，用在上面这些查询上。'],
       layer0: '一个研究方向，新版上线后按方向勾选。',
@@ -178,18 +178,18 @@ export const SHOWCASE = {
   en: {
     nums: ['1', '2', '3', '4', '5'],
     hero: {
-      label: 'Agent Access (MCP)', title: 'Connect this site to your AI',
+      label: 'Agent Access (MCP)', title: 'Connect This Site to Your AI',
       lead: 'Ask your AI to find papers, compare sell-side research and follow finance news, with the source always one click away.',
       signIn: 'Sign in to connect', signInNote: ['Sign in with email. ', '1,000 points to start'], choose: 'Choose your AI tool',
     },
     strip: {
-      papers: 'AI × Finance Papers', journals: 'Finance Journal Papers', reports: 'Sell-Side Research', meetings: 'Conference Talks', csPapers: 'CS Conference Papers',
+      papers: 'AI × Finance Papers', journals: 'Finance Journal Papers', reports: 'Sell-Side Research', meetings: 'Conference Talks', csPapers: 'Computer Science Conference Papers',
       news: 'AI × Finance News', scholars: 'Scholars', overseas: 'International Research', deals: 'Deals', regulation: 'Regulatory Documents',
     },
-    title: 'What changes once connected',
+    title: 'What Changes Once Connected',
     sub: 'Once Claude, ChatGPT, Cursor or another AI tool is connected, it searches material we have read and organized. Every result links to the original.',
     test: {
-      title: 'Tested: this site’s MCP vs. letting your AI search the web',
+      title: 'Tested: This Site’s MCP vs. Letting Your AI Search the Web',
       lead: 'On 29 December, GPT and DeepSeek each answered the same 11 questions, once with web search only and once signed in to this site’s MCP. The figures below count only the questions where the AI actually called this site’s tools: 10 for DeepSeek, 2 for GPT.',
       big: [
         { k: 'Average time per question', from: '69', to: '48 s', d: '30% faster' },
@@ -220,9 +220,9 @@ export const SHOWCASE = {
       ],
     },
     deep: {
-      title: 'We read every one of them',
+      title: 'Every Paper and Report, Read in Full',
       lead: 'The web mostly has titles and abstracts. We read the papers and reports in full and break them into parts your AI can use. What a paper does not say is marked “not stated”.',
-      unit: '', name: 'arXiv and CS conference papers: experiment setup',
+      unit: '', name: 'arXiv and computer science conference papers: experiment setup',
       items: ['Stock universe, data, and how train and test are split', 'What is predicted and how often it rebalances', 'Baselines and how metrics are computed', 'Transaction costs, slippage, survivorship bias', 'Page numbers for each item; “not stated” where missing'],
       src: 'Excerpt: AAAI 2026, “Navigating the Alpha Jungle: An LLM-Powered MCTS Framework for Formulaic Alpha Factor Mining”, Tsinghua University IIIS, cited 47 times',
       rows: [
@@ -243,7 +243,7 @@ export const SHOWCASE = {
       ],
     },
     tasks: {
-      title: 'What your AI can do with it',
+      title: 'What Your AI Can Do with It',
       items: [
         ['Start from a question', 'Pass the question as written; Chinese and English terms match'],
         ['Search journals by design', 'Filter by data, variables and identification, then read the sample and steps'],
@@ -269,7 +269,7 @@ export const SHOWCASE = {
       foot: 'Research skills are in final review and will be available soon. Once they are, you can choose them by research area on your account page.',
     },
     vote: {
-      title: 'Help us choose what comes next',
+      title: 'Help Us Choose What Comes Next',
       head: 'What would you use most?',
       why: 'We want to know what matters most to you, so we know what to build first. Voting costs nothing and is not a pre-order. Pick up to 2.',
       options: {
@@ -288,11 +288,11 @@ export const SHOWCASE = {
       sep: ', ',
     },
     soon: {
-      block: 'New Agent Connection', blockText: 'The new version is in its final checks. It will require sign-in, search more sources, and let you choose research skills by area. The current version below keeps working as usual.', stripLabel: 'What the new version searches',
-      title: 'What changes with the new version',
-      testNote: 'The test used the new version that is about to open.',
-      points: ['When the new version opens, signing in gives you 1,000 points', ' for the searches above.'],
-      layer0: 'A field. Choose packs once the new version opens.',
+      block: 'New Agent Connection', blockText: 'The new version is in final testing. It adds sign-in, broader search coverage and research skills you can choose by field. The current version below continues to work as usual.', stripLabel: 'What the new version searches',
+      title: 'Upcoming Features', sub: 'Stay tuned. The new version is in final testing; here is what it adds.',
+      testNote: ' The test used the upcoming version.',
+      points: ['After launch, signing in gives you 1,000 points', ' for the searches above.'],
+      layer0: 'A field. Choose packs after launch.',
     },
   },
 }

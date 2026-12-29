@@ -1,7 +1,7 @@
 ---
 layout: page
 sidebar: false
-title: My account
+title: My Account
 head:
   - - meta
     - name: robots
