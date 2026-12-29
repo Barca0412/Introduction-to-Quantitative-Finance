@@ -102,6 +102,9 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
   </header>
 
   <template v-if="atlas">
+    <!-- 一次只显示一张图，另外几张图的定位点（#chain、#map、#scatter）也要留在页面里：
+         论文页的「在地图上看」等链接指向它们，发布前的链接检查按静态页面里有没有这个 id 判断。 -->
+    <template v-for="tab in tabs" :key="tab"><span v-if="tab !== current" :id="tab" aria-hidden="true"></span></template>
     <section :id="current" :aria-labelledby="current + '-title'" class="atlas-chart">
       <h2 :id="current + '-title'">{{ t(`atlas.${current}Title`) }}</h2>
       <p v-if="!locked || current === 'flow'" class="lead">{{ t(`atlas.${current}Lead`) }}</p>
