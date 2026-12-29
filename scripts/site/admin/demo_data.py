@@ -205,6 +205,29 @@ def umami_sql(rng: random.Random, now: datetime, days: int = 75) -> str:
                         events.append((str(uuid.uuid4()), sid, vid, t + timedelta(seconds=70), path, None, (None,) * 3, None, title, 2, "subscribe-submit"))
                         if rng.random() < 0.4:
                             events.append((str(uuid.uuid4()), sid, vid, t + timedelta(seconds=200), path, None, (None,) * 3, None, title, 2, "subscribe-confirmed-live"))
+                if rng.random() < 0.07:  # the site's sign-in (auth.js, 12-30)
+                    def lev(name, sec, **props):
+                        e3 = str(uuid.uuid4())
+                        events.append((e3, sid, vid, t + timedelta(seconds=sec), path, None, (None,) * 3, None, title, 2, name))
+                        data.extend((e3, k, v) for k, v in props.items())
+                    reason = rng.choice(["reports", "reports", "agent", "scholar", "header", "weekly", "wall"])
+                    if reason == "wall":
+                        lev("login-wall", 20, page=path)
+                    else:
+                        lev("login-shown", 20, why=reason)
+                    if rng.random() < 0.45:
+                        lev("login-code", 40, why=reason)
+                        if rng.random() < 0.15:
+                            lev("login-error", 70, step="verify", error="wrongCode")
+                        if rng.random() < 0.8:
+                            new = rng.random() < 0.6
+                            lev("login-verified", 90, who="new" if new else "returning", why=reason)
+                            if new:
+                                lev("signup-done", 92, why=reason)
+                                if rng.random() < 0.7:
+                                    lev("onboarding-done", 160, purposes=str(rng.randint(1, 3)), weekly="yes")
+                    elif rng.random() < 0.5:
+                        lev("login-close", 35, why=reason)
                 if rng.random() < 0.1:
                     e2 = str(uuid.uuid4())
                     events.append((e2, sid, vid, t + timedelta(seconds=30), path, None, (None,) * 3, None, title, 2, "github-click"))

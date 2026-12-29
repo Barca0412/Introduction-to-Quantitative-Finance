@@ -11,6 +11,7 @@
 //         reads as it did before accounts. Also what a live page falls back to when the account service
 //         cannot be reached, so a broken service never locks readers out of the text.
 import { currentFeeds } from './components/auth/preferences.mjs'
+import { track } from './analytics.js'
 import { computed, nextTick, reactive } from 'vue'
 
 const local = import.meta.env.DEV && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -144,33 +145,41 @@ const ERRORS = { password_wrong: 'wrongPassword', password_weak: 'weakPassword',
   ticket_invalid: 'ticketExpired', terms_required: 'required', profile_invalid: 'required', suspended: 'suspended', signed_out: 'signedOut',
   request_daily: 'requestDaily', request_open: 'requestOpen', request_locked: 'requestLocked', request_missing: 'requestLocked', request_invalid: 'requestInvalid' }
 export const failed = (answer) => ({ ok: false, error: ERRORS[answer.error] || 'serviceDown' })
+// Umami events of the sign-in (12-30), for the admin dashboard's funnel: which step a reader reached,
+// never the address, the code or anything typed. login-error says which step failed and the kind of error.
+const why = () => ({ why: auth.dialog?.reason || (auth.covers ? 'wall' : 'page') })
+function stepFailed(step, result) { if (!result.ok) track('login-error', { step, error: result.error }); return result }
 export async function sendCode(email) {
   try {
     const answer = await api('/code', { email })
-    return answer.ok ? { ok: true } : failed(answer)
-  } catch { return { ok: false, error: 'serviceDown' } }
+    if (answer.ok) track('login-code', why())
+    return stepFailed('code', answer.ok ? { ok: true } : failed(answer))
+  } catch { return stepFailed('code', { ok: false, error: 'serviceDown' }) }
 }
 export async function verifyCode(email, code) {
   try {
     const answer = await api('/verify', { email, code })
-    if (answer.status !== 200) return failed(answer)
+    if (answer.status !== 200) return stepFailed('verify', failed(answer))
+    track('login-verified', { who: answer.signup ? 'new' : 'returning', ...why() })
     return answer.signup ? { ok: true, ticket: answer.signup } : { ok: true, user: await fullUser(answer.user) }
-  } catch { return { ok: false, error: 'serviceDown' } }
+  } catch { return stepFailed('verify', { ok: false, error: 'serviceDown' }) }
 }
 // Continuing past the form is the reader's agreement to the terms (the line under its button says so).
 // Role and affiliation are asked after sign-in, on the onboarding's second page.
 export async function register(ticket) {
   try {
     const answer = await api('/signup', { ticket, accept: true })
-    return answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer)
-  } catch { return { ok: false, error: 'serviceDown' } }
+    if (answer.status === 200 && answer.user) track('signup-done', why())
+    return stepFailed('signup', answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer))
+  } catch { return stepFailed('signup', { ok: false, error: 'serviceDown' }) }
 }
 
 export async function passwordLogin(email, password) {
   try {
     const answer = await api('/password-login', { email, password })
-    return answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer)
-  } catch { return { ok: false, error: 'serviceDown' } }
+    if (answer.status === 200 && answer.user) track('login-password', why())
+    return stepFailed('password', answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer))
+  } catch { return stepFailed('password', { ok: false, error: 'serviceDown' }) }
 }
 /** Whether the signed-in reader has a password: true, false, or null when it cannot be told. */
 export async function passwordStatus() {
@@ -209,6 +218,7 @@ function rememberLogin(email, method) {
 export function openLogin(reason = 'default', vars = {}) {
   if (!accountEnabled || auth.unavailable || hasAccount.value || auth.dialog) return
   auth.dialog = { mode: reason === 'auto' ? 'auto' : 'login', reason, vars }
+  track('login-shown', { why: reason })
 }
 // Content prompts use the compact form. Only an explicit action on the same page
 // can resume after verification. Dismissal discards the action.
@@ -216,6 +226,7 @@ export function requireLogin(reason, action) {
   if (signedIn.value) { action?.(); return }
   if (auth.dialog) return
   auth.dialog = { mode: 'prompt', reason, action, path: location.pathname }
+  track('login-shown', { why: reason || 'prompt' })
 }
 
 /** A link to a page that needs an account (12-28): signed in, it is followed; otherwise the reader is asked first, then taken there.
@@ -257,6 +268,7 @@ export function openAccount(section = 'profile') {
   } else location.assign(target + hash)
 }
 export function closeLogin() {
+  if (auth.dialog && !auth.user) track('login-close', why())
   if (auth.dialog?.mode === 'auto' && !auth.user) window.dispatchEvent(new Event('iqf:dismiss-auto'))
   auth.dialog = null
 }
@@ -298,6 +310,8 @@ let queue = Promise.resolve()
 export function updateReader(fields) {
   if (!accountEnabled || !auth.user) return Promise.resolve(false)
   const { email } = auth.user
+  // the first answers of the two onboarding pages (an edit later is not counted again)
+  if ('purposes' in fields && notAsked(auth.user)) track('onboarding-done', { purposes: String((fields.purposes || []).length), weekly: fields.subscribed === true ? 'yes' : 'no' })
   // The reader changed the areas or digest sections that were set for them: the overview stops reminding (AccountHome.vue).
   if (('topics' in fields || 'feeds' in fields) && !('setup_nudge' in fields) && auth.user.setup_nudge && auth.user.setup_nudge !== 'done') fields = { ...fields, setup_nudge: 'done' }
   Object.assign(auth.user, { ...fields, email })

@@ -11,6 +11,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { auth } from '../../auth.js'
+import { track } from '../../analytics.js'
 import LoginForm from './LoginForm.vue'
 
 const props = defineProps({
@@ -78,6 +79,7 @@ function lockPage() {
   place()
 }
 onMounted(() => {
+  if (!auth.covers) track('login-wall', { page: location.pathname.slice(0, 120) })  // the wall over a page, once
   auth.covers++
   lockPage()
   fit()

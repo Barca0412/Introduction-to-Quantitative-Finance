@@ -1146,6 +1146,15 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("提交邮箱", lambda e, en=en: e.get("event_name") == "subscribe-submit" and _on_english(e) == en),
                 ("在页面上看到已确认", lambda e, en=en: e.get("event_name") == "subscribe-confirmed-live" and _on_english(e) == en),
             ])} for site, en in (("中文站", False), ("英文站", True))),
+            # the site's own sign-in (auth.js, 12-30): a new reader from the form to the end of the two onboarding pages
+            {"name": "网站注册", "steps": _funnel(by_session, [
+                ("看到登录框", lambda e: e.get("event_name") in ("login-shown", "login-wall")),
+                ("发出验证码", lambda e: e.get("event_name") == "login-code"),
+                ("验证码通过（新读者）", lambda e: e.get("event_name") == "login-verified"
+                 and ("who", "new") in data_by_event.get(e["event_id"], [])),
+                ("建好账号", lambda e: e.get("event_name") == "signup-done"),
+                ("填完引导", lambda e: e.get("event_name") == "onboarding-done"),
+            ])},
             {"name": "卖方投研报告", "steps": _funnel(by_session, [
                 ("首页", lambda e: _is_page(e, "首页")),
                 ("卖方投研报告", lambda e: _is_page(e, "卖方投研报告")),

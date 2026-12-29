@@ -23,6 +23,7 @@ function fakeUsers() {
     async checkCode(email, code) { return mailed.get(email) === code ? 'ok' : code === '000000' ? 'expired' : 'wrong' },
     async count() { return accounts.size },
     async emails() { return [...accounts.values()].map(u => u.primaryEmail) },
+    async all() { return [...accounts.values()] },
     async findByEmail(email) { return [...accounts.values()].find(u => u.primaryEmail === email) || null },
     async get(id) { return accounts.get(id) || null },
     async create({ email, role, affiliation, acceptedAt }) { return (await this.findByEmail(email)) || this.add(email, { customData: { role, affiliation, terms_accepted_at: acceptedAt } }) },
@@ -734,4 +735,44 @@ test('a reader is not kept waiting, and their request is kept, when Feishu canno
   const answer = await call('/requests', { text: 'something to build', kind: 'other' })
   assert.equal(answer.status, 200)
   assert.equal((await call('/requests')).body.requests.length, 1)
+})
+
+test('the reader summary is for the platform\'s own addresses only, and says each reader\'s answers in words', async t => {
+  const { call, signIn, users, forget } = await start(t, { env: { FPR_ACCOUNT_ADMINS: 'Boss@Example.com' } })
+  users.add('a@uni.edu', { createdAt: Date.parse('2027-01-09T08:00:00Z'), customData: { role: 'student', affiliation: '某大学', site: { purposes: ['quant'], purpose_detail: { quant: { asset: ['options'] } }, purpose_note: '想看期权' } } })
+  users.add('b@corp.com', { createdAt: Date.parse('2027-01-08T08:00:00Z'), customData: {} })
+  users.add('boss@example.com')
+  // not signed in, and signed in as a reader: refused
+  assert.equal((await call('/admin/readers')).status, 401)
+  await signIn('a@uni.edu')
+  assert.equal((await call('/requests', { kind: 'data', text: '想要期权隐含波动率数据' })).status, 200)
+  const reader = await call('/admin/readers')
+  assert.equal(reader.status, 403)
+  assert.equal(reader.body.error, 'not_admin')
+  forget()
+  await signIn('boss@example.com')
+  const r = await call('/admin/readers')
+  assert.equal(r.status, 200)
+  assert.equal(r.body.accounts, 3)
+  assert.equal(r.body.onboarded, 1)
+  const a = r.body.readers.find(x => x.email === 'a@uni.edu')
+  assert.equal(a.role, '学生')
+  assert.equal(a.affiliation, '某大学')
+  assert.equal(a.onboarded, true)
+  assert.equal(a.note, '想看期权')
+  assert.ok(a.purposes.length === 1 && !/^quant$/.test(a.purposes[0]), 'purposes are names, not ids')
+  assert.equal(r.body.readers.find(x => x.email === 'b@corp.com').onboarded, false)
+  assert.equal(r.body.roles['未填'], 2)
+  assert.equal(r.body.requests.length, 1)
+  assert.equal(r.body.requests[0].kind, '数据')
+  assert.equal(r.body.requests[0].email, 'a@uni.edu')
+})
+
+test('without admin addresses the reader summary says it is not set up', async t => {
+  const { call, signIn, users } = await start(t)
+  users.add('a@uni.edu')
+  await signIn('a@uni.edu')
+  const r = await call('/admin/readers')
+  assert.equal(r.status, 403)
+  assert.equal(r.body.error, 'no_admins')
 })

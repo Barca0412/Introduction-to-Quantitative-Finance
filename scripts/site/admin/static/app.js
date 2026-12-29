@@ -8,7 +8,7 @@ const $ = (sel) => document.querySelector(sel)
 const S = { snap: null, tab: 'overview', period: '30', cardPeriod: '7d', real: localStore('admin-real') !== '0',
   site: localStore('admin-site') || 'all' } // which site the 栏目 and 热门页面 cards count: all, zh or en
 const TABS = [
-  ['overview', '概览'], ['subscribe', '订阅'], ['visitors', '访客'],
+  ['overview', '概览'], ['subscribe', '订阅'], ['readers', '读者'], ['visitors', '访客'],
   ['paths', '停留与轨迹'], ['reading', '阅读'], ['ai', 'AI 与 Agent'], ['ops', '运维'],
 ]
 // neutral lines, told apart by shade and by dash: black, light gray, mid-gray dashed
@@ -862,7 +862,7 @@ function pagePaths() {
     tile('算得出时长的访问', sm.timed_visits, { sub: sm.visits ? `占全部访问的 ${Math.round((100 * sm.timed_visits) / sm.visits)}%` : '' })))
   const grid = h('div', { class: 'grid' })
   grid.append(card('一次访问看了几页', { src: '访问次数' }, bars(Object.entries(ppv).filter(([k]) => k !== '0').map(([k, n]) => [k === '6' ? '6 页及以上' : `${k} 页`, n]), { share: true })))
-  for (const f of t.funnels.filter((f) => !f.name.startsWith('订阅框'))) {
+  for (const f of t.funnels.filter((f) => !f.name.startsWith('订阅框') && f.name !== '网站注册')) {
     grid.append(card(`${f.name}漏斗`, { src: '访客在这段时间里先后做到哪一步', umami: 'funnels' }, funnel(f.steps)))
   }
   grid.append(card('最常见的浏览路径', { full: true, src: '每次访问的前三步', umami: 'journeys' }, bars(t.journeys, { limit: 20 })))
@@ -1048,7 +1048,122 @@ function pageReading() {
   return out
 }
 
-const PAGES = { overview: pageOverview, subscribe: pageSubscribe, visitors: pageVisitors, paths: pagePaths, reading: pageReading, ai: pageAiAgent, ops: pageOps }
+// ---------------------------------------------------------------- 读者 (12-30)
+// The top half is the site's sign-in, from the Umami events auth.js sends. The bottom half is each reader's
+// answers and requests: this page asks the account service in Singapore for them itself, with the platform's
+// own sign-in on the site (same address, so the browser sends that cookie). The dashboard's server never has them.
+const WHY_NAMES = { default: '页头或别处的登录按钮', header: '页头登录按钮', auto: '自动弹出', wall: '内容读到一半的登录墙', page: '页面里的登录框',
+  prompt: '点了要登录的功能', agent: 'Agent 接入', reports: '卖方投研报告', scholar: '学者名录', industry: '资本与产业', conferences: '会议论文',
+  weekly: '订阅周报', request: '提需求', regulation: '监管文件', news: '资讯', launch: '开通提醒', events: '活动日历', paper: '论文',
+  download: '下载文件', comment: '评论', tutorial: '教程' }
+const STEP_NAMES = { code: '发验证码', verify: '核对验证码', signup: '建账号', password: '密码登录' }
+const ERROR_NAMES = { wrongCode: '验证码不对', tooMany: '太频繁', badEmail: '邮箱格式不对', serviceDown: '账号服务没回应', wrongPassword: '密码不对',
+  ticketExpired: '注册凭证过期', suspended: '账号被停用', required: '缺必填项', weakPassword: '密码太弱' }
+const why = (k) => WHY_NAMES[k] || k
+const LIVE = { state: 'idle', at: 0, data: null, error: null }
+async function loadReaders(force) {
+  if (LIVE.state === 'loading' || (!force && LIVE.state !== 'idle' && Date.now() - LIVE.at < 60_000)) return
+  LIVE.state = 'loading'
+  try {
+    const r = await fetch('/account/api/admin/readers', { credentials: 'same-origin', cache: 'no-store' })
+    const body = await r.json().catch(() => ({}))
+    LIVE.data = r.ok ? body : null
+    LIVE.error = r.ok ? null : r.status === 401 ? 'signed_out' : body.error || `HTTP ${r.status}`
+  } catch { LIVE.data = null; LIVE.error = 'unreachable' }
+  LIVE.state = 'done'
+  LIVE.at = Date.now()
+  if (S.tab === 'readers') render()
+}
+function readersLive() {
+  const out = [h('h2', { text: '每位读者的回答和需求' })]
+  if (LIVE.state !== 'done') { loadReaders(); out.push(h('p', { class: 'empty', text: '正在向账号服务要数据…' })); return out }
+  const site = 'https://quant.hfthnu.com/'
+  if (LIVE.error) {
+    const text = {
+      signed_out: '要在这个浏览器里用平台的邮箱登录网站，才能看到这部分。登录后回到这一页点「重新取」。',
+      not_admin: '这个浏览器里登录网站的账号不在平台名单里，换平台的邮箱登录网站后再看。',
+      no_admins: '账号服务还没设平台的邮箱（新加坡那台 account.env 里的 FPR_ACCOUNT_ADMINS），设好以前谁都看不到这部分。',
+      unreachable: '账号服务连不上，稍后再试。',
+    }[LIVE.error] || `账号服务没给数据（${LIVE.error}）`
+    out.push(h('p', { class: 'empty' }, text, ' ', LIVE.error === 'signed_out' || LIVE.error === 'not_admin' ? h('a', { href: site, target: '_blank', rel: 'noopener', text: '去网站登录' }) : null,
+      ' ', h('button', { class: 'link', text: '重新取', onclick: () => { LIVE.state = 'idle'; loadReaders(true); render() } })))
+    return out
+  }
+  const d = LIVE.data
+  const asked = d.requests.filter((r) => r.status === 'received').length
+  out.push(h('p', { class: 'note', text: `${bj(d.at, true)} 从新加坡的账号服务取到；这些资料只在这个页面里显示，不存到看板的服务器上。测试站注册的账号也在里面。` }))
+  out.push(h('div', { class: 'tiles' },
+    tile('账号', d.accounts),
+    tile('填完引导', d.onboarded, { sub: d.accounts ? `占 ${Math.round((100 * d.onboarded) / d.accounts)}%` : null }),
+    tile('提的需求', d.requests.length, { sub: `还没处理 ${num(asked)}` })))
+  const grid = h('div', { class: 'grid' })
+  const sorted = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1])
+  grid.append(card('用途', { note: '一个人可以选几项。没填完引导的人不在里面。' }, bars(sorted(d.purposes), { empty: '还没有人填' })))
+  grid.append(card('身份', {}, bars(sorted(d.roles), { share: true })))
+  out.push(grid)
+  const filt = S.liveFilter || (S.liveFilter = { q: '' })
+  const holder = h('div', {})
+  const draw = () => {
+    const q = filt.q.trim().toLowerCase()
+    const rows = d.readers.filter((r) => !q || [r.email, r.affiliation, r.role, ...r.purposes, ...r.details, r.note].some((x) => x && x.toLowerCase().includes(q)))
+    holder.replaceChildren(table([
+      { t: '注册', nw: true, f: (r) => (r.created_at ? bj(r.created_at, true) : null) },
+      { t: '邮箱', f: (r) => r.email },
+      { t: '身份', nw: true, f: (r) => r.role },
+      { t: '单位', f: (r) => r.affiliation },
+      { t: '用途', f: (r) => (r.onboarded ? r.purposes.join('、') || '（没选）' : h('span', { class: 'tag pending', text: '没填完引导' })) },
+      { t: '细项', f: (r) => (r.details.length ? h('div', {}, ...r.details.map((x) => h('div', { text: x }))) : null) },
+      { t: '补充', f: (r) => r.note },
+      { t: '最近登录', nw: true, f: (r) => (r.last_sign_in_at ? ago(r.last_sign_in_at) : null) },
+    ], rows, { empty: '没有符合的读者' }))
+  }
+  draw()
+  out.push(card(`读者（${num(d.readers.length)}）`, { full: true }, h('div', { class: 'row' }, searchBox('搜邮箱、单位、用途', (v) => { filt.q = v; draw() }, filt.q)), holder))
+  const STATUS = { received: ['还没处理', 'pending'], reviewing: ['在看', 'pending'], scheduled: ['排上了', 'subscribed'], live: ['已上线', 'subscribed'], declined: ['不做', ''] }
+  out.push(card(`读者提的需求（${num(d.requests.length)}）`, { full: true, note: '读者在「意见与需求」里提交的。处理、回复还是在原来的地方做，这里只看。' }, table([
+    { t: '时间', nw: true, f: (r) => bj(r.created_at, true) },
+    { t: '类型', nw: true, f: (r) => r.kind },
+    { t: '内容', f: (r) => h('div', {}, h('div', { text: r.text }), r.ref ? h('div', { class: 'note', text: '参考：' + r.ref }) : null) },
+    { t: '状态', nw: true, f: (r) => { const [label, cls] = STATUS[r.status] || [r.status, '']; return h('span', { class: 'tag ' + cls, text: label }) } },
+    { t: '邮箱', f: (r) => r.email },
+  ], d.requests, { empty: '还没有人提' })))
+  return out
+}
+function pageReaders() {
+  const t = T()
+  const out = []
+  if (!t) out.push(...noTable())
+  else {
+    out.push(sourceNote('umami'), ...periodSwitch(false))
+    const ev = t.events.reduce((m, e) => (m[e.name] = e, m), {})
+    const n = (k) => (ev[k] ? ev[k].visitors : 0)
+    const props = t.event_props || {}
+    const fun = t.funnels.find((f) => f.name === '网站注册')
+    out.push(h('h2', { text: '网站登录和注册' }))
+    if (!n('login-shown') && !n('login-wall') && !n('login-code')) out.push(h('p', { class: 'empty', text: '这段时间还没有登录记录。网站 12-30 起才发这些事件，上线新版网站以后才有数。' }))
+    out.push(h('div', { class: 'tiles' },
+      tile('看到登录框', fun ? fun.steps[0].n : null, { sub: `其中被登录墙挡住 ${num(n('login-wall'))}` }),
+      tile('发出验证码', n('login-code')),
+      tile('新注册', n('signup-done'), { sub: `填完引导 ${num(n('onboarding-done'))}` }),
+      tile('老读者登录', n('login-verified') - ((props['login-verified|who'] || []).find((x) => x[0] === 'new') || [0, 0])[1] + n('login-password'), { sub: '验证码或密码登录的访客数' }),
+      tile('关掉没登录', n('login-close'))))
+    const grid = h('div', { class: 'grid' })
+    if (fun) grid.append(card(`注册转化（${periodText()}）`, { src: 'Umami 事件', umami: 'events', note: '同一位访客在这段时间里先后做到哪一步，只算新读者。第三步以后是新读者，所以从第二步到第三步还会少掉老读者。' }, funnel(fun.steps)))
+    grid.append(card('从哪里弹出登录', { note: '登录框每弹出一次算一次。' }, bars((props['login-shown|why'] || []).map(([k, v]) => [why(k), v]))))
+    grid.append(card('发出验证码时是因为什么', { note: '读者真的填了邮箱、发了验证码时，登录框是从哪里弹出的。' }, bars((props['login-code|why'] || []).map(([k, v]) => [why(k), v]))))
+    const errSteps = (props['login-error|step'] || []).map(([k, v]) => [STEP_NAMES[k] || k, v])
+    grid.append(card('出错', { note: '每出错一次算一次。账号服务没回应多了，去运维页看账号服务。' },
+      errSteps.length ? [h('p', { class: 'note', text: '哪一步' }), bars(errSteps, { limit: 4 }),
+        h('p', { class: 'note', text: '什么错' }), bars((props['login-error|error'] || []).map(([k, v]) => [ERROR_NAMES[k] || k, v]), { limit: 4 })]
+        : h('p', { class: 'empty', text: '没有出错' })))
+    grid.append(card('登录墙出现在哪些页面', { note: '每个页面只算第一次挡住。' }, bars(props['login-wall|page'] || [], { limit: 5 })))
+    out.push(grid)
+  }
+  out.push(...readersLive())
+  return out
+}
+
+const PAGES = { overview: pageOverview, subscribe: pageSubscribe, readers: pageReaders, visitors: pageVisitors, paths: pagePaths, reading: pageReading, ai: pageAiAgent, ops: pageOps }
 
 function render() {
   const view = $('#view')

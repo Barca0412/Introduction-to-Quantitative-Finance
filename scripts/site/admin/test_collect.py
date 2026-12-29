@@ -212,10 +212,35 @@ class Umami(unittest.TestCase):
         self.assertEqual(([s["n"] for s in zh], [s["n"] for s in en]), ([1, 1, 0], [1, 0, 0]))
         lib = next(f for f in t["funnels"] if f["name"] == "卖方投研报告")["steps"]
         self.assertEqual([s["n"] for s in lib], [1, 1, 1])
+
         self.assertEqual(dict(t["screens"])["手机（< 768）"], 1)
         self.assertEqual(out["daily"][-1]["visitors"], 3)
         self.assertEqual(len(out["recent_visits"]), 3)
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
+
+
+    def test_site_sign_up_funnel_counts_new_readers_only(self):
+        events = [
+            # a new reader: the wall, a code, verified as new, the account, the two onboarding pages
+            ev("s1", "v1", 50, "/library/reports"),
+            ev("s1", "v1", 49, "/library/reports", et=2, name="login-wall"),
+            ev("s1", "v1", 48, "/library/reports", et=2, name="login-code"),
+            ev("s1", "v1", 47, "/library/reports", et=2, name="login-verified", eid="v1"),
+            ev("s1", "v1", 46, "/library/reports", et=2, name="signup-done"),
+            ev("s1", "v1", 45, "/library/reports", et=2, name="onboarding-done"),
+            # a returning reader: does not count past the second step
+            ev("s2", "v2", 30, "/agent/"),
+            ev("s2", "v2", 29, "/agent/", et=2, name="login-shown", eid="w2"),
+            ev("s2", "v2", 28, "/agent/", et=2, name="login-code"),
+            ev("s2", "v2", 27, "/agent/", et=2, name="login-verified", eid="v2"),
+        ]
+        data = [{"event_id": "v1", "data_key": "who", "value": "new"}, {"event_id": "v2", "data_key": "who", "value": "returning"},
+                {"event_id": "w2", "data_key": "why", "value": "agent"}]
+        out = c.analyse_umami(events, [sess("s1"), sess("s2")], data, NOW, days=90)
+        t = out["tables"]["7"]
+        steps = next(f for f in t["funnels"] if f["name"] == "网站注册")["steps"]
+        self.assertEqual([s["n"] for s in steps], [2, 2, 1, 1, 1])
+        self.assertEqual(t["event_props"]["login-shown|why"], [["agent", 1]])
 
     def test_today_table_and_hours(self):
         # NOW is 14:00 in Beijing: 13:10, 13:50 and 09:00 today, 13:30 yesterday, 02:00 two days ago
