@@ -314,6 +314,8 @@ export function updateReader(fields) {
   if ('org' in fields) profile.affiliation = fields.org
   for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note', 'overview', 'overview_left', 'setup_nudge']) if (key in fields) settings[key] = fields[key]
   if ('subscribed' in fields) weekly.subscribed = fields.subscribed
+  // Subscribed from the onboarding: the account service tells the team with the other answers, not twice (12-30)
+  if ('purposes' in fields && fields.subscribed === true) weekly.onboarding = true
   if ('launchNotify' in fields) Object.assign(weekly, { launch_notify: Boolean(fields.launchNotify), path: location.pathname })
   const hasRow = fields.subscribed === true || (auth.user.weekly && !['none', 'unknown'].includes(auth.user.weekly))
   if (hasRow && 'topics' in fields) weekly.topics = fields.topics

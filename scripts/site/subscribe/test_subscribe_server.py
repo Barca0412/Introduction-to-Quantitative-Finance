@@ -496,6 +496,31 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(self.call(), (200, {"ok": True, "weekly": "none", "subscribed": False, "lang": None, "topics": [],
                                              "launch_notify": False}))
 
+    def people(self, body, headers=None):
+        req = urllib.request.Request(self.base + "/api/subscribe/people", method="POST", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", **(headers or {})})
+        try:
+            with OPENER.open(req) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}")
+
+    def test_people_counts_an_address_once_and_only_answers_this_machine(self):
+        self.post("/api/subscribe", {"email": "old@example.com", "domains": ["d:trading"]})
+        self.call({"subscribed": True, "page": "zh"}, who="reader@example.com")
+        code, answer = self.people({"emails": ["Reader@example.com", "only-account@example.com"], "email": "reader@example.com"})
+        self.assertEqual((code, answer["people"], answer["subscribers"]), (200, 3, 2))
+        self.assertEqual(answer["weekly"], {"status": "subscribed", "lang": "zh"})
+        self.assertEqual(self.people({"emails": []}, {"X-Real-IP": "203.0.113.5"})[0], 404)   # forwarded by nginx
+        self.assertEqual(self.people({"emails": "x"})[0], 400)
+
+    def test_subscribing_in_the_onboarding_is_not_told_twice(self):
+        before = len(self.feishu.texts(0))
+        self.call({"subscribed": True, "page": "zh", "onboarding": True})
+        self.assertEqual(self.store.account_state("reader@example.com")["weekly"], "subscribed")
+        time.sleep(0.3)
+        self.assertEqual(len(self.feishu.texts(0)), before)
+
     def test_pending_reader_confirms_with_one_click_and_no_mail(self):
         self.post("/api/subscribe", {"email": "reader@example.com", "domains": ["d:trading"], "lang": "en"})
         mails = len(self.outbox_mails())

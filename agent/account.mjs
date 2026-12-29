@@ -73,6 +73,7 @@ import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwk
 import { isEntry } from './entry.mjs'
 import { packs as PACKS, skills as SKILLS } from './reader-skills.mjs'
 import { pointsConfig } from './points.mjs'
+import { PURPOSES as PURPOSE_TEXT } from '../docs/.vitepress/theme/components/auth/purposes.mjs'
 
 const MAX_BODY = 8 * 1024
 const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
@@ -107,6 +108,9 @@ export function accountConfig(env = process.env) {
     origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
     cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
     feishu: { url: String(env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() },
+    // The subscription service on this machine: with it the sign-up message says whether the reader takes the
+    // digest, and how many people the digest and the accounts reach together. Empty: neither is said.
+    subscribeUrl: String(env.FPR_ACCOUNT_SUBSCRIBE_URL ?? 'http://127.0.0.1:8731').trim().replace(/\/$/, ''),
     sessionDays: number('FPR_ACCOUNT_SESSION_DAYS', 30),
     mailsPerDay: number('FPR_ACCOUNT_MAILS_PER_DAY', 300),
   }
@@ -343,6 +347,18 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       }
       return users.get(id)
     },
+    /** Every account's address, a hundred a page: for the count that takes each person once. */
+    async emails() {
+      const out = []
+      for (let page = 1; page <= 1000; page++) {
+        const response = await api('/users?' + new URLSearchParams({ page: String(page), page_size: '100' }))
+        if (!response.ok) throw await failed('user list', response)
+        const batch = await response.json()
+        out.push(...batch.map(u => u.primaryEmail).filter(Boolean))
+        if (batch.length < 100) break
+      }
+      return out
+    },
     /** How many accounts there are. Logto reports the total of a list in a header. */
     async count() {
       const response = await api('/users?page_size=1')
@@ -412,6 +428,50 @@ export function requestNotice(what, request, reader) {
   const head = { new: '读者意见', changed: '读者修改了意见', withdrawn: '读者撤回了意见' }[what]
   const who = [reader.email, ROLE_NAMES[reader.role], reader.affiliation].filter(Boolean).join('｜')
   return [head + '｜' + (KIND_NAMES[request?.kind] || '其他'), request?.text, request?.ref && '参考：' + request.ref, who && '来自：' + who].filter(Boolean).join('\n')
+}
+// A new account (12-30): one message once the reader has been through the two onboarding pages, or, when they
+// have not after UNFINISHED_AFTER, one that says so. The test sites share the login service, hence the site.
+const WEEKLY_NAMES = { subscribed: '已订阅', pending: '待确认', unsubscribed: '已退订', none: '未订阅' }
+const PURPOSE_BY_ID = new Map(PURPOSE_TEXT.map(p => [p.id, p]))
+function purposeLines(settings) {
+  const picked = Array.isArray(settings.purposes) ? settings.purposes : []
+  if (!picked.length) return []
+  const lines = ['用途：' + picked.map(id => PURPOSE_BY_ID.get(id)?.zh || id).join('、')]
+  for (const id of picked) {
+    const purpose = PURPOSE_BY_ID.get(id), answers = settings.purpose_detail?.[id] || {}
+    const parts = (purpose?.questions || []).map(q => {
+      const names = (answers[q.id] || []).map(o => o === 'other' ? (answers[q.id + '_other'] || '其他') : (q.options.find(x => x.id === o)?.zh || o))
+      return names.length ? q.zh + ' ' + names.join('、') : ''
+    }).filter(Boolean)
+    if (parts.length) lines.push('　' + (purpose?.zh || id) + '：' + parts.join('；'))
+  }
+  return lines
+}
+/** What the group reads about a new account. `weekly`: { status, lang } from the subscription service, or null. */
+export function signupNotice({ email, site, user, finished, weekly, people }) {
+  const data = user?.customData || {}, settings = (data.site && typeof data.site === 'object') ? data.site : {}
+  return [
+    '新注册｜引导' + (finished ? '已填完' : '未填完（注册 30 分钟后还没填完两页）'),
+    '邮箱：' + email,
+    '身份：' + (ROLE_NAMES[data.role] || '未填'),
+    '单位：' + (data.affiliation || '未填'),
+    ...(finished ? purposeLines(settings) : []),
+    finished && settings.purpose_note && '补充：' + settings.purpose_note,
+    weekly && '周报：' + (WEEKLY_NAMES[weekly.status] || weekly.status) + (weekly.status === 'subscribed' || weekly.status === 'pending' ? (weekly.lang === 'en' ? '（英文）' : '（中文）') : ''),
+    site && '站点：' + site,
+    Number.isSafeInteger(people) && '现有 ' + people + ' 人（订阅和注册合计，同一邮箱只算一次）',
+  ].filter(Boolean).join('\n')
+}
+/** Asks the subscription service; null when it cannot be reached, so the message just leaves those lines out. */
+export function peopleAsker({ subscribeUrl } = {}, users, { fetch: post = fetch } = {}) {
+  return async email => {
+    if (!subscribeUrl || !users?.emails) return null
+    try {
+      const response = await post(subscribeUrl + '/api/subscribe/people', { method: 'POST', signal: AbortSignal.timeout(10_000),
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify({ emails: await users.emails(), email }) })
+      return response.ok ? await response.json() : null
+    } catch { return null }
+  }
 }
 export function feishuNotifier({ url, secret } = {}, { fetch: post = fetch, now = () => Date.now() } = {}) {
   return async text => {
@@ -520,7 +580,7 @@ export async function sessionKey(stateDir) {
 }
 
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
-export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), log = line => console.log(JSON.stringify(line)) } = {}) {
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), log = line => console.log(JSON.stringify(line)), people = peopleAsker(config, users), signupWait = { unfinished: 30 * 60_000, settle: 15_000 } } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
@@ -549,6 +609,20 @@ export function createAccountApp(config, { key, users = config.management ? logt
   const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), mailsToday = counter(86400_000), tries = counter(900_000)
   const passwordTries = counter(900_000), passwordCallers = counter(900_000)
   const lastCode = new Map()   // email -> when a code was last mailed
+  const hostOf = req => { try { return new URL(String(req.headers.origin || '')).host } catch { return '' } }
+  // New accounts not yet told to the group, by account id. Kept in memory: a restart in those 30 minutes loses the message.
+  const newcomers = new Map()
+  const tellSignup = async (id, finished) => {
+    const one = newcomers.get(id)
+    if (!one) return
+    newcomers.delete(id)
+    clearTimeout(one.timer)
+    try {
+      const user = await users.get(id)
+      const answer = await people(one.email)
+      await notify(signupNotice({ email: one.email, site: one.site, user, finished, weekly: answer?.weekly || null, people: answer?.people }))
+    } catch (error) { console.error('sign-up notice failed: ' + (error?.message || error)) }
+  }
   const callerOf = req => String(req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown').slice(0, 64)
   const tooMany = wait => new AccountError(429, 'too_many', { retry_in: wait })
 
@@ -640,10 +714,16 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (body.accept !== true) throw new AccountError(400, 'terms_required')
       // Role and affiliation are asked after sign-in (the onboarding's second page), so they may be absent here.
       const profile = cleanProfile(body)
+      const existed = await users.findByEmail(ticket.sub)   // a ticket used twice gives back the same account: told once
       const user = await users.create({ email: ticket.sub, role: profile.role, affiliation: profile.affiliation, acceptedAt: new Date(now()).toISOString() })
       if (user.isSuspended) throw new AccountError(403, 'suspended')
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'signup', { account: user.id })
+      if (!existed && !newcomers.has(user.id)) {
+        const timer = setTimeout(() => tellSignup(user.id, false), signupWait.unfinished)
+        timer.unref?.()
+        newcomers.set(user.id, { email: ticket.sub, site: hostOf(req), timer })
+      }
       send(req, res, 200, { user: viewOf(user), new: true }, { 'Set-Cookie': await sessionCookie(user) })
     },
     async 'POST /password-login'(req, res) {
@@ -738,6 +818,15 @@ export function createAccountApp(config, { key, users = config.management ? logt
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'settings', { account: user.id, fields: Object.keys(changes) })
       send(req, res, 200, { settings: siteOf(user) })
+      // The onboarding's last save: tell the group after the digest choice that follows it has reached its service.
+      const one = 'purposes' in changes && newcomers.get(user.id)
+      if (one && !one.finishing) {
+        one.finishing = true
+        clearTimeout(one.timer)
+        const timer = setTimeout(() => tellSignup(user.id, true), signupWait.settle)
+        timer.unref?.()
+        one.timer = timer
+      }
     },
     async 'GET /points'(req, res) {
       const reader = await requester(req)

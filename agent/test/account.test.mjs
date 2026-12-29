@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createPoints } from '../points.mjs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -22,6 +22,7 @@ function fakeUsers() {
     async sendCode(email) { if (this.limited) return 'limited'; mailed.set(email, String(100000 + mailed.size)); return 'sent' },
     async checkCode(email, code) { return mailed.get(email) === code ? 'ok' : code === '000000' ? 'expired' : 'wrong' },
     async count() { return accounts.size },
+    async emails() { return [...accounts.values()].map(u => u.primaryEmail) },
     async findByEmail(email) { return [...accounts.values()].find(u => u.primaryEmail === email) || null },
     async get(id) { return accounts.get(id) || null },
     async create({ email, role, affiliation, acceptedAt }) { return (await this.findByEmail(email)) || this.add(email, { customData: { role, affiliation, terms_accepted_at: acceptedAt } }) },
@@ -40,11 +41,11 @@ function fakeUsers() {
   }
 }
 
-async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify } = {}) {
+async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, people, signupWait } = {}) {
   const config = accountConfig({ ...ENV, ...env })
   const key = await sessionKey('')
   const events = []
-  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }) }))
+  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), people: people || (async () => null), ...(signupWait && { signupWait }) }))
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
   const base = 'http://127.0.0.1:' + server.address().port + '/account/api'
@@ -676,6 +677,37 @@ test('a request, its change and its withdrawal are each told to the Feishu group
   assert.match(said[1], /^读者修改了意见｜网站问题\nthe PDF does not open on any phone\n来自：/)
   await call('/requests/withdraw', { id: made.id })
   assert.match(said[2], /^读者撤回了意见｜网站问题\nthe PDF does not open on any phone\n/)
+})
+
+test('a new account is told once after the onboarding, with its answers, or after a while as not finished', async t => {
+  const said = [], wait = ms => new Promise(done => setTimeout(done, ms))
+  const people = async email => ({ people: 251, subscribers: 247, weekly: { status: email === 'a@example.com' ? 'subscribed' : 'none', lang: 'zh' } })
+  const { call, users } = await start(t, { env: { FPR_ACCOUNT_ORIGINS: 'https://quant.example.test' }, people,
+    signupWait: { unfinished: 150, settle: 10 }, notify: async text => { said.push(text) } })
+  const join = async email => {
+    await call('/code', { email })
+    const ticket = (await call('/verify', { email, code: users.mailed.get(email) })).body.signup
+    await call('/signup', { ticket, accept: true }, { origin: 'https://quant.example.test' })
+    return ticket
+  }
+  const ticket = await join('a@example.com')
+  await call('/signup', { ticket, accept: true }, { origin: 'https://quant.example.test' })   // the same ticket again: one account, one message
+  await call('/profile', { role: 'student', affiliation: '湖南大学' })
+  await call('/settings', { purposes: ['empirical', 'quant'], purpose_detail: { empirical: { field: ['finance', 'other'], field_other: '金融科技' }, quant: { asset: ['a-share'] } }, purpose_note: '写毕业论文' })
+  await wait(60)
+  assert.equal(said.length, 1)
+  assert.equal(said[0], ['新注册｜引导已填完', '邮箱：a@example.com', '身份：学生', '单位：湖南大学', '用途：学术研究、业界量化投研',
+    '　学术研究：学科方向 金融学、金融科技', '　业界量化投研：资产 A 股', '补充：写毕业论文', '周报：已订阅（中文）', '站点：quant.example.test',
+    '现有 251 人（订阅和注册合计，同一邮箱只算一次）'].join('\n'))
+  await call('/settings', { purposes: ['learning'] })   // changed later on the personal page: not told again
+  await wait(30)
+  assert.equal(said.length, 1)
+  await call('/logout', {})
+  await join('b@example.com')
+  await wait(250)
+  assert.equal(said.length, 2)
+  assert.match(said[1], /^新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：b@example.com\n身份：未填\n单位：未填\n周报：未订阅\n站点：quant.example.test\n现有 251 人/)
+  assert.equal(signupNotice({ email: 'c@example.com', finished: false }), '新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：c@example.com\n身份：未填\n单位：未填')
 })
 
 test('Feishu: nothing is sent without an address; a signed message carries the bot\'s signature; a failure never throws', async () => {

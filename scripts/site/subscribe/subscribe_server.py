@@ -29,6 +29,9 @@ Flow (double opt-in):
   POST /api/subscribe/leaving        {"t", "reason", "text"} -> why a reader unsubscribed (the page after it asks)
   GET  /api/subscribe/account        -> the signed-in reader's weekly digest, for the personal page (/account/)
   POST /api/subscribe/account        {"subscribed"?, "topics"?, "language"?, "page"?} -> change it
+  POST /api/subscribe/people         {"emails": [...], "email"?} -> {"people", "subscribers", "weekly"?}: for the account
+                                      service on this machine only (refused when nginx forwarded it): how many people
+                                      the digest and the accounts reach together, an address counted once (12-30)
                                       {"launch_notify": true|false, "page"?} -> ask for (or cancel) one mail when the
                                       new Agent connection opens (the "待上线" countdown, SkillsSoon.vue); `launch_notify`
                                       in both answers says whether the reader asked
@@ -380,6 +383,11 @@ class Store:
 
     def active_count(self) -> int:
         return self.db.execute("SELECT count(*) FROM subscribers WHERE status IN ('pending', 'subscribed')").fetchone()[0]
+
+    def people(self, emails: List[str]) -> Dict:
+        """Subscribers (pending or subscribed) and the given account addresses together, each address once."""
+        subscribed = {row[0] for row in self.db.execute("SELECT lower(email) FROM subscribers WHERE status IN ('pending', 'subscribed')")}
+        return {"people": len(subscribed | {e.strip().lower() for e in emails}), "subscribers": len(subscribed)}
 
     def domains_of(self, email: str) -> List[str]:
         row = self.db.execute("SELECT domains FROM subscribers WHERE email=?", (email,)).fetchone()
@@ -1184,9 +1192,9 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             token = (parse_qs(parts.query).get("t") or [""])[0]
             return path, token
 
-        def _body(self) -> Optional[Dict]:
+        def _body(self, limit: int = MAX_BODY) -> Optional[Dict]:
             length = int(self.headers.get("Content-Length") or 0)
-            if length <= 0 or length > MAX_BODY:
+            if length <= 0 or length > limit:
                 return None
             try:
                 data = json.loads(self.rfile.read(length))
@@ -1231,7 +1239,8 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
             if body.get("subscribed") is True:
                 was = store.account_subscribe(email, lang or state["lang"] or page_lang or "zh",
                                               topics if topics is not None else state["topics"], page_lang)
-                if was:
+                # From the onboarding after sign-up the account service tells the group, with the rest of the answers.
+                if was and body.get("onboarding") is not True:
                     note = {"pending": "（原来待确认）", "unsubscribed": "（曾退订）"}.get(was, "")
                     now = store.account_state(email)
                     feishu.notify(f"新订阅（个人主页）：{email}{note}｜关心：{domain_label(now['topics'])}"
@@ -1288,8 +1297,26 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 return self._redirect(file_page(query[2:] if query.startswith("u=") else ""))
             self._json(404, {"ok": False})
 
+        def _people(self):
+            # Only the account service on this machine asks. nginx always adds X-Real-IP, so a request from outside
+            # is refused even though nginx forwards everything under /api/subscribe/ to this port.
+            if self.headers.get("X-Real-IP") or self.headers.get("X-Forwarded-For") or self.client_address[0] not in ("127.0.0.1", "::1"):
+                return self._json(404, {"ok": False})
+            body = self._body(4_000_000)
+            emails = body.get("emails") if body else None
+            if not isinstance(emails, list) or not all(isinstance(e, str) and len(e) <= 254 for e in emails):
+                return self._json(400, {"ok": False, "error": "bad-request"})
+            answer = {"ok": True, **store.people(emails)}
+            email = body.get("email")
+            if isinstance(email, str) and EMAIL_RE.match(email.strip().lower()):
+                state = store.account_state(email.strip().lower())
+                answer["weekly"] = {"status": state["weekly"], "lang": state["lang"]}
+            return self._json(200, answer)
+
         def do_POST(self):
             path, token = self._route()
+            if path == "/api/subscribe/people":
+                return self._people()
             if path == "/api/subscribe/account":
                 email = self._account()
                 if not email:
