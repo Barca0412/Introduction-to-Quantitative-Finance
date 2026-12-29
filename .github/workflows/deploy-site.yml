@@ -143,7 +143,14 @@ jobs:
           done
           rm -f .site-build/previous-page-dates.json
           echo "::warning title=Page dates::no previous page-dates.json; generated pages get this build's time as lastmod"
-      - name: Build and verify the site, and the GitHub Pages redirects
+      # The build is five steps, so a deployment shows which part it is in and how long each took
+      # (scripts/site/build_dual.mjs; they share .site-build/build-state.json).
+      - name: "Site 1/5: prepare the data snapshot and the search model"
+        env:
+          # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run docs:build:dual -- prepare
+      - name: "Site 2/5: build every page"
         env:
           PAGE_DATES_PREVIOUS: .site-build/previous-page-dates.json
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
@@ -164,7 +171,13 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存，给 8 GB（12-25 实测一次构建峰值约 5.4 GB）
           NODE_OPTIONS: --max-old-space-size=8192
-        run: npm run docs:build:dual
+        run: npm run docs:build:dual -- build
+      - name: "Site 3/5: check the built files"
+        run: npm run docs:build:dual -- check
+      - name: "Site 4/5: check every internal link"
+        run: npm run docs:build:dual -- links
+      - name: "Site 5/5: make the GitHub Pages redirects"
+        run: npm run docs:build:dual -- redirects
       - name: Keep both builds for independent deployment and rollback
         uses: actions/upload-artifact@v4
         with:

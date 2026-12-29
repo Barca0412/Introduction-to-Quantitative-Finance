@@ -14,7 +14,7 @@ npm run test:site
 npm run docs:build:dual
 ```
 
-结果为 `.site-build/server/`（整站）和 `.site-build/pages/`（跳转页）。生成脚本会检查模型与 WASM 的固定 SHA256、10 MiB 文件上限的唯一精确例外、构建前后 manifest 一致性和站内链接。模型仅在用户执行语义查询时于 Worker 加载，普通访问不下载模型。
+结果为 `.site-build/server/`（整站）和 `.site-build/pages/`（跳转页）。这条命令依次做五件事：`prepare`（数据和搜索模型）、`build`（整站构建）、`check`（产物检查）、`links`（站内链接）、`redirects`（GitHub Pages 跳转页）；后面加上名字可以只做其中一件，如 `npm run docs:build:dual -- links`。发布流程把它们分成五个步骤，页面上能看到每一步的状态和用时。生成脚本会检查模型与 WASM 的固定 SHA256、10 MiB 文件上限的唯一精确例外、构建前后 manifest 一致性和站内链接。模型仅在用户执行语义查询时于 Worker 加载，普通访问不下载模型。
 
 ## 发布前配置
 
