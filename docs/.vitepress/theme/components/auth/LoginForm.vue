@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onBeforeUnmount, onMounted, useId } from 'vue'
 import { useI18n } from '../../i18n/index.js'
+import { tidyEmail, emailOk } from '../../emailRule.mjs'
 import { findDemoUser, signIn, previewEnabled, accountEnabled, sendCode, verifyCode, register, passwordLogin, lastLogin, forgetLogin, previewRead } from '../../auth.js'
 
 const props = defineProps({tone:{type:String,default:'site'}, title:String, lead:String, headingId:String})
@@ -67,8 +68,8 @@ function countdown(){
   since=setInterval(()=>{if(++elapsed.value>=30)clearInterval(since)},1000)
 }
 async function send(){
-  email.value=email.value.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {error.value=t('auth.badEmail');return}
+  email.value=tidyEmail(email.value)
+  if (!emailOk(email.value)) {error.value=t('auth.badEmail');return}
   if (!previewEnabled) {
     busy.value=true
     const answer=await sendCode(email.value)
@@ -80,8 +81,8 @@ async function send(){
 }
 onBeforeUnmount(()=>{clearInterval(interval);clearInterval(since)})
 async function loginWithPassword(){
-  email.value=email.value.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {error.value=t('auth.badEmail');return}
+  email.value=tidyEmail(email.value)
+  if (!emailOk(email.value)) {error.value=t('auth.badEmail');return}
   if (!password.value) {error.value=t('auth.wrongPassword');pw.value?.focus();return}
   if (previewEnabled) {
     const user=findDemoUser(email.value)

@@ -1069,7 +1069,7 @@ const WHY_NAMES = { default: '页头或别处的登录按钮', header: '页头�
   weekly: '订阅周报', request: '提需求', regulation: '监管文件', news: '资讯', launch: '开通提醒', events: '活动日历', paper: '论文',
   download: '下载文件', comment: '评论', tutorial: '教程' }
 const STEP_NAMES = { code: '发验证码', verify: '核对验证码', signup: '建账号', password: '密码登录' }
-const ERROR_NAMES = { wrongCode: '验证码不对', tooMany: '太频繁', badEmail: '邮箱格式不对', serviceDown: '账号服务没回应', wrongPassword: '密码不对',
+const ERROR_NAMES = { wrongCode: '验证码不对', tooMany: '太频繁', badEmail: '邮箱格式不对', emailRejected: '邮箱收不到信', serviceDown: '账号服务没回应', wrongPassword: '密码不对',
   ticketExpired: '注册凭证过期', suspended: '账号被停用', required: '缺必填项', weakPassword: '密码太弱' }
 const why = (k) => WHY_NAMES[k] || k
 const LIVE = { state: 'idle', at: 0, data: null, error: null }
