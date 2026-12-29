@@ -360,12 +360,14 @@ function pageOverview() {
   const ai = s.ai && s.ai.periods ? s.ai.periods[{ today: 'today', '7d': '7', '30d': '30' }[p]] : null
   const sub = s.subscribe && s.subscribe.periods ? s.subscribe.periods[p] : null
   const ag = s.agent && s.agent.totals ? s.agent.totals : null
+  const acc = s.ops ? s.ops.accounts : null  // site sign-in (12-29): the account service's count
   const rt = RT()
   const out = [h('h2', { text: '现在' }), lightsBlock()]
   out.push(h('div', { class: 'tiles', style: 'margin-top:12px' },
     tile('此刻在看（5 分钟内）', rt ? rt.online : null, { sub: rt ? `近 30 分钟 ${num(rt.last_30_min)} 人` : '' }),
     tile(S.real && v && v.filter ? '累计真实访客' : '累计访客', v && v.all_time ? v.all_time.visitors : null, { sub: v && v.all_time ? (S.real && v.filter ? `近 ${v.all_time.window_days} 天，自 ${v.all_time.since} 起` : `自 ${v.all_time.since} 起，已扣掉 Exa 机器人`) : '' }),
     tile('订阅读者', s.subscribe ? s.subscribe.counts.subscribed : null, { sub: s.subscribe ? `另有 ${s.subscribe.counts.pending} 人待确认` : '' }),
+    tile('注册账号', acc ? acc.accounts : null, { sub: acc && acc.new && acc.new.today != null ? `今天新增 ${num(acc.new.today)}` : '网站登录 12-29 上线；测试站的账号也算' }),
     tile('GitHub Star', s.ops && s.ops.github ? s.ops.github.stars : null)))
   if (rt && rt.people && rt.people.length) {
     out.push(card('最近 30 分钟有人在看', { src: 'Umami', umami: 'realtime' },
@@ -385,6 +387,8 @@ function pageOverview() {
     tile('新订阅', sub && sub.signups, { vs, before: sub && sub.before.signups }),
     tile('新确认', sub && sub.confirmed, { vs, before: sub && sub.before.confirmed }),
     tile('退订', sub && sub.unsubscribed, { vs, before: sub && sub.before.unsubscribed, lowerIsBetter: true }),
+    tile('新注册账号', acc && acc.new ? acc.new[p] : null, { na: acc && acc.since ? '还没记满' : '拿不到',
+      sub: acc && acc.new && acc.new[p] == null && acc.since ? `看板从 ${acc.since.slice(5)} 起每天记一次账号数` : '' }),
     tile('Agent 调用', ag && ag.calls, { na: '未接入', sub: ag ? `近 ${s.agent.period.days} 天` : '' })))
   const grid = h('div', { class: 'grid wide' })
   if (p === 'today' && v && v.hourly && v.hourly.length) {
@@ -631,7 +635,7 @@ function sectionsCard(t) {
     showEmpty = !showEmpty; draw(); more.textContent = showEmpty ? '收起没人看过的子栏目' : `显示没人看过的 ${hidden} 个子栏目`
   } }) : null
   return card('各栏目', { full: true, src: '按网站页头的栏目分', umami: 'pages',
-    note: '一级栏目是网站页头的六栏，加上首页、订阅与关于页、其他页面；子栏目是下拉菜单里的各项和它们的详情页。英文站是 /en/ 开头的页面，栏目划分和中文站一样。改版前的旧地址（如 /resources/、/wiki/、/library/reports）按它们现在跳转到的栏目算，所以历史数据也按新栏目分。一个访客看了同一栏目的几个子栏目，在一级栏目里只算一次。' },
+    note: '一级栏目是网站页头的六栏，加上首页、账号订阅与关于页（个人主页、订阅、关于、联系、更新日志、隐私政策与用户协议）、其他页面；子栏目是下拉菜单里的各项和它们的详情页。英文站是 /en/ 开头的页面，栏目划分和中文站一样。改版前的旧地址（如 /resources/、/wiki/、/library/reports）按它们现在跳转到的栏目算，所以历史数据也按新栏目分。一个访客看了同一栏目的几个子栏目，在一级栏目里只算一次。' },
   h('div', { class: 'row' }, pick, h('span', { class: 'note', style: 'margin:0', text: siteLine })), holder, more)
 }
 const EVENT_NAMES = {
@@ -898,6 +902,10 @@ function pageOps() {
   grid.append(card('订阅服务', { src: '127.0.0.1:8731' },
     h('p', { text: o.subscribe_service ? `HTTP ${o.subscribe_service.http}` : '查不到' }),
     h('p', { class: o.confirm_failures_24h ? 'err' : 'note', text: o.confirm_failures_24h != null ? `近 24 小时确认信发送失败 ${o.confirm_failures_24h} 次` : `发信失败记录查不到（${err.confirm_failures_24h || ''}）` })))
+  const acc = o.accounts
+  grid.append(card('账号服务', { src: '/account/api/count', note: '登录和注册靠它。每 10 分钟问一次账号总数；账号存在新加坡的 Logto 里，测试站注册的账号也算在内。' },
+    acc ? h('p', { text: `HTTP ${acc.http}；共 ${num(acc.accounts)} 个账号` + (acc.new && acc.new['7d'] != null ? `，近 7 天新增 ${num(acc.new['7d'])}` : '') + `；${ago(acc.at)}查的` })
+      : h('p', { class: 'err', text: `查不到（${err.accounts || ''}）` })))
   grid.append(card('Agent 服务', { src: '127.0.0.1:8732' },
     h('p', { text: o.agent_service ? `HTTP ${o.agent_service.http}` + (o.agent_service.ok != null ? `，ok=${o.agent_service.ok}` : '') + (o.agent_service.usage_log_failures ? `，调用记录写入失败 ${o.agent_service.usage_log_failures} 次` : '') : `查不到（${err.agent_service || ''}）` })))
   const gh = o.github

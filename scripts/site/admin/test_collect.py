@@ -85,9 +85,12 @@ class PageNames(unittest.TestCase):
             "/tutorials/lecture-01/": ("开源与数据", "教程与方法笔记"),
             "/resources/method-factors": ("开源与数据", "教程与方法笔记"),
             "/agent/": ("Agent 接入", "Agent 接入页"),
-            "/subscribe/confirmed": ("订阅、关于与联系", "订阅页面"),
-            "/about": ("订阅、关于与联系", "关于"),
-            "/contact": ("订阅、关于与联系", "投稿与联系"),
+            "/subscribe/confirmed": ("账号、订阅与关于", "订阅页面"),
+            "/about": ("账号、订阅与关于", "关于"),
+            "/contact": ("账号、订阅与关于", "投稿与联系"),
+            "/account/": ("账号、订阅与关于", "个人主页"),
+            "/privacy": ("账号、订阅与关于", "隐私政策与用户协议"),
+            "/terms": ("账号、订阅与关于", "隐私政策与用户协议"),
         }
         for path, (top, part) in cases.items():
             for p in (path, "/en" + path):  # the English site has the same structure under /en/
@@ -707,7 +710,7 @@ class Run(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             cfg = dict(c.DEFAULTS, DATA_DIR=d, UMAMI_PSQL="false", NGINX_LOG=str(Path(d) / "none.log"),
                        SUBSCRIBE_DB=str(Path(d) / "none.db"), SITE_STATS_JSON=str(Path(d) / "none.json"),
-                       SYNC_LOG=str(Path(d) / "none.log"), SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/",
+                       SYNC_LOG=str(Path(d) / "none.log"), SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", ACCOUNT_COUNT="http://127.0.0.1:9/",
                        CERT_HOSTS="", GITHUB_EVERY_MINUTES="100000")
             state = {"github_at": NOW.isoformat(), "github": {"stars": 1, "workflows": []}}
             Path(d, "state.json").write_text(json.dumps(state))
@@ -721,12 +724,32 @@ class Run(unittest.TestCase):
             self.assertEqual(levels["library"], "unknown")
             self.assertEqual(oct(os.stat(Path(d, "snapshot.json")).st_mode & 0o777), "0o600")
 
+    def test_accounts_counted_every_10_minutes_and_new_ones_by_day(self):
+        from unittest import mock
+        cfg = dict(c.DEFAULTS)
+        answers = iter([(200, b'{"accounts": 7}'), (200, b'{"accounts": 9}'), (502, b"")])
+        state = {"accounts_days": {"2026-12-17": 5, "2026-12-11": 2}}
+        with mock.patch.object(c, "http_get", side_effect=lambda *a, **k: next(answers)) as get:
+            out = c.update_accounts(cfg, state, NOW)
+            self.assertEqual((out["accounts"], out["new"]), (7, {"today": 2, "7d": 5, "30d": None}))
+            c.update_accounts(cfg, state, NOW + timedelta(minutes=5))  # asked at most every 10 minutes
+            self.assertEqual(get.call_count, 1)
+            out = c.update_accounts(cfg, state, NOW + timedelta(minutes=10))
+            self.assertEqual((out["accounts"], state["accounts_days"]["2026-12-18"]), (9, 9))
+            out = c.update_accounts(cfg, state, NOW + timedelta(minutes=20))  # the service is down
+        self.assertEqual((out["http"], out["accounts"]), (502, 9))  # the last count, and a red light
+        self.assertEqual(state["accounts_since"], "2026-12-18")
+        light = next(l for l in c.lights({"ops": {"accounts": out}}, NOW) if l["key"] == "accounts")
+        self.assertEqual(light["level"], "bad")
+        ok = next(l for l in c.lights({"ops": {"accounts": dict(out, http=200)}}, NOW) if l["key"] == "accounts")
+        self.assertEqual(ok["level"], "ok")
+
     def test_last_good_part_is_kept_when_a_source_fails(self):
         with tempfile.TemporaryDirectory() as d:
             prev = {"subscribe": {"counts": {"pending": 1}}, "sources": {"subscribe": {"at": "2026-12-18T05:00:00+00:00", "error": None}}}
             Path(d, "snapshot.json").write_text(json.dumps(prev))
             cfg = dict(c.DEFAULTS, DATA_DIR=d, UMAMI_PSQL="false", NGINX_LOG=str(Path(d) / "x"), SUBSCRIBE_DB=str(Path(d) / "none.db"),
-                       SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", CERT_HOSTS="",
+                       SUBSCRIBE_HEALTH="http://127.0.0.1:9/", AGENT_HEALTH="http://127.0.0.1:9/", ACCOUNT_COUNT="http://127.0.0.1:9/", CERT_HOSTS="",
                        GITHUB_EVERY_MINUTES="100000")
             Path(d, "state.json").write_text(json.dumps({"github_at": NOW.isoformat(), "github": {"workflows": []}}))
             snap = c.run(cfg, NOW)

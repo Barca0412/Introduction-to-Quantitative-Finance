@@ -71,6 +71,10 @@ DEFAULTS: Dict[str, str] = {
     "SYNC_LOG": str(HOME / "iqf-library-sync" / "sync.log"),
     "AGENT_REPORT": "",  # e.g. /var/lib/finpaperradar/report/30d.json, exported by the admin (README)
     "AGENT_HEALTH": "http://127.0.0.1:8732/healthz",
+    # the account service (agent/account.mjs, on the login server in Singapore) answers how many accounts
+    # there are, publicly, through the site's nginx; it caches the number for 10 minutes itself
+    "ACCOUNT_COUNT": "https://quant.hfthnu.com/account/api/count",
+    "ACCOUNT_EVERY_MINUTES": "10",
     "GITHUB_REPO": "Barca0412/Introduction-to-Quantitative-Finance",
     "GITHUB_EVERY_MINUTES": "30",
     "CERT_HOSTS": "quant.hfthnu.com,analysis.hfthnu.com",
@@ -209,7 +213,9 @@ SITE_SECTIONS: List[Tuple[str, List[str]]] = [
     ("全景图", ["全景图"]),
     ("开源与数据", ["开源与数据总览", "开源项目", "复现代码页", "教程与方法笔记"]),
     ("Agent 接入", ["Agent 接入页"]),
-    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系", "更新日志"]),
+    # the sign-in (12-29) put the reader's personal page behind the header's account button; the
+    # privacy policy and terms of use came with it, linked from the sign-in form and the footer
+    ("账号、订阅与关于", ["个人主页", "订阅页面", "关于", "投稿与联系", "更新日志", "隐私政策与用户协议"]),
     ("其他页面", ["其他页面"]),
 ]
 TOP_OF: Dict[str, str] = {sub: top for top, subs in SITE_SECTIONS for sub in subs}
@@ -267,6 +273,9 @@ SECTIONS: List[Tuple[str, str]] = [
     ("/about", "关于"),
     ("/contact", "投稿与联系"),
     ("/changelog", "更新日志"),
+    ("/account", "个人主页"),                # the signed-in reader's page: /account/ (sections as ?tab=…)
+    ("/privacy", "隐私政策与用户协议"),
+    ("/terms", "隐私政策与用户协议"),
 ]
 # Old addresses whose whole page moved to another part than their prefix says (exact matches, checked
 # first): /resources/ and /wiki/ were the open-source list before it joined the library (routes.mjs).
@@ -1892,6 +1901,7 @@ def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
     attempt("subscribe_service", subscribe_health)
     attempt("confirm_failures_24h", lambda: confirm_failures(cfg))
     attempt("agent_service", agent_health)
+    attempt("accounts", lambda: update_accounts(cfg, state, now))
 
     gh_at = parse_time(state.get("github_at"))
     if not gh_at or now - gh_at >= timedelta(minutes=int(cfg["GITHUB_EVERY_MINUTES"])) or "github" not in state:
@@ -1908,6 +1918,47 @@ def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
         errors["github"] = state["github_error"]
     ops["errors"] = errors
     return ops
+
+
+# ---------------------------------------------------------------- accounts
+
+
+def update_accounts(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
+    """The number of accounts (site sign-in, 12-29), asked every ACCOUNT_EVERY_MINUTES, and the new ones
+    today and in the last 7 and 30 days. The number of each Beijing day is kept in state["accounts_days"]
+    (day -> the last count seen that day): new accounts = now minus the count at the end of the day before
+    the period, unknown (None) until the dashboard has a count from that day."""
+    today = now.astimezone(BEIJING).date()
+    days = state.setdefault("accounts_days", {})
+    last = state.get("accounts_last") or {}
+    at = parse_time(last.get("at"))
+    if not at or now - at >= timedelta(minutes=int(cfg["ACCOUNT_EVERY_MINUTES"])):
+        code, body = http_get(cfg["ACCOUNT_COUNT"], timeout=8)
+        n = None
+        if code == 200:
+            try:
+                n = int(json.loads(body)["accounts"])
+            except (ValueError, KeyError, TypeError):
+                pass
+        last = {"at": iso(now), "http": code, "accounts": n}
+        state["accounts_last"] = last
+        if n is not None:
+            days[today.isoformat()] = n
+            state.setdefault("accounts_since", today.isoformat())
+    oldest = (today - timedelta(days=int(cfg["KEEP_DAYS"]))).isoformat()
+    for d in [d for d in days if d < oldest]:
+        del days[d]
+    current = last.get("accounts")
+    if current is None and days:  # the service did not answer this time: the last count we have
+        current = days[max(days)]
+
+    def new_since(n: int) -> Optional[int]:
+        base = days.get((today - timedelta(days=n)).isoformat())
+        return None if current is None or base is None else current - base
+
+    return {"http": last.get("http"), "at": last.get("at"), "accounts": current,
+            "new": {"today": new_since(1), "7d": new_since(7), "30d": new_since(30)},
+            "since": state.get("accounts_since")}
 
 
 # ---------------------------------------------------------------- status lights
@@ -1950,6 +2001,14 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
         add("updates", "数据更新与部署", "bad", "最近一次失败：" + "、".join(w["name"] for w in failed[:3]))
     else:
         add("updates", "数据更新与部署", "ok", "最近几次都成功")
+
+    acc = ops.get("accounts")
+    if acc is None:
+        add("accounts", "登录与注册", "unknown", "查不到：" + errs.get("accounts", ""))
+    elif acc.get("http") != 200:
+        add("accounts", "登录与注册", "bad", f"账号服务没有正常回应（HTTP {acc.get('http')}），读者可能登录不了、注册不了")
+    else:
+        add("accounts", "登录与注册", "ok", f"账号服务在线；共 {acc['accounts']} 个账号")
 
     certs = ops.get("certs")
     if not certs:

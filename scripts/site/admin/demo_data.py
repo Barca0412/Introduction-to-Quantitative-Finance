@@ -417,7 +417,7 @@ def main() -> None:
         f"DATA_DIR={out / 'data'}", f"UMAMI_PSQL={args.psql}", f"NGINX_LOG={out / 'access.log'}",
         f"SUBSCRIBE_DB={out / 'subscribers.db'}", f"SUBSCRIBE_DIR={Path(__file__).resolve().parent.parent / 'subscribe'}",
         f"WEEKLY_DIR={out / 'weekly-mail'}", f"SITE_STATS_JSON={out / 'site-stats.json'}", f"SYNC_LOG={out / 'sync.log'}",
-        "SUBSCRIBE_HEALTH=http://127.0.0.1:9/none", "AGENT_HEALTH=http://127.0.0.1:9/none", "SUBSCRIBE_UNIT=iqf-subscribe-demo",
+        "SUBSCRIBE_HEALTH=http://127.0.0.1:9/none", "AGENT_HEALTH=http://127.0.0.1:9/none", "ACCOUNT_COUNT=http://127.0.0.1:9/none", "SUBSCRIBE_UNIT=iqf-subscribe-demo",
         *([f"AGENT_REPORT={out / 'agent-report.json'}"] if has_agent else []),
         "DEMO=1", ""]))
     print(f"wrote {out}; load umami.sql with: psql ... -f {out / 'umami.sql'}")
