@@ -4,14 +4,17 @@
 // Built at build time from data/news/site.json; the page is complete without JavaScript
 // (the day and kind filters only hide stories).
 import { computed, onMounted, ref } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { requireLogin, gateLink, signedIn } from '../../auth.js'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import { useData } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { openSubscribe } from '../../subscribe.js'
 import { data as allNews } from '../../news.data.js'
 import NewsDash from './NewsDash.vue'
 import NewsRow from './NewsRow.vue'
-import RssCard from './RssCard.vue'
-import { NEWS_KINDS, kindName, newsFeedPath, newsRange, newsWeekNo } from './newsText.mjs'
+import { NEWS_KINDS, kindName, newsRange, newsWeekNo } from './newsText.mjs'
 import { data as soonDeadlines } from '../../eventsSoon.data.js'
 import { moments, startDay, upcoming, countdown } from '../events/events.mjs'
 import './news.css'
@@ -22,7 +25,6 @@ const { t, link, code, fmt } = useI18n()
 const index = computed(() => allNews[code.value] || allNews.zh || { days: [], weeks: [], groups: [] })
 const week = computed(() => (props.list ? index.value.current : params.value?.news) || null)
 const weekHref = (id) => link(`/news/${id}/`)
-const feed = computed(() => withBase(newsFeedPath(code.value)))
 // The English radar has a page per week; otherwise the paper list filtered to that week.
 const radarHref = (w) => (code.value !== 'zh' && w.radar ? link(`/arxiv/weekly/${w.id}/`) : `${link('/arxiv/papers')}?range=week&date=${w.from}`)
 
@@ -34,6 +36,11 @@ const days = computed(() => index.value.days
   .filter((d) => !day.value || d.day === day.value)
   .map((d) => ({ ...d, events: d.events.filter((e) => !kind.value || e.kind === kind.value) }))
   .filter((d) => d.events.length))
+// 12-28 用户定：筛选要登录；整周的页面读到「本周要闻」为止，往下要登录
+const pickKind = (k) => requireLogin('newsFilter', () => { kind.value = k })
+const pickDay = (d) => requireLogin('newsFilter', () => { day.value = d })
+const root = ref(null)
+const weekCut = () => beforeElement(root.value, root.value?.querySelector('.nw-block[data-kind], .nw-more'))
 const shownCount = computed(() => days.value.reduce((n, d) => n + d.events.length, 0))
 
 // 首屏左下角「最近截稿」（12-23）：接下来三个官方截稿，倒计时按当前时间算（静态 HTML 先按构建时间）
@@ -47,8 +54,9 @@ const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, no
 </script>
 
 <template>
-  <div class="page news">
-    <nav v-if="!props.list && week" class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><span>{{ t('news.issueCrumb', { n: newsWeekNo(week).no }) }}</span></nav>
+  <div ref="root" class="page news">
+    <LoginCut v-if="!props.list && week" :target="root" :cut="weekCut" :title="t('auth.promptTitle_newsWeek')" :lead="t('auth.prompt_newsWeek')" />
+    <BackLink v-if="!props.list && week" :to="link('/news/')" />
 
     <!-- head: title, lead and actions on the left; this week at a glance on the right -->
     <section class="nw-hero">
@@ -64,8 +72,7 @@ const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, no
         </template>
         <div class="nw-actions">
           <button type="button" class="btn btn-accent" @click="openSubscribe('news')">{{ t('news.subscribe') }}</button>
-          <RssCard :feed="feed" />
-          <a class="text-link" :href="props.list ? '#issues' : link('/news/')">{{ props.list ? t('news.issuesLink') : t('news.allIssues') }}</a>
+          <a v-if="!props.list" class="text-link" :href="link('/news/')">{{ t('news.allIssues') }}</a>
         </div>
         <section v-if="props.list && deadlines.length" class="nw-deadlines" aria-labelledby="nw-dl">
           <h2 id="nw-dl"><span>{{ t('news.deadlinesTitle') }}</span><a :href="link('/events/')">{{ t('news.deadlinesAll') }} →</a></h2>
@@ -93,13 +100,13 @@ const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, no
       <p v-if="!index.days.length" class="nw-empty">{{ t('news.empty') }}</p>
       <template v-else>
         <div v-if="kinds.length > 1" class="nw-chips" role="group" :aria-label="t('news.filterLabel')">
-          <button type="button" :aria-pressed="!kind" @click="kind = ''">{{ t('news.all') }}</button>
-          <button v-for="k in kinds" :key="k" type="button" :data-kind="k" :aria-pressed="kind === k" @click="kind = kind === k ? '' : k"><i aria-hidden="true"></i>{{ kindName(code, k) }}</button>
+          <button type="button" :aria-pressed="!kind" @click="pickKind('')">{{ t('news.all') }}</button>
+          <button v-for="k in kinds" :key="k" type="button" :data-kind="k" :aria-pressed="kind === k" @click="pickKind(kind === k ? '' : k)"><i aria-hidden="true"></i>{{ kindName(code, k) }}</button>
         </div>
         <div class="nw-latest">
           <div class="nw-daytabs" role="group" :aria-label="t('news.dayTabsLabel')">
-            <button type="button" :aria-pressed="!day" @click="day = ''"><b>{{ t('news.allDays') }}</b><small>{{ index.count }}</small></button>
-            <button v-for="d in index.days" :key="d.day" type="button" :aria-pressed="day === d.day" @click="day = day === d.day ? '' : d.day"><b>{{ d.short }}</b><span>{{ d.weekday }}</span><small>{{ d.events.length }}</small></button>
+            <button type="button" :aria-pressed="!day" @click="pickDay('')"><b>{{ t('news.allDays') }}</b><small>{{ index.count }}</small></button>
+            <button v-for="d in index.days" :key="d.day" type="button" :aria-pressed="day === d.day" @click="pickDay(day === d.day ? '' : d.day)"><b>{{ d.short }}</b><span>{{ d.weekday }}</span><small>{{ d.events.length }}</small></button>
           </div>
           <div class="nw-list">
             <p v-if="!days.length" class="nw-empty">{{ t('news.emptyKind') }}</p>
@@ -126,11 +133,11 @@ const deadlines = computed(() => soonDeadlines.rows.filter((r) => upcoming(r, no
       <div class="nw-panel">
         <h2>{{ props.list ? t('news.issues') : t('news.allIssues') }}</h2>
         <nav v-if="!props.list && week" class="nw-pager" :aria-label="t('news.issues')">
-          <a v-if="week.older" :href="weekHref(week.older)"><small>{{ t('news.older') }}</small></a>
-          <a v-if="week.newer" :href="weekHref(week.newer)"><small>{{ t('news.newer') }}</small></a>
+          <a v-if="week.older" :href="weekHref(week.older)" :class="{ 'vp-raw': !signedIn }" @click="gateLink('newsWeek', $event)"><small>{{ t('news.older') }}</small></a>
+          <a v-if="week.newer" :href="weekHref(week.newer)" :class="{ 'vp-raw': !signedIn }" @click="gateLink('newsWeek', $event)"><small>{{ t('news.newer') }}</small></a>
         </nav>
         <ul class="nw-issues">
-          <li v-for="w in index.weeks.slice(0, 8)" :key="w.id"><a :href="weekHref(w.id)" :aria-current="!props.list && week && w.id === week.id ? 'page' : undefined"><b>{{ t('news.issueCrumb', { n: newsWeekNo(w).no }) }}</b><span>{{ w.range }}</span><small>{{ t('news.issueCount', { n: w.events }) }}<template v-if="w.current"> · {{ t('news.inProgress') }}</template></small></a></li>
+          <li v-for="w in index.weeks.slice(0, 8)" :key="w.id"><a :href="weekHref(w.id)" :class="{ 'vp-raw': !signedIn }" @click="gateLink('newsWeek', $event)" :aria-current="!props.list && week && w.id === week.id ? 'page' : undefined"><b>{{ t('news.issueCrumb', { n: newsWeekNo(w).no }) }}</b><span>{{ w.range }}</span><small>{{ t('news.issueCount', { n: w.events }) }}<template v-if="w.current"> · {{ t('news.inProgress') }}</template></small></a></li>
         </ul>
       </div>
       <div class="nw-panel">

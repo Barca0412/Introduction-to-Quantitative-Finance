@@ -1,0 +1,854 @@
+// Sign-in for the website itself: a reader types an e-mail address and a code into a form on
+// the page they are reading, and is signed in to the same account their AI tools use.
+//
+// The login service (Logto) signs AI clients in on a page of its own. A form inside the site's
+// pages cannot use that page, so this small service stands between the two:
+//
+//   POST /account/api/code      { email }                 the login service mails a code
+//   POST /account/api/verify    { email, code }           the login service checks it; a known
+//                                                         account is signed in, a new address
+//                                                         gets a ticket to finish signing up
+//   POST /account/api/signup    { ticket, accept, role?, affiliation? }   makes the account
+//   POST /account/api/password-login  { email, password }   for readers who set a password; the
+//                                                         same answer for a wrong password, an unknown
+//                                                         address and an account with no password
+//   GET  /account/api/password                            { set }: whether the signed-in reader has one
+//   POST /account/api/password  { code, password }        sets or changes it; the code is one mailed by
+//                                                         POST /code to the reader's own address
+//   GET  /account/api/me                                  who the cookie says is signed in
+//   POST /account/api/profile   { name, role, affiliation }
+//   POST /account/api/logout
+//   GET  /account/api/settings                            what the reader chose on their personal page
+//   POST /account/api/settings  { topics, follows, reading, feeds, skills, language,
+//                                 purposes, purpose_detail, purpose_note, overview, setup_nudge }   any of them
+//   GET  /account/api/requests                            what the signed-in reader asked us to build, newest first
+//   POST /account/api/requests  { text, kind, ref }       a new request
+//   POST /account/api/requests/update    { id, text, kind, ref }   only while it is still 'received'
+//   POST /account/api/requests/withdraw  { id }           only while it is still 'received'; the record is deleted
+//   GET  /account/api/count                               public: { accounts }, how many accounts there are; the
+//                                                         home page adds it to the number of digest subscribers
+//   GET  /account/api/requests/live                       public: names and dates of skills built from requests,
+//                                                         never who asked or what they wrote
+//   GET  /account/api/points                              the signed-in reader's MCP points: { balance, granted, spent, calls }.
+//                                                         Read only: the MCP service (points.mjs) keeps the ledger
+//   GET  /account/api/keys                                the public key that checks a session
+//
+// Codes are made, mailed, checked and expired by the login service; accounts live only there.
+// What this service adds is the session: a signed token in an HttpOnly cookie. Other services
+// (the MCP endpoint, later the file gate) check it with the public key and never ask here.
+//
+// Like register.mjs it holds the login service's management secret, so it runs on the login
+// service's server, apart from the MCP endpoint.
+//
+// Settings (environment, read from the service's EnvironmentFile):
+//   FPR_AUTH_ISSUER             https://auth.hfthnu.com/oidc                         required
+//   FPR_LOGTO_ENDPOINT          where to reach the login service; default: the issuer without /oidc
+//   FPR_LOGTO_M2M_ID, _SECRET   the machine-to-machine app (the one register.mjs uses)   required to sign anyone in
+//   FPR_LOGTO_M2M_RESOURCE      default https://default.logto.app/api
+//   FPR_ACCOUNT_URL             the public address of this service, e.g. https://quant.hfthnu.com/account   required
+//   FPR_ACCOUNT_STATE_DIR       where the session key is kept                            required
+//   FPR_ACCOUNT_ORIGINS         other origins whose pages may call (comma-separated); pages on
+//                               FPR_ACCOUNT_URL's own origin always may
+//   FPR_ACCOUNT_COOKIE_DOMAIN   e.g. hfthnu.com, when the site and this service are on different hosts
+//   FPR_ACCOUNT_SESSION_DAYS    how long a sign-in lasts; default 30
+//   FPR_ACCOUNT_MAILS_PER_DAY   codes mailed in a day, in all; default 300 (the mailbox has a limit of its own)
+//   FPR_ACCOUNT_POINTS_DIR      the MCP service's state directory (where points.mjs keeps points.json), when it is on
+//                               this machine: this service only reads the file and needs read access to it
+//   FPR_ACCOUNT_POINTS_URL      otherwise the MCP service's own balance address, e.g. http://127.0.0.1:8732/api/v1/account:
+//                               the reader's session cookie is passed on and that service answers. Neither set: the page
+//                               says the balance cannot be read
+//   FPR_POINTS_GRANT            what a new account is given (the same setting the MCP service reads); default 1000
+//   FPR_ACCOUNT_REQUESTS_FILE   where readers' requests are kept; default requests.json in FPR_ACCOUNT_STATE_DIR.
+//                               Only this service writes it. To answer a request, edit its record there by hand
+//                               (status, reply, reason, skill_ids, skill_name, live_url): the file is read on every call.
+//
+// Passwords are optional (12-28): sign-up stays code-only, a reader may add one on the personal page.
+// Logto's own password check has no rate limit of its own, so this service counts tries.
+import http from 'node:http'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { createHmac, randomBytes } from 'node:crypto'
+import { dirname, join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint } from 'jose'
+import { isEntry } from './entry.mjs'
+import { packs as PACKS, skills as SKILLS } from './reader-skills.mjs'
+import { pointsConfig } from './points.mjs'
+
+const MAX_BODY = 8 * 1024
+const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
+export const COOKIE = 'iqf_session'
+export const SESSION_AUDIENCE = 'iqf-site'
+const SIGNUP_AUDIENCE = 'iqf-signup'
+// 'industry' is the old name of finance + tech (before 12-29); accounts that hold it keep it.
+export const ROLES = ['student', 'faculty', 'finance', 'tech', 'public', 'other', 'industry']
+export const PASSWORD_MIN = 8, PASSWORD_MAX = 128
+const EMAIL = /^[^\s@"(),:;<>[\\\]]{1,64}@[^\s@"(),:;<>[\\\]]{1,180}\.[^\s@"(),.:;<>[\\\]]{2,}$/
+
+const list = value => String(value || '').split(',').map(s => s.trim()).filter(Boolean)
+
+export function accountConfig(env = process.env) {
+  const issuer = String(env.FPR_AUTH_ISSUER || '').replace(/\/$/, '')
+  if (!issuer) throw new Error('FPR_AUTH_ISSUER is required (e.g. https://auth.hfthnu.com/oidc)')
+  const url = String(env.FPR_ACCOUNT_URL || '').replace(/\/$/, '')
+  if (!url) throw new Error('FPR_ACCOUNT_URL is required: the public address of this service (e.g. https://quant.hfthnu.com/account)')
+  const number = (name, fallback) => {
+    const n = env[name] === undefined || env[name] === '' ? fallback : Number(env[name])
+    if (!Number.isInteger(n) || n < 1) throw new Error(name + ' must be a whole number above zero')
+    return n
+  }
+  return {
+    issuer, url,
+    endpoint: String(env.FPR_LOGTO_ENDPOINT || issuer.replace(/\/oidc$/, '')).replace(/\/$/, ''),
+    management: env.FPR_LOGTO_M2M_ID && env.FPR_LOGTO_M2M_SECRET
+      ? { id: env.FPR_LOGTO_M2M_ID, secret: env.FPR_LOGTO_M2M_SECRET, resource: env.FPR_LOGTO_M2M_RESOURCE || 'https://default.logto.app/api' } : null,
+    stateDir: env.FPR_ACCOUNT_STATE_DIR || '',
+    pointsDir: env.FPR_ACCOUNT_POINTS_DIR || '', pointsUrl: env.FPR_ACCOUNT_POINTS_URL || '', pointsGrant: pointsConfig(env).grant,
+    requestsFile: env.FPR_ACCOUNT_REQUESTS_FILE || (env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'requests.json') : ''),
+    origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
+    cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
+    feishu: { url: String(env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() },
+    sessionDays: number('FPR_ACCOUNT_SESSION_DAYS', 30),
+    mailsPerDay: number('FPR_ACCOUNT_MAILS_PER_DAY', 300),
+  }
+}
+
+/** What the page is told when a request is refused: a short code it turns into words, and how long to wait. */
+export class AccountError extends Error {
+  constructor(status, error, extra = {}) { super(error); this.status = status; this.error = error; this.extra = extra }
+}
+
+/** An address as it is kept: trimmed and in lower case. Throws when it is not an address. */
+export function cleanEmail(value) {
+  const email = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  if (!email || email.length > 128 || !EMAIL.test(email)) throw new AccountError(400, 'email_invalid')
+  return email
+}
+
+/** The profile fields a reader may set, checked. Missing ones are left out. */
+export function cleanProfile(body, { required = false } = {}) {
+  const out = {}
+  if (body.role !== undefined || required) {
+    if (!ROLES.includes(body.role)) throw new AccountError(400, 'profile_invalid', { field: 'role' })
+    out.role = body.role
+  }
+  if (body.affiliation !== undefined || required) {
+    const text = typeof body.affiliation === 'string' ? body.affiliation.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim() : ''
+    if (!text || text.length > 100) throw new AccountError(400, 'profile_invalid', { field: 'affiliation' })
+    out.affiliation = text
+  }
+  if (body.name !== undefined) {
+    const text = typeof body.name === 'string' ? body.name.replace(/[\p{Cc}\p{Cf}<>]/gu, ' ').replace(/\s+/g, ' ').trim() : ''
+    if (!text || text.length > 60) throw new AccountError(400, 'profile_invalid', { field: 'name' })
+    out.name = text
+  }
+  return out
+}
+
+// What the personal page (/account/) may keep, under customData.site. Each field is checked and
+// replaced whole; fields the page does not send are left as they were.
+const SITE_LIMITS = { topics: 9, follows: 100, reading: 200, feeds: 30, skills: 30 }
+const PICK = /^(?:d:[a-z0-9][a-z0-9-]{0,40}(?:\|t:[a-z0-9][a-z0-9-]{0,40})?|t:[a-z0-9][a-z0-9-]{0,40})$/   // a row, a column or a cell of the topic table
+const ID = /^[A-Za-z0-9._:-]{1,80}$/
+const plain = (value, limit) => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, limit) : ''
+const bad = field => new AccountError(400, 'settings_invalid', { field })
+function ids(value, limit, field, shape = ID) {
+  if (!Array.isArray(value) || value.length > limit || !value.every(v => typeof v === 'string' && shape.test(v))) throw bad(field)
+  return [...new Set(value)]
+}
+const SKILL_IDS = new Set(SKILLS.map(s => s.id))
+export const PURPOSES = [...PACKS.slice(1).map(pack => pack.id), 'learning']   // the skill packs' ids, and one for learners
+const QUESTION = /^[a-z][a-z_]{0,23}$/, OPTION = /^[a-z0-9][a-z0-9-]{0,39}$/
+const OVERVIEW_BLOCKS = ['updates', 'deadlines', 'saved', 'news', 'skills']
+const SITE_FIELDS = {
+  topics: v => ids(v, SITE_LIMITS.topics, 'topics', PICK),
+  follows(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('follows')
+    return { journals: ids(v.journals ?? [], SITE_LIMITS.follows, 'follows'), events: ids(v.events ?? [], SITE_LIMITS.follows, 'follows') }
+  },
+  reading(v) {
+    if (!Array.isArray(v)) throw bad('reading')
+    return v.slice(0, SITE_LIMITS.reading).map(item => {
+      const href = plain(item?.href, 300)
+      if (!href.startsWith('/') || href.startsWith('//')) throw bad('reading')   // pages on this site only
+      return { href, title: plain(item.title, 300) || href, ...(Number.isFinite(item.at) && { at: Math.trunc(item.at) }) }
+    })
+  },
+  feeds: v => ids(v, SITE_LIMITS.feeds, 'feeds'),
+  skills(v) {   // the same list the site and the MCP prompts use (reader-skills.mjs)
+    const picked = ids(v, SITE_LIMITS.skills, 'skills')
+    if (!picked.every(id => SKILL_IDS.has(id))) throw bad('skills')
+    return picked
+  },
+  language(v) { if (v !== 'zh' && v !== 'en') throw bad('language'); return v },
+  // What the reader uses the site for, asked once after the first sign-in. No field: not asked yet; []: asked, nothing chosen.
+  purposes(v) {
+    const picked = ids(v, PURPOSES.length, 'purposes')
+    if (!picked.every(id => PURPOSES.includes(id))) throw bad('purposes')
+    return picked
+  },
+  // The finer questions under each purpose: { quant: { asset: ['options', 'other'], asset_other: '外汇' } }.
+  purpose_detail(v) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('purpose_detail')
+    const out = {}
+    for (const [purpose, answers] of Object.entries(v)) {
+      if (!PURPOSES.includes(purpose) || !answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length > 12) throw bad('purpose_detail')
+      const group = {}
+      for (const [question, answer] of Object.entries(answers)) {
+        if (!QUESTION.test(question)) throw bad('purpose_detail')
+        if (question.endsWith('_other')) {
+          if (typeof answer !== 'string') throw bad('purpose_detail')
+          const text = plain(answer, 30)
+          if (text) group[question] = text
+        } else group[question] = ids(answer, 12, 'purpose_detail', OPTION)
+      }
+      out[purpose] = group
+    }
+    return out
+  },
+  purpose_note(v) { if (typeof v !== 'string') throw bad('purpose_note'); return plain(v, 100) },
+  // The blocks the reader keeps on the overview of the personal page, in the page's own order. No field: the page's default.
+  overview(v) {
+    const picked = ids(v, OVERVIEW_BLOCKS.length, 'overview')
+    if (!picked.every(id => OVERVIEW_BLOCKS.includes(id))) throw bad('overview')
+    return picked
+  },
+  // Which of those blocks sit in the wide left column; the others are in the narrow right one.
+  // When the overview next reminds the reader to look over the areas and digest sections that were set for them:
+  // a date ('+' after it once they have put it off before), or 'done' once they have changed either themselves.
+  setup_nudge(v) {
+    if (v !== 'done' && !(typeof v === 'string' && /^\d{4}-\d{2}-\d{2}\+?$/.test(v))) throw bad('setup_nudge')
+    return v
+  },
+  overview_left(v) {
+    const picked = ids(v, OVERVIEW_BLOCKS.length, 'overview_left')
+    if (!picked.every(id => OVERVIEW_BLOCKS.includes(id))) throw bad('overview_left')
+    return picked
+  },
+}
+
+/** The settings a page sent, checked; unknown fields are refused so a typo is not silently dropped. */
+export function cleanSettings(body) {
+  const out = {}
+  for (const [name, value] of Object.entries(body)) {
+    if (!SITE_FIELDS[name]) throw bad(name)
+    out[name] = SITE_FIELDS[name](value)
+  }
+  return out
+}
+const siteOf = user => (user?.customData?.site && typeof user.customData.site === 'object' && !Array.isArray(user.customData.site)) ? user.customData.site : {}
+
+/** What the page gets to know about an account. */
+const viewOf = user => ({
+  id: user.id, email: user.primaryEmail || null, name: user.name || null,
+  role: ROLES.includes(user.customData?.role) ? user.customData.role : null,
+  affiliation: typeof user.customData?.affiliation === 'string' ? user.customData.affiliation : null,
+})
+
+/**
+ * The one place that knows the login service is Logto: codes and accounts through its
+ * management API. Replacing the login service means replacing this function.
+ */
+export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() } = {}) {
+  let token = null
+  async function managementToken() {
+    if (token && token.expires > now() + 60_000) return token.value
+    const m = config.management
+    const response = await get(config.endpoint + '/oidc/token', { method: 'POST', signal: AbortSignal.timeout(10_000),
+      headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: 'Basic ' + Buffer.from(m.id + ':' + m.secret).toString('base64') },
+      body: new URLSearchParams({ grant_type: 'client_credentials', resource: m.resource, scope: 'all' }) })
+    if (!response.ok) throw new Error('login service token: HTTP ' + response.status)
+    const body = await response.json()
+    token = { value: body.access_token, expires: now() + (body.expires_in || 600) * 1000 }
+    return token.value
+  }
+  async function api(path, { method = 'GET', body } = {}) {
+    const response = await get(config.endpoint + '/api' + path, { method, signal: AbortSignal.timeout(15_000),
+      headers: { authorization: 'Bearer ' + await managementToken(), ...(body && { 'content-type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }) })
+    if (response.status === 401) token = null
+    return response
+  }
+  const failed = async (what, response) => new Error('login service ' + what + ': HTTP ' + response.status + ' ' + (await response.text().catch(() => '')).slice(0, 300))
+
+  const users = {
+    /** Mails a code to the address. 'limited' when the login service says it has sent too many. */
+    async sendCode(email) {
+      const response = await api('/verification-codes', { method: 'POST', body: { email } })
+      if (response.status === 429) return 'limited'
+      if (!response.ok) throw await failed('refused to send a code', response)
+      return 'sent'
+    },
+    /** 'ok', 'expired' or 'wrong'. */
+    async checkCode(email, code) {
+      const response = await api('/verification-codes/verify', { method: 'POST', body: { email, verificationCode: code } })
+      if (response.ok) return 'ok'
+      if (response.status !== 400) throw await failed('could not check a code', response)
+      const reason = await response.json().then(b => String(b?.code || ''), () => '')
+      return /expired/.test(reason) ? 'expired' : 'wrong'
+    },
+    /** 'ok' or 'wrong'. An account without a password answers 'wrong' too. */
+    async checkPassword(id, password) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/password/verify', { method: 'POST', body: { password } })
+      if (response.ok) return 'ok'
+      if ([400, 404, 422].includes(response.status)) return 'wrong'
+      throw await failed('could not check a password', response)
+    },
+    async hasPassword(id) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/has-password')
+      if (response.status === 404) return false
+      if (!response.ok) throw await failed('has-password', response)
+      return Boolean((await response.json())?.hasPassword)
+    },
+    /** 'ok', or 'weak' when the login service's password policy refuses it. Setting a password through the management API skips the policy, so this comes first. */
+    async passwordPolicy(id, password) {
+      const check = await api('/sign-in-exp/default/check-password', { method: 'POST', body: { password, userId: id } })
+      if (check.status === 400 || check.status === 422) return 'weak'
+      if (!check.ok) throw await failed('could not check the password policy', check)
+      return (await check.json().catch(() => ({})))?.result === false ? 'weak' : 'ok'
+    },
+    /** 'ok', or 'weak' if the login service refuses it after all. */
+    async setPassword(id, password) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/password', { method: 'PATCH', body: { password } })
+      if (response.status === 400 || response.status === 422) return 'weak'
+      if (!response.ok) throw await failed('refused the password', response)
+      return 'ok'
+    },
+    async findByEmail(email) {
+      const response = await api('/users?' + new URLSearchParams({ 'search.primaryEmail': email, 'mode.primaryEmail': 'exact', page_size: '5' }))
+      if (!response.ok) throw await failed('user search', response)
+      const found = await response.json()
+      return (Array.isArray(found) ? found : []).find(u => String(u.primaryEmail || '').toLowerCase() === email) || null
+    },
+    async get(id) {
+      const response = await api('/users/' + encodeURIComponent(id))
+      if (response.status === 404) return null
+      if (!response.ok) throw await failed('user', response)
+      return response.json()
+    },
+    /** A new account for a verified address. Someone signing up twice at once gets the account that exists. */
+    async create({ email, role, affiliation, acceptedAt }) {
+      const response = await api('/users', { method: 'POST', body: { primaryEmail: email, customData: { ...(role && { role }), ...(affiliation && { affiliation }), terms_accepted_at: acceptedAt, signed_up_on: 'site' } } })
+      if (response.status === 422) { const existing = await users.findByEmail(email); if (existing) return existing }
+      if (!response.ok) throw await failed('refused the new account', response)
+      return response.json()
+    },
+    async update(id, { name, role, affiliation }) {
+      if (name !== undefined) {
+        const response = await api('/users/' + encodeURIComponent(id), { method: 'PATCH', body: { name } })
+        if (!response.ok) throw await failed('refused the name', response)
+      }
+      if (role !== undefined || affiliation !== undefined) {
+        const response = await api('/users/' + encodeURIComponent(id) + '/custom-data', { method: 'PATCH',
+          body: { customData: { ...(role !== undefined && { role }), ...(affiliation !== undefined && { affiliation }) } } })
+        if (!response.ok) throw await failed('refused the profile', response)
+      }
+      return users.get(id)
+    },
+    /** How many accounts there are. Logto reports the total of a list in a header. */
+    async count() {
+      const response = await api('/users?page_size=1')
+      if (!response.ok) throw await failed('user count', response)
+      const total = Number(response.headers.get('total-number'))
+      if (!Number.isSafeInteger(total) || total < 0) throw new Error('login service user count: no Total-Number header')
+      return total
+    },
+    /** The personal page's settings, replaced as a whole (Logto merges customData one level deep). */
+    async setSite(id, site) {
+      const response = await api('/users/' + encodeURIComponent(id) + '/custom-data', { method: 'PATCH', body: { customData: { site } } })
+      if (response.status === 404) return null
+      if (!response.ok) throw await failed('refused the settings', response)
+      return users.get(id)
+    },
+  }
+  return users
+}
+
+// ---- MCP points, to show on the personal page (12-29) ----
+// The ledger belongs to the MCP service (points.mjs); nothing here ever writes it. An account that has not
+// called a tool yet has no entry there and is shown the full gift, which is what it will get on its first call.
+const pointsView = entry => ({ balance: entry.balance, granted: entry.granted, spent: entry.spent, calls: entry.calls })
+const wholePoints = entry => entry && ['balance', 'granted', 'spent', 'calls'].every(k => Number.isInteger(entry[k]) && entry[k] >= 0)
+export function pointsReader(config, { fetch: get = fetch } = {}) {
+  if (config.pointsDir) return async account => {
+    const file = join(config.pointsDir, 'points.json')
+    const text = await readFile(file, 'utf8').catch(async error => {
+      // No ledger yet in a directory that is there: nobody has called a tool. No directory: a wrong setting.
+      if (error.code === 'ENOENT' && (await stat(config.pointsDir).catch(() => null))?.isDirectory()) return null
+      throw error
+    })
+    const entry = text === null ? null : JSON.parse(text)?.accounts?.[account]
+    if (entry === undefined || entry === null) return { balance: config.pointsGrant, granted: config.pointsGrant, spent: 0, calls: 0 }
+    if (!wholePoints(entry)) throw new Error('points.json: the entry of ' + account + ' is not as expected')
+    return pointsView(entry)
+  }
+  if (config.pointsUrl) return async (account, cookie) => {
+    const response = await get(config.pointsUrl, { headers: { cookie: COOKIE + '=' + cookie, accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+    if (!response.ok) throw new Error('points: HTTP ' + response.status)
+    const body = await response.json()
+    if (body?.account !== account || !wholePoints(body.points)) throw new Error('points: unexpected answer')
+    return pointsView(body.points)
+  }
+  return null
+}
+
+// ---- What readers ask us to build (12-29) ----
+// One JSON file, written only here: to a temporary file first, then renamed over the old one, so a crash
+// never leaves half a file. It is read again on every call, so a record edited by hand (the status, the
+// reply) shows at once and is not overwritten by what this process remembered.
+// ---- Telling the team in Feishu (12-29) ----
+// A reader's request, and its later change or withdrawal, is posted to an internal Feishu group through a
+// custom group bot (the same kind the subscription service uses). Without FPR_ACCOUNT_FEISHU_WEBHOOK nothing
+// is sent. FPR_ACCOUNT_FEISHU_SECRET is needed only when the bot has "signature verification" on.
+// A failed post is logged and never reaches the reader: their request is already kept.
+const KIND_NAMES = { pack: '整套技能', method: '具体方法', data: '数据', other: '其他', issue: '网站问题', idea: '改进建议' }
+const ROLE_NAMES = { student: '学生', faculty: '高校教师或研究人员', finance: '金融机构从业者', tech: '科技公司从业者', public: '政府与监管', other: '其他', industry: '业界从业者' }
+export function feishuBody(text, secret, seconds) {
+  const body = { msg_type: 'text', content: { text } }
+  if (!secret) return body
+  // Feishu's rule: the key of the HMAC is "<timestamp>\n<secret>", the message is empty.
+  return { ...body, timestamp: String(seconds), sign: createHmac('sha256', seconds + '\n' + secret).update('').digest('base64') }
+}
+/** What the group reads. `what`: 'new' | 'changed' | 'withdrawn'. */
+export function requestNotice(what, request, reader) {
+  const head = { new: '读者意见', changed: '读者修改了意见', withdrawn: '读者撤回了意见' }[what]
+  const who = [reader.email, ROLE_NAMES[reader.role], reader.affiliation].filter(Boolean).join('｜')
+  return [head + '｜' + (KIND_NAMES[request?.kind] || '其他'), request?.text, request?.ref && '参考：' + request.ref, who && '来自：' + who].filter(Boolean).join('\n')
+}
+export function feishuNotifier({ url, secret } = {}, { fetch: post = fetch, now = () => Date.now() } = {}) {
+  return async text => {
+    if (!url) return false
+    try {
+      const response = await post(url, { method: 'POST', signal: AbortSignal.timeout(10_000), headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(feishuBody(text, secret, Math.floor(now() / 1000))) })
+      const answer = await response.json().catch(() => ({}))
+      if (!response.ok || (answer.code ?? 0) !== 0) { console.error('feishu rejected: HTTP ' + response.status + ', code ' + answer.code); return false }
+      return true
+    } catch (error) { console.error('feishu post failed: ' + (error?.name || 'error')); return false }
+  }
+}
+
+export const REQUEST_KINDS = ['pack', 'method', 'data', 'other', 'issue', 'idea']   // the last two: about the site itself, from the personal page
+export const REQUEST_STATUSES = ['received', 'reviewing', 'scheduled', 'live', 'declined']
+export const REQUEST_LIMITS = { text: 300, ref: 500, perDay: 5, open: 10, perAccount: 200 }
+const line = (value, limit) => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, limit + 1) : ''
+
+/** The three things a reader writes, checked. */
+export function cleanRequest(body) {
+  const text = line(body.text, REQUEST_LIMITS.text)
+  if (!text || text.length > REQUEST_LIMITS.text) throw new AccountError(400, 'request_invalid', { field: 'text' })
+  const kind = body.kind === undefined || body.kind === '' ? 'other' : body.kind
+  if (!REQUEST_KINDS.includes(kind)) throw new AccountError(400, 'request_invalid', { field: 'kind' })
+  const ref = body.ref === undefined ? '' : line(body.ref, REQUEST_LIMITS.ref)
+  if (body.ref !== undefined && typeof body.ref !== 'string' || ref.length > REQUEST_LIMITS.ref) throw new AccountError(400, 'request_invalid', { field: 'ref' })
+  return { text, kind, ref }
+}
+
+export function requestStore(file, { now = () => Date.now() } = {}) {
+  let queue = Promise.resolve()
+  const stamp = () => new Date(now()).toISOString()
+  async function load() {
+    const data = file ? await readFile(file, 'utf8').then(JSON.parse, error => { if (error.code === 'ENOENT') return null; throw error }) : memory
+    return { requests: Array.isArray(data?.requests) ? data.requests : [], quota: data?.quota && typeof data.quota === 'object' ? data.quota : {} }
+  }
+  let memory = null   // without a file (tests, a service started without a state directory) requests live as long as the process
+  async function save(data) {
+    if (!file) { memory = data; return }
+    await mkdir(dirname(file), { recursive: true, mode: 0o700 })
+    const temporary = file + '.' + process.pid + '.tmp'
+    await writeFile(temporary, JSON.stringify(data, null, 1) + '\n', { mode: 0o600 })
+    await rename(temporary, file)
+  }
+  // One change at a time: read, change, write.
+  const change = work => { const job = queue.then(async () => { const data = await load(); const answer = await work(data); if (answer?.write !== false) await save(data); return answer }); queue = job.catch(() => {}); return job }
+  const mine = (data, account) => data.requests.filter(r => r.account === account).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+  const view = ({ account, email, ...rest }) => ({ ...rest, status: REQUEST_STATUSES.includes(rest.status) ? rest.status : 'received', skill_ids: Array.isArray(rest.skill_ids) ? rest.skill_ids : [] })
+  return {
+    async list(account) { return mine(await load(), account).map(view) },
+    create(account, email, fields) {
+      return change(data => {
+        const own = mine(data, account), today = stamp().slice(0, 10)
+        // The same words within a day: show the one that is there instead of making another.
+        const twin = own.find(r => r.text === fields.text && now() - Date.parse(r.created_at) < 86400_000)
+        if (twin) return { write: false, request: view(twin), duplicate: true }
+        // Five a day, withdrawn ones counted too; ten waiting to be read; two hundred in all.
+        const [day, n] = Array.isArray(data.quota[account]) ? data.quota[account] : []
+        const used = day === today ? n : 0
+        if (used >= REQUEST_LIMITS.perDay) throw new AccountError(429, 'request_daily')
+        if (own.filter(r => r.status === 'received').length >= REQUEST_LIMITS.open) throw new AccountError(429, 'request_open')
+        if (own.length >= REQUEST_LIMITS.perAccount) throw new AccountError(429, 'request_open')
+        for (const key of Object.keys(data.quota)) if (data.quota[key]?.[0] !== today) delete data.quota[key]
+        data.quota[account] = [today, used + 1]
+        const request = { id: 'rq_' + randomBytes(8).toString('hex'), account, email: email || null, created_at: stamp(), updated_at: stamp(),
+          ...fields, status: 'received', reason: '', reply: '', skill_ids: [], skill_name: '', live_url: '' }
+        data.requests.push(request)
+        return { request: view(request) }
+      })
+    },
+    /** Changes or (fields === null) deletes a request of this account, only while nobody has started on it. */
+    edit(account, id, fields) {
+      return change(data => {
+        const at = data.requests.findIndex(r => r.id === id && r.account === account)
+        if (at < 0) throw new AccountError(404, 'request_missing')
+        if (data.requests[at].status !== 'received') throw new AccountError(409, 'request_locked')
+        if (fields === null) { data.requests.splice(at, 1); return { ok: true } }
+        Object.assign(data.requests[at], fields, { updated_at: stamp() })
+        return { request: view(data.requests[at]) }
+      })
+    },
+    /** What anyone may see: the skills that came out of requests, and when. */
+    async live() {
+      const name = r => typeof r.skill_name === 'string' && r.skill_name.trim() ? { name: r.skill_name.trim().slice(0, 80) }
+        : (list => list.length ? { name: list.map(s => s.zh).join('、'), name_en: list.map(s => s.en).join(', ') } : null)(SKILLS.filter(s => Array.isArray(r.skill_ids) && r.skill_ids.includes(s.id)))
+      return (await load()).requests.filter(r => r.status === 'live').map(r => ({ ...name(r), date: String(r.live_at || r.updated_at || '').slice(0, 10),
+        ...(typeof r.live_url === 'string' && /^(?:\/(?!\/)|https:\/\/)/.test(r.live_url) && { url: r.live_url }) }))
+        .filter(item => item.name && /^\d{4}-\d{2}-\d{2}$/.test(item.date)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50)
+    },
+  }
+}
+
+/** The key that signs sessions: made on first start, kept in the state directory, readable by this service only. */
+export async function sessionKey(stateDir) {
+  const file = stateDir && join(stateDir, 'session-key.json')
+  let jwk = file ? await readFile(file, 'utf8').then(JSON.parse, error => { if (error.code === 'ENOENT') return null; throw error }) : null
+  if (!jwk) {
+    const pair = await generateKeyPair('ES256', { extractable: true })
+    jwk = await exportJWK(pair.privateKey)
+    if (file) { await mkdir(stateDir, { recursive: true, mode: 0o700 }); await writeFile(file, JSON.stringify(jwk) + '\n', { mode: 0o600, flag: 'wx' }) }
+  }
+  const { d, ...publicJwk } = jwk
+  const kid = await calculateJwkThumbprint(publicJwk)
+  return { privateKey: await importJWK(jwk, 'ES256'), publicKey: await importJWK(publicJwk, 'ES256'), kid, jwks: { keys: [{ ...publicJwk, kid, alg: 'ES256', use: 'sig' }] } }
+}
+
+/** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), log = line => console.log(JSON.stringify(line)) } = {}) {
+  const secure = config.url.startsWith('https://')
+  const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
+  const seconds = () => Math.floor(now() / 1000)
+  let counted = null
+
+  const signed = (claims, audience, lifetime) => new SignJWT(claims).setProtectedHeader({ alg: 'ES256', kid: key.kid })
+    .setIssuer(config.url).setAudience(audience).setIssuedAt(seconds()).setExpirationTime(seconds() + lifetime).sign(key.privateKey)
+  const checked = (token, audience) => jwtVerify(token, key.publicKey, { issuer: config.url, audience, currentDate: new Date(now()) }).then(r => r.payload, () => null)
+
+  function cookie(value, maxAge) {
+    return COOKIE + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + maxAge + (secure ? '; Secure' : '') + (config.cookieDomain ? '; Domain=' + config.cookieDomain : '')
+  }
+  const sessionCookie = async user => cookie(await signed({ sub: user.id, email: user.primaryEmail || undefined }, SESSION_AUDIENCE, config.sessionDays * 86400), config.sessionDays * 86400)
+  const cookieOf = req => { for (const part of String(req.headers.cookie || '').split(';')) { const [name, ...rest] = part.trim().split('='); if (name === COOKIE) return rest.join('=') } return '' }
+
+  // Counters, memory only: emptied when their window ends, and by a restart.
+  function counter(length) {
+    let start = now(), seen = new Map()
+    return (who, add = 1) => {
+      if (now() - start >= length) { start = now(); seen = new Map() }
+      const n = (seen.get(who) || 0) + add
+      if (add) seen.set(who, n)
+      return { n, wait: Math.ceil((start + length - now()) / 1000) }
+    }
+  }
+  const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), mailsToday = counter(86400_000), tries = counter(900_000)
+  const passwordTries = counter(900_000), passwordCallers = counter(900_000)
+  const lastCode = new Map()   // email -> when a code was last mailed
+  const callerOf = req => String(req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown').slice(0, 64)
+  const tooMany = wait => new AccountError(429, 'too_many', { retry_in: wait })
+
+  // The profile behind a session, kept a minute so a page that asks often does not ask the login service each time.
+  const profiles = new Map()
+  async function profileOf(id, fresh = false) {
+    const hit = profiles.get(id)
+    if (!fresh && hit && hit.until > now()) return hit.user
+    const user = await users.get(id)
+    if (profiles.size > 5000) profiles.clear()
+    profiles.set(id, { user, until: now() + 60_000 })
+    return user
+  }
+
+  function send(req, res, status, body, headers = {}) {
+    const origin = req.headers.origin
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+      ...(origin && config.origins.has(origin) && { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }), ...headers })
+    res.end(JSON.stringify(body))
+  }
+  async function readJson(req, limit = MAX_BODY) {
+    if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) throw new AccountError(400, 'bad_request')
+    const chunks = []
+    let size = 0
+    for await (const chunk of req) { size += chunk.length; if (size > limit) throw new AccountError(413, 'bad_request'); chunks.push(chunk) }
+    let body
+    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { throw new AccountError(400, 'bad_request') }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw new AccountError(400, 'bad_request')
+    return body
+  }
+  const event = (req, name, fields = {}) => log({ ts: new Date(now()).toISOString(), event: name, ...fields, ip: callerOf(req), ua: String(req.headers['user-agent'] || '').slice(0, 120) })
+  const need = () => { if (!users) throw new AccountError(503, 'unavailable') }
+  // Who is asking, for the requests: the session, and the account behind it when the login service can be asked.
+  async function requester(req) {
+    const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+    if (!claims?.sub) throw new AccountError(401, 'signed_out')
+    if (!users) return { id: claims.sub, email: claims.email || null }
+    const user = await profileOf(claims.sub)
+    if (!user || user.isSuspended) throw new AccountError(401, 'signed_out')
+    return { id: user.id, email: user.primaryEmail || claims.email || null, role: user.customData?.role, affiliation: user.customData?.affiliation }
+  }
+
+  const routes = {
+    async 'POST /code'(req, res) {
+      need()
+      const email = cleanEmail((await readJson(req)).email)
+      const caller = callerOf(req)
+      // One code a minute for an address, five an hour; twenty an hour from one network; a ceiling for the day.
+      const since = now() - (lastCode.get(email) || 0)
+      if (since < 60_000) throw tooMany(Math.ceil((60_000 - since) / 1000))
+      const forEmail = codesPerEmail(email, 0), fromCaller = codesPerAddress(caller, 0), today = mailsToday('all', 0)
+      if (forEmail.n >= 5) throw tooMany(forEmail.wait)
+      if (fromCaller.n >= 20) throw tooMany(fromCaller.wait)
+      if (today.n >= config.mailsPerDay) throw new AccountError(503, 'unavailable')
+      codesPerEmail(email); codesPerAddress(caller); mailsToday('all')
+      if (lastCode.size > 20000) lastCode.clear()
+      lastCode.set(email, now())
+      const outcome = await users.sendCode(email)
+      event(req, 'code', { domain: email.split('@')[1], outcome })
+      if (outcome === 'limited') throw tooMany(60)
+      // The same answer whether or not the address has an account.
+      send(req, res, 200, { ok: true, resend_in: 60 })
+    },
+    async 'POST /verify'(req, res) {
+      need()
+      const body = await readJson(req)
+      const email = cleanEmail(body.email)
+      const code = typeof body.code === 'string' ? body.code.trim() : ''
+      if (!/^\d{4,8}$/.test(code)) throw new AccountError(400, 'code_wrong')
+      const attempt = tries(email)
+      if (attempt.n > 8) throw tooMany(attempt.wait)
+      const outcome = await users.checkCode(email, code)
+      if (outcome !== 'ok') { event(req, 'verify', { ok: false, outcome }); throw new AccountError(400, outcome === 'expired' ? 'code_expired' : 'code_wrong') }
+      const user = await users.findByEmail(email)
+      if (!user) {
+        event(req, 'verify', { ok: true, new: true })
+        return send(req, res, 200, { signup: await signed({ sub: email }, SIGNUP_AUDIENCE, 900), email })
+      }
+      if (user.isSuspended) throw new AccountError(403, 'suspended')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'signin', { account: user.id })
+      send(req, res, 200, { user: viewOf(user) }, { 'Set-Cookie': await sessionCookie(user) })
+    },
+    async 'POST /signup'(req, res) {
+      need()
+      const body = await readJson(req)
+      const ticket = typeof body.ticket === 'string' ? await checked(body.ticket, SIGNUP_AUDIENCE) : null
+      if (!ticket?.sub) throw new AccountError(400, 'ticket_invalid')
+      if (body.accept !== true) throw new AccountError(400, 'terms_required')
+      // Role and affiliation are asked after sign-in (the onboarding's second page), so they may be absent here.
+      const profile = cleanProfile(body)
+      const user = await users.create({ email: ticket.sub, role: profile.role, affiliation: profile.affiliation, acceptedAt: new Date(now()).toISOString() })
+      if (user.isSuspended) throw new AccountError(403, 'suspended')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'signup', { account: user.id })
+      send(req, res, 200, { user: viewOf(user), new: true }, { 'Set-Cookie': await sessionCookie(user) })
+    },
+    async 'POST /password-login'(req, res) {
+      need()
+      const body = await readJson(req)
+      const email = cleanEmail(body.email)
+      const password = typeof body.password === 'string' ? body.password : ''
+      // Eight tries an address and thirty a network in fifteen minutes; then wait, or sign in with a code.
+      const forEmail = passwordTries(email), fromCaller = passwordCallers(callerOf(req))
+      if (forEmail.n > 8) throw tooMany(forEmail.wait)
+      if (fromCaller.n > 30) throw tooMany(fromCaller.wait)
+      if (!password || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_wrong')
+      const user = await users.findByEmail(email)
+      const outcome = user ? await users.checkPassword(user.id, password) : 'wrong'
+      if (outcome !== 'ok') { event(req, 'password_login', { ok: false }); throw new AccountError(400, 'password_wrong') }
+      if (user.isSuspended) throw new AccountError(403, 'suspended')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'signin', { account: user.id, by: 'password' })
+      send(req, res, 200, { user: viewOf(user) }, { 'Set-Cookie': await sessionCookie(user) })
+    },
+    async 'GET /password'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      send(req, res, 200, { set: await users.hasPassword(claims.sub) })
+    },
+    async 'POST /password'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const body = await readJson(req)
+      const password = typeof body.password === 'string' ? body.password : ''
+      if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_weak')
+      const code = typeof body.code === 'string' ? body.code.trim() : ''
+      if (!/^\d{4,8}$/.test(code)) throw new AccountError(400, 'code_wrong')
+      const user = await profileOf(claims.sub, true)
+      if (!user || user.isSuspended || !user.primaryEmail) throw new AccountError(401, 'signed_out')
+      // A stolen cookie alone cannot set a password: the code goes to the account's own mailbox.
+      const email = String(user.primaryEmail).toLowerCase()
+      // The policy before the code: a refused password must not use up the code.
+      if (await users.passwordPolicy(user.id, password) !== 'ok') throw new AccountError(400, 'password_weak')
+      const attempt = tries(email)
+      if (attempt.n > 8) throw tooMany(attempt.wait)
+      const checkedCode = await users.checkCode(email, code)
+      if (checkedCode !== 'ok') throw new AccountError(400, checkedCode === 'expired' ? 'code_expired' : 'code_wrong')
+      if (await users.setPassword(user.id, password) !== 'ok') throw new AccountError(400, 'password_weak')
+      event(req, 'password_set', { account: user.id })
+      send(req, res, 200, { ok: true, set: true })
+    },
+    async 'GET /me'(req, res) {
+      const token = cookieOf(req)
+      const claims = token && key ? await checked(token, SESSION_AUDIENCE) : null
+      if (!claims?.sub) return send(req, res, 200, { user: null }, token ? { 'Set-Cookie': cookie('', 0) } : {})
+      if (!users) return send(req, res, 200, { user: { id: claims.sub, email: claims.email || null, name: null, role: null, affiliation: null } })
+      const user = await profileOf(claims.sub)
+      // Deleted or suspended in the login service: the session ends here.
+      if (!user || user.isSuspended) return send(req, res, 200, { user: null }, { 'Set-Cookie': cookie('', 0) })
+      // A session used after its first day is extended, so someone who keeps reading stays signed in.
+      const renew = seconds() - claims.iat > 86400
+      send(req, res, 200, { user: viewOf(user) }, renew ? { 'Set-Cookie': await sessionCookie(user) } : {})
+    },
+    async 'POST /profile'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const profile = cleanProfile(await readJson(req))
+      if (!Object.keys(profile).length) throw new AccountError(400, 'profile_invalid')
+      const user = await users.update(claims.sub, profile)
+      if (!user) throw new AccountError(401, 'signed_out')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'profile', { account: user.id, fields: Object.keys(profile) })
+      send(req, res, 200, { user: viewOf(user) })
+    },
+    async 'GET /settings'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const user = await profileOf(claims.sub)
+      if (!user || user.isSuspended) throw new AccountError(401, 'signed_out')
+      send(req, res, 200, { settings: siteOf(user) })
+    },
+    async 'POST /settings'(req, res) {
+      need()
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (!claims?.sub) throw new AccountError(401, 'signed_out')
+      const changes = cleanSettings(await readJson(req, MAX_SETTINGS))
+      if (!Object.keys(changes).length) throw new AccountError(400, 'settings_invalid')
+      const current = await profileOf(claims.sub, true)
+      if (!current || current.isSuspended) throw new AccountError(401, 'signed_out')
+      const user = await users.setSite(claims.sub, { ...siteOf(current), ...changes })
+      if (!user) throw new AccountError(401, 'signed_out')
+      profiles.set(user.id, { user, until: now() + 60_000 })
+      event(req, 'settings', { account: user.id, fields: Object.keys(changes) })
+      send(req, res, 200, { settings: siteOf(user) })
+    },
+    async 'GET /points'(req, res) {
+      const reader = await requester(req)
+      if (!points) throw new AccountError(503, 'points_unavailable')
+      let found
+      // Why it could not be read stays in the log; the page says so instead of showing a number that may be wrong.
+      try { found = await points(reader.id, cookieOf(req)) } catch (error) { console.error('points could not be read: ' + (error?.message || error)); throw new AccountError(503, 'points_unavailable') }
+      send(req, res, 200, { points: found })
+    },
+    async 'GET /requests'(req, res) {
+      const reader = await requester(req)
+      send(req, res, 200, { requests: await requests.list(reader.id) })
+    },
+    async 'POST /requests'(req, res) {
+      const reader = await requester(req)
+      const answer = await requests.create(reader.id, reader.email, cleanRequest(await readJson(req)))
+      if (!answer.duplicate) {
+        event(req, 'request', { account: reader.id, id: answer.request.id, kind: answer.request.kind })
+        notify(requestNotice('new', answer.request, reader))   // not awaited: the reader does not wait for Feishu
+      }
+      send(req, res, 200, { request: answer.request, ...(answer.duplicate && { duplicate: true }) })
+    },
+    async 'POST /requests/update'(req, res) {
+      const reader = await requester(req)
+      const body = await readJson(req)
+      const answer = await requests.edit(reader.id, String(body.id || ''), cleanRequest(body))
+      event(req, 'request_update', { account: reader.id, id: answer.request.id })
+      notify(requestNotice('changed', answer.request, reader))
+      send(req, res, 200, { request: answer.request })
+    },
+    async 'POST /requests/withdraw'(req, res) {
+      const reader = await requester(req)
+      const id = String((await readJson(req)).id || '')
+      const gone = (await requests.list(reader.id)).find(r => r.id === id)
+      await requests.edit(reader.id, id, null)
+      event(req, 'request_withdraw', { account: reader.id, id })
+      notify(requestNotice('withdrawn', gone, reader))
+      send(req, res, 200, { ok: true })
+    },
+    // Asked by every visitor of the home page, so the login service is asked at most once in ten minutes.
+    async 'GET /count'(req, res) {
+      if (!counted || now() - counted.at > 600_000) counted = { at: now(), accounts: await users.count() }
+      send(req, res, 200, { accounts: counted.accounts }, { 'Cache-Control': 'public, max-age=300' })
+    },
+    async 'GET /requests/live'(req, res) { send(req, res, 200, { items: await requests.live() }, { 'Cache-Control': 'public, max-age=300' }) },
+    async 'POST /logout'(req, res) {
+      const claims = await checked(cookieOf(req), SESSION_AUDIENCE)
+      if (claims?.sub) event(req, 'logout', { account: claims.sub })
+      send(req, res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) })
+    },
+    async 'GET /keys'(req, res) { send(req, res, 200, key.jwks, { 'Cache-Control': 'public, max-age=3600' }) },
+  }
+
+  return async function handle(req, res) {
+    try {
+      const { pathname } = new URL(req.url, 'http://local')
+      if (pathname === '/healthz') return send(req, res, 200, { ok: true, sign_in: Boolean(users), issuer: config.url })
+      if (!pathname.startsWith(base + '/')) throw new AccountError(404, 'not_found')
+      const origin = req.headers.origin
+      if (req.method === 'OPTIONS') {
+        if (!origin || !config.origins.has(origin)) throw new AccountError(403, 'origin_refused')
+        res.writeHead(204, { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' })
+        return res.end()
+      }
+      // A page on another site may not act for the reader: a browser always names the page's origin on a POST.
+      if (req.method === 'POST' && origin && !config.origins.has(origin)) throw new AccountError(403, 'origin_refused')
+      const busy = perMinute(callerOf(req))
+      if (busy.n > 60) throw tooMany(busy.wait)
+      const route = routes[req.method + ' ' + pathname.slice(base.length)]
+      if (!route) throw new AccountError(404, 'not_found')
+      await route(req, res)
+    } catch (error) {
+      if (res.headersSent) return res.end()
+      if (error instanceof AccountError) return send(req, res, error.status, { error: error.error, ...error.extra }, error.extra.retry_in ? { 'Retry-After': String(error.extra.retry_in) } : {})
+      // What went wrong inside (the login service's answer may quote settings) stays in the log.
+      console.error('account request failed: ' + (error?.stack || error))
+      send(req, res, 502, { error: 'unavailable' })
+    }
+  }
+}
+
+/** `node account.mjs --port 8734`: listens until the process is told to stop. */
+export async function listen({ port = '8734', host = '127.0.0.1' } = {}, env = process.env) {
+  const config = accountConfig(env)
+  if (!config.stateDir) throw new Error('FPR_ACCOUNT_STATE_DIR is required (the key that signs sessions is kept there)')
+  config.stateDir = resolve(config.stateDir)
+  config.requestsFile = resolve(config.requestsFile || join(config.stateDir, 'requests.json'))
+  const server = http.createServer(createAccountApp(config, { key: await sessionKey(config.stateDir) }))
+  server.requestTimeout = 30_000
+  server.headersTimeout = 15_000
+  await new Promise((ok, fail) => server.once('error', fail).listen(Number(port), host, ok))
+  console.error('site sign-in: http://' + host + ':' + server.address().port + '  (public address ' + config.url + ', sign-in ' + (config.management ? 'on' : 'off: no management app set') + ')')
+  const stop = () => { server.close(() => process.exit(0)); server.closeIdleConnections?.() }
+  process.once('SIGTERM', stop)
+  process.once('SIGINT', stop)
+  return { listening: true, server }
+}
+
+if (isEntry(import.meta.url)) {
+  try {
+    const { values, positionals } = parseArgs({ options: { port: { type: 'string' }, host: { type: 'string' } }, allowPositionals: true })
+    // `node agent/account.mjs feishu-test`: one test message to the Feishu group, to check the bot's address.
+    if (positionals[0] === 'feishu-test') {
+      const url = String(process.env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim()
+      if (!url) throw new Error('FPR_ACCOUNT_FEISHU_WEBHOOK is not set')
+      const sent = await feishuNotifier({ url, secret: String(process.env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() })('测试：AI+金融开放平台的读者意见会发到这个群。')
+      console.log(sent ? 'sent' : 'not sent')
+      if (!sent) process.exitCode = 1
+    } else await listen(values)
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
+}

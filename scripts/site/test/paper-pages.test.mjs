@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { codeLinks, paperSlug, paperSitePath, paperSlugOfPath } from '../../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
-import { nberPapers, paperRoutes, paperIndex, radarSnapshot, radarOverview, clip, pageContents, archiveMonth, archiveRoutes, archiveSummaries } from '../paper_pages.mjs'
+import { nberPapers, nberRosterOrgs, paperRoutes, paperIndex, radarSnapshot, radarOverview, clip, pageContents, archiveMonth, archiveRoutes, archiveSummaries } from '../paper_pages.mjs'
 import { archiveDescription, archiveTitle } from '../../../docs/.vitepress/theme/components/radar/archiveText.mjs'
 import { pageIn } from '../../../docs/.vitepress/locales.mjs'
 
@@ -216,6 +216,22 @@ test('NBER list uses public recent and archived records, with no abstract fallba
   assert.equal(list[0].en, '')
   assert.equal(list[1].en, 'English summary')
   assert.deepEqual(nberPapers(join(dir, 'missing')), [])
+})
+
+test('NBER papers without affiliations take their authors\' institutions from the scholar directory', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scholars-'))
+  const file = join(dir, 'scholars.json')
+  writeFileSync(file, JSON.stringify({ people: [
+    { name: 'Markus K. Brunnermeier', org: 'Princeton University' },
+    { name: 'José Pérez', org: 'Uni A' },
+    { name: 'Ann Lee', org: 'Uni B' }, { name: 'Ann B. Lee', org: 'Uni C' }, // 同名两人：拿不准，不用
+  ] }))
+  const record = { id: 'nber:w1', a: [] }
+  // 中间名、重音不同也能对上；同名的两个人谁也不用；按作者顺序去重
+  assert.deepEqual(nberRosterOrgs(record, { au: [{ n: 'Markus Brunnermeier' }, { n: 'Jose Perez' }, { n: 'Ann Lee' }, { n: 'M. K. Brunnermeier' }] }, file), ['Princeton University', 'Uni A'])
+  // 已有单位、不是 NBER 的，都不补
+  assert.deepEqual(nberRosterOrgs(record, { au: [{ n: 'Markus Brunnermeier' }], ins: [{ n: 'X' }] }, file), [])
+  assert.deepEqual(nberRosterOrgs({ id: 'arxiv:1', a: ['Markus Brunnermeier'] }, null, file), [])
 })
 
 test('papers by month: every paper page is linked once, older papers share one page', () => {

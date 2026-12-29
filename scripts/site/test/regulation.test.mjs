@@ -6,7 +6,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { documents, chainsOf, byTopic, ahead, stateOf, types, bindings } from '../../../docs/.vitepress/theme/components/regulation/regulation.mjs'
-import { loadRegulation, REGULATION_FILE } from '../regulation.mjs'
+import { loadRegulation, REGULATION_FILE, regulationRoutes, loadDetails } from '../regulation.mjs'
+import { orgLabel, orgZh } from '../../../docs/.vitepress/theme/orgNames.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 const today = '2026-12-21'
@@ -134,4 +135,40 @@ test('page copy exists in both languages', () => {
   for (const k of keys) assert.ok(k in MESSAGES.en, 'missing English text for ' + k)
   assert.equal(MESSAGES.zh['regulation.railBinding']().length, Object.keys(bindings).length)
   assert.equal(MESSAGES.en['regulation.railBinding']().length, Object.keys(bindings).length)
+})
+
+test('one page per document, with key points only where the original was read', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'regulation-'))
+  const file = join(dir, 'regulation.json')
+  const details = join(dir, 'details.json')
+  writeFileSync(file, JSON.stringify(fixture([doc({ id: 'a' }), doc({ id: 'b', date: '2026-11-20' })])))
+  writeFileSync(details, JSON.stringify({
+    a: { read: true, scope: ['银行', 'Banks'], points: [['一', 'One'], ['二', 'Two'], ['三', 'Three']], finance: [['要求', 'Rule']], dates: [['2026-11-01', '发布', 'Published']] },
+    b: { read: false },
+  }))
+  const zh = regulationRoutes('zh', file, details, join(dir, 'none.json'))
+  assert.deepEqual(zh.map((r) => r.params.id), ['a', 'b'])
+  const a = zh[0].params.regDoc
+  assert.equal(a.title, '征求意见稿')
+  assert.deepEqual(a.points, ['一', '二', '三'])
+  assert.equal(a.chain.length, 2)
+  assert.ok(a.chain[0].current && !a.chain[1].current)
+  assert.equal(zh[1].params.regDoc.read, false)
+  assert.deepEqual(zh[1].params.regDoc.points, [])
+  assert.equal(regulationRoutes('en', file, details, join(dir, 'none.json'))[0].params.regDoc.scope, 'Banks')
+  writeFileSync(details, JSON.stringify({ a: { read: true, scope: ['x', 'y'], points: [['only', 'one']], finance: [], dates: [] } }))
+  assert.throws(() => loadDetails(details), /at least two/)
+})
+
+test('the real details file is valid and every page builds', () => {
+  loadDetails()
+  for (const code of ['zh', 'en']) for (const r of regulationRoutes(code, REGULATION_FILE, undefined, join(tmpdir(), 'no-news.json'))) assert.ok(r.params.regDoc.title)
+})
+
+test('English organisation names get their Chinese name on Chinese pages', () => {
+  assert.equal(orgZh('University of Southern California'), '南加州大学')
+  assert.equal(orgLabel('University of Southern California', true), 'University of Southern California（南加州大学）')
+  assert.equal(orgLabel('University of Southern California', false), 'University of Southern California')
+  assert.equal(orgLabel('清华大学', true), '清华大学')
+  assert.equal(orgLabel('Some Unknown Lab', true), 'Some Unknown Lab')
 })

@@ -3,11 +3,11 @@
 .atlas {
   --lane-pricing: #1f7a4d; --lane-quant: #ad8200; --lane-agent: #d6336c; --lane-text: #8540b8; --lane-credit: #8a3819;
   --on-pricing: #fff; --on-quant: #0d2a1c; --on-agent: #fff; --on-text: #fff; --on-credit: #fff;
-  padding-block: clamp(28px, 5vw, 72px) 96px;
+  padding-block: clamp(20px, 3vw, 43px) 96px; /* 离二级导航栏近一些，12-28 降到原来的六成 */
 }
 .dark .atlas {
   --lane-pricing: #2e9463; --lane-quant: #be9416; --lane-agent: #ea6a93; --lane-text: #a56ad6; --lane-credit: #a8471b;
-  --on-pricing: #10251b; --on-quant: #10251b; --on-agent: #10251b; --on-text: #10251b; --on-credit: #fff;
+  --on-pricing: #0b0b0c; --on-quant: #0b0b0c; --on-agent: #0b0b0c; --on-text: #0b0b0c; --on-credit: #fff;
 }
 .atlas [data-lane="pricing"] { --lane: var(--lane-pricing); --on: var(--on-pricing); }
 .atlas [data-lane="quant"] { --lane: var(--lane-quant); --on: var(--on-quant); }
@@ -17,16 +17,15 @@
 
 .atlas h1, .atlas h2, .atlas h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
 .atlas h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
-.atlas-hero p.intro { max-inline-size: 46em; margin-block-start: 14px; font-size: var(--step-body); color: var(--muted); }
+.atlas-hero p.intro { margin-block-start: 14px; font-size: var(--step-body); line-height: 1.7; }
 .atlas-hero p.meta { margin-block-start: 12px; font-size: var(--step-small); color: var(--muted); font-variant-numeric: tabular-nums; }
-.atlas-jump { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: 22px; }
-.atlas-jump a { display: inline-flex; align-items: center; min-block-size: 36px; padding: 6px 16px; line-height: 1.4; border-radius: var(--radius); background: var(--surface); font-size: 0.9375rem; transition: background-color 120ms ease-out; }
-.atlas-jump a:hover { background: var(--accent); color: var(--accent-ink); }
-
+.atlas-tabs .sb-in { position: relative; }
+.atlas .atlas-chart { margin-block-start: clamp(28px, 3vw, 44px); }
 .atlas section { margin-block-start: clamp(56px, 7vw, 96px); }
 .atlas section > h2 { font-size: clamp(1.5rem, 2.4vw, 2.25rem); }
 .atlas section > p.lead { margin-block-start: 10px; color: var(--muted); }
 .atlas-fig { margin-block-start: 26px; padding: 22px 22px 16px; border-radius: var(--fig-radius); background: var(--surface); }
+.atlas-fig[inert] { background: transparent; }
 .atlas-scroll { overflow-x: auto; }
 .atlas-fig-foot { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-block-start: 12px; font-size: var(--step-small); color: var(--muted); }
 .atlas-fig-foot a, .atlas-links a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }

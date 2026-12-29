@@ -373,8 +373,8 @@
     "Interim Measures for the Management of Generative AI Services"
    ],
    "summary": [
-    "向境内公众提供生成式 AI 服务的规章：训练数据、内容标识、安全评估与算法备案的要求，金融机构对公众提供大模型服务同样适用。",
-    "Rules for generative AI services offered to the public in China: training data, content labelling, security assessment and algorithm filing; they also apply to financial firms offering such services."
+    "向境内公众提供生成式 AI 服务的规章：训练数据、内容标识、安全评估与算法备案的要求；原文没有单独讲金融业，金融机构向公众提供这类服务时也在适用范围内。",
+    "Rules for generative AI services offered to the public in China: training data, content labelling, security assessment and algorithm filing; they do not single out finance, but cover financial firms that offer such services to the public."
    ],
    "source": "https://www.cac.gov.cn/2023-07/13/c_1690898327029107.htm",
    "checked": "2026-12-21"
@@ -684,8 +684,8 @@
     "Regulatory obligations when using generative AI and large language models"
    ],
    "summary": [
-    "不设新规定，提醒券商使用生成式 AI 时监督、沟通和记录保存等现有规则同样适用。",
-    "Creates no new rules; reminds broker-dealers that existing rules on supervision, communications and record keeping apply to generative AI."
+    "不设新规定，提醒券商使用生成式 AI 时，监督（第 3110 条）和对公众沟通（第 2210 条）等现有规则同样适用。",
+    "Creates no new rules; reminds broker-dealers that existing rules, such as supervision (Rule 3110) and communications with the public (Rule 2210), apply to generative AI."
    ],
    "source": "https://www.finra.org/rules-guidance/notices/24-09",
    "checked": "2026-12-21"

@@ -1,59 +1,61 @@
 <script setup>
-// The top of the agent page once the online MCP server is live: what connecting gives
-// you and how much there is to reach, one card per AI tool with its own way in, and
-// questions to ask afterwards.
-import { computed, nextTick, ref } from 'vue'
+// The connecting part of the agent page once the online MCP server is live: one card per AI
+// tool with its own way in, and questions to ask afterwards. What connecting gives you and
+// how much there is to reach come before it, in AgentShowcase.vue.
+// While the new MCP service is held back (mcpSoon), this part is the service online today, as
+// on main: no sign-in to the site, the steps without OAuth, and the questions it can answer.
+import { computed, nextTick, ref, watch } from 'vue'
+import { requireLogin, signedIn } from '../../auth.js'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { connectors, copyText, HOSTED } from './access.mjs'
+import { AUTH, authKey } from './signin.mjs'
+import { mcpSoon } from '../auth/skillsSoon.mjs'
 import { Check, Copy } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
-const props = defineProps({ stats: { type: Object, required: true } })
-const { t, fmt, isZh } = useI18n()
+const { t: plain, pick } = useI18n()
+// Texts that change once the endpoint asks everybody to sign in (signin.mjs, AUTH.required).
+const SIGNED = new Set(['agent.eyebrow', 'agent.clientMessage', 'agent.chatMessage', 'agent.hostedOtherHow',
+  ...connectors.flatMap(c => ['agent.steps.' + c.id, 'agent.client.' + c.id])])
+const t = (key, vars) => {
+  if (mcpSoon || !AUTH.required || !SIGNED.has(key)) return plain(key, vars)
+  const signed = plain(authKey(key), vars)
+  return signed === authKey(key) ? plain(key, vars) : signed
+}
 const picked = ref(null), way = ref('client'), copied = ref(''), panel = ref(null), snippet = ref(null), address = ref(null)
 const tool = computed(() => connectors.find(c => c.id === picked.value))
 const viaApp = computed(() => tool.value?.how === 'either' && way.value === 'client')
 
-// Rounded down, so a name spelt two ways never makes a number bigger than it is.
-const down = (n, step) => Math.floor(n / step) * step
-const plus = (n, step) => n >= step ? fmt.number(down(n, step)) + '+' : fmt.number(n)
-const wan = n => +(down(n, 1e3) / 1e4).toFixed(1) + ' 万'
-const words = n => (isZh.value ? down(n, 1e5) / 1e4 + ' 多万' : down(n, 1e5) / 1e6 + ' million+')
-const list = names => names.join(isZh.value ? '、' : ', ')
-const cells = computed(() => {
-  const s = props.stats
-  return [
-    { n: fmt.number(s.papers), label: 'papers', notes: [t('agent.stat.papersFrom', { scanned: isZh.value ? wan(s.scanned) : plus(s.scanned, 1e3) })] },
-    { n: fmt.number(s.reports), label: 'reports', notes: [t('agent.stat.reportsFrom', { brokers: s.brokers })] },
-    { n: plus(s.collected, 100), label: 'news', notes: [t('agent.stat.newsFrom', { sources: s.sources })] },
-    { n: fmt.number(s.aiPapers + s.meetings), label: 'meetings', notes: [
-      t('agent.stat.aiFrom', { names: list(s.aiVenues), n: fmt.number(s.aiPapers) }),
-      t('agent.stat.financeFrom', { names: list(s.financeVenues), n: fmt.number(s.meetings) }),
-    ] },
-    { n: isZh.value && s.researchers >= 1e4 ? wan(s.researchers) + '+' : plus(s.researchers, 1e3), label: 'people',
-      notes: [t('agent.stat.peopleFrom', { places: isZh.value ? down(s.institutions, 100) + ' 多' : plus(s.institutions, 100) })] },
-  ].filter(c => c.n !== '0')
-})
-
-const text = c => viaApp.value ? t('agent.clientMessage', { mcp: HOSTED.mcp }) : c.copy === 'chat' ? t('agent.chatMessage', { mcp: HOSTED.mcp }) : c.copy
+// The texts with sign-in (agent.auth.*) belong to the new service; the ones without, to today's.
+const ns = mcpSoon ? 'agent.' : 'agent.auth.'
+const open = computed(() => mcpSoon || signedIn.value)
+const text = c => viaApp.value ? t(ns + 'clientMessage', { mcp: HOSTED.mcp }) : c.copy === 'chat' ? t(ns + 'chatMessage', { mcp: HOSTED.mcp }) : c.copy
 const isMessage = c => viaApp.value || c.copy === 'chat'
 const copyLabel = c => isMessage(c) ? 'agent.copyMessage' : c.how === 'link' || c.how === 'settings' ? 'agent.copyAddress' : 'agent.copyCommand'
-const steps = c => t(viaApp.value ? `agent.client.${c.id}` : `agent.steps.${c.id}`).split('|')
-// The picked card's wash: the tool's own colours, mixed into the card by c.wash per cent
-// (less in dark mode, see --p), so its own gradient shows where it has one.
-const brand = c => {
-  const stops = (c.brand.length > 1 ? c.brand : [c.brand[0], c.brand[0]]).map(s => `color-mix(in srgb, ${s} var(--p), var(--surface))`)
-  return { '--light': c.wash + '%', '--wash': `linear-gradient(200deg, ${stops.join(', ')})` }
-}
+const steps = c => t(viaApp.value ? `${ns}client.${c.id}` : `${ns}steps.${c.id}`).split('|')
+// The picked card's wash: the tool's first colour as one flat tint (no gradients on this
+// site), mixed into the card by at most 26 per cent (less in dark mode, see --p).
+const brand = c => ({ '--light': Math.min(c.wash, 26) + '%', '--wash': `color-mix(in srgb, ${c.brand[0]} var(--p), var(--surface))` })
 
-async function choose(id) {
+function choose(id) {
+  if (mcpSoon) showTool(id)
+  else requireLogin('agent', () => showTool(id))
+}
+const ask = (i, q) => { if (mcpSoon) copy('ask' + i, q, null, 'question'); else requireLogin('agent', () => copy('ask' + i, q, null, 'question')) }
+watch(signedIn, logged => {
+  if (!logged) { picked.value=null; copied.value=''; way.value='client' }
+})
+async function showTool(id) {
   picked.value = picked.value === id ? null : id
   if (picked.value) track('agent-pick', { tool: id })
   way.value = 'client'
   copied.value = ''
   await nextTick()
-  panel.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  panel.value?.scrollIntoView({
+    block: matchMedia('(max-width: 760px)').matches ? 'start' : 'nearest',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  })
 }
 function switchWay(value) {
   way.value = value
@@ -70,22 +72,10 @@ async function copy(key, value, element, what) {
 </script>
 
 <template>
-  <header class="hero">
-    <p class="eyebrow">{{ t('agent.eyebrow') }}</p>
-    <h1>{{ t('agent.connectTitle') }}</h1>
-    <p class="lead">{{ t('agent.lead', { words: words(stats.words) }) }}</p>
-  </header>
-  <dl class="reach">
-    <div v-for="c in cells" :key="c.label">
-      <dt>{{ t(`agent.stat.${c.label}`) }}</dt>
-      <dd class="num">{{ c.n }}</dd>
-      <dd v-for="note in c.notes" :key="note" class="from">{{ note }}</dd>
-    </div>
-  </dl>
-
   <section class="tools" aria-labelledby="tools-title">
-    <h2 id="tools-title">{{ t('agent.supported', { count: connectors.length }) }}</h2>
-    <p class="note">{{ t('agent.pick') }}</p>
+    <h2 id="tools-title">{{ mcpSoon ? t('agent.now.title') : pick('选择你使用的 AI 工具','Choose your AI tool') }}</h2>
+    <p v-if="mcpSoon" class="note">{{ t('agent.now.note') }}</p>
+    <p v-else class="note">{{ signedIn ? pick('选择工具，按说明在客户端完成 OAuth 授权。请使用和本站相同的账号。','Choose a tool and authorize it via OAuth with the same account.') : pick('点击工具后先用邮箱登录，再查看接入步骤。','Sign in by email to view the connection steps for your tool.') }}</p>
     <div class="grid" role="group" aria-labelledby="tools-title">
       <button v-for="c in connectors" :key="c.id" :style="brand(c)" :aria-pressed="picked === c.id" aria-controls="connect-panel" @click="choose(c.id)">
         <img class="mark" :class="{ mono: c.mono }" :src="withBase(`/agent-logos/${c.id}.svg`)" alt="" width="30" height="30" />
@@ -94,7 +84,8 @@ async function copy(key, value, element, what) {
       </button>
     </div>
 
-    <div v-if="tool" id="connect-panel" ref="panel" class="panel" role="region" :aria-label="tool.name">
+    <div v-if="open && tool" id="connect-panel" ref="panel" class="panel" role="region" :aria-label="tool.name">
+      <p v-if="!mcpSoon" class="guide-note">{{ pick('本地接入演示。授权步骤仅供预览，技能选择暂未同步到外部客户端。','Local preview. These steps illustrate authorization. Skill choices have not synced to external clients.') }}</p>
       <div v-if="tool.how === 'either'" class="ways" role="group" :aria-label="t('agent.wayLabel')">
         <button :aria-pressed="way === 'client'" @click="switchWay('client')">{{ t('agent.wayClient') }}</button>
         <button :aria-pressed="way === 'terminal'" @click="switchWay('terminal')">{{ t('agent.wayTerminal') }}</button>
@@ -115,12 +106,12 @@ async function copy(key, value, element, what) {
         </div>
       </div>
       <p v-if="copied === tool.id + '-manual'" class="note" role="status">{{ t('agent.manual') }}</p>
-      <p v-if="!isMessage(tool)" class="note">{{ t('agent.check') }}</p>
+      <p v-if="!isMessage(tool)" class="note">{{ t(tool.how === 'settings' ? 'agent.checkSettings' : 'agent.check') }}</p>
     </div>
 
-    <div class="panel other">
+    <div v-if="open" class="panel other">
       <h3>{{ t('agent.otherTitle') }}</h3>
-      <p>{{ t('agent.hostedOtherHow') }}</p>
+      <p>{{ t(ns + 'hostedOtherHow') }}</p>
       <div class="snippet">
         <code ref="address">{{ HOSTED.mcp }}</code>
         <button class="btn btn-accent" @click="copy('address', HOSTED.mcp, address, 'address')">
@@ -135,37 +126,26 @@ async function copy(key, value, element, what) {
   <section class="asks" aria-labelledby="asks-title">
     <h2 id="asks-title">{{ t('agent.examplesTitle') }}</h2>
     <div class="questions">
-      <button v-for="(q, i) in t('agent.examples').split('|')" :key="q" @click="copy('ask' + i, q, null, 'question')">
+      <button v-for="(q, i) in t(mcpSoon ? 'agent.now.examples' : 'agent.examples').split('|')" :key="q" @click="ask(i, q)">
         <span>{{ q }}</span>
         <component :is="copied === 'ask' + i ? Check : Copy" :size="15" aria-hidden="true" />
       </button>
     </div>
-    <p class="note">{{ t('agent.exampleHint') }}</p>
+    <p class="note">{{ open ? t('agent.exampleHint') : pick('登录后可以复制示例问题。','Sign in to copy an example.') }}</p>
   </section>
 </template>
 
 <style scoped>
-.eyebrow { display: inline-block; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius); padding: 5px 14px; font-size: var(--step-small); font-weight: 600; letter-spacing: .02em; }
-.hero h1 { margin-top: 18px; font-size: var(--step-head); font-weight: 600; letter-spacing: -.03em; line-height: 1.12; }
-.lead { margin-top: 16px; max-width: 36em; font-size: var(--step-lead); line-height: 1.55; color: var(--muted); }
-/* The same yellow band as the home page's figures: three across, then two sharing the second row. */
-.reach { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 22px; margin: 26px 0 0; padding: 22px 0; background: var(--accent); color: var(--accent-ink); border-radius: var(--box); }
-.reach > div { grid-column: span 2; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-inline: clamp(16px, 2vw, 26px); border-inline-start: 1px solid rgba(13, 42, 28, .22); }
-.reach > div:nth-child(n+4) { grid-column: span 3; }
-.reach > div:first-child, .reach > div:nth-child(4) { border-inline-start: 0; }
-.reach dd { margin: 0; }
-.reach .num { order: -1; white-space: nowrap; font-size: clamp(1.6rem, 1.15rem + 1.2vw, 2.25rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-.reach dt { font-weight: 600; font-size: .95rem; }
-.reach .from { font-size: .8125rem; line-height: 1.45; opacity: .82; }
-.tools { margin-top: clamp(34px, 5vw, 56px); }
+.guide-note { font-size:14px; line-height:1.6; color:var(--muted); margin-bottom:16px; }
+.tools { margin-top:44px; padding-top:28px; border-top:1px solid var(--rule); scroll-margin-top:calc(var(--head-h,54px) + 12px); }
 h2 { font-size: 1.3rem; font-weight: 600; letter-spacing: -.02em; }
 .note { color: var(--muted); font-size: var(--step-small); line-height: 1.55; margin-top: 8px; }
 button, .btn { cursor: pointer; }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 18px; }
-.grid button { display: grid; justify-items: start; gap: 4px; text-align: left; background: var(--surface); border-radius: var(--box); padding: 18px 18px 16px; transition: background .15s; }
+.grid button { display: grid; justify-items: start; gap: 4px; text-align: left; background: var(--surface); border-radius: 8px; padding: 18px 18px 16px; transition: background .15s; }
 .grid button { --p: var(--light); }
 .grid button:hover { background: color-mix(in srgb, var(--ink) 5%, var(--surface)); }
-/* Picked: the product's own colours, its gradient where it has one. */
+/* Picked: a flat tint of the product's own colour. */
 .grid button[aria-pressed=true] { background: var(--wash); }
 .grid button[aria-pressed=true] small { color: inherit; opacity: .75; }
 /* Dark mode: less of the colour, and the two black marks turned white. (Written whole:
@@ -173,9 +153,9 @@ button, .btn { cursor: pointer; }
 :global(.dark .tools .grid button) { --p: 28%; }
 :global(.dark .tools .grid .mark.mono) { filter: invert(1); }
 .mark { width: 30px; height: 30px; margin-bottom: 10px; border-radius: 7px; }
-.grid strong { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.grid strong { overflow-wrap:anywhere; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
 .grid small { font-size: var(--step-small); color: var(--muted); }
-.panel { margin-top: 12px; background: var(--surface); border-radius: var(--box); padding: 24px 26px; scroll-margin-bottom: 24px; }
+.panel { margin-top: 12px; background: var(--surface); border-radius: 8px; padding: 24px 26px; scroll-margin-bottom: 24px; }
 .ways { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: var(--bg); border-radius: var(--radius); }
 .ways button { padding: 7px 18px; border-radius: var(--radius); font-weight: 500; color: var(--muted); }
 .ways button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
@@ -184,7 +164,7 @@ li { counter-increment: step; display: grid; grid-template-columns: 26px 1fr; ga
 li::before { content: counter(step); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .85rem; font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .actions.linkFirst { flex-direction: column; align-items: flex-start; }
-.snippet { display: flex; align-items: center; gap: 10px; flex: 1 1 380px; min-width: 0; background: var(--bg); border-radius: 12px; padding: 6px 6px 6px 16px; }
+.snippet { display: flex; align-items: center; gap: 10px; flex: 1 1 380px; min-width: 0; background: var(--bg); border-radius: 8px; padding: 6px 6px 6px 16px; }
 .actions.linkFirst .snippet { flex: none; align-self: stretch; }
 .snippet code { flex: 1; min-width: 0; font-size: .92rem; overflow-wrap: anywhere; user-select: all; line-height: 1.5; padding-block: 6px; }
 .snippet.wide code { user-select: text; font-family: var(--font); font-size: .95rem; }
@@ -201,21 +181,17 @@ li::before { content: counter(step); display: grid; place-items: center; width: 
 .questions button:hover { border-color: var(--ink); }
 .questions svg { flex: none; color: var(--muted); }
 @media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  #connect-panel { scroll-margin-top:calc(var(--head-h,54px) + 12px); scroll-margin-bottom:calc(70px + env(safe-area-inset-bottom)); }
+  #connect-panel button { scroll-margin-block:80px; }
+  .grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
   .grid button { padding: 15px 14px 13px; }
   .panel { padding: 20px 18px; }
 }
 @media (max-width: 540px) {
-  /* Two by two, with the conferences, the longest, on a row of their own at the end. */
-  .reach { grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
-  .reach > div, .reach > div:nth-child(n+4) { grid-column: auto; }
-  .reach > div:nth-child(4) { grid-column: 1 / -1; order: 1; }
-  .reach > div:nth-child(3) { border-inline-start: 0; }
-  .reach > div:nth-child(5) { border-inline-start: 1px solid rgba(13, 42, 28, .22); }
   .snippet { flex-wrap: wrap; padding: 10px 12px; }
   .snippet .btn { width: 100%; justify-content: center; }
   .actions .btn { justify-content: center; }
   .actions:not(.linkFirst) > a { width: 100%; }
-  .questions button { width: 100%; justify-content: space-between; border-radius: var(--box); }
+  .questions button { width: 100%; justify-content: space-between; border-radius: 8px; }
 }
 </style>

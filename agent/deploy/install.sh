@@ -100,9 +100,9 @@ install_nginx() {
 install() {
   local release node before out
   release="$(cat "$SRC/RELEASE")"
-  mkdir -p "$BASE/releases" "$STATE/usage"
+  mkdir -p "$BASE/releases" "$STATE/usage" "$STATE/state"
   id finpaperradar >/dev/null 2>&1 || useradd --system --home-dir "$BASE" --no-create-home --shell /usr/sbin/nologin finpaperradar
-  chown finpaperradar: "$STATE/usage"; chmod 700 "$STATE/usage"
+  chown finpaperradar: "$STATE/usage" "$STATE/state"; chmod 700 "$STATE/usage" "$STATE/state"
   node="$(find_node)" || { fetch_node; node="$(find_node)" || fail "下载的 Node.js 不能运行"; }
   before="$(readlink "$BASE/current" 2>/dev/null || true)"
   if [[ "$SRC" != "$BASE/releases/$release" ]]; then

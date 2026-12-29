@@ -5,14 +5,15 @@
 // 手机上左右滑，栏目名固定在最左边。
 import { computed, nextTick, ref, watch, onMounted } from 'vue'
 import { useI18n } from '../i18n/index.js'
-import { sectionsFor, sectionOf, isCurrentItem, isSectionHome } from '../sections.mjs'
+import { useSectionItem } from '../useSectionItem.js'
+import { sectionsFor, sectionOf, isSectionHome } from '../sections.mjs'
 
 const { t, link, path, code } = useI18n()
 const sec = computed(() => {
   const id = !isSectionHome(path.value) && sectionOf(path.value)
   return id ? sectionsFor(code.value).find((s) => s.id === id && s.groups) : null
 })
-const here = (href) => isCurrentItem(href, path.value)
+const here = useSectionItem(path)
 
 // 窄屏时把当前这一项滚进视野（开源与数据的教程在最右边）
 const bar = ref(null)

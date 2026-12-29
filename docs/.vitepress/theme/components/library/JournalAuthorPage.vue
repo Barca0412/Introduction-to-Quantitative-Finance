@@ -6,18 +6,24 @@
 // (scripts/site/author_pages.mjs), so the page is complete without JavaScript.
 // Who counts as one person is decided in scripts/journals/authors.py; the page says so in its note.
 // Layout and styles are those of the paper page (papers/paperPage.css).
-import { SECTIONS } from '../../sections.mjs'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import { auth, signedIn } from '../../auth.js'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { journalSitePath } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 
 const { params } = useData()
+const root = ref(null)
+const details = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
+const cut = () => beforeElement(root.value, details.value?.querySelector('.pp-section'))
 const { t, link, code, isZh } = useI18n()
 const author = computed(() => params.value?.journalAuthor || null)
 const list = computed(() => link('/library/papers'))
-const researchHref = SECTIONS.find((x) => x.id === 'research').href
 const zhText = (text) => /[㐀-鿿]/.test(text)
 const sep = computed(() => (isZh.value ? '、' : ', '))
 const paperHref = (slug) => withBase(journalSitePath(slug, code.value))
@@ -36,8 +42,8 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <article v-if="author" class="page paper-page author-page" :data-locale="code">
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('site.secJournal') }}</a></nav>
+  <article v-if="author" ref="root" class="page paper-page author-page" :data-locale="code">
+    <BackLink :to="list" />
     <p class="pp-meta">{{ t('resources.jaKicker') }}</p>
     <h1 class="pp-title" :lang="zhText(author.name) ? 'zh' : 'en'">{{ author.name }}<span v-if="author.other" class="ja-other" :lang="zhText(author.other) ? 'zh' : 'en'">{{ author.other }}</span></h1>
     <ul v-if="author.orgs.length" class="ja-orgs" :aria-label="t('resources.jaOrgs')">
@@ -45,7 +51,8 @@ const groups = computed(() => {
     </ul>
     <p class="ja-lead">{{ lead }}</p>
 
-    <div class="ja-grid">
+    <LoginCut :target="root" :cut="cut" :title="t('auth.cutAuthorTitle')" :lead="t('auth.cutJournalAuthorLead')" />
+    <div ref="details" class="ja-grid" :inert="locked || undefined">
       <div class="ja-main">
         <section v-for="group in groups" :key="group.id" class="pp-section" :aria-labelledby="group.id">
           <h2 :id="group.id">{{ group.title }}<span class="ja-n">{{ group.rows.length }}</span></h2>

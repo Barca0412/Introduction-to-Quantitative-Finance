@@ -1,7 +1,7 @@
 ---
 layout: page
 sidebar: false
-title: Contribute and contact
+title: Contribute and Contact
 seoTitle: "Contribute or Contact Us"
 description: "How to fix a page, suggest a resource, submit a lecture or propose a collaboration. Everything lives in a public GitHub repository; issues and PRs welcome."
 lead: "This site is open source and maintained by the Hunan University FinTech Association, Quant Group. All its content lives in the GitHub repository. Here is where to go to fix a page, suggest a resource, submit a lecture or propose a collaboration. Contributions and collaborations are welcome."
@@ -9,28 +9,28 @@ lead: "This site is open source and maintained by the Hunan University FinTech A
 
 <SiteArticle>
 
-## If you find it useful
+## If You Find It Useful
 
 Star the [GitHub repository](https://github.com/Barca0412/Introduction-to-Quantitative-Finance). More stars help more students and researchers in quant research and AI × finance find this site.
 
-## If you spot a mistake or have a question
+## If You Spot a Mistake or Have a Question
 
 - Typos, wrong data or broken links on a page: [open an issue](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/issues/new/choose) on GitHub and say which page and what is wrong.
 - If you want to discuss an idea, or are not sure whether something is a problem: post in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions).
 
 The maintainers give a first reply to every issue and PR within 7 days.
 
-## Contribute code
+## Contribute Code
 
 You can improve the site, fix a script or add a paper source without collaborator access. [Fork the repository](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/fork), work on a branch in your fork and open a pull request against the upstream `main` branch. The [developer guide (in Chinese)](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/blob/main/.github/CONTRIBUTING.md#开发者共创) covers local previews, tests and review.
 
-## Recommend an open-source resource
+## Recommend an Open-Source Resource
 
 - Fill in the "recommend a resource" issue template. The maintainers review it and add it to the resource list.
 - Or open a PR directly: add an entry under `data/registry/items/`, and say what problem it solves, who it is for, and how it differs from similar projects already on the list.
 - Commercial products and your own projects are welcome too, but please disclose your connection to the project, and give the price if it is paid.
 
-## Improve a lecture or submit a new tutorial
+## Improve a Lecture or Submit a New Tutorial
 
 - Small fixes can go straight into a [pull request](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/pulls).
 - To write a new tutorial: first share the idea in [Discussions](https://github.com/Barca0412/Introduction-to-Quantitative-Finance/discussions), then follow the template in the repository's `.github/templates/tutorial/`. Each lecture is a small, self-contained study, and its code must run from start to finish.

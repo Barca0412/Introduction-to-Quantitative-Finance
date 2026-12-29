@@ -8,7 +8,7 @@
    "type": "conference",
    "short": "AAAI",
    "title": [
-    "AAAI 人工智能大会 AAAI-27",
+    "AAAI（人工智能大会）2027",
     "AAAI-27"
    ],
    "location": "Montréal, Canada",
@@ -30,7 +30,7 @@
    "type": "conference",
    "short": "ACL",
    "title": [
-    "计算语言学协会年会 ACL 2027",
+    "ACL（计算语言学协会年会）2027",
     "ACL 2027"
    ],
    "location": "Kyoto, Japan",
@@ -62,7 +62,7 @@
    "type": "conference",
    "short": "CIKM",
    "title": [
-    "ACM 信息与知识管理大会 CIKM 2027",
+    "CIKM（ACM 信息与知识管理大会）2027",
     "CIKM 2027"
    ],
    "location": "Sydney, Australia",
@@ -96,7 +96,7 @@
    "type": "conference",
    "short": "EMNLP",
    "title": [
-    "自然语言处理经验方法会议 EMNLP 2027",
+    "EMNLP（自然语言处理经验方法会议）2027",
     "EMNLP 2027"
    ],
    "host": "计算语言学协会 ACL",
@@ -128,7 +128,7 @@
    "type": "conference",
    "short": "ICLR",
    "title": [
-    "国际学习表征会议 ICLR 2027",
+    "ICLR（国际学习表征会议）2027",
     "ICLR 2027"
    ],
    "location": "California, USA",
@@ -151,7 +151,7 @@
    "type": "conference",
    "short": "ICML",
    "title": [
-    "国际机器学习大会 ICML 2027",
+    "ICML（国际机器学习大会）2027",
     "ICML 2027"
    ],
    "location": "Rio de Janeiro, Brazil",
@@ -194,7 +194,7 @@
    "type": "conference",
    "short": "IJCAI",
    "title": [
-    "国际人工智能联合会议 IJCAI 2027",
+    "IJCAI（国际人工智能联合会议）2027",
     "IJCAI 2027"
    ],
    "location": "Kyoto, Japan",
@@ -228,7 +228,7 @@
    "type": "conference",
    "short": "KDD",
    "title": [
-    "ACM 知识发现与数据挖掘大会 KDD 2027",
+    "KDD（ACM 知识发现与数据挖掘大会）2027",
     "KDD 2027"
    ],
    "location": "San Jose, USA",
@@ -293,7 +293,7 @@
    "type": "conference",
    "short": "ACM MM",
    "title": [
-    "ACM 多媒体大会 MM 2027",
+    "ACM MM（多媒体大会）2027",
     "ACM Multimedia 2027"
    ],
    "location": "Hong Kong, China",
@@ -327,7 +327,7 @@
    "type": "conference",
    "short": "NeurIPS",
    "title": [
-    "神经信息处理系统大会 NeurIPS 2027",
+    "NeurIPS（神经信息处理系统大会）2027",
     "NeurIPS 2027"
    ],
    "location": "Europe (city TBA)",
@@ -366,7 +366,7 @@
    "type": "conference",
    "short": "SIGIR",
    "title": [
-    "ACM 信息检索大会 SIGIR 2027",
+    "SIGIR（ACM 信息检索大会）2027",
     "SIGIR 2027"
    ],
    "location": "San Jose, USA",
@@ -409,7 +409,7 @@
    "type": "conference",
    "short": "WSDM",
    "title": [
-    "ACM 网络搜索与数据挖掘大会 WSDM 2027",
+    "WSDM（ACM 网络搜索与数据挖掘大会）2027",
     "WSDM 2027"
    ],
    "location": "Hong Kong, China",
@@ -444,7 +444,7 @@
    "type": "conference",
    "short": "WWW",
    "title": [
-    "国际万维网大会 WWW 2027",
+    "WWW（国际万维网大会）2027",
     "The Web Conference 2027"
    ],
    "location": "Dublin, Ireland",
@@ -585,7 +585,7 @@
    "type": "conference",
    "short": "ICAIF",
    "title": [
-    "ACM 金融人工智能国际会议 ICAIF 2027",
+    "ICAIF（ACM 金融人工智能国际会议）2027",
     "ACM ICAIF 2027"
    ],
    "host": "ACM",
@@ -613,7 +613,7 @@
    "type": "workshop",
    "short": "AI4F",
    "title": [
-    "金融大模型与生成式人工智能研讨会 AI4F 2027",
+    "AI4F（金融大模型与生成式人工智能研讨会）2027",
     "AI for Finance: Workshop on LLMs and Generative AI for Finance 2027"
    ],
    "parent": "ACM ICAIF 2027",
@@ -641,7 +641,7 @@
    "type": "workshop",
    "short": "AIFT",
    "title": [
-    "人工智能与智能金融技术专题 AIFT 2027",
+    "AIFT（人工智能与智能金融技术专题）2027",
     "AI for Intelligent Financial Technologies (AIFT) 2027"
    ],
    "parent": "ACM SAC 2027",
@@ -664,7 +664,7 @@
    "type": "workshop",
    "short": "FinFM",
    "title": [
-    "金融基础模型与生成式人工智能研讨会 FinFM 2027",
+    "FinFM（金融基础模型与生成式人工智能研讨会）2027",
     "FinFM: Foundation Models and Generative AI for Finance 2027"
    ],
    "parent": "AAAI 2027",
@@ -696,7 +696,7 @@
    "type": "workshop",
    "short": "FinNLP",
    "title": [
-    "金融科技与自然语言处理研讨会 FinNLP 2027",
+    "FinNLP（金融科技与自然语言处理研讨会）2027",
     "FinNLP Workshop 2027"
    ],
    "parent": "ACL 2027",
@@ -728,7 +728,7 @@
    "type": "workshop",
    "short": "KDD MLF",
    "title": [
-    "KDD 金融机器学习研讨会 MLF 2027",
+    "KDD MLF（金融机器学习研讨会）2027",
     "KDD Workshop on Machine Learning in Finance 2027"
    ],
    "parent": "KDD 2027",
@@ -759,7 +759,7 @@
    "type": "workshop",
    "short": "MFMB",
    "title": [
-    "银行业多模态与基础模型研讨会 MFMB 2027",
+    "MFMB（银行业多模态与基础模型研讨会）2027",
     "Multimodal and Foundation Models in Banking (MFMB) 2027"
    ],
    "parent": "ACM ICAIF 2027",
@@ -815,7 +815,7 @@
    "type": "workshop",
    "short": "MIDAS",
    "title": [
-    "金融数据挖掘应用研讨会 MIDAS 2027",
+    "MIDAS（金融数据挖掘应用研讨会）2027",
     "MIDAS: Mining Data for Financial Applications 2027"
    ],
    "parent": "ECML-PKDD 2027",
@@ -1084,7 +1084,7 @@
    "type": "conference",
    "short": "AFA",
    "title": [
-    "美国金融学会年会 AFA 2027",
+    "AFA（美国金融学会年会）2027",
     "AFA Annual Meeting 2027"
    ],
    "location": "Washington, DC",
@@ -1111,7 +1111,7 @@
    "type": "conference",
    "short": "AsianFA",
    "title": [
-    "亚洲金融学会年会 AsianFA 2027",
+    "AsianFA（亚洲金融学会年会）2027",
     "Asian Finance Association Annual Conference 2027"
    ],
    "location": "Yogyakarta, Indonesia",
@@ -1139,7 +1139,7 @@
    "type": "conference",
    "short": "CICF",
    "title": [
-    "中国金融国际年会 CICF 2027",
+    "CICF（中国金融国际年会）2027",
     "China International Conference in Finance 2027"
    ],
    "host": "CICF",
@@ -1170,7 +1170,7 @@
    "type": "conference",
    "short": "EFA",
    "title": [
-    "欧洲金融学会年会 EFA 2027",
+    "EFA（欧洲金融学会年会）2027",
     "EFA Annual Meeting 2027"
    ],
    "location": "Aarhus, Denmark",
@@ -1213,7 +1213,7 @@
    "type": "conference",
    "short": "EFMA",
    "title": [
-    "欧洲金融管理协会年会 EFMA 2027",
+    "EFMA（欧洲金融管理协会年会）2027",
     "EFMA Annual Meeting 2027"
    ],
    "host": "欧洲金融管理协会 EFMA",
@@ -1243,7 +1243,7 @@
    "type": "conference",
    "short": "FIRS",
    "title": [
-    "金融中介研究学会年会 FIRS 2027",
+    "FIRS（金融中介研究学会年会）2027",
     "FIRS Conference 2027"
    ],
    "location": "Glasgow, UK",
@@ -1274,7 +1274,7 @@
    "type": "conference",
    "short": "FMA",
    "title": [
-    "金融管理协会年会 FMA 2027",
+    "FMA（金融管理协会年会）2027",
     "FMA Annual Meeting 2027"
    ],
    "location": "San Francisco, CA",
@@ -1329,7 +1329,7 @@
    "type": "conference",
    "short": "FutFin",
    "title": [
-    "金融信息未来会议 FutFin 2027",
+    "FutFin（金融信息未来会议）2027",
     "Future of Financial Information Conference 2027"
    ],
    "location": "University Park, PA, USA",
@@ -1357,7 +1357,7 @@
    "type": "conference",
    "short": "MFA",
    "title": [
-    "美国中西部金融学会年会 MFA 2027",
+    "MFA（美国中西部金融学会年会）2027",
     "Midwest Finance Association Annual Meeting 2027"
    ],
    "location": "Chicago, IL",
@@ -1407,7 +1407,7 @@
    "type": "conference",
    "short": "NFA",
    "title": [
-    "北方金融学会年会 NFA 2027",
+    "NFA（北方金融学会年会）2027",
     "Northern Finance Association Conference 2027"
    ],
    "location": "Vancouver, Canada",
@@ -1522,7 +1522,7 @@
    "type": "conference",
    "short": "WFA",
    "title": [
-    "西部金融学会年会 WFA 2027",
+    "WFA（西部金融学会年会）2027",
     "WFA Annual Meeting 2027"
    ],
    "location": "Indian Wells, CA",

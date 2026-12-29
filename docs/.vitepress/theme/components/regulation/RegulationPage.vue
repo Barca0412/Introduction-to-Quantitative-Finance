@@ -3,33 +3,42 @@
 // 然后是占整页宽度的标题、说明和地区 / 议题 / 约束力筛选；下面左栏是「接下来一年」的意见截止日、生效日和分阶段日期，
 // 再是按议题分节、节内按地区排列的时间线；右侧栏写收录标准和约束力的三档（手机上移到页尾）。数据在 data/regulation/regulation.json，构建时读入，
 // 页面不靠 JavaScript 也完整；浏览器里把「今天」换成当天日期。
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { requireLogin, auth, signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { data } from '../../regulation.data.js'
 import { regions, topics, bindings, types, statuses, moments, langs, documents, chainsOf, byTopic, ahead, stateOf, daysBetween } from './regulation.mjs'
 import { beijingDate } from '../events/events.mjs'
 import '../events/events.css'
 import './regulation.css'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
 
 const { t, link, code } = useI18n()
 const L = computed(() => (code.value === 'zh' ? 0 : 1))
 const name = (pair) => pair[L.value]
 
 const rows = data.rows.length ? documents(data) : []
+const root = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
 const today = ref(beijingDate(data.builtAt))
 onMounted(() => { today.value = beijingDate(Date.now()) })
 
 // ---- 筛选：地区、议题、约束力 -----------------------------------------------------------------------
-const f = ref({ region: '', topic: '', binding: '' })
+const emptyFilters = () => ({ region: '', topic: '', binding: '' })
+const f = ref(emptyFilters())
+// Leaving a selected filter on logout would require signing in just to clear it.
+watch(signedIn, (active) => { if (!active) f.value = emptyFilters() })
 const fits = (r, skip) => (skip === 'region' || !f.value.region || r.region === f.value.region) &&
   (skip === 'topic' || !f.value.topic || r.topic === f.value.topic) &&
   (skip === 'binding' || !f.value.binding || r.binding === f.value.binding)
 const present = (key, table) => Object.fromEntries(Object.entries(table).filter(([value]) => rows.some((r) => r[key] === value)))
 const groups = [['region', present('region', regions)], ['topic', present('topic', topics)], ['binding', bindings]]
 const count = (key, value) => rows.filter((r) => fits(r, key) && r[key] === value).length
-const toggle = (key, value) => { f.value = { ...f.value, [key]: f.value[key] === value ? '' : value } }
+const applyFilters = (next) => requireLogin('regulation', () => { f.value = next })
+const toggle = (key, value) => applyFilters({ ...f.value, [key]: f.value[key] === value ? '' : value })
 const filtered = computed(() => Boolean(f.value.region || f.value.topic || f.value.binding))
-const clear = () => { f.value = { region: '', topic: '', binding: '' } }
+const clear = () => applyFilters(emptyFilters())
 const shown = computed(() => rows.filter((r) => fits(r)))
 
 // ---- 头部的数字 ------------------------------------------------------------------------------------
@@ -42,6 +51,16 @@ const fullDate = (d) => (L.value
   : `${d.slice(0, 4)} 年 ${Number(d.slice(5, 7))} 月 ${Number(d.slice(8))} 日`)
 
 // ---- 接下来一年 ----------------------------------------------------------------------------------
+// Use the same Beijing date as the list, clamping e.g. August 31 to February 28.
+const halfway = computed(() => {
+  const [y, m, d] = today.value.split('-').map(Number)
+  const end = new Date(Date.UTC(y, m + 6, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m + 5, Math.min(d, end))).toISOString().slice(0, 10)
+})
+function yearCut() {
+  const row = root.value?.querySelector('.rg-ahead [data-locked], [aria-labelledby="rg-chains"]')
+  return beforeElement(root.value, row)
+}
 const aheadRows = computed(() => ahead(shown.value, today.value, 365).map((x) => ({ ...x, left: daysBetween(today.value, x.date) })))
 
 // ---- 议题时间线：按议题分节、节内按地区排。整条线都显示，筛选只决定显示哪些线；不符合约束力筛选的那几份调淡 ----------
@@ -72,13 +91,16 @@ function meta(r, c) {
 }
 // 原文链接的文字带上原文语言（中文页一律写「英文原文」等；英文页只在原文不是英文时注明）
 const sourceText = (r) => t('regulation.sourceLink', { lang: code.value === 'zh' || r.lang !== 'en' ? name(langs[r.lang]) : '' })
+// 标题进站内单篇页（12-28），机构原文链接仍在每份文件下面
+const docHref = (id) => link(`/regulation/${id}/`)
 const newsOf = (r) => data.newsLinks?.[code.value]?.[r.id] || null
 // The story's own page; data built before story pages existed: its anchor on the issue page.
 const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.week}/`) + `#story-${n.key}`)
 </script>
 
 <template>
-  <div class="page regulation">
+  <div ref="root" class="page regulation">
+    <LoginCut :target="root" :cut="yearCut" :title="t('auth.cutRegulationTitle')" :lead="t('auth.cutRegulationLead')" />
 
     <header class="ev-head">
       <h1>{{ t('regulation.title') }}</h1>
@@ -95,7 +117,7 @@ const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.we
     <div class="ev-filters" role="group" :aria-label="t('regulation.filterLabel')">
       <div v-for="[key, table] in groups" :key="key" class="ev-filter">
         <span class="ev-filter-name">{{ t(`regulation.filter${key[0].toUpperCase() + key.slice(1)}`) }}</span>
-        <button type="button" :aria-pressed="!f[key]" @click="f = { ...f, [key]: '' }">{{ t('regulation.all') }}</button>
+        <button type="button" :aria-pressed="!f[key]" @click="toggle(key, '')">{{ t('regulation.all') }}</button>
         <button v-for="(label, value) in table" :key="value" type="button" :aria-pressed="f[key] === value" @click="toggle(key, value)">
           <i v-if="key === 'binding'" class="rg-mark" :class="value" aria-hidden="true"></i>{{ name(label) }}<small>{{ count(key, value) }}</small>
         </button>
@@ -110,11 +132,11 @@ const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.we
           <div class="ev-block-head"><h2 id="rg-ahead">{{ t('regulation.aheadTitle') }}</h2><p>{{ t('regulation.aheadLead') }}</p></div>
           <p v-if="!aheadRows.length" class="ev-empty">{{ t('regulation.aheadEmpty') }}</p>
           <ol v-else class="rg-ahead">
-            <li v-for="x in aheadRows" :key="x.r.id + x.kind + x.date">
+            <li v-for="x in aheadRows" :key="x.r.id + x.kind + x.date" :data-locked="x.date >= halfway || undefined" :inert="locked && x.date >= halfway || undefined">
               <div class="rg-ahead-date"><b>{{ fullDate(x.date) }}</b><span>{{ x.left === 0 ? t('regulation.today') : t('regulation.daysLeft', { n: x.left }) }}</span></div>
               <div>
                 <p class="rg-ahead-kind"><span class="rg-moment" :class="x.kind">{{ name(moments[x.kind]) }}</span>{{ name(regions[x.r.region]) }} · {{ name(x.r.issuerName) }}</p>
-                <h3><a :href="x.r.source" target="_blank" rel="noopener">{{ name(x.r.title) }}</a></h3>
+                <h3><a :href="docHref(x.r.id)">{{ name(x.r.title) }}</a></h3>
                 <p v-if="x.note" class="rg-ahead-note">{{ name(x.note) }}</p>
               </div>
             </li>
@@ -122,7 +144,7 @@ const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.we
         </section>
 
         <!-- 议题时间线：按议题分节，节内按地区 -->
-        <section class="ev-block" aria-labelledby="rg-chains">
+        <section class="ev-block" aria-labelledby="rg-chains" :inert="locked || undefined">
           <div class="ev-block-head"><h2 id="rg-chains">{{ t('regulation.chainsTitle') }}</h2><p>{{ t('regulation.chainsLead') }}</p></div>
           <p v-if="!topicGroups.length" class="ev-empty">{{ t('regulation.chainsEmpty') }}</p>
           <section v-for="g in topicGroups" :id="`rg-topic-${g.topic}`" :key="g.topic" class="rg-topic">
@@ -132,7 +154,7 @@ const newsHref = (n) => (n.id ? link(`/news/item/${n.id}/`) : link(`/news/${n.we
               <ol class="rg-steps" :class="{ single: c.docs.length === 1 }">
                 <li v-for="(r, i) in c.docs" :key="r.id" :class="{ dim: dim(r), last: i === c.docs.length - 1 }">
                   <p class="rg-doc-head"><time :datetime="r.date">{{ fullDate(r.date) }}</time><span class="rg-type" :class="r.binding">{{ name(types[r.type]) }}</span><span class="rg-state">{{ stateText(r) }}</span></p>
-                  <h5><a :href="r.source" target="_blank" rel="noopener">{{ name(r.title) }}</a></h5>
+                  <h5><a :href="docHref(r.id)">{{ name(r.title) }}</a></h5>
                   <p class="rg-doc-sum">{{ name(r.summary) }}</p>
                   <p v-if="r.note" class="rg-doc-meta">{{ name(r.note) }}</p>
                   <ul v-if="r.milestones" class="rg-miles" :aria-label="name(moments.milestone)">

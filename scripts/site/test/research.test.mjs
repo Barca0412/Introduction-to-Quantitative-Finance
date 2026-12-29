@@ -65,7 +65,7 @@ test('labels say both what the material is and which field it belongs to', () =>
   assert.deepEqual([zh.slKindFinance, zh.slKindCs], ['金融学者', 'AI × 金融学者'])
   assert.equal(home.zh.ribbonAccepted, '篇 AI × 金融论文获顶会录用')
   assert.equal(people.zh.title, '论文作者与机构')
-  assert.equal(messages.en.typeScholars, 'Scholar directory')
+  assert.equal(messages.en.typeScholars, 'Scholar Directory')
   // The CS page says why its count differs from the radar's.
   assert.match(zh.ccLead({ n: 14, from: 2019, to: 2026 }), /论文雷达只收录 AI × 金融论文/)
 })

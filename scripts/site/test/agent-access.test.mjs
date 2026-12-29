@@ -105,7 +105,7 @@ test('every AI tool on the page has its steps in both languages and carries the 
   }
   const link = new URL(cursorLink(mcp))
   assert.equal(link.origin + link.pathname, 'https://cursor.com/en/install-mcp')
-  assert.equal(link.searchParams.get('name'), 'finpaperradar')
+  assert.equal(link.searchParams.get('name'), 'ai-finance-open-platform')
   assert.deepEqual(JSON.parse(Buffer.from(link.searchParams.get('config'), 'base64').toString()), { url: mcp })
 })
 

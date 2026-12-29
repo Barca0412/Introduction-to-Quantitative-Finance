@@ -3,6 +3,7 @@
 // Built from the site data at build time; the page is complete without JavaScript.
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
+import BackLink from '../BackLink.vue'
 import { data as allWeeks } from '../../radarWeeks.data.js'
 import { paperSitePath } from './paperLinks.mjs'
 import { weekTitle, weekRange } from './weekText.mjs'
@@ -17,7 +18,7 @@ const listHref = (w) => withBase(`/en/arxiv/papers?range=week&date=${w.from}`)
 
 <template>
   <article class="page weekly">
-    <nav class="wk-crumbs" aria-label="Breadcrumb"><a :href="withBase('/en/arxiv/')">FinPaperRadar</a><span aria-hidden="true"> / </span><a v-if="!props.list" :href="withBase('/en/arxiv/weekly/')">Weekly digests</a><span v-else>Weekly digests</span></nav>
+    <BackLink v-if="!props.list" :to="withBase('/en/arxiv/weekly/')" />
     <template v-if="props.list">
       <h1>Weekly AI in finance paper digests</h1>
       <p class="wk-lead">Each week's core papers: research that uses AI methods to study finance problems, picked from arXiv, NBER working papers and the accepted-paper lists of top conferences. Every paper links to its own page with a summary; English summaries are still being added for some papers.</p>

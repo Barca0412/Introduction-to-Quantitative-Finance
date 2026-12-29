@@ -80,12 +80,14 @@ function toggleCell(d, k) { if (!covered(d, k)) toggle(cellKey(d, k)) }
 .sub-pick-title span { margin-inline-start: 8px; color: var(--muted); font-weight: 400; font-size: var(--step-small); }
 .sub-pick-count { display: flex; gap: 10px; align-items: baseline; color: var(--muted); font-size: var(--step-small); white-space: nowrap; }
 .sub-pick-count button { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
+.sub-pick-count button { position: relative; }
+.sub-pick-count button::after { content: ''; position: absolute; inset: -9px -6px; }
 .sub-grid-wrap { margin-block-start: 8px; overflow-x: auto; }
 .sub-grid { --cell: 34px; --dot: 16px; border-collapse: collapse; margin-inline: auto; font-size: 12.5px; }
 .sub-grid caption { caption-side: bottom; padding-block-start: 10px; color: var(--muted); font-size: 12px; text-align: start; }
 .sub-grid th { padding: 0; font-weight: 400; white-space: nowrap; }
 .sub-grid button { color: var(--ink); }
-.col-h { inline-size: var(--cell); vertical-align: bottom; padding-block-end: 6px !important; }
+.col-h { inline-size: var(--cell); vertical-align: bottom; padding-block-end: 6px !important; padding-inline: 2px !important; }
 .col-h button { display: inline-flex; justify-content: center; inline-size: 100%; min-block-size: 64px; align-items: flex-end; padding-block: 4px; border-radius: 8px; }
 .col-h button span { writing-mode: vertical-rl; letter-spacing: 0.05em; line-height: 1.2; }
 .row-h { padding-inline-end: 8px !important; text-align: start; }

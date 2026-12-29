@@ -154,6 +154,13 @@ jobs:
           UMAMI_WEBSITE_ID_PAGES: ${{ vars.UMAMI_WEBSITE_ID_PAGES }}
           # "1" once the online MCP service answers (agent/deploy/README.md); unset = its address is not shown.
           VITE_HOSTED_AGENT: ${{ vars.HOSTED_AGENT }}
+          # 网站登录：仓库变量 SITE_ACCOUNT 填 live 才打开，而且只进主站那份构建（scripts/site/build_dual.mjs）；
+          # 不填时两份构建都没有登录，和登录上线前一样。打开前账号服务要先在服务器上装好（scripts/site/account/README.md）。
+          SITE_ACCOUNT: ${{ vars.SITE_ACCOUNT }}
+          # 新版 MCP 还没开通的这段时间：SKILLS_SOON 填 1，接入页和个人主页里属于新版的部分显示「待上线」和倒计时；
+          # SKILLS_LIVE_AT 是倒计时走到的时刻（如 2027-01-05T00:00:00+08:00），不填则是这次构建后三天。
+          VITE_SKILLS_SOON: ${{ vars.SKILLS_SOON }}
+          VITE_SKILLS_LIVE_AT: ${{ vars.SKILLS_LIVE_AT }}
           # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
           GITHUB_TOKEN: ${{ github.token }}
           # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存，给 8 GB（12-25 实测一次构建峰值约 5.4 GB）

@@ -12,8 +12,10 @@
 import { computed, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { auth, requireLogin, signedIn } from '../../auth.js'
 
 const props = defineProps({
+  previewCount: { type: Number, default: Infinity },
   kind: { type: String, default: 'finance' },
   people: { type: Array, required: true },
   // Ids of the scholars the filters leave, or null when nothing is filtered.
@@ -25,6 +27,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['open-person', 'counts', 'clear'])
 const { t, isZh } = useI18n()
+const locked = computed(() => auth.ready && !signedIn.value)
 
 const cs = computed(() => props.kind === 'cs')
 const half = computed(() => (cs.value ? 'ai' : 'finance'))
@@ -104,10 +107,11 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
       </p>
       <p v-if="!shown.length" class="rc-empty">{{ t('resources.slPapersNone') }}</p>
       <ol v-else class="sp-rows">
-        <li v-for="w in visible" :key="w.id" class="sp-row">
+        <li v-for="(w, i) in visible" :inert="i >= previewCount || undefined" :key="w.id" class="sp-row">
           <span class="sp-date">{{ w.d || t('resources.slNoDate') }}</span>
           <div class="sp-main">
-            <a class="sp-title" :href="w.u" target="_blank" rel="noopener" lang="en" :title="w.t">{{ w.t }}</a>
+            <button v-if="locked" type="button" class="sp-title" aria-haspopup="dialog" lang="en" :title="w.t" @click="requireLogin('scholar')">{{ w.t }}</button>
+            <a v-else class="sp-title" :href="w.u" target="_blank" rel="noopener" lang="en" :title="w.t">{{ w.t }}</a>
             <p class="sp-authors" lang="en">
               <template v-for="(x, i) in authors(w)" :key="i"><span v-if="i">, </span><button v-if="x.person" type="button" class="sp-scholar" @click="emit('open-person', x.person, $event.currentTarget)">{{ x.name }}</button><span v-else>{{ x.name }}</span></template><span v-if="w.an > w.a.length">{{ isZh ? ' 等' : ' et al.' }}</span>
               <template v-for="p in unnamed(w)" :key="p.id"><span> · </span><button type="button" class="sp-scholar" @click="emit('open-person', p, $event.currentTarget)">{{ p.name }}</button></template>
@@ -117,11 +121,14 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
             <span class="sp-src">{{ t(`resources.slSrc_${w.k}`) }}</span>
             <span v-if="w.x" class="sp-ai">{{ t('resources.slTagCross') }}</span>
             <span v-else-if="w.f" class="sp-fin">{{ t('resources.slTagFinance') }}</span>
-            <a v-for="m in w.m || []" :key="m.m" class="sp-meet" :href="m.u" target="_blank" rel="noopener" :title="t('resources.slMeeting')">{{ meetingName(m.m) }}</a>
+            <template v-for="m in w.m || []" :key="m.m">
+              <button v-if="locked" type="button" class="sp-meet" aria-haspopup="dialog" :title="t('resources.slMeeting')" @click="requireLogin('scholar')">{{ meetingName(m.m) }}</button>
+              <a v-else class="sp-meet" :href="m.u" target="_blank" rel="noopener" :title="t('resources.slMeeting')">{{ meetingName(m.m) }}</a>
+            </template>
           </div>
         </li>
       </ol>
-      <button v-if="shown.length > limit" type="button" class="rc-more sp-more" @click="limit += STEP">
+      <button v-if="shown.length > limit && previewCount === Infinity" type="button" class="rc-more sp-more" @click="limit += STEP">
         {{ t('resources.slMorePapers', { n: Math.min(STEP, shown.length - limit) }) }}
       </button>
     </template>
@@ -137,6 +144,7 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
 .sp-date { color: var(--muted); font-size: 0.8125rem; line-height: 22px; font-variant-numeric: tabular-nums; }
 .sp-main { display: grid; gap: 2px; min-inline-size: 0; }
 .sp-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-family: var(--font-serif, 'Source Serif 4', Georgia, serif); font-size: 1rem; font-weight: 600; line-height: 22px; text-decoration: none; }
+.sp-title { min-inline-size: 0; text-align: start; }
 .sp-title:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control); }
 .sp-authors { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.8125rem; line-height: 20px; }
 .sp-scholar { padding: 0; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }

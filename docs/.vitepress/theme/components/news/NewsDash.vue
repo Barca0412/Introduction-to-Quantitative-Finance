@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { newsRange, newsWeekNo } from './newsText.mjs'
+import { gateLink, signedIn } from '../../auth.js'
 
 const props = defineProps({ week: { type: Object, default: null }, href: { type: String, default: '' } })
 const { t, code } = useI18n()
@@ -15,7 +16,7 @@ const pct = (n) => `${(n / Math.max(1, total.value)) * 100}%`
   <aside class="nw-dash">
     <div class="nw-dash-head">
       <h2>{{ t('news.dashTitle') }}</h2>
-      <p v-if="week"><a v-if="href" :href="href">{{ t('news.dashIssue', { n: newsWeekNo(week).no, range: newsRange(code, week) }) }}</a><template v-else>{{ t('news.dashIssue', { n: newsWeekNo(week).no, range: newsRange(code, week) }) }}</template></p>
+      <p v-if="week"><a v-if="href" :href="href" :class="{ 'vp-raw': !signedIn }" @click="gateLink('newsWeek', $event)">{{ t('news.dashIssue', { n: newsWeekNo(week).no, range: newsRange(code, week) }) }}</a><template v-else>{{ t('news.dashIssue', { n: newsWeekNo(week).no, range: newsRange(code, week) }) }}</template></p>
     </div>
     <p v-if="!week" class="nw-dash-empty">{{ t('news.dashEmpty') }}</p>
     <template v-else>

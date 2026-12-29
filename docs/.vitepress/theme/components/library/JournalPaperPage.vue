@@ -7,14 +7,19 @@
 // full text the question and object, the theory and hypotheses, the methods, the sample, the
 // variables and the sources; never the full text.
 // Layout and styles are those of the research map's paper page (papers/paperPage.css).
-import { SECTIONS } from '../../sections.mjs'
 import { computed, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import 'katex/dist/katex.min.css'
 import { useData, withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
+import BackLink from '../BackLink.vue'
 import { journalSitePath } from './journalPaper.mjs'
 import { unpackTags } from './mathTags.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
+import { auth, openLogin, signedIn } from '../../auth.js'
+import LoginCover from '../auth/LoginCover.vue'
+import ReadAccess from '../auth/ReadAccess.vue'
+import SaveReading from '../auth/SaveReading.vue'
 
 const { params } = useData()
 const { t, link, code, fmt, isZh } = useI18n()
@@ -64,7 +69,7 @@ const toc = computed(() => {
   if (!p) return []
   const items = [{ id: 'pp-summary-h', label: t('resources.jpSummary') }]
   if (abstract.value) items.push({ id: 'pp-abstract-h', label: t('resources.jpAbstract') })
-  if (files.value) items.push({ id: 'pp-files-h', label: filesTitle.value })
+  if (signedIn.value && files.value) items.push({ id: 'pp-files-h', label: filesTitle.value })
   items.push({ id: 'pp-class-h', label: p.tagged ? t('resources.jpAngle') : t('resources.jpInfo') })
   const s = study.value
   if (s) {
@@ -89,6 +94,36 @@ const toc = computed(() => {
   if (p.related.length) items.push({ id: 'pp-similar-h', label: t('resources.jpRelated') })
   return items
 })
+// 登录墙样稿：读过全文的论文，「理论与假设」「研究方法」「数据与指标」三节要登录。
+// 正式版按「两屏」在构建时算切点（桌面 1440×900，超过两屏后的第一个小节边界）；样稿先固定从理论与假设起。
+// 锁住的小节仍写在 HTML 里（给搜索引擎），但用 hidden 隐藏，开浏览器的 AI 读页面文字时读不到。
+const LOCKED_IDS = ['pp-theory-h', 'pp-methods-h', 'pp-data-h']
+const lockable = computed(() => Boolean(study.value || full.value))
+const locked = computed(() => lockable.value && !signedIn.value)
+const lockedItems = computed(() => toc.value.filter((item) => LOCKED_IDS.includes(item.id)))
+const lockedParts = computed(() => lockedItems.value.map((item) => item.label).join(sep.value))
+const lockedCounts = computed(() => {
+  const s = study.value, d = full.value
+  const out = []
+  if (s?.theories.length) out.push(t('auth.countTheories', { n: s.theories.length }))
+  if (s?.hypotheses.length) out.push(t('auth.countHypotheses', { n: s.hypotheses.length }))
+  const steps = s ? s.steps.reduce((n, g) => n + g.items.length, 0) : 0
+  if (steps) out.push(t('auth.countSteps', { n: steps }))
+  const vars = d ? d.groups.reduce((n, g) => n + g.items.length, 0) : 0
+  if (vars) out.push(t('auth.countVars', { n: vars }))
+  if (d?.controls.length) out.push(t('auth.countControls', { n: d.controls.length }))
+  return out.join(sep.value)
+})
+// 12-27 用户改：不单摆登录框。锁住的第一节先露开头几条真实内容（最多 3 条），往下盖毛玻璃，登录表单放在里面。
+// 这几条另外渲染一份，只在浏览器里、确认没登录后才出来；完整的几节仍写在 HTML 里、用 hidden 藏着（同上）。
+const TEASER_ITEMS = 3
+const teaser = computed(() => ({ 'pp-theory-h': 'theory', 'pp-methods-h': 'methods' })[lockedItems.value[0]?.id] || 'data')
+const isLockedId = (id) => locked.value && lockedItems.value.some((item) => item.id === id || (item.children || []).some((child) => child.id === id))
+function tocClick(event, id) {
+  if (!isLockedId(id)) return
+  event.preventDefault()
+  openLogin('paper', { parts: lockedParts.value })
+}
 const spots = computed(() => toc.value.flatMap((item) => [item.id, ...(item.children || []).map((child) => child.id)]))
 const active = ref('')
 const at = computed(() => Math.max(0, toc.value.findIndex((item) => item.id === active.value || (item.children || []).some((child) => child.id === active.value))))
@@ -101,7 +136,8 @@ function track() {
   let current = spots.value[0] || ''
   for (const id of spots.value) {
     const el = document.getElementById(id)
-    if (el && el.getBoundingClientRect().top <= READ_LINE) current = id
+    // 隐藏的（登录墙锁住的）小节不算
+    if (el && el.getClientRects().length && el.getBoundingClientRect().top <= READ_LINE) current = id
   }
   // At the foot of the page the last sections never reach the line.
   if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4 && toc.value.length) current = toc.value[toc.value.length - 1].id
@@ -116,33 +152,34 @@ function reveal(id) {
 onMounted(() => {
   // A link to a part of the page, opened directly: go there (and open the group if it is a closed one).
   const id = decodeURIComponent(window.location.hash.slice(1))
-  if (spots.value.includes(id)) { reveal(id); document.getElementById(id)?.scrollIntoView() }
+  if (spots.value.includes(id) && isLockedId(id)) openLogin('paper', { parts: lockedParts.value })
+  else if (spots.value.includes(id)) { reveal(id); document.getElementById(id)?.scrollIntoView() }
   track()
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll, { passive: true })
 })
 onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (frame) cancelAnimationFrame(frame) })
 // 第一级是“研究”栏目（12-22 起不再有“研报库”）
-const researchHref = SECTIONS.find((x) => x.id === 'research').href
 </script>
 
 <template>
   <article v-if="paper" class="page paper-page" :data-locale="code">
-    <nav v-if="toc.length >= 5" class="pp-toc" :aria-label="t('resources.jpToc')">
+    <nav v-if="toc.length >= 5 && (signedIn || lockable)" class="pp-toc" :aria-label="t('resources.jpToc')">
       <ol>
-        <li v-for="(item, index) in toc" :key="item.id" :class="{ 'is-done': index < at, 'is-active': index === at }">
-          <a :href="`#${item.id}`" :aria-current="index === at ? 'location' : undefined">{{ item.label }}</a>
+        <li v-for="(item, index) in toc" :key="item.id" :class="{ 'is-done': index < at, 'is-active': index === at, 'is-locked': isLockedId(item.id) }">
+          <a :href="isLockedId(item.id) ? undefined : `#${item.id}`" :role="isLockedId(item.id) ? 'button' : undefined" :tabindex="isLockedId(item.id) ? 0 : undefined" :aria-current="index === at ? 'location' : undefined" @click="tocClick($event, item.id)" @keydown.enter="tocClick($event, item.id)">{{ item.label }}<small v-if="isLockedId(item.id)" class="pp-toc-lock">{{ t('auth.tocLocked') }}</small></a>
           <ol v-if="item.children && index === at">
-            <li v-for="child in item.children" :key="child.id" :class="{ 'is-active': child.id === active }"><a :href="`#${child.id}`" @click="reveal(child.id)">{{ child.label }}</a></li>
+            <li v-for="child in item.children" :key="child.id" :class="{ 'is-active': child.id === active }"><a :href="`#${child.id}`" @click="isLockedId(child.id) ? tocClick($event, child.id) : reveal(child.id)">{{ child.label }}</a></li>
           </ol>
         </li>
       </ol>
     </nav>
-    <nav class="pp-crumbs" :aria-label="t('resources.jpCrumbsLabel')"><a :href="link(researchHref)">{{ t('site.navResearch') }}</a><span class="pp-sep" aria-hidden="true">›</span><a :href="list">{{ t('site.secJournal') }}</a></nav>
+    <BackLink :to="list" />
     <p class="pp-meta pp-meta-row"><a class="pp-journal" :href="`${list}?inst=${paper.journalId}`" :title="t('resources.jpJournalLink', { name: paper.journal })">{{ paper.journal }}</a><span>{{ date }}</span><span v-if="paper.ai" class="pp-core">{{ t('resources.jpAi') }}</span></p>
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
+    <SaveReading :title="paper.title" />
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ person.org }}</small></li></ul>
+    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ orgLabel(person.org, isZh) }}</small></li></ul>
     <p v-else-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span><template v-for="(name, index) in paper.authors" :key="index"><template v-if="index">{{ sep }}</template><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template></p>
 
     <section class="pp-summary" aria-labelledby="pp-summary-h">
@@ -155,9 +192,11 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
     </section>
 
     <p class="pp-actions">
-      <a v-if="paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t(PLACES[paper.place] || 'resources.jpOpenOriginal') }}</a>
+      <a v-if="signedIn && paper.url" class="pp-primary" :href="paper.url" target="_blank" rel="noopener">{{ t(PLACES[paper.place] || 'resources.jpOpenOriginal') }}</a>
       <a :href="`${list}#paper=${encodeURIComponent(paper.slug)}`">{{ t('resources.jpOpenInList') }}</a>
     </p>
+    <ReadAccess v-if="!signedIn && !lockable" kind="journal" />
+    <template v-else>
     <p v-if="paper.gone" class="pp-gone">{{ t('resources.jpGone', { cite: paper.cite }) }}</p>
     <p v-else-if="paper.place" class="pp-gone">{{ t('resources.jpFind', { cite: paper.cite }) }}</p>
 
@@ -172,7 +211,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
       <p v-if="abstract.some((part) => part.kind === 'translation')" class="pp-gen">{{ t('resources.jpAbstractNote') }}</p>
     </section>
 
-    <section v-if="files" class="pp-section pp-files" aria-labelledby="pp-files-h">
+    <section v-if="signedIn && files" class="pp-section pp-files" aria-labelledby="pp-files-h">
       <h2 id="pp-files-h">{{ filesTitle }}</h2>
       <ul>
         <li v-for="file in files.items" :key="file.name">
@@ -194,7 +233,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
         <div><dt>{{ t('resources.jpJournal') }}</dt><dd>{{ paper.journal }}</dd></div>
         <div><dt>{{ t('resources.jpDate') }}</dt><dd>{{ date }}</dd></div>
         <div v-if="paper.cite"><dt>{{ t('resources.jpCite') }}</dt><dd>{{ paper.cite }}</dd></div>
-        <div v-if="paper.doi"><dt>DOI</dt><dd class="pp-code"><a :href="paper.url" target="_blank" rel="noopener">{{ paper.doi }}</a></dd></div>
+        <div v-if="paper.doi && signedIn"><dt>DOI</dt><dd class="pp-code"><a :href="paper.url" target="_blank" rel="noopener">{{ paper.doi }}</a></dd></div>
       </dl>
     </section>
 
@@ -208,6 +247,37 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
         </dl>
       </section>
 
+    </template>
+
+    <div v-if="locked && auth.ready" class="pp-lock">
+      <div class="pp-under" inert aria-hidden="true">
+        <section v-if="teaser === 'theory'" class="pp-section pp-study">
+          <h2>{{ t('resources.jpTheory') }}</h2>
+          <dl class="pp-kvs">
+            <div v-if="study.theories.length"><dt>{{ t('resources.jpTheories') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.theories.slice(0, TEASER_ITEMS)" :key="index"><strong>{{ item.name }}</strong><small v-if="item.page" class="pp-page">{{ t('resources.jpPage', { n: item.page }) }}</small><Rich :blocks="item.use" /></li></ul></dd></div>
+            <div v-else-if="study.hypotheses.length"><dt>{{ t('resources.jpHypotheses') }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in study.hypotheses.slice(0, TEASER_ITEMS)" :key="index"><strong>{{ item.label }}</strong><p>{{ item.text }}</p></li></ul></dd></div>
+            <div v-else-if="study.contributions.length"><dt>{{ t('resources.jpContributions') }}</dt><dd><ol class="pp-steps pp-points"><li v-for="(item, index) in study.contributions.slice(0, TEASER_ITEMS)" :key="index">{{ item }}</li></ol></dd></div>
+            <div v-else-if="study.model.length"><dt>{{ t('resources.jpModel') }}</dt><dd class="pp-rich"><Rich :blocks="study.model.slice(0, TEASER_ITEMS)" /></dd></div>
+          </dl>
+        </section>
+        <section v-else-if="teaser === 'methods'" class="pp-section pp-study">
+          <h2>{{ t('resources.jpMethods') }}</h2>
+          <dl class="pp-kvs">
+            <div v-for="group in study.steps.slice(0, 1)" :key="group.step"><dt>{{ t(`resources.jpStep_${group.step}`) }}</dt><dd><ul class="pp-points"><li v-for="(item, index) in group.items.slice(0, TEASER_ITEMS)" :key="index"><strong>{{ item.name }}</strong><Rich :blocks="item.how" /></li></ul></dd></div>
+          </dl>
+        </section>
+        <section v-else class="pp-section pp-data">
+          <h2>{{ t('resources.jpData') }}</h2>
+          <dl class="pp-kvs">
+            <div><dt>{{ t('resources.jpSample') }}</dt><dd>{{ full.sample }}</dd></div>
+            <div v-if="full.period"><dt>{{ t('resources.jpPeriod') }}</dt><dd>{{ full.period }}</dd></div>
+          </dl>
+        </section>
+      </div>
+      <LoginCover :title="t('auth.gatePaperTitle', { n: lockedItems.length, parts: lockedParts })" :lead="t('auth.gatePaperText', { counts: lockedCounts })" />
+    </div>
+    <div class="pp-locked" :class="{ 'iqf-locked': lockable }" :hidden="locked || undefined">
+    <template v-if="study">
       <section v-if="study.theories.length || study.model.length || study.hypotheses.length || study.contributions.length" class="pp-section pp-study" aria-labelledby="pp-theory-h">
         <h2 id="pp-theory-h">{{ t('resources.jpTheory') }}</h2>
         <dl class="pp-kvs">
@@ -250,6 +320,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
       </details>
       <p class="pp-gen">{{ t('resources.jpDataNote') }}<template v-if="coined"> {{ t('resources.jpCoined') }}</template></p>
     </section>
+    </div>
 
     <section v-if="paper.related.length" class="pp-section" aria-labelledby="pp-similar-h">
       <h2 id="pp-similar-h">{{ t('resources.jpRelated') }}</h2>
@@ -262,6 +333,7 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
 
     <p v-if="paper.atlasPath" class="pp-note">{{ t('resources.jpAtlas') }}<a :href="withBase(paper.atlasPath)">{{ t('resources.jpAtlasLink') }}</a></p>
     <p class="pp-note">{{ t('resources.jpNote') }}</p>
+    </template>
   </article>
 </template>
 
@@ -362,4 +434,18 @@ const researchHref = SECTIONS.find((x) => x.id === 'research').href
 .pp-toc ol ol { display: grid; gap: 5px; margin-block-start: 7px; }
 .pp-toc ol ol a { font-size: 12px; line-height: 17px; }
 .pp-toc ol ol li.is-active > a { font-weight: 500; }
+/* 登录墙样稿：目录里锁住的小节照常列出、灰着，点了弹出登录 */
+.pp-toc li.is-locked > a { color: var(--muted); cursor: pointer; }
+.pp-toc li.is-locked > a:hover { color: var(--ink); }
+.pp-toc-lock { display: block; color: var(--muted); font-size: 11px; line-height: 15px; }
+.pp-locked[hidden] { display: none; }
+/* 登录墙样稿：锁住那一节的开头几条和登录遮罩叠在同一格，高度取两者大的那个；开头几条最多露 520px，底下淡出。
+   遮罩上沿 56px 从半透明渐变到不透明，第一行就有点糊；毛玻璃和渐变写在同一个元素上（Chrome 里分开写模糊会失效）。 */
+.pp-lock { display: grid; overflow: hidden; }
+.pp-lock > * { grid-area: 1 / 1; min-inline-size: 0; }
+.pp-under { max-block-size: 520px; overflow: hidden; user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 96px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 96px), transparent); }
+.pp-lock :deep(.login-cover) { position: relative; inset: auto; z-index: 1; overflow: visible; padding: 64px 16px 24px; align-items: flex-start;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45), #000 56px); mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45), #000 56px); }
+.pp-lock :deep(.lc-card) { margin-block: 0; }
 </style>

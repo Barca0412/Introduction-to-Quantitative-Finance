@@ -27,6 +27,17 @@ Flow (double opt-in):
   GET  /api/subscribe/open?w=…&r=…   -> the 1×1 picture at the end of a weekly mail: notes that the mail of
                                         reader r was loaded (by the reader, or by a mail service's picture proxy)
   POST /api/subscribe/leaving        {"t", "reason", "text"} -> why a reader unsubscribed (the page after it asks)
+  GET  /api/subscribe/account        -> the signed-in reader's weekly digest, for the personal page (/account/)
+  POST /api/subscribe/account        {"subscribed"?, "topics"?, "language"?, "page"?} -> change it
+                                      {"launch_notify": true|false, "page"?} -> ask for (or cancel) one mail when the
+                                      new Agent connection opens (the "待上线" countdown, SkillsSoon.vue); `launch_notify`
+                                      in both answers says whether the reader asked
+                                      Both only when ACCOUNT_ENDPOINT=1: the reader is the one nginx names in
+                                      X-Account-Email after checking the sign-in cookie (auth_request). The
+                                      address was proved by the sign-in, so subscribing here needs no confirm mail.
+  GET  /api/subscribe/files-login?u=… -> where nginx sends a reader who opened a guarded file under /files/ without
+                                      signing in: on to that file's page on the site (reader or code page), which
+                                      asks them to sign in. Here only because this is the Python service next to nginx.
 The POST answer never says whether an address was already known, and neither does the status answer.
 
 Mail modes (MAIL_MODE, or picked automatically):
@@ -49,6 +60,9 @@ Commands besides `serve`:
   clicks --week 2026-w50 [--notify]          which links of that issue readers followed; --notify posts the short
                                              form to the Feishu group
   clicks --due --notify                      the same for every issue sent 3+ days ago and not yet posted (for cron)
+  send-launch [--send]                       the one mail "the new Agent connection is open" to every reader who
+                                             asked for it on the countdown; without --send it only lists them.
+                                             Nobody gets it twice, a cancelled request gets nothing
 
 Feishu: if FEISHU_WEBHOOK (a custom group bot) is set, each new subscription and each
 unsubscription is posted to that internal group. FEISHU_SECRET is needed only when the bot has
@@ -79,7 +93,7 @@ from email.utils import formataddr, formatdate, make_msgid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from urllib.parse import parse_qs, quote, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$")
 ID_RE = r"[a-z0-9][a-z0-9\-]{0,40}"
@@ -202,6 +216,15 @@ CREATE TABLE IF NOT EXISTS leaving (
   text    TEXT NOT NULL DEFAULT '',
   at      TEXT NOT NULL
 );
+-- readers who asked, on the "待上线" countdown, for one mail when the new Agent connection opens
+CREATE TABLE IF NOT EXISTS launch_notify (
+  email        TEXT PRIMARY KEY,
+  lang         TEXT NOT NULL DEFAULT 'zh',  -- the language of the page they asked on, and so of the mail
+  page         TEXT,                        -- the path of that page (/agent/, /account/, …)
+  created_at   TEXT NOT NULL,
+  notified_at  TEXT,                        -- when the mail went out; NULL until then
+  cancelled_at TEXT                         -- when they took the request back; NULL while it stands
+);
 -- the service's own notes: the key that signs the links of the weekly mails, which issues' clicks were posted
 CREATE TABLE IF NOT EXISTS meta (
   key   TEXT PRIMARY KEY,
@@ -247,6 +270,9 @@ def load_config(path: Optional[str]) -> Dict[str, str]:
         "MAIL_MODE": "",  # smtp | queue | outbox; empty = smtp if SMTP is configured, else queue
         "FEISHU_WEBHOOK": "",
         "FEISHU_SECRET": "",
+        # 1 only once nginx sets X-Account-Id / X-Account-Email itself on /api/subscribe/account (after checking the
+        # sign-in) and clears them on every other /api/subscribe/ request; until then a client could send them.
+        "ACCOUNT_ENDPOINT": "0",
     }
     if path and Path(path).exists():
         for line in Path(path).read_text(encoding="utf-8").splitlines():
@@ -406,6 +432,84 @@ class Store:
                 "UPDATE subscribers SET domains=? WHERE unsub_token=? AND status='subscribed'", (json.dumps(domains), token)
             )
             return cur.rowcount > 0
+
+    # ---- the signed-in reader's row, by the address the sign-in proved (the personal page) ----
+
+    def account_state(self, email: str) -> Dict:
+        row = self.db.execute("SELECT status, lang, domains FROM subscribers WHERE email=?", (email,)).fetchone()
+        launch = {"launch_notify": self.launch_asked(email)}
+        if not row:
+            return {"weekly": "none", "subscribed": False, "lang": None, "topics": [], **launch}
+        return {"weekly": row[0], "subscribed": row[0] == "subscribed", "lang": row[1] if row[1] in LANGS else "zh",
+                "topics": json.loads(row[2] or "[]"), **launch}
+
+    def launch_asked(self, email: str) -> bool:
+        row = self.db.execute("SELECT cancelled_at FROM launch_notify WHERE email=?", (email,)).fetchone()
+        return bool(row) and row[0] is None
+
+    def launch_set(self, email: str, on: bool, lang: str = "zh", page: Optional[str] = None) -> bool:
+        """Ask for the launch mail (on) or take it back. True when this changed something."""
+        ts = now_iso()
+        with self.lock:
+            row = self.db.execute("SELECT cancelled_at FROM launch_notify WHERE email=?", (email,)).fetchone()
+            if on:
+                if row and row[0] is None:
+                    return False
+                if row:
+                    self.db.execute("UPDATE launch_notify SET cancelled_at=NULL, lang=?, page=?, created_at=? WHERE email=?",
+                                    (lang, page, ts, email))
+                else:
+                    self.db.execute("INSERT INTO launch_notify (email, lang, page, created_at) VALUES (?, ?, ?, ?)",
+                                    (email, lang, page, ts))
+                return True
+            if not row or row[0] is not None:
+                return False
+            self.db.execute("UPDATE launch_notify SET cancelled_at=? WHERE email=?", (ts, email))
+            return True
+
+    def launch_count(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM launch_notify WHERE cancelled_at IS NULL").fetchone()[0]
+
+    def launch_todo(self) -> List[Dict]:
+        rows = self.db.execute("SELECT email, lang FROM launch_notify WHERE cancelled_at IS NULL AND notified_at IS NULL"
+                               " ORDER BY created_at").fetchall()
+        return [{"email": r[0], "lang": r[1] if r[1] in LANGS else "zh"} for r in rows]
+
+    def launch_mark(self, email: str) -> None:
+        with self.lock:
+            self.db.execute("UPDATE launch_notify SET notified_at=? WHERE email=?", (now_iso(), email))
+
+    def account_subscribe(self, email: str, lang: str, topics: List[str], page_lang: Optional[str]) -> Optional[str]:
+        """Subscribed now, without a confirm mail. Returns what the row was before ('new', 'pending', 'unsubscribed'),
+        or None when it was subscribed already."""
+        ts = now_iso()
+        with self.lock:
+            row = self.db.execute("SELECT status FROM subscribers WHERE email=?", (email,)).fetchone()
+            if row and row[0] == "subscribed":
+                self.db.execute("UPDATE subscribers SET lang=?, domains=? WHERE email=?", (lang, json.dumps(topics), email))
+                return None
+            if row:
+                self.db.execute(
+                    "UPDATE subscribers SET status='subscribed', confirmed_at=?, confirm_token=NULL, unsubscribed_at=NULL,"
+                    " lang=?, domains=?, source=COALESCE(source, 'account') WHERE email=?", (ts, lang, json.dumps(topics), email))
+                return row[0]
+            self.db.execute(
+                "INSERT INTO subscribers (email, domains, status, unsub_token, created_at, confirmed_at, lang, page_lang,"
+                " source_page, source) VALUES (?, ?, 'subscribed', ?, ?, ?, ?, ?, '/account/', 'account')",
+                (email, json.dumps(topics), secrets.token_urlsafe(24), ts, ts, lang, page_lang))
+            return "new"
+
+    def account_unsubscribe(self, email: str) -> bool:
+        row = self.db.execute("SELECT unsub_token FROM subscribers WHERE email=? AND status != 'unsubscribed'", (email,)).fetchone()
+        return bool(row) and bool(self.unsubscribe(row[0]))  # the same as the link in the mails
+
+    def account_update(self, email: str, topics: Optional[List[str]], lang: Optional[str]) -> None:
+        """A reader who has a row (any status) changes topics or language from the personal page."""
+        with self.lock:
+            if topics is not None:
+                self.db.execute("UPDATE subscribers SET domains=? WHERE email=?", (json.dumps(topics), email))
+            if lang:
+                self.db.execute("UPDATE subscribers SET lang=? WHERE email=?", (lang, email))
 
     def domains_by_token(self, token: str) -> Optional[List[str]]:
         """A confirmed reader's topics, found by the token in the reader's mails; None for an unknown token."""
@@ -844,6 +948,24 @@ class RateLimiter:
             return True
 
 
+CODE_ROOT = "资料/研报复现代码/"  # scripts/site/library_files.mjs
+
+
+def file_page(uri: str) -> str:
+    """The page on the site for a guarded file under /files/ (a path on this site, never another host)."""
+    rel = unquote(urlsplit(uri).path)
+    rel = rel[len("/files/"):] if rel.startswith("/files/") else ""
+    parts = [x for x in rel.split("/") if x]
+    if not parts or any(x in (".", "..") for x in parts):
+        return "/library/"
+    enc = lambda items: "/".join(quote(x, safe="") for x in items)
+    if rel.startswith(CODE_ROOT) and len(parts) > 4:  # 资料/研报复现代码/<类别>/<策略>/<文件>
+        return f"/library/code?d={enc(parts[:4])}&f={enc(parts[4:])}"
+    if rel.lower().endswith(".pdf"):
+        return f"/library/read?f={enc(parts)}"
+    return "/library/"
+
+
 def clean_domains(raw, allowed: List[str], tasks: Optional[List[str]] = None) -> Optional[List[str]]:
     """Normalise the reader's interests: up to 9 of 'd:<domain>', 't:<task>', 'd:<domain>|t:<task>'.
     A bare domain id (older form) is read as 'd:<id>'. Returns None for anything invalid."""
@@ -1072,6 +1194,55 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 return None
             return data if isinstance(data, dict) else None
 
+        def _account(self) -> Optional[str]:
+            """The signed-in reader's address as nginx names it, or None (endpoint off, or not signed in)."""
+            if cfg.get("ACCOUNT_ENDPOINT") != "1":
+                return None
+            email = (self.headers.get("X-Account-Email") or "").strip().lower()
+            if not self.headers.get("X-Account-Id") or len(email) > 254 or not EMAIL_RE.match(email):
+                return None
+            return email
+
+        def _account_post(self, email: str):
+            # A page of another site may not act for the reader: browsers name the page's origin on a POST.
+            origin = self.headers.get("Origin")
+            if origin and origin not in allowed_origins and origin != site:
+                return self._json(403, {"ok": False, "error": "origin-refused"})
+            if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                return self._json(400, {"ok": False, "error": "bad-request"})
+            body = self._body()
+            if body is None:
+                return self._json(400, {"ok": False, "error": "bad-request"})
+            topics = clean_domains(body["topics"], allowed_domains) if "topics" in body else None
+            if "topics" in body and topics is None:
+                return self._json(400, {"ok": False, "error": "bad-domains"})
+            lang = body.get("language")
+            if lang is not None and lang not in LANGS:
+                return self._json(400, {"ok": False, "error": "bad-language"})
+            page_lang = body.get("page") if body.get("page") in LANGS else None
+            if "launch_notify" in body:
+                if not isinstance(body["launch_notify"], bool):
+                    return self._json(400, {"ok": False, "error": "bad-request"})
+                path = body.get("path") if isinstance(body.get("path"), str) and body["path"].startswith("/") else None
+                if store.launch_set(email, body["launch_notify"], page_lang or "zh", (path or "")[:120] or None):
+                    feishu.notify(f"{'上线提醒登记' if body['launch_notify'] else '取消上线提醒'}：{email}"
+                                  f"{'（' + path + '）' if path and body['launch_notify'] else ''}｜现有 {store.launch_count()} 人")
+            state = store.account_state(email)
+            if body.get("subscribed") is True:
+                was = store.account_subscribe(email, lang or state["lang"] or page_lang or "zh",
+                                              topics if topics is not None else state["topics"], page_lang)
+                if was:
+                    note = {"pending": "（原来待确认）", "unsubscribed": "（曾退订）"}.get(was, "")
+                    now = store.account_state(email)
+                    feishu.notify(f"新订阅（个人主页）：{email}{note}｜关心：{domain_label(now['topics'])}"
+                                  f"｜周报语言：{LANG_NAMES[now['lang']]}｜现有 {store.active_count()} 人")
+            elif body.get("subscribed") is False:
+                if store.account_unsubscribe(email):
+                    feishu.notify(f"退订（个人主页）：{email}｜现有 {store.active_count()} 人")
+            elif state["weekly"] != "none":
+                store.account_update(email, topics, lang)
+            return self._json(200, {"ok": True, **store.account_state(email)})
+
         def do_OPTIONS(self):
             self.send_response(204)
             self._cors()
@@ -1106,10 +1277,24 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                 return self._json(200, {"ok": True, "confirmed": store.confirmed_since(*watched)})
             if path == "/api/subscribe/health":
                 return self._json(200, {"ok": True})
+            if path == "/api/subscribe/account":
+                email = self._account()
+                if not email:
+                    return self._json(401, {"ok": False, "error": "signed-out"})
+                return self._json(200, {"ok": True, **store.account_state(email)})
+            if path == "/api/subscribe/files-login":
+                # nginx puts the file's address after u= as it came (it may hold & of its own): take all of it
+                query = urlsplit(self.path).query
+                return self._redirect(file_page(query[2:] if query.startswith("u=") else ""))
             self._json(404, {"ok": False})
 
         def do_POST(self):
             path, token = self._route()
+            if path == "/api/subscribe/account":
+                email = self._account()
+                if not email:
+                    return self._json(401, {"ok": False, "error": "signed-out"})
+                return self._account_post(email)
             if path == "/api/subscribe/unsubscribe":  # RFC 8058 one-click
                 gone = store.unsubscribe(token) if token else None
                 if gone:
@@ -1223,6 +1408,50 @@ def send_confirms(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Fei
             sys.stderr.write(f"{now_iso()} {'reminder' if remind else 'confirm mail'} failed: {type(exc).__name__}\n")
     print(f"sent {sent}, failed {failed}")
     feishu.notify(f"已{'发确认提醒' if remind else '补发确认信'} {sent} 封，失败 {failed} 封", wait=True)
+    return 0 if failed == 0 else 2
+
+
+def launch_words(lang: str, site: str) -> Dict[str, str]:
+    """The one mail to readers who asked to hear when the new Agent connection opens."""
+    if lang == "en":
+        page = f"{site}/en/agent/"
+        return {"subject": "The new Agent connection is open",
+                "text": "Hello,\n\nYou asked us to tell you when the new Agent connection of AI + Finance Open Platform "
+                        f"opens. It is open now: sign in and connect your AI client here:\n{page}\n\n"
+                        "This is the only mail about it; nothing else was signed up for.\n"}
+    page = f"{site}/agent/"
+    return {"subject": "新版 Agent 接入已经开通",
+            "text": "你好：\n\n你在 AI+金融开放平台登记过，希望新版 Agent 接入开通时收到通知。现在已经开通，"
+                    f"登录后就能把你的 AI 客户端接进来：\n{page}\n\n这件事只发这一封，不会因此给你发别的邮件。\n"}
+
+
+def send_launch(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feishu, send: bool = False) -> int:
+    """The launch mail to everyone who asked and has not had it. Without send it only lists them."""
+    todo = store.launch_todo()
+    site = cfg["SITE_URL"].rstrip("/")
+    if not send:
+        for row in todo:
+            print(f"{row['email']}  {row['lang']}  {launch_words(row['lang'], site)['subject']}")
+        print(f"{len(todo)} launch mails would be sent (add --send to send them)")
+        return 0
+    if not mailer.sends_now:
+        print("No mail service configured (set SMTP_* in config.env first).", file=sys.stderr)
+        return 1
+    pause = float(cfg.get("SEND_PAUSE") or 0)
+    sent = failed = 0
+    for i, row in enumerate(todo):
+        if i and pause:
+            time.sleep(pause)
+        words = launch_words(row["lang"], site)
+        try:
+            mailer.send(row["email"], words["subject"], words["text"], lang=row["lang"])
+            store.launch_mark(row["email"])
+            sent += 1
+        except Exception as exc:
+            failed += 1
+            sys.stderr.write(f"{now_iso()} launch mail failed: {type(exc).__name__}\n")
+    print(f"sent {sent}, failed {failed}")
+    feishu.notify(f"已发上线通知 {sent} 封，失败 {failed} 封", wait=True)
     return 0 if failed == 0 else 2
 
 
@@ -1528,7 +1757,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Weekly digest subscription service")
     p.add_argument("--config", default=str(Path.home() / "subscribe" / "config.env"))
     p.add_argument("command", nargs="?", default="serve",
-                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks"])
+                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks", "send-launch"])
     p.add_argument("--dry-run", action="store_true", help="send-confirms: only say how many mails would go out")
     p.add_argument("--remind", action="store_true", help="send-confirms: one reminder to those who have not clicked after 3 days")
     p.add_argument("--to", help="send-test: the address that gets the sample mail")
@@ -1541,6 +1770,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--retry-failed", action="store_true", help="send-weekly: also send again to readers the mail server refused")
     p.add_argument("--force", action="store_true", help="send-weekly: send although the week is not over")
     p.add_argument("--due", action="store_true", help="clicks: every issue sent 3+ days ago whose clicks were not posted yet")
+    p.add_argument("--send", action="store_true", help="send-launch: really send (without it the readers are only listed)")
     p.add_argument("--notify", action="store_true", help="clicks: also post the short form to the Feishu group")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
@@ -1561,6 +1791,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.command == "clicks":
         return clicks_command(store, cfg, Feishu(cfg), args.week, due=args.due, notify=args.notify, source=args.data)
+    if args.command == "send-launch":
+        return send_launch(store, Mailer(cfg), cfg, Feishu(cfg), send=args.send)
     if args.command == "send-confirms":
         return send_confirms(store, Mailer(cfg), cfg, Feishu(cfg), dry_run=args.dry_run, remind=args.remind)
     if args.command in ("preview-weekly", "send-weekly"):

@@ -1,5 +1,4 @@
 <script setup>
-import RadarNav from '../RadarNav.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { withBase } from 'vitepress'
@@ -12,6 +11,8 @@ import RadarEntityLink from './RadarEntityLink.vue'
 import { label as labelIn, shortLabel as shortLabelIn, listUrl as listUrlIn, monthDay, dateRange as dateRangeIn, weekStart, weekday as weekdayIn } from './sectionData.js'
 
 const { t, link, fmt, code, isZh } = useI18n()
+// The intro wraps only at full-width commas and full stops (12-27), so a line never ends inside a word.
+const phrases = (key) => t(key).split(/(?<=[，。])/)
 // The sectionData helpers in this page's language.
 const label = (tax, group, id) => labelIn(tax, group, id, code.value)
 const shortLabel = (tax, group, id) => shortLabelIn(tax, group, id, code.value)
@@ -113,8 +114,7 @@ onMounted(async () => {
 <template>
   <div class="radar-overview" :class="{latin:!isZh}">
     <section class="page hero" aria-labelledby="radar-hero">
-      <div class="hero-text"><h1 id="radar-hero"><span>{{ t('overview.heroTitle1') }}</span><span>{{ t('overview.heroTitle2') }}</span></h1><p class="hero-name">FinPaperRadar</p><p class="hero-lead m-long">{{ t('overview.heroLead') }}</p><p class="hero-lead m-short">{{ t('overview.heroLeadShort') }}</p><p v-if="snapshot" class="hero-stats">{{ t('paperPage.heroStats', { n: manifest?.total_papers ?? snapshot.total, core: stats?.summary?.core_papers ?? snapshot.core, date: dayDate(latest) }) }}</p><a class="btn btn-accent" :href="link('/arxiv/papers')">{{ t('overview.openList') }}</a><p v-if="t('overview.weeklyLink')" class="hero-weekly"><a class="text-link" :href="link('/arxiv/weekly/')">{{ t('overview.weeklyLink') }}</a></p></div>
-      <RadarNav class="hero-tabs" />
+      <div class="hero-text"><h1 id="radar-hero"><span>{{ t('overview.heroTitle1') }}</span><span>{{ t('overview.heroTitle2') }}</span></h1><p class="hero-name">FinPaperRadar</p><p class="hero-lead m-long"><span v-for="(part, i) in phrases('overview.heroLead')" :key="i" class="lead-part">{{ part }}</span></p><p class="hero-lead m-short"><span v-for="(part, i) in phrases('overview.heroLeadShort')" :key="i" class="lead-part">{{ part }}</span></p><p v-if="snapshot" class="hero-stats">{{ t('paperPage.heroStats', { n: manifest?.total_papers ?? snapshot.total, core: stats?.summary?.core_papers ?? snapshot.core, date: dayDate(latest) }) }}</p><a class="btn btn-accent" :href="link('/arxiv/papers')">{{ t('overview.openList') }}</a><p v-if="t('overview.weeklyLink')" class="hero-weekly"><a class="text-link" :href="link('/arxiv/weekly/')">{{ t('overview.weeklyLink') }}</a></p></div>
       <section class="dash" aria-labelledby="inst-grid-title"><h2 id="inst-grid-title">{{ t('overview.instTitle') }}</h2><RadarLoadState :loading="loading && !overview" :error="error" @retry="load" />
         <template v-if="overview && !error"><div class="dash-grid"><table class="mx mx-inst"><thead><tr><th scope="col"><span class="sr-only">{{ t('overview.instHeader') }}</span></th><th v-for="domain in instDomains" :key="domain" class="mx-task" scope="col"><span>{{ shortLabel(taxonomy,'finance_domains',domain) }}</span></th><th class="mx-total" scope="col">{{ t('overview.papersHeader') }}</th></tr></thead><tbody><tr v-for="row in overview.institutions" :key="row.id"><th class="mx-domain" scope="row"><RadarEntityLink :item="{...row,name:instName(row)}" /></th><td v-for="domain in instDomains" :key="domain" class="mx-cell" :data-top="uniqueInstMaximum && instCount(row,domain) === instMax ? 'true' : null"><span v-if="instCount(row,domain)" class="mx-dot" :style="{'--r':instCount(row,domain)/instMax}" :title="t('overview.pairCount',{a:instName(row),b:label(taxonomy,'finance_domains',domain),n:instCount(row,domain)})">{{ instCount(row,domain) }}</span><span v-else class="mx-zero" :aria-label="t('overview.zeroPapers')" /></td><td class="mx-total num">{{ row.n }}</td></tr></tbody></table></div><p class="dash-note">{{ t('overview.instNote',{range:dateRange(overview.since, overview.until || latest),papers:overview.papers ?? overview.n}) }} <a class="text-link" :href="link('/arxiv/people')">{{ t('overview.allPeople') }}</a></p></template>
         <p v-else-if="!loading && !error" class="dash-note">{{ t('overview.instEmpty') }}</p>

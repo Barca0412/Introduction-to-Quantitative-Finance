@@ -6,7 +6,7 @@
   .content-view.home main { padding-block-start: 0; }
   .content-view .m-cover { display: block; background: var(--ink); color: var(--bg); }
   /* 深色模式下 --ink 和 --bg 会对调，封面会变成浅底浅字；在封面里把这两个变量固定成电脑封面深色时用的那组颜色 */
-  .dark .content-view .m-cover { --ink: #07160f; --bg: #f7f7f7; }
+  .dark .content-view .m-cover { --ink: #000; --bg: #f5f5f4; }
   .content-view .mc-in { padding: 22px var(--margin) 26px; }
   .content-view .mc-kicker { display: flex; justify-content: space-between; gap: 12px; padding-block-end: 10px; border-block-end: 1px solid rgba(247, 247, 247, 0.16); color: rgba(247, 247, 247, 0.68); font-size: 0.8125rem; }
   .content-view .mc-title { margin-block-start: 20px; font-size: clamp(2rem, 10vw, 2.75rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; }

@@ -6,10 +6,22 @@ import { data as initial } from '../../agent.data.js'
 import { argsFor, browserSearch, clients, instructions, repo, HOSTED } from './access.mjs'
 import { recordDate } from './research.mjs'
 import AgentConnect from './AgentConnect.vue'
+import AgentShowcase from './AgentShowcase.vue'
+import { signedIn, requireLogin } from '../../auth.js'
+import { AUTH, authKey } from './signin.mjs'
+import { mcpSoon } from '../auth/skillsSoon.mjs'
 import { Check, Copy, Search } from 'lucide-vue-next'
 import { track } from '../../analytics.js'
 
-const { t, code, fmt, link } = useI18n()
+const { t: plain, code, fmt, link, pick } = useI18n()
+// While the new MCP service is held back (mcpSoon), everything below the showcase is the service
+// online today, as on main: nothing waits for a site sign-in, the four collections it searches,
+// and the texts as they were before the other collections were added (agent.now.*).
+const NOW = new Set(['agent.hint', 'agent.question', 'agent.verify'])
+const t = (key, vars) => plain(mcpSoon && NOW.has(key) ? key.replace('agent.', 'agent.now.') : key, vars)
+const open = computed(() => mcpSoon || signedIn.value)
+// What "what we record" says: with accounts only once the endpoint asks for sign-in, and not while it is held back.
+const recordKey = key => t(AUTH.required && !mcpSoon ? authKey(key) : key)
 const collections = ['reports', 'news', 'papers', 'meetings']
 const pages = { reports: '/library/', news: '/news/', papers: '/arxiv/papers', meetings: '/library/conferences' }
 const client = ref(clients[0]), setup = ref(false), local = ref(false)
@@ -76,13 +88,15 @@ async function run(value, from = 'typed') {
 <template>
   <div class="page agent-access">
     <template v-if="HOSTED.live">
-      <AgentConnect :stats="initial.stats" />
+      <AgentShowcase :counts="initial.counts" :stats="initial.stats" />
+      <AgentConnect />
     </template>
     <header v-else>
       <h1>{{ t('agent.title') }}</h1>
       <p>{{ t('agent.intro') }}</p>
+      <button v-if="!open" class="btn btn-accent" @click="requireLogin('agent')">{{ pick('登录后接入','Sign in to connect') }}</button>
     </header>
-    <component :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client" @toggle="opened('local')($event)">
+    <component v-if="open" :is="HOSTED.live ? 'details' : 'section'" class="instructions" :class="{ fold: HOSTED.live }" aria-labelledby="client" @toggle="opened('local')($event)">
       <summary v-if="HOSTED.live">{{ t('agent.localTitle') }}</summary>
         <h2 id="client">{{ t('agent.clients') }}</h2>
         <div class="choices" role="group" aria-labelledby="client">
@@ -106,7 +120,7 @@ async function run(value, from = 'typed') {
         <p v-if="local && !setup" class="note">{{ t('agent.preview') }}</p>
         <a v-if="setup" class="guide" :href="repo + '/tree/main/agent'" target="_blank" rel="noopener">{{ t('agent.guide') }}</a>
           </component>
-    <details class="fold trial" @toggle="opened('trial')($event)">
+    <details v-if="open" class="fold trial" @toggle="opened('trial')($event)">
       <summary>{{ t('agent.trial') }}</summary>
         <form role="search" @submit.prevent="run(input)">
           <Search :size="19" aria-hidden="true" />
@@ -128,7 +142,7 @@ async function run(value, from = 'typed') {
           <p v-else-if="!active.total">{{ t('agent.none') }}</p>
           <template v-else>
             <article v-for="item in active.items" :key="item.id">
-              <small>{{ [item.broker || item.provider || item.name || item.venue?.name || item.sources?.join(' / '), selected === 'meetings' && t('agent.scheduled'), recordDate(selected, item) || t('agent.notDated'), item.has_code && t('agent.withCode')].filter(Boolean).join(' · ') }}</small>
+              <small>{{ [item.broker || item.provider || item.name || item.venue?.name || item.sources?.join(' / '), selected === 'meetings' && t('agent.scheduled'), recordDate(selected, item) || t('agent.notDated'), item.has_code && t('agent.withCode')].filter(Boolean).join('　') }}</small>
               <a :href="safeLink(item.url)" target="_blank" rel="noopener noreferrer" @click="track('agent-result', { dataset: selected })">{{ title(item) }}</a>
             </article>
             <p v-if="active.next_offset !== null" class="note">{{ t('agent.showing', { shown: active.items.length, count: fmt.number(active.total) }) }}</p>
@@ -150,12 +164,12 @@ async function run(value, from = 'typed') {
         </div>
       </div>
       <p class="note"><a :href="link('/arxiv/topic/')">{{ t('agent.topics') }}</a></p>
-          <p class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
+          <p v-if="open" class="note"><a :href="withBase('/data/v1/catalog.json')" target="_blank" rel="noopener">{{ t('agent.catalog') }}</a></p>
     </details>
-    <details v-if="HOSTED.live" class="fold" @toggle="opened('api')($event)">
+    <details v-if="HOSTED.live && open" class="fold" @toggle="opened('api')($event)">
       <summary>{{ t('agent.hostedApi') }}</summary>
       <p class="note"><code>{{ HOSTED.example }}</code></p>
-      <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }}</a> · <a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI</a></p>
+      <p class="note"><a :href="HOSTED.api" target="_blank" rel="noopener">{{ t('agent.hostedTools') }}</a>　<a :href="HOSTED.openapi" target="_blank" rel="noopener">OpenAPI</a></p>
     </details>
     <details id="record" class="fold record" @toggle="opened('record')($event)">
       <summary>{{ t('agent.recordTitle') }}</summary>
@@ -163,10 +177,10 @@ async function run(value, from = 'typed') {
         <template v-if="HOSTED.live">
           <dt>{{ t('agent.recordHosted') }}</dt>
           <dd>
-            <p>{{ t('agent.recordKept') }}</p>
-            <p>{{ t('agent.recordNotKept') }}</p>
+            <p>{{ recordKey('agent.recordKept') }}</p>
+            <p>{{ recordKey('agent.recordNotKept') }}</p>
             <p>{{ t('agent.recordHow') }}</p>
-            <p>{{ t('agent.recordOff') }}<code>{{ HOSTED.quiet }}</code>{{ t('agent.recordOffRest') }}</p>
+            <p v-if="open">{{ t('agent.recordOff') }}<code>{{ HOSTED.quiet }}</code>{{ t('agent.recordOffRest') }}</p>
           </dd>
         </template>
         <dt>{{ t('agent.recordPage') }}</dt><dd>{{ t('agent.recordPageWhat') }}</dd>
@@ -177,7 +191,7 @@ async function run(value, from = 'typed') {
 </template>
 
 <style scoped>
-.agent-access { max-width: 860px; padding-block: clamp(28px,5vw,76px) 88px; }
+.agent-access { max-width: 1160px; padding-block: clamp(28px,4vw,52px) 88px; }
 h1, h2 { font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
 h1 { font-size: clamp(2rem,4vw,3.5rem); }
 h2 { font-size: 1.3rem; }
@@ -200,7 +214,7 @@ button { cursor: pointer; }
 .modes button[aria-pressed=true] { color: var(--ink); font-weight: 600; border-color: currentColor; }
 .note, .actions span, small, .coverage p, .raw { color: var(--muted); font-size: var(--step-small); line-height: 1.55; }
 .note, .guide, .raw { margin-top: 12px; }
-.prompt { margin-top: 10px; background: var(--surface); padding: 18px 20px; border-radius: var(--box); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; user-select: text; }
+.prompt { margin-top: 10px; background: var(--surface); padding: 18px 20px; border-radius: 8px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; user-select: text; }
 .record dl { margin: 0; }
 .record dt { margin-top: 14px; font-weight: 600; }
 .record dt:first-child { margin-top: 0; }
@@ -228,7 +242,7 @@ article a { font-size: 1.04rem; font-weight: 500; line-height: 1.5; overflow-wra
 article a:hover, summary:hover { text-decoration: underline; text-underline-offset: 4px; }
 article svg { display: inline; vertical-align: middle; }
 summary { cursor: pointer; }
-pre { background: var(--surface); margin-top: 8px; padding: 14px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 310px; font-size: 13px; color: var(--ink); }
+pre { background: var(--surface); margin-top: 8px; padding: 14px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 310px; font-size: 13px; color: var(--ink); }
 .collections { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; margin-top: 6px; }
 .collections strong { display: block; margin: 4px 0; font-size: 2rem; line-height: 1.32; font-weight: 500; }
 @media (max-width: 900px) {

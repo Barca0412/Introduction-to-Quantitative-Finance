@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
-import { mkdirSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { mkdirSync, writeFileSync, readdirSync, readFileSync, existsSync, createReadStream } from 'node:fs'
+import { dirname, join, resolve, sep } from 'node:path'
 // Resource pages are generated from data/registry/; the sidebar lists the same pages.
 import { loadRegistry, publishedPages } from '../../scripts/site/registry.mjs'
 import { parse as parseYaml } from 'yaml'
@@ -19,8 +19,10 @@ import { archiveDescription, archiveTitle } from './theme/components/radar/archi
 import { paperSlugOfPath } from './theme/components/radar/paperLinks.mjs'
 // Pages of the AI × finance papers that are not on the radar (docs/<lang>/paper/[id]/).
 import { libraryIndex, librarySlugOfPath } from '../../scripts/site/paper_library.mjs'
-import { journalIndex, journalPageContents } from '../../scripts/site/journal_pages.mjs'
+import { journalIndex, journalPageContents, tex } from '../../scripts/site/journal_pages.mjs'
+import { loadStudy, studyKey, studyView } from '../../scripts/site/arxiv_study.mjs'
 import { journalSlugOfPath } from './theme/components/library/journalPaper.mjs'
+import { writeAiCopies } from '../../scripts/site/ai_copies.mjs'
 // Pages of the authors of the Chinese journals' papers (docs/<lang>/library/author/[id]/).
 import { authorIndex, authorPageContents } from '../../scripts/site/author_pages.mjs'
 import { authorIdOfPath, authorSitePath } from './theme/components/library/journalAuthor.mjs'
@@ -94,7 +96,7 @@ const FACTS = SNAPSHOT ? { total: SNAPSHOT.total, core: SNAPSHOT.core, english: 
 const X_DEFAULT_CODE = (versions: { code: string }[]) =>
   versions.some((l) => l.code === FALLBACK_CODE) ? FALLBACK_CODE : ROOT_LOCALE.code
 // Site paths (inside a language) kept out of the sitemap.
-const SITEMAP_SKIP = [/^\/subscribe\//, /^\/arxiv\/(author|institution|read)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
+const SITEMAP_SKIP = [/^\/(?:subscribe|account)\//, /^\/arxiv\/(author|institution|read)$/, /^\/weekly(\/|$)/, /^\/library\/(read|code|reports|session)$/]
 // The PDF reader (/library/read?f=…), the code page (/library/code?d=…) and a conference session
 // (/library/session?m=…&s=…) show one item picked
 // by the address; /library/reports only sends readers on to /library/: noindex, out of the sitemap.
@@ -330,9 +332,104 @@ const umamiTracker: [string, Record<string, string>][] = UMAMI_WEBSITE_ID
     }]]
   : []
 
+// 主站打开真实登录（VITE_ACCOUNT=live）时才有登录墙：结构化标记写明哪几块要登录，并给 AI 访问者做截断版。
+const LOGIN_WALL = process.env.VITE_ACCOUNT === 'live'
+// Google 的「订阅和付费内容」标记：本站内容免费，但这几块要登录才能看。Google 规定登录墙也用这套标记，
+// 字段名叫 isAccessibleForFree，在它的用法里 false 指「不登录看不到」，不是「要付费」；要登录的块按类名列出（只能用 .类名）。
+const lockedParts = (...selectors: string[]) => LOGIN_WALL ? {
+  isAccessibleForFree: false,
+  hasPart: selectors.map((cssSelector) => ({ '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector })),
+} : {}
+
 export default defineConfig({
   vite: {
     plugins: [{
+      // Local design review only. Keep this page outside the production site.
+      name: 'iqf-login-review',
+      apply: 'serve',
+      configureServer(server) {
+        // Read only the two local study snapshots, never a path supplied by the browser.
+        let studies: ReturnType<typeof loadStudy> | undefined
+        server.middlewares.use(`${BASE}__preview/study`, (req, res, next) => {
+          if (req.method !== 'GET' || !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return next()
+          const query = new URL(req.url || '/', 'http://localhost').searchParams
+          const id = query.get('id') || ''
+          const language = query.get('language') === 'en' ? 'en' : 'zh'
+          studies ??= loadStudy(['study.json', 'study_doi.json'].map(name => resolve(DOCS_DIR, '../.site-build/local-study', name)))
+          const entry = studies.get(id) || studies.get(studyKey(id))
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(JSON.stringify(studyView(entry, language, tex)))
+        })
+        server.middlewares.use(`${BASE}login-preview.html`, (req, res, next) => {
+          if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '')) return next()
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(readFileSync(resolve(DOCS_DIR, '../scripts/site/login-preview.html')))
+        })
+      },
+    }, {
+      // 登录墙样稿，只在本机预览用：PDF 第一页的图（/pdf-covers/…）从 .site-build/pdf-covers 读，
+      // 先跑 node scripts/site/pdf_covers.mjs --files . --out .site-build/pdf-covers。没有图时回 404，阅读页就照旧加载 PDF。
+      name: 'iqf-dev-pdf-covers',
+      configureServer(server) {
+        const root = resolve(DOCS_DIR, '..', '.site-build/pdf-covers')
+        server.middlewares.use(`${BASE}pdf-covers/`, (req, res) => {
+          let rel = ''
+          try { rel = decodeURIComponent((req.url || '').split('?')[0]).replace(/^\/+/, '') } catch { rel = '' }
+          const file = resolve(root, rel)
+          if (!rel || !file.startsWith(root + sep) || !/\.jpg$/i.test(file) || !existsSync(file)) { res.statusCode = 404; res.end(); return }
+          res.setHeader('Content-Type', 'image/jpeg')
+          res.setHeader('Cache-Control', 'no-cache')
+          createReadStream(file).pipe(res)
+        })
+      },
+    }, {
+      // 本机试真实登录（VITE_ACCOUNT=live）时，没登录读的代码预览：从线上取这个文件，交给 file_previews.py 截出预览，
+      // 和服务器上生成的一样。服务器上是静态文件（/code-previews/，见 scripts/site/account/README.md）。
+      name: 'iqf-dev-code-previews',
+      configureServer(server) {
+        server.middlewares.use(`${BASE}code-previews/`, async (req, res) => {
+          let rel = ''
+          try { rel = decodeURIComponent((req.url || '').split('?')[0]).replace(/^\/+/, '') } catch { rel = '' }
+          if (!/^资料\/研报复现代码\/.+\.(ipynb|py|ya?ml|json)\.json$/i.test(rel) || rel.split('/').some((x) => x === '..')) { res.statusCode = 404; res.end(); return }
+          const name = rel.slice(0, -'.json'.length)
+          try {
+            const live = await fetch('https://quant.hfthnu.com/files/' + name.split('/').map(encodeURIComponent).join('/'))
+            if (!live.ok) { res.statusCode = live.status; res.end(); return }
+            const text = await live.text()
+            const { spawnSync } = await import('node:child_process')
+            const out = spawnSync('python3', [resolve(DOCS_DIR, '../scripts/site/account/file_previews.py'), '--stdin', name], { input: text, maxBuffer: 64 << 20 })
+            if (out.status !== 0) { res.statusCode = 500; res.end(); return }
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(out.stdout)
+          } catch { res.statusCode = 502; res.end() }
+        })
+      },
+    }, {
+      // 本机试真实登录时，替服务器上的 nginx 做一件事：先问账号服务这个 Cookie 是谁，
+      // 再带着 X-Account-Id / X-Account-Email 转给本机的订阅服务（IQF_SUBSCRIBE_PORT，默认 8731）。
+      name: 'iqf-dev-weekly-account',
+      configureServer(server) {
+        server.middlewares.use(`${BASE}api/subscribe/account`, async (req, res) => {
+          const send = (status, body) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(body)) }
+          try {
+            const me = await fetch('http://127.0.0.1:' + (process.env.IQF_ACCOUNT_PORT || '8734') + '/account/api/me', { headers: { cookie: req.headers.cookie || '' } }).then((r) => r.json())
+            if (!me.user?.id || !me.user.email) return send(401, { ok: false, error: 'signed-out' })
+            const chunks = []
+            for await (const chunk of req) chunks.push(chunk)
+            const answer = await fetch('http://127.0.0.1:' + (process.env.IQF_SUBSCRIBE_PORT || '8731') + '/api/subscribe/account', {
+              method: req.method, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+              headers: { 'Content-Type': req.headers['content-type'] || '', 'X-Account-Id': me.user.id, 'X-Account-Email': me.user.email },
+            })
+            res.statusCode = answer.status
+            res.setHeader('Content-Type', 'application/json')
+            res.end(await answer.text())
+          } catch { send(502, { ok: false }) }
+        })
+      },
+    }, {
       // Local preview only: the server's /api/geo (scripts/site/geo/) does not exist here.
       // Start the preview with IQF_DEV_COUNTRY=US (or CN, or - for "unknown") to try the
       // first-visit language; without it the lookup fails and nothing switches.
@@ -352,6 +449,11 @@ export default defineConfig({
     server: {
       proxy: {
         [`${BASE}site-stats.json`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: () => '/site-stats.json' },
+        // The PDFs and reproduction code (/files/) live on the server only: start the preview with
+        // SITE_FILES=1 to read them from the live site.
+        [`${BASE}files/`]: { target: 'https://quant.hfthnu.com', changeOrigin: true, rewrite: (p) => p.slice(BASE.length - 1) },
+        // 本机试真实登录（VITE_ACCOUNT=live）：账号服务 agent/account.mjs 在 8734（见 scripts/site/account/README.md「本机试」）
+        [`${BASE}account/api`]: { target: 'http://127.0.0.1:' + (process.env.IQF_ACCOUNT_PORT || '8734'), rewrite: (p) => p.slice(BASE.length - 1) },
       },
     },
     define: {
@@ -363,6 +465,8 @@ export default defineConfig({
       __HF_DATASET_REPO__: JSON.stringify(HF_DATASET_REPO),
       // ICP / public-security filing numbers in the footer: only the main-site build (build_dual.mjs).
       __SITE_FILING__: JSON.stringify(process.env.SITE_FILING === 'cn'),
+      // When this build was made, for the countdown of what is not open yet (theme/components/auth/skillsSoon.mjs).
+      __SITE_BUILT_AT__: JSON.stringify(BUILT_AT),
       __RADAR_RELEASE_URL__: JSON.stringify(
         `https://github.com/${process.env.GITHUB_REPOSITORY || 'Barca0412/Introduction-to-Quantitative-Finance'}/releases/tag/${process.env.RADAR_RELEASE_TAG || 'radar-data'}`
       ),
@@ -459,6 +563,8 @@ export default defineConfig({
     }
     // 会议、征稿与竞赛的日历订阅文件（/events/calendar.ics、/en/events/calendar.ics），只含官方已公布的日期。
     writeCalendars(outDir, LOCALE_CODES)
+    // 打开真实登录的构建：给 AI 访问者的截断版，放在 __ai/ 下，nginx 按 User-Agent 送（scripts/site/ai_copies.mjs）
+    if (LOGIN_WALL) console.log(`[ai copies] ${writeAiCopies(outDir, { localePrefixes: LOCALES.map((l) => l.prefix).filter(Boolean) })} pages`)
   },
   sitemap: {
     hostname: ORIGIN,
@@ -520,6 +626,15 @@ export default defineConfig({
       pageData.titleTemplate = false
       return
     }
+    // One regulatory document (/regulation/<id>/): its title, then the section name.
+    const regDoc = pageData.params?.regDoc
+    if (regDoc) {
+      const code = splitLocale(pageData.relativePath).locale.code
+      pageData.title = code === 'zh' ? `${regDoc.title} | 金融业 AI 监管原文` : `${regDoc.title} | AI in Finance Regulation`
+      pageData.description = pageData.params!.description
+      pageData.titleTemplate = false
+      return
+    }
     if (pageData.params?.newsRedirect) {
       const code = splitLocale(pageData.relativePath).locale.code
       pageData.title = code === 'zh' ? 'AI × 金融资讯' : 'AI in Finance News'
@@ -553,7 +668,6 @@ export default defineConfig({
       const code = splitLocale(pageData.relativePath).locale.code
       pageData.title = archiveTitle(code, archive)
       pageData.description = archiveDescription(code, archive)
-      pageData.titleTemplate = ':title | FinPaperRadar'
       return
     }
     const topic = pageData.params?.topic
@@ -562,7 +676,7 @@ export default defineConfig({
       const seo = topicSeo(code, topic)
       pageData.title = seo.title
       pageData.description = seo.description
-      pageData.titleTemplate = seo.suffix ? ':title | FinPaperRadar' : false
+      if (!seo.suffix) pageData.titleTemplate = false
       return
     }
     const libraryPaper = pageData.params?.libraryPaper
@@ -586,7 +700,6 @@ export default defineConfig({
     if (!paper) return
     pageData.title = paper.title
     pageData.description = pageData.params!.description
-    pageData.titleTemplate = ':title | FinPaperRadar'
   },
   // One 404.html serves every language (the server has a single error page): name it in both.
   transformHtml(code, id, { pageData }) {
@@ -769,6 +882,7 @@ export default defineConfig({
         inLanguage: locale.lang,
         isPartOf: { '@id': `${home}#website` },
         publisher: { '@id': `${SITE}#org` },
+        ...lockedParts('.iqf-locked', ...(paper.abstract ? ['.iqf-locked-open'] : [])),
         ...(paperImage ? { primaryImageOfPage: { '@type': 'ImageObject', url: paperImage, width: 1200, height: 630 } } : {}),
         ...(topics.length ? { keywords: topics.join(', ') } : {}),
         about: {
@@ -835,6 +949,7 @@ export default defineConfig({
         inLanguage: locale.lang,
         isPartOf: { '@id': `${home}#website` },
         publisher: { '@id': `${SITE}#org` },
+        ...(journalPaper.study || journalPaper.data ? lockedParts('.iqf-locked') : {}),
         about: {
           '@type': 'ScholarlyArticle',
           ...(journalPaper.url ? { '@id': journalPaper.url, url: journalPaper.url } : {}),
@@ -867,6 +982,7 @@ export default defineConfig({
         publisher: { '@id': `${SITE}#org` },
         isBasedOn: report(story.origin),
         ...(story.reports.length ? { citation: story.reports.map(report) } : {}),
+        ...lockedParts('.iqf-locked'),
       })
     }
     // An author's page: a profile page about a person, with the institutions the papers name.

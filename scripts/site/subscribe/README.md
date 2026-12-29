@@ -45,6 +45,17 @@
   补发后，读者点了确认才算正式订阅。之后新来的订阅恢复正常流程：订阅后马上发确认信。
 - 补发的确认信会多一句话，说明读者是哪天订阅的、为什么现在才收到。每两封之间停 2 秒（`SEND_PAUSE`）。
 
+## 新版 Agent 接入的开通提醒
+
+- Agent 接入页和个人主页「待上线」倒计时里有个按钮「正式开通后邮件通知我」（`SkillsSoon.vue`）。没登录的读者点了会先登录，登录完自动登记。登记存在 `launch_notify` 表里，走的仍是 `POST /api/subscribe/account`，nginx 不用改。
+- 每次有人登记或取消，飞书群里都会收到一条消息。
+- 正式开通那天（真发之前先问站长）：
+  ```bash
+  python3 ~/subscribe/subscribe_server.py send-launch          # 只列出要发给谁，不发
+  python3 ~/subscribe/subscribe_server.py send-launch --send   # 真正发
+  ```
+  每人只发一封，按登记时所在页面的语言发中文或英文；已经取消的不发。
+
 ## 发信邮箱：飞书公共邮箱
 
 - 现在用的是飞书公共邮箱 `AI_Finance@hfthnu.com`，SMTP 地址 `smtp.feishu.cn`，端口 465（SSL）。密码是飞书后台给这个邮箱生成的「IMAP/SMTP 密码」，只写在服务器的 `config.env` 里。
