@@ -101,6 +101,8 @@ async function fullUser(account) {
     language: mail?.lang || site.language || 'zh',
     weekly: mail ? mail.weekly : 'unknown',
     subscribed: Boolean(mail?.subscribed),
+    // Asked, on the "待上线" countdown, for one mail when the new Agent connection opens (SkillsSoon.vue).
+    launchNotify: Boolean(mail?.launch_notify),
     settingsUnknown: settings.status !== 200,
   }
 }
@@ -263,8 +265,9 @@ export function signIn(fields, method = 'code') {
   }
   auth.dialog = null
   // Not asked yet: the three pages come first and the reader ends on the page they were reading. What they
-  // clicked is not clicked for them afterwards (12-29), except the request form, which they asked to open.
-  if (notAsked(auth.user)) { auth.resume = intent === 'request' && action ? { action, path } : null; return }
+  // clicked is not clicked for them afterwards (12-29), except the request form, which they asked to open, and
+  // the launch mail, which they asked for.
+  if (notAsked(auth.user)) { auth.resume = ['request', 'launch'].includes(intent) && action ? { action, path } : null; return }
   if (action) nextTick(() => {
     if (signedIn.value && location.pathname === path) action()
   })
@@ -297,6 +300,7 @@ export function updateReader(fields) {
   if ('org' in fields) profile.affiliation = fields.org
   for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note']) if (key in fields) settings[key] = fields[key]
   if ('subscribed' in fields) weekly.subscribed = fields.subscribed
+  if ('launchNotify' in fields) Object.assign(weekly, { launch_notify: Boolean(fields.launchNotify), path: location.pathname })
   const hasRow = fields.subscribed === true || (auth.user.weekly && !['none', 'unknown'].includes(auth.user.weekly))
   if (hasRow && 'topics' in fields) weekly.topics = fields.topics
   if (hasRow && 'language' in fields) weekly.language = fields.language

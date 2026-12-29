@@ -493,7 +493,8 @@ class AccountTest(unittest.TestCase):
         self.cfg["ACCOUNT_ENDPOINT"] = "1"
         self.assertEqual(self.call(who=None)[0], 401)
         self.assertEqual(self.call(who="not-an-address")[0], 401)
-        self.assertEqual(self.call(), (200, {"ok": True, "weekly": "none", "subscribed": False, "lang": None, "topics": []}))
+        self.assertEqual(self.call(), (200, {"ok": True, "weekly": "none", "subscribed": False, "lang": None, "topics": [],
+                                             "launch_notify": False}))
 
     def test_pending_reader_confirms_with_one_click_and_no_mail(self):
         self.post("/api/subscribe", {"email": "reader@example.com", "domains": ["d:trading"], "lang": "en"})
@@ -530,6 +531,31 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(self.call({"topics": ["d:trading"]})[1]["weekly"], "none")
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0], 0)
         self.assertEqual(self.call({"subscribed": True}, origin="https://evil.example")[0], 403)
+
+
+    def test_launch_notify_is_asked_for_cancelled_and_mailed_once(self):
+        code, state = self.call({"launch_notify": True, "page": "en", "path": "/en/agent/"})
+        self.assertEqual((code, state["launch_notify"], state["weekly"]), (200, True, "none"))
+        self.assertIn("上线提醒登记：reader@example.com（/en/agent/）｜现有 1 人", self.feishu.texts(2)[-1])
+        notes = len(self.feishu.texts(0))
+        self.assertTrue(self.call({"launch_notify": True})[1]["launch_notify"])  # twice is once
+        self.assertEqual(len(self.feishu.texts(0)), notes)
+        self.assertEqual(self.call({"launch_notify": "yes"}), (400, {"ok": False, "error": "bad-request"}))
+        self.assertEqual(self.call({"launch_notify": True}, who=None)[0], 401)
+        self.assertTrue(self.call()[1]["launch_notify"])
+        self.call({"launch_notify": True}, who="other@example.com")
+        self.assertFalse(self.call({"launch_notify": False}, who="other@example.com")[1]["launch_notify"])
+        # Listing sends nothing; sending reaches the one who still asks, in the language of the page, and only once.
+        mails = len(self.outbox_mails())
+        self.assertEqual(ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({})), 0)
+        self.assertEqual(len(self.outbox_mails()), mails)
+        self.assertEqual(ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({}), send=True), 0)
+        sent = self.outbox_mails()[mails:]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual((sent[0]["To"], sent[0]["Subject"]), ("reader@example.com", "The new Agent connection is open"))
+        self.assertIn("https://site.test/en/agent/", sent[0].get_body(("plain",)).get_content())
+        ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({}), send=True)
+        self.assertEqual(len(self.outbox_mails()), mails + 1)
 
 
 class FilePageTest(unittest.TestCase):
