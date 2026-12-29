@@ -108,6 +108,13 @@ export function accountConfig(env = process.env) {
     origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
     cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
     feishu: { url: String(env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() },
+    // New accounts go to their own group when it is set (the one that already hears of new subscriptions);
+    // without it they go where readers' requests go.
+    // Added to the number of accounts in the message about a new one, so the count goes on from the readers
+    // who subscribed before sign-in opened. 42: the first account after 12-30 is told as the 49th (the 7 accounts
+    // that existed then include our own test ones).
+    signupBase: Number.isSafeInteger(Number(env.FPR_ACCOUNT_SIGNUP_BASE ?? 42)) ? Math.max(0, Number(env.FPR_ACCOUNT_SIGNUP_BASE ?? 42)) : 42,
+    signupFeishu: { url: String(env.FPR_ACCOUNT_SIGNUP_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_SIGNUP_FEISHU_SECRET || '').trim() },
     // The subscription service on this machine: with it the sign-up message says whether the reader takes the
     // digest, and how many people the digest and the accounts reach together. Empty: neither is said.
     subscribeUrl: String(env.FPR_ACCOUNT_SUBSCRIBE_URL ?? 'http://127.0.0.1:8731').trim().replace(/\/$/, ''),
@@ -415,6 +422,10 @@ export function pointsReader(config, { fetch: get = fetch } = {}) {
 // custom group bot (the same kind the subscription service uses). Without FPR_ACCOUNT_FEISHU_WEBHOOK nothing
 // is sent. FPR_ACCOUNT_FEISHU_SECRET is needed only when the bot has "signature verification" on.
 // A failed post is logged and never reaches the reader: their request is already kept.
+// New accounts are told to the group of FPR_ACCOUNT_SIGNUP_FEISHU_WEBHOOK (and ..._SECRET) when that is set,
+// so they sit beside the new subscriptions; without it, to the group above.
+/** The live site: a new account there needs no "which site" line; one from a test site says so. */
+const LIVE_SITE = 'quant.hfthnu.com'
 const KIND_NAMES = { pack: '整套技能', method: '具体方法', data: '数据', other: '其他', issue: '网站问题', idea: '改进建议' }
 const ROLE_NAMES = { student: '学生', faculty: '高校教师或研究人员', finance: '金融机构从业者', tech: '科技公司从业者', public: '政府与监管', other: '其他', industry: '业界从业者' }
 export function feishuBody(text, secret, seconds) {
@@ -448,7 +459,7 @@ function purposeLines(settings) {
   return lines
 }
 /** What the group reads about a new account. `weekly`: { status, lang } from the subscription service, or null. */
-export function signupNotice({ email, site, user, finished, weekly, people }) {
+export function signupNotice({ email, site, user, finished, weekly, accounts, base = 0 }) {
   const data = user?.customData || {}, settings = (data.site && typeof data.site === 'object') ? data.site : {}
   return [
     '新注册｜引导' + (finished ? '已填完' : '未填完（注册 30 分钟后还没填完两页）'),
@@ -458,8 +469,10 @@ export function signupNotice({ email, site, user, finished, weekly, people }) {
     ...(finished ? purposeLines(settings) : []),
     finished && settings.purpose_note && '补充：' + settings.purpose_note,
     weekly && '周报：' + (WEEKLY_NAMES[weekly.status] || weekly.status) + (weekly.status === 'subscribed' || weekly.status === 'pending' ? (weekly.lang === 'en' ? '（英文）' : '（中文）') : ''),
-    site && '站点：' + site,
-    Number.isSafeInteger(people) && '现有 ' + people + ' 人（订阅和注册合计，同一邮箱只算一次）',
+    site && site !== LIVE_SITE && '测试站：' + site,
+    // The readers who subscribed before sign-in opened (a fixed number, FPR_ACCOUNT_SIGNUP_BASE) plus every
+    // account, counted by the login service itself (12-30).
+    Number.isSafeInteger(accounts) && accounts > 0 && '注册合计 ' + (base + accounts) + ' 人',
   ].filter(Boolean).join('\n')
 }
 /** Asks the subscription service; null when it cannot be reached, so the message just leaves those lines out. */
@@ -580,7 +593,7 @@ export async function sessionKey(stateDir) {
 }
 
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
-export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), log = line => console.log(JSON.stringify(line)), people = peopleAsker(config, users), signupWait = { unfinished: 30 * 60_000, settle: 15_000 } } = {}) {
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), notifySignup = config.signupFeishu?.url ? feishuNotifier(config.signupFeishu) : notify, log = line => console.log(JSON.stringify(line)), people = peopleAsker(config, users), signupWait = { unfinished: 30 * 60_000, settle: 15_000 } } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
@@ -620,7 +633,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
     try {
       const user = await users.get(id)
       const answer = await people(one.email)
-      await notify(signupNotice({ email: one.email, site: one.site, user, finished, weekly: answer?.weekly || null, people: answer?.people }))
+      const accounts = await users.count().catch(() => null)
+      await notifySignup(signupNotice({ email: one.email, site: one.site, user, finished, weekly: answer?.weekly || null, accounts, base: config.signupBase }))
     } catch (error) { console.error('sign-up notice failed: ' + (error?.message || error)) }
   }
   const callerOf = req => String(req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown').slice(0, 64)
