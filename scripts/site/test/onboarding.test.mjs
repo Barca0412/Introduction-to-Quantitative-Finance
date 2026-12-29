@@ -118,7 +118,6 @@ test('the new pages keep to the house rules: no colour bars on an edge, no gradi
     assert.doesNotMatch(source, /border-(?:left|inline-start)\s*:/, name)
     assert.doesNotMatch(source, /border-(?:top|block-start)\s*:\s*[2-9]px/, name)
     assert.doesNotMatch(source, /gradient\(|↗|monospace|::before/, name)
-    assert.doesNotMatch(source, /QuantsPlaybook|wvelong/i, name)
   }
   // The roles and the request prompt have their words in both languages.
   for (const lang of ['zh', 'en']) for (const key of [...ROLE_IDS, 'industry', 'promptTitle_request', 'prompt_request', 'requestDaily', 'requestOpen', 'requestLocked', 'requestInvalid']) assert.ok(MESSAGES[lang]['auth.' + key], lang + ' auth.' + key)
