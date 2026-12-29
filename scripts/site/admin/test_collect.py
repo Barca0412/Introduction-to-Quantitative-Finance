@@ -214,6 +214,31 @@ class Umami(unittest.TestCase):
         self.assertEqual(len(out["recent_visits"]), 3)
         self.assertEqual(out["recent_visits"][0]["steps"][0]["what"], "/news/")
 
+    def test_today_table_and_hours(self):
+        # NOW is 14:00 in Beijing: 13:10, 13:50 and 09:00 today, 13:30 yesterday, 02:00 two days ago
+        events = [
+            ev("s1", "v1", 50, "/"), ev("s1", "v1", 49, "/arxiv/"),
+            ev("s2", "v2", 10, "/news/"), ev("s2", "v2", 9, "/news/", et=2, name="subscribe-shown"),
+            ev("s3", "v3", 5 * 60, "/"),
+            ev("s4", "v4", 24 * 60 + 30, "/"),
+            ev("s5", "v5", 2 * 24 * 60 + 12 * 60, "/"),
+            ev("s6", "v6", 23 * 60, "/"),  # yesterday at 15:00, later in the day than now
+        ]
+        out = c.analyse_umami(events, [sess(x) for x in ("s1", "s2", "s3", "s4", "s5", "s6")], [], NOW, days=90)
+        today = out["tables"]["1"]["summary"]
+        self.assertEqual((today["visitors"], today["visits"], today["pageviews"]), (3, 3, 4))
+        self.assertEqual(out["tables"]["7"]["summary"]["visitors"], 6)
+        # today so far is compared with yesterday up to 14:00: s4, not s6
+        self.assertEqual(out["cards"]["today"]["before"]["visitors"], 1)
+        hours = out["hourly"]
+        self.assertEqual([r["hour"] for r in hours], list(range(15)))  # 0:00 to 14:00, nothing later
+        by = {r["hour"]: r for r in hours}
+        self.assertEqual((by[13]["visitors"], by[13]["pageviews"]), (2, 3))  # s1 at 13:10, s2 at 13:50
+        self.assertEqual((by[9]["visitors"], by[9]["pageviews"]), (1, 1))
+        self.assertEqual(by[13]["y_visitors"], 1)  # s4 yesterday at 13:30
+        self.assertEqual(sum(r["visitors"] for r in hours), 3)
+        self.assertEqual(sum(r["y_visitors"] for r in hours), 1)  # two days ago is not in
+
     def test_sections_for_each_site(self):
         events = [
             ev("s1", "v1", 50, "/capital/"),
@@ -491,6 +516,68 @@ class Crawlers(unittest.TestCase):
             self.assertEqual(out["periods"]["today"]["requests"], 2)
 
 
+    def test_counts_by_the_hour_for_today_and_yesterday(self):
+        state = {}
+        today = NOW.astimezone(c.BEIJING).date()
+        lines = [self.line("GPTBot/1.2"), self.line("ChatGPT-User/1.0", when=NOW - timedelta(minutes=5)),
+                 self.line("Googlebot/2.1", when=NOW - timedelta(hours=1)),
+                 self.line("GPTBot/1.2", when=NOW - timedelta(days=1)), self.line("GPTBot/1.2", when=NOW - timedelta(days=3))]
+        c.count_log_lines(state, lines, 180, today)
+        self.assertEqual(state["ai_hours"], {
+            "2026-12-18 14": {"crawler": 1, "user": 0, "search": 0},
+            "2026-12-18 13": {"crawler": 0, "user": 1, "search": 1},
+            "2026-12-17 14": {"crawler": 1, "user": 0, "search": 0},
+        })  # three days ago is dropped; the day counts keep it
+        self.assertIn("2026-12-15", state["ai_days"])
+        # hours alone: the day counts stay as they were
+        days = json.loads(json.dumps(state["ai_days"]))
+        c.count_log_lines(state, [self.line("GPTBot/1.2")], 180, today, days=False)
+        self.assertEqual(state["ai_days"], days)
+        self.assertEqual(state["ai_hours"]["2026-12-18 14"]["crawler"], 2)
+
+    def test_today_is_compared_with_yesterday_up_to_the_same_time(self):
+        today = NOW.astimezone(c.BEIJING).date()
+        hours = {f"2026-12-17 {h:02d}": {"crawler": 10, "user": 2, "search": 1} for h in range(24)}
+        state = {"ai_hours": hours, "ai_hours_since": "2026-12-17 00", "ai_days": {"2026-12-17": {"GPTBot": 240}}}
+        now = NOW + timedelta(minutes=30)  # 14:30: 0:00-13:00 whole, half of 14:00
+        t = c.ai_section(state, today, now)["periods"]["today"]
+        self.assertEqual((t["before"], t["before_user"]), (14 * 12 + 6, 14 * 2 + 1))
+        self.assertEqual(c.ai_section(state, today, now)["periods"]["7"]["before"], 0)  # other periods unchanged
+        # hours counted only from yesterday afternoon: no comparison rather than a wrong one
+        state["ai_hours_since"] = "2026-12-17 18"
+        self.assertIsNone(c.ai_section(state, today, now)["periods"]["today"]["before"])
+
+    def test_the_first_run_of_hours_fills_in_what_the_logs_hold_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "access.log"
+            cfg = {"NGINX_LOG": str(log), "KEEP_DAYS": "180"}
+            (Path(d) / "access.log.1").write_text(self.line("GPTBot/1.2", when=NOW - timedelta(hours=20, minutes=30)))
+            log.write_text(self.line("GPTBot/1.2", when=NOW - timedelta(hours=3)) + self.line("ClaudeBot/1.0", when=NOW - timedelta(hours=1)))
+            state = {}
+            c.update_crawlers(cfg, state, NOW)
+            # a dashboard from before hours were counted: same state, without them
+            for k in ("ai_hours", "ai_hours_since"):
+                state.pop(k)
+            day_counts = json.loads(json.dumps(state["ai_days"]))
+            with open(log, "a") as fh:
+                fh.write(self.line("PerplexityBot/1.0"))
+            out = c.update_crawlers(cfg, state, NOW)
+            self.assertEqual(out["periods"]["today"]["requests"], 3)  # the old lines are not counted twice by day
+            self.assertEqual(sum(day_counts["2026-12-18"].values()) + 1, sum(state["ai_days"]["2026-12-18"].values()))
+            by = {r["hour"]: r for r in out["hourly"]}
+            self.assertEqual([by[h]["crawler"] for h in (11, 13, 14)], [1, 1, 1])
+            # yesterday's oldest line was at 17:30, so 17:00 is partial: it and the hours before are unknown, not zero
+            self.assertEqual(out["hours_since"], "2026-12-17 18")
+            self.assertTrue(all(r["y_crawler"] is None for r in out["hourly"]))  # today 0:00-14:00 vs yesterday's same hours
+            self.assertEqual(by[0]["crawler"], 0)
+            # later runs count each new line once
+            with open(log, "a") as fh:
+                fh.write(self.line("GPTBot/1.2"))
+            out = c.update_crawlers(cfg, state, NOW)
+            self.assertEqual({r["hour"]: r for r in out["hourly"]}[14]["crawler"], 2)
+            self.assertEqual(out["hours_since"], "2026-12-17 18")
+
+
 class Subscriptions(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -531,6 +618,17 @@ class Subscriptions(unittest.TestCase):
         self.assertEqual(out["issues"][0]["readers_clicked"], 1)
         self.assertEqual(out["feedback"][0]["text"], "多点做市")
         self.assertEqual(out["growth"][-1], {"day": "2026-12-18", "subscribed": 1, "pending": 3, "unsubscribed": 0})
+
+    def test_today_signups_are_compared_with_yesterday_up_to_the_same_time(self):
+        db = sqlite3.connect(self.db)
+        for email, ago in (("a@x.cn", timedelta(days=1, hours=1)), ("b@x.cn", timedelta(hours=23))):
+            db.execute("INSERT INTO subscribers (email, domains, status, unsub_token, created_at, lang) VALUES (?, '[]', 'pending', ?, ?, 'zh')",
+                       (email, "u" + email, (NOW - ago).isoformat()))
+        db.commit()
+        db.close()
+        out = c.collect_subscribe(self.cfg, NOW)
+        self.assertEqual(out["periods"]["today"]["before"]["signups"], 1)  # a@ at 13:00 yesterday, not b@ at 15:00
+        self.assertEqual(out["periods"]["7d"]["signups"], 4)
 
     def test_readers_by_language(self):
         out = c.collect_subscribe(self.cfg, NOW)

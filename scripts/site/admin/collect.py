@@ -538,7 +538,7 @@ WHERE e.website_id = '{wid}' AND e.created_at > now() - interval '30 minutes' AN
 ORDER BY e.created_at;"""
 
 
-PERIODS = (7, 30, 90)
+PERIODS = (1, 7, 30, 90)  # days; 1 = today (Beijing), the dashboard's 今天
 
 
 # ---------------------------------------------------------------- real visitors
@@ -946,6 +946,28 @@ def _retention(events: List[Dict], today: date) -> Dict[str, Any]:
             "note": "Umami 的访客编号每月换一次，所以跨月回来的人会被算成新访客，回访比例偏低。"}
 
 
+def _hourly(events: List[Dict], now: datetime) -> List[Dict[str, Any]]:
+    """Today by the Beijing hour, up to the current one, with yesterday's same hour beside it."""
+    bj_now = now.astimezone(BEIJING)
+    today = bj_now.date().isoformat()
+    yesterday = (bj_now.date() - timedelta(days=1)).isoformat()
+    people: Dict[Tuple[str, int], set] = defaultdict(set)
+    visits: Dict[Tuple[str, int], set] = defaultdict(set)
+    views: Counter = Counter()
+    for e in events:
+        if e["_day"] not in (today, yesterday):
+            continue
+        key = (e["_day"], e["_t"].astimezone(BEIJING).hour)
+        people[key].add(e["session_id"])
+        visits[key].add(e["visit_id"])
+        if e["event_type"] == "1":
+            views[key] += 1
+    return [{"hour": hr, "visitors": len(people[(today, hr)]), "visits": len(visits[(today, hr)]),
+             "pageviews": views[(today, hr)], "y_visitors": len(people[(yesterday, hr)]),
+             "y_visits": len(visits[(yesterday, hr)]), "y_pageviews": views[(yesterday, hr)]}
+            for hr in range(bj_now.hour + 1)]
+
+
 def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: List[Dict],
                   now: datetime, days: int = 90) -> Dict[str, Any]:
     today = now.astimezone(BEIJING).date()
@@ -978,6 +1000,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             per_day_pv[e["_day"]] += 1
     daily = [{"day": d, "visitors": len(per_day_v[d]), "visits": len(per_day_visits[d]), "pageviews": per_day_pv[d]}
              for d in series_days]
+    hourly = _hourly(events, now)
 
     # ----- cards: today, 7 and 30 days, each with the period before
     def window(start_day: date, end_day: date) -> List[Dict]:
@@ -988,6 +1011,8 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
     for key, n in (("today", 1), ("7d", 7), ("30d", 30)):
         cur = window(today - timedelta(days=n - 1), today)
         prev = window(today - timedelta(days=2 * n - 1), today - timedelta(days=n))
+        if n == 1:  # today so far against yesterday up to the same time, not all of yesterday
+            prev = [e for e in prev if e["_t"] <= now - timedelta(days=1)]
         cards[key] = {"now": _period_stats(cur, visits), "before": _period_stats(prev, visits) if 2 * n <= days else None}
 
     # ----- tables for 7, 30 and 90 days
@@ -1212,7 +1237,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
     all_titles = {clean_path(e["url_path"]): SITE_SUFFIX.sub("", e["page_title"])
                   for e in events if e["event_type"] == "1" and e.get("page_title")}
     trails = reader_trails([e for e in events if e["event_type"] != "1"], data_by_event, sessions, all_titles)
-    return {"daily": daily, "cards": cards, "tables": tables, "retention": _retention(events, today),
+    return {"daily": daily, "hourly": hourly, "cards": cards, "tables": tables, "retention": _retention(events, today),
             "recent_visits": recent, "reader_trails": trails, "events_in_window": len(events), "days": days}
 
 
@@ -1276,22 +1301,42 @@ def classify_crawler(ua: str) -> Optional[Tuple[str, str, str]]:
     return None
 
 
-def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: date) -> int:
-    """Adds AI and search-engine page requests of new log lines to per-day counts in `state`."""
+def bj_hour(dt: datetime) -> str:
+    """'2026-12-29 09': the Beijing hour, the key of the hourly AI counts."""
+    return dt.astimezone(BEIJING).strftime("%Y-%m-%d %H")
+
+
+def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: date, *,
+                    days: bool = True, seen: Optional[List[datetime]] = None) -> int:
+    """Adds AI and search-engine page requests of new log lines to per-day and per-hour counts in `state`.
+
+    The hours (state["ai_hours"], Beijing "YYYY-MM-DD HH" -> crawler / user / search) are kept for today
+    and yesterday only. days=False counts the hours alone (used once, to fill in today's earlier hours from
+    lines the day counts already have). `seen` collects the time of the first line counted.
+    """
     ai = state.setdefault("ai_days", {})          # day -> {name: n}
     ai_user = state.setdefault("ai_user_days", {})  # day -> n
     se = state.setdefault("search_days", {})      # day -> {name: n}
     kinds = state.setdefault("ai_kinds", {})
+    hours = state.setdefault("ai_hours", {})
+    first: Optional[datetime] = None
     n = 0
     for line in lines:
         parsed = ss.parse_line(line)
         if not parsed:
             continue
         when, _ip, _path, ua = parsed
+        if first is None or when < first:
+            first = when
         hit = classify_crawler(ua)
         if not hit:
             continue
         group, name, kind = hit
+        hr = hours.setdefault(bj_hour(when), {"crawler": 0, "user": 0, "search": 0})
+        hr["search" if group != "ai" else "user" if kind == "user" else "crawler"] += 1
+        n += 1
+        if not days:
+            continue
         d = bj_day(when)
         if group == "ai":
             ai.setdefault(d, {})
@@ -1302,11 +1347,15 @@ def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: da
         else:
             se.setdefault(d, {})
             se[d][name] = se[d].get(name, 0) + 1
-        n += 1
+    if seen is not None and first is not None:
+        seen.append(first)
     oldest = (today - timedelta(days=keep_days)).isoformat()
     for table in (ai, ai_user, se):
         for d in [d for d in table if d < oldest]:
             del table[d]
+    yesterday = (today - timedelta(days=1)).isoformat()
+    for k in [k for k in hours if k[:10] < yesterday]:
+        del hours[k]
     return n
 
 
@@ -1326,25 +1375,58 @@ def read_log_file(path: Path) -> List[str]:
         return fh.read().decode("utf-8", "replace").splitlines(keepends=True)
 
 
+def logged_before(log: Path, cursor: Dict) -> List[List[str]]:
+    """The lines the day counts already have that the newest logs still hold: all of access.log.1, then
+    the file the cursor points into up to the cursor. [] if that file is gone."""
+    inode, offset = cursor.get("inode"), int(cursor.get("offset") or 0)
+    out: List[List[str]] = []
+    for p in (Path(str(log) + ".1"), log):
+        try:
+            st = p.stat()
+        except FileNotFoundError:
+            continue
+        with open(p, "rb") as fh:
+            data = fh.read(offset) if st.st_ino == inode else fh.read()
+        out.append(data.decode("utf-8", "replace").splitlines(keepends=True))
+        if st.st_ino == inode:
+            return out
+    return []
+
+
+def _hour_after(dt: datetime) -> str:
+    """The first whole Beijing hour from `dt` on: an hour that starts before the oldest log line is partial."""
+    bj = dt.astimezone(BEIJING)
+    start = bj.replace(minute=0, second=0, microsecond=0)
+    return bj_hour(start if start == bj else start + timedelta(hours=1))
+
+
 def update_crawlers(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
     log = Path(cfg["NGINX_LOG"])
     keep = int(cfg["KEEP_DAYS"])
     today = now.astimezone(BEIJING).date()
     first_run = "log_cursor" not in state
+    # the first run of the version that counts by the hour: fill in today's and yesterday's hours from the logs
+    new_hours = "ai_hours" not in state
+    seen: Optional[List[datetime]] = [] if new_hours else None
     if first_run:  # count what the rotated logs still hold
         for old in rotated_logs(log):
-            count_log_lines(state, read_log_file(old), keep, today)
+            count_log_lines(state, read_log_file(old), keep, today, seen=seen)
+    elif new_hours:
+        for old_lines in logged_before(log, state["log_cursor"]):
+            count_log_lines(state, old_lines, keep, today, days=False, seen=seen)
     lines, state["log_cursor"] = ss.read_new_lines(log, state.get("log_cursor", {}))
-    count_log_lines(state, lines, keep, today)
+    count_log_lines(state, lines, keep, today, seen=seen)
     if first_run:
-        seen = list(state.get("ai_days", {})) + list(state.get("search_days", {}))
-        state["log_backfilled_from"] = min(seen) if seen else today.isoformat()
+        days_seen = list(state.get("ai_days", {})) + list(state.get("search_days", {}))
+        state["log_backfilled_from"] = min(days_seen) if days_seen else today.isoformat()
+    if new_hours:
+        state["ai_hours_since"] = _hour_after(min(seen)) if seen else bj_hour(now)
     if not log.exists():
         raise FileNotFoundError(str(log))
-    return ai_section(state, today)
+    return ai_section(state, today, now)
 
 
-def ai_section(state: Dict, today: date) -> Dict[str, Any]:
+def ai_section(state: Dict, today: date, now: Optional[datetime] = None) -> Dict[str, Any]:
     ai = state.get("ai_days", {})
     se = state.get("search_days", {})
     kinds = state.get("ai_kinds", {})
@@ -1380,9 +1462,45 @@ def ai_section(state: Dict, today: date) -> Dict[str, Any]:
                 "user": sum(v for k, v in ai.get(d, {}).items() if kinds.get(k) == "user"),
                 "search": sum(se.get(d, {}).values())}
 
+    # today by the hour, up to the current one, with yesterday's same hour beside it
+    hours = state.get("ai_hours", {})
+    hours_since = state.get("ai_hours_since")
+    last = now.astimezone(BEIJING).hour if now else 23
+    yesterday = (today - timedelta(days=1)).isoformat()
+
+    def hour_counts(day: str, hr: int) -> Dict[str, Optional[int]]:
+        key = f"{day} {hr:02d}"
+        if not hours_since or key < hours_since:  # before hours were counted: unknown, not zero
+            return {"crawler": None, "user": None, "search": None}
+        c = hours.get(key, {})
+        return {k: c.get(k, 0) for k in ("crawler", "user", "search")}
+
+    hourly = []
+    for hr in range(last + 1):
+        row: Dict[str, Any] = {"hour": hr, **hour_counts(today.isoformat(), hr)}
+        row.update({"y_" + k: v for k, v in hour_counts(yesterday, hr).items()})
+        hourly.append(row)
+
+    periods = {"today": period(1), "7": period(7), "30": period(30), "90": period(90)}
+    # today so far against yesterday up to the same time, not all of yesterday: whole hours, and the share of
+    # the current hour that has gone by. Unknown when yesterday's hours were not counted from 0:00.
+    t = periods["today"]
+    t["before"] = t["before_user"] = None
+    if now and hours_since and hours_since <= f"{yesterday} 00":
+        part = now.astimezone(BEIJING).minute / 60
+        def same_time(*kinds: str) -> int:
+            c = 0.0
+            for hr in range(last + 1):
+                got = hours.get(f"{yesterday} {hr:02d}", {})
+                c += sum(got.get(k, 0) for k in kinds) * (part if hr == last else 1)
+            return round(c)
+        t["before"], t["before_user"] = same_time("crawler", "user"), same_time("user")
+    t["before_is"] = "same_time_yesterday"
     return {
         "daily": [day_row(d) for d in days],
-        "periods": {"today": period(1), "7": period(7), "30": period(30), "90": period(90)},
+        "hourly": hourly,
+        "hours_since": hours_since,
+        "periods": periods,
         "counted_since": state.get("log_backfilled_from"),
     }
 
@@ -1500,6 +1618,9 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         for r in readers:
             t = parse_time(r.get(field))
             if t and lo.isoformat() <= bj_day(t) <= hi.isoformat():
+                # today so far against yesterday up to the same time
+                if prev and n == 1 and t > now - timedelta(days=1):
+                    continue
                 out += 1
         return out
 

@@ -89,17 +89,19 @@ function tile(label, value, opts) {
   const t = h('div', { class: 'tile' + (value == null && !o.text ? ' na' : '') },
     h('div', { class: 'k', text: label }),
     h('div', { class: 'v', text: o.text != null ? o.text : value == null ? (o.na || '拿不到') : o.fmt ? o.fmt(value) : num(value) }))
-  if (o.before !== undefined) t.append(delta(value, o.before, o.lowerIsBetter))
+  if (o.before !== undefined) t.append(delta(value, o.before, o.lowerIsBetter, o.vs))
   else if (o.sub) t.append(h('div', { class: 'd', text: o.sub }))
   return t
 }
-function delta(now, before, lowerIsBetter) {
+// vs: what `before` is; for 今天 it is yesterday up to the same time
+function delta(now, before, lowerIsBetter, vs) {
+  const what = vs || '上一时段'
   const d = h('div', { class: 'd' })
-  if (now == null || before == null) { d.textContent = '上一时段：—'; return d }
-  if (before === 0) { d.textContent = `上一时段 ${num(before)}`; return d }
+  if (now == null || before == null) { d.textContent = `${what}：—`; return d }
+  if (before === 0) { d.textContent = `${what} ${num(before)}`; return d }
   const ch = Math.round(((now - before) / before) * 100)
   const good = lowerIsBetter ? ch < 0 : ch > 0
-  d.append('比上一时段 ', h('span', { class: ch === 0 ? '' : good ? 'up' : 'down', text: `${ch > 0 ? '+' : ''}${ch}%` }))
+  d.append(`比${what} `, h('span', { class: ch === 0 ? '' : good ? 'up' : 'down', text: `${ch > 0 ? '+' : ''}${ch}%` }))
   return d
 }
 function bars(rows, opts) {
@@ -211,7 +213,7 @@ document.addEventListener('click', (e) => {
 function lineChart(labels, series, opts) {
   const o = opts || {}
   const legend = series.length > 1
-    ? h('div', { class: 'legend' }, ...series.map((s, si) => h('span', {}, h('i', { style: `border-top-color:${s.color || COLORS[si]};border-top-style:${DASH[si] ? 'dashed' : 'solid'}` }), s.name)))
+    ? h('div', { class: 'legend' }, ...series.map((s, si) => h('span', {}, h('i', { style: `border-top-color:${s.color || COLORS[si]};border-top-style:${s.dash || DASH[si] ? 'dashed' : 'solid'}` }), s.name)))
     : null
   const box = h('div', {})
   const wrap = h('div', { class: 'chart' }, legend, box)
@@ -220,7 +222,7 @@ function lineChart(labels, series, opts) {
     const W = Math.round(box.clientWidth)
     if (!W || W === drawnAt) return
     drawnAt = W
-    box.replaceChildren(plot(labels, series, W, o.height || (W < 500 ? 160 : 200), o.label))
+    box.replaceChildren(plot(labels, series, W, o.height || (W < 500 ? 160 : 200), o.label, o))
   }
   CHARTS.push(draw)
   return wrap
@@ -228,7 +230,7 @@ function lineChart(labels, series, opts) {
 const CHARTS = []
 window.addEventListener('resize', () => { clearTimeout(window.__rs); window.__rs = setTimeout(() => CHARTS.forEach((d) => d()), 120) })
 
-function plot(labels, series, W, H, label) {
+function plot(labels, series, W, H, label, o) {
   const L = 40, R = 12, T = 10, B = 22
   const all = series.flatMap((s) => s.values).filter((v) => v != null)
   const max = Math.max(1, ...all)
@@ -241,11 +243,19 @@ function plot(labels, series, W, H, label) {
     root.append(svg('line', { class: 'grid-line', x1: L, x2: W - R, y1: y(v), y2: y(v) }))
     const t = svg('text', { class: 'axis', x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = num(v); root.append(t)
   }
-  const ticks = Math.min(W < 500 ? 4 : 7, labels.length)
-  for (let k = 0; k < ticks; k++) {
-    const i = Math.round((k * (labels.length - 1)) / Math.max(1, ticks - 1))
-    const t = svg('text', { class: 'axis', x: x(i), y: H - 4, 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle' })
-    t.textContent = String(labels[i]).slice(5); root.append(t)
+  if (o && o.every) { // a label every few points (hours: 00:00, 03:00, ...), not spread evenly
+    const every = o.every * (W < 500 ? 2 : 1)
+    for (let i = 0; i < labels.length; i += every) {
+      const t = svg('text', { class: 'axis', x: x(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : 'middle' })
+      t.textContent = labels[i]; root.append(t)
+    }
+  } else {
+    const ticks = Math.min(W < 500 ? 4 : 7, labels.length)
+    for (let k = 0; k < ticks; k++) {
+      const i = Math.round((k * (labels.length - 1)) / Math.max(1, ticks - 1))
+      const t = svg('text', { class: 'axis', x: x(i), y: H - 4, 'text-anchor': k === 0 ? 'start' : k === ticks - 1 ? 'end' : 'middle' })
+      t.textContent = String(labels[i]).slice(5); root.append(t)
+    }
   }
   series.forEach((s, si) => {
     // a missing value (no data counted yet that day) breaks the line instead of dropping to zero
@@ -256,7 +266,7 @@ function plot(labels, series, W, H, label) {
       pen = true
     })
     const path = svg('path', { class: 'series', d, stroke: s.color || COLORS[si] })
-    if (DASH[si]) path.setAttribute('stroke-dasharray', DASH[si])
+    if (s.dash || DASH[si]) path.setAttribute('stroke-dasharray', s.dash || DASH[si])
     root.append(path)
   })
   const cross = svg('line', { class: 'cross', y1: T, y2: H - B, visibility: 'hidden' })
@@ -311,12 +321,26 @@ function realNote() {
     : `全部访客：只扣掉了 Exa 机器人，里面还有大量自动程序。切到「真实访客」看去掉它们以后的数。`
   return h('p', { class: 'note', text })
 }
-const T = () => { const v = V(); return v && v.tables ? v.tables[S.period] || v.tables['30'] : null }
+// S.period: '1' is today (Beijing, from 0:00), the others the last 7, 30 or 90 days
+const T = () => { const v = V(); return v && v.tables ? v.tables[S.period] || (S.period === '1' ? null : v.tables['30']) : null }
+const TODAY = () => S.period === '1'
+const periodText = () => (TODAY() ? '今天' : `近 ${S.period} 天`)
 
 function periodSwitch(visitors) {
   return [h('div', { class: 'row' }, h('span', { class: 'note', text: '统计时段' }),
-    seg([['7', '近 7 天'], ['30', '近 30 天'], ['90', '近 90 天']], S.period, (k) => { S.period = k; render() }), visitors ? realSwitch() : null),
+    seg([['1', '今天'], ['7', '近 7 天'], ['30', '近 30 天'], ['90', '近 90 天']], S.period, (k) => { S.period = k; render() }), visitors ? realSwitch() : null),
   visitors ? realNote() : null]
+}
+// A page with no table for the period: a summary from before 今天 was added (up to 10 minutes after an update)
+function noTable() {
+  const v = V()
+  if (TODAY() && v && v.tables) return [sourceNote('umami'), ...periodSwitch(true), h('p', { class: 'empty', text: '「今天」的数据要等下一次从 Umami 取数，最多 10 分钟。' })]
+  return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
+}
+const hourTick = (hr) => `${String(hr).padStart(2, '0')}:00`
+// Today by the hour, with yesterday's same hour as a dashed line
+function hourlyChart(rows, series) {
+  return lineChart(rows.map((r) => hourTick(r.hour)), series, { every: 3 })
 }
 const umamiSrc = () => (S.real && V() && V().filter ? 'Umami，真实访客' : 'Umami，扣掉 Exa')
 
@@ -350,24 +374,34 @@ function pageOverview() {
   out.push(h('div', { class: 'row' }, h('h2', { text: '这段时间', style: 'margin:18px 12px 0 0' }),
     seg([['today', '今天'], ['7d', '近 7 天'], ['30d', '近 30 天']], p, (k) => { S.cardPeriod = k; render() }), realSwitch()), realNote())
   const now = cards ? cards.now : null, before = cards && cards.before ? cards.before : null
+  const vs = p === 'today' ? '昨天同一时间' : undefined
   out.push(h('div', { class: 'tiles' },
-    tile('访客', now && now.visitors, { before: before && before.visitors }),
-    tile('页面浏览', now && now.pageviews, { before: before && before.pageviews }),
-    tile('访问次数', now && now.visits, { before: before && before.visits }),
-    tile('只看一页就走', now && now.bounce_rate, { fmt: pctText, before: before && before.bounce_rate, lowerIsBetter: true }),
-    tile('AI 读取', ai && ai.requests, { before: ai && ai.before }),
-    tile('其中有人让 AI 来读', ai && ai.user_requests, { before: ai && ai.before_user }),
-    tile('新订阅', sub && sub.signups, { before: sub && sub.before.signups }),
-    tile('新确认', sub && sub.confirmed, { before: sub && sub.before.confirmed }),
-    tile('退订', sub && sub.unsubscribed, { before: sub && sub.before.unsubscribed, lowerIsBetter: true }),
+    tile('访客', now && now.visitors, { vs, before: before && before.visitors }),
+    tile('页面浏览', now && now.pageviews, { vs, before: before && before.pageviews }),
+    tile('访问次数', now && now.visits, { vs, before: before && before.visits }),
+    tile('只看一页就走', now && now.bounce_rate, { fmt: pctText, vs, before: before && before.bounce_rate, lowerIsBetter: true }),
+    tile('AI 读取', ai && ai.requests, { vs, before: ai && ai.before }),
+    tile('其中有人让 AI 来读', ai && ai.user_requests, { vs, before: ai && ai.before_user }),
+    tile('新订阅', sub && sub.signups, { vs, before: sub && sub.before.signups }),
+    tile('新确认', sub && sub.confirmed, { vs, before: sub && sub.before.confirmed }),
+    tile('退订', sub && sub.unsubscribed, { vs, before: sub && sub.before.unsubscribed, lowerIsBetter: true }),
     tile('Agent 调用', ag && ag.calls, { na: '未接入', sub: ag ? `近 ${s.agent.period.days} 天` : '' })))
   const grid = h('div', { class: 'grid wide' })
-  if (v && v.daily) {
+  if (p === 'today' && v && v.hourly && v.hourly.length) {
+    const hr = v.hourly
+    grid.append(card('今天每小时的访客', { src: umamiSrc(), umami: true, note: '北京时间；虚线是昨天同一小时。' },
+      hourlyChart(hr, [{ name: '访客', values: hr.map((r) => r.visitors) }, { name: '昨天同一小时', values: hr.map((r) => r.y_visitors), dash: '5 4' }])))
+  } else if (v && v.daily) {
     const d = v.daily.slice(-30)
     grid.append(card('近 30 天的访客', { src: umamiSrc(), umami: true },
       lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }])))
   }
-  if (s.ai && s.ai.daily) {
+  if (p === 'today' && s.ai && s.ai.hourly && s.ai.hourly.length) {
+    const hr = s.ai.hourly
+    grid.append(card('今天每小时的 AI 读取', { src: 'nginx 日志', note: '北京时间；虚线是昨天同一小时的 AI 爬虫。' },
+      hourlyChart(hr, [{ name: 'AI 爬虫', values: hr.map((r) => r.crawler) }, { name: '有人让 AI 来读', values: hr.map((r) => r.user) },
+        { name: '昨天同一小时的 AI 爬虫', values: hr.map((r) => r.y_crawler) }])))
+  } else if (s.ai && s.ai.daily) {
     const d = s.ai.daily.slice(-30)
     grid.append(card('近 30 天的 AI 读取', { src: 'nginx 日志' },
       lineChart(d.map((r) => r.day), [{ name: 'AI 爬虫', values: d.map((r) => r.crawler) }, { name: '有人让 AI 来读', values: d.map((r) => r.user) }])))
@@ -440,13 +474,13 @@ function pageSubscribe() {
     // the first two steps are Umami events (visitors, no addresses); the rest are rows in the readers' database
     const steps = [...(fun ? fun.steps.slice(0, 2).map((st) => [st.step, st.n]) : []),
       ['新的订阅记录', db.signups], ['确认信发出', db.confirm_sent], ['点了确认', db.confirmed]]
-    grid.append(card(`订阅漏斗（近 ${S.period} 天）`, { full: true, src: 'Umami 事件 + 订阅库', note: '前两步是 Umami 里的访客数，只计数、不记个人信息；后三步是订阅库里这段时间发生的数，同一个人可能跨了时段（例如上周提交、这周确认）。' },
+    grid.append(card(`订阅漏斗（${periodText()}）`, { full: true, src: 'Umami 事件 + 订阅库', note: '前两步是 Umami 里的访客数，只计数、不记个人信息；后三步是订阅库里这段时间发生的数，同一个人可能跨了时段（例如上周提交、这周确认）。' },
       bars(steps, { cls: 'funnel' })))
   }
-  if (fun) grid.append(card(`订阅框转化（近 ${S.period} 天）`, { src: 'Umami 事件', umami: 'events', note: '同一位访客在这段时间里先后做到哪一步。最后一步只算在订阅框上等到确认的人；在别的设备点确认的不在这里，看上面的「新确认」。' }, funnel(fun.steps)))
+  if (fun) grid.append(card(`订阅框转化（${periodText()}）`, { src: 'Umami 事件', umami: 'events', note: '同一位访客在这段时间里先后做到哪一步。最后一步只算在订阅框上等到确认的人；在别的设备点确认的不在这里，看上面的「新确认」。' }, funnel(fun.steps)))
   for (const site of ['中文站', '英文站']) {
     const f = t ? t.funnels.find((x) => x.name === `订阅框（${site}）`) : null
-    if (f) grid.append(card(`订阅框转化 · ${site}（近 ${S.period} 天）`, { src: 'Umami 事件', umami: 'events', note: site === '英文站' ? '订阅框出现在 /en/ 开头的页面上。' : '订阅框出现在中文页面上。' }, funnel(f.steps)))
+    if (f) grid.append(card(`订阅框转化 · ${site}（${periodText()}）`, { src: 'Umami 事件', umami: 'events', note: site === '英文站' ? '订阅框出现在 /en/ 开头的页面上。' : '订阅框出现在中文页面上。' }, funnel(f.steps)))
   }
   out.push(grid)
 
@@ -469,7 +503,7 @@ function pageSubscribe() {
 
   const fm = t && t.from_mail
   if (fm) {
-    out.push(h('h2', { text: `从周报点进网站（近 ${S.period} 天）` }))
+    out.push(h('h2', { text: `从周报点进网站（${periodText()}）` }))
     out.push(h('div', { class: 'tiles' }, tile('访问', fm.visits), tile('访客', fm.visitors), tile('每次看了几页', fm.pages_per_visit)))
     out.push(h('div', { class: 'grid' },
       card('按期', { src: 'Umami，utm_campaign', note: '链接里带 utm_source=weekly-mail 的访问，按周报期号分。' }, bars(fm.issues, { empty: '这段时间没有' })),
@@ -503,18 +537,26 @@ function funnel(steps) {
 function pageVisitors() {
   const t = T()
   const v = V()
-  if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
+  if (!t) return noTable()
   const sm = t.summary
   const out = [sourceNote('umami'), ...periodSwitch(true)]
   out.push(h('div', { class: 'tiles' },
     tile('访客', sm.visitors), tile('访问次数', sm.visits), tile('页面浏览', sm.pageviews),
     tile('只看一页就走', sm.bounce_rate, { fmt: pctText }), tile('平均访问时长', sm.avg_duration, { fmt: dur, sub: `中位数 ${dur(sm.median_duration)}` }),
-    tile('每次访问看几页', sm.pages_per_visit), tile('只来过一天', t.returning.new), tile('回访访客', t.returning.returning, { sub: '这段时间里有两天以上来过' })))
-  const n = Number(S.period)
-  const d = v.daily.slice(-n)
+    tile('每次访问看几页', sm.pages_per_visit),
+    TODAY() ? null : tile('只来过一天', t.returning.new), TODAY() ? null : tile('回访访客', t.returning.returning, { sub: '这段时间里有两天以上来过' })))
   const grid = h('div', { class: 'grid' })
-  grid.append(card('每天的访客和浏览', { full: true, src: umamiSrc(), umami: true },
-    lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }, { name: '页面浏览', values: d.map((r) => r.pageviews) }])))
+  if (TODAY()) {
+    const hr = v.hourly || []
+    grid.append(card('今天每小时的访客和浏览', { full: true, src: umamiSrc(), umami: true, note: '北京时间，到现在这一小时为止；虚线是昨天同一小时，用来比较。一位访客在几个小时都来过，每个小时都算一次，所以各小时加起来比今天的访客数多。' },
+      hr.length ? hourlyChart(hr, [{ name: '访客', values: hr.map((r) => r.visitors) }, { name: '页面浏览', values: hr.map((r) => r.pageviews) },
+        { name: '昨天同一小时的访客', values: hr.map((r) => r.y_visitors) }])
+        : h('p', { class: 'empty', text: '要等下一次从 Umami 取数，最多 10 分钟。' })))
+  } else {
+    const d = v.daily.slice(-Number(S.period))
+    grid.append(card('每天的访客和浏览', { full: true, src: umamiSrc(), umami: true },
+      lineChart(d.map((r) => r.day), [{ name: '访客', values: d.map((r) => r.visitors) }, { name: '页面浏览', values: d.map((r) => r.pageviews) }])))
+  }
   grid.append(sectionsCard(t))
   const hot = S.site !== 'all' && t.pages_by_site ? t.pages_by_site[S.site] : t.pages
   grid.append(card(`热门页面${t.pages_by_site ? ' · ' + SITE_NAMES[S.site] : ''}`, { src: '浏览量', umami: 'pages' }, bars(hot.map((r) => [r.title || r.path, r.views, r.path]), { limit: 12 })))
@@ -614,20 +656,34 @@ function pageAiAgent() {
   const ai = s.ai
   const out = [sourceNote('ai')]
   if (ai) {
-    const pp = ai.periods[S.period] || ai.periods['30']
+    const pp = ai.periods[TODAY() ? 'today' : S.period] || ai.periods['30']
+    const vs = TODAY() ? '昨天同一时间' : undefined
     out.push(...periodSwitch())
     out.push(h('div', { class: 'tiles' },
-      tile('AI 读取', pp.requests, { before: pp.before }), tile('有人让 AI 来读', pp.user_requests, { before: pp.before_user }),
+      tile('AI 读取', pp.requests, { vs, before: pp.before }), tile('有人让 AI 来读', pp.user_requests, { vs, before: pp.before_user }),
       tile('搜索引擎抓取', pp.search_requests)))
     const d = ai.daily.slice(-Number(S.period))
+    const hr = ai.hourly || []
     const grid = h('div', { class: 'grid' })
-    grid.append(card('每天的 AI 读取', { full: true, src: 'nginx 日志', note: `从 ${ai.counted_since || '—'} 起有数（之前的日志已经轮转删掉了）。一个请求算一次，脚本、样式、图片不算。/mcp 和 /api/v1 的调用另记在下面。` },
-      lineChart(d.map((r) => r.day), [{ name: 'AI 爬虫', values: d.map((r) => r.crawler) }, { name: '有人让 AI 来读', values: d.map((r) => r.user) }])))
+    const sinceHour = ai.hours_since ? `从 ${ai.hours_since.slice(5, 10)} ${ai.hours_since.slice(11)}:00 起按小时记，之前的小时没有数。` : '这个版本上线后才开始按小时记。'
+    if (TODAY()) {
+      grid.append(card('今天每小时的 AI 读取', { full: true, src: 'nginx 日志', note: `北京时间，到现在这一小时为止；虚线是昨天同一小时。${sinceHour}一个请求算一次，脚本、样式、图片不算。` },
+        hr.length ? hourlyChart(hr, [{ name: 'AI 爬虫', values: hr.map((r) => r.crawler) }, { name: '有人让 AI 来读', values: hr.map((r) => r.user) },
+          { name: '昨天同一小时的 AI 爬虫', values: hr.map((r) => r.y_crawler) }])
+          : h('p', { class: 'empty', text: '要等新版采集程序跑一次（每分钟一次）。' })))
+    } else {
+      grid.append(card('每天的 AI 读取', { full: true, src: 'nginx 日志', note: `从 ${ai.counted_since || '—'} 起有数（之前的日志已经轮转删掉了）。一个请求算一次，脚本、样式、图片不算。/mcp 和 /api/v1 的调用另记在下面。` },
+        lineChart(d.map((r) => r.day), [{ name: 'AI 爬虫', values: d.map((r) => r.crawler) }, { name: '有人让 AI 来读', values: d.map((r) => r.user) }])))
+    }
     grid.append(card('各家 AI', { src: '请求数' }, bars(pp.agents.map((a) => [a.name, a.n, a.kind]), { limit: 14,
       label: (r) => h('span', {}, r[0] + ' ', r[2] === 'user' ? h('span', { class: 'tag user', text: '有人让它来读' }) : null) })))
     grid.append(card('搜索引擎', { src: '抓取次数' }, bars(pp.search.map((a) => [a.name, a.n]))))
     grid.append(card('AI 读了哪些页面', { note: '还没接上：要等「AI 按页面统计」那部分代码上线（第二期）。' }, h('p', { class: 'empty', text: '第二期' })))
-    grid.append(card('每天的搜索引擎抓取', { full: true, src: 'nginx 日志' }, lineChart(d.map((r) => r.day), [{ name: '搜索引擎', values: d.map((r) => r.search) }])))
+    grid.append(TODAY()
+      ? card('今天每小时的搜索引擎抓取', { full: true, src: 'nginx 日志', note: '虚线是昨天同一小时。' }, hr.length
+        ? hourlyChart(hr, [{ name: '搜索引擎', values: hr.map((r) => r.search) }, { name: '昨天同一小时', values: hr.map((r) => r.y_search), dash: '5 4' }])
+        : h('p', { class: 'empty', text: '要等新版采集程序跑一次（每分钟一次）。' }))
+      : card('每天的搜索引擎抓取', { full: true, src: 'nginx 日志' }, lineChart(d.map((r) => r.day), [{ name: '搜索引擎', values: d.map((r) => r.search) }])))
     out.push(grid)
   }
   out.push(h('h2', { text: 'Agent / MCP 调用' }))
@@ -671,7 +727,7 @@ function agentPageClicks() {
   if (!t) return []
   const evs = (t.events || []).filter((e) => e.name.startsWith('agent-'))
   const grid = h('div', { class: 'grid' })
-  grid.append(card('各项操作', { src: `Umami 自定义事件，近 ${S.period} 天：次数（人数）` }, evs.length
+  grid.append(card('各项操作', { src: `Umami 自定义事件，${periodText()}：次数（人数）` }, evs.length
     ? bars([...evs].sort((x, y) => y.n - x.n).map((e) => [eventName(e.name).replace('接入页：', ''), e.n]), { suffix: (r) => `（${num((evs.find((e) => eventName(e.name).replace('接入页：', '') === r[0]) || {}).visitors)} 人）` })
     : h('p', { class: 'empty', text: '还没有：新版接入页上线后才开始记' })))
   for (const key of ['agent-copy|button', 'agent-copy|what', 'agent-copy|result', 'agent-pick|tool', 'agent-open|tool', 'agent-section|section']) {
@@ -691,7 +747,7 @@ function questions(rows) {
 function pagePaths() {
   const t = T()
   const v = V()
-  if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
+  if (!t) return noTable()
   const out = [sourceNote('umami'), ...periodSwitch(true)]
   out.push(h('p', { class: 'note', text: '访问时长按一次访问里第一个和最后一个动作的时间差算；只看了一页就走的访问算不出时长。每个页面真正停留多久，要等第二期加的埋点。' }))
   const ppv = t.pages_per_visit
@@ -829,7 +885,7 @@ function readerTrails(rows) {
 
 function pageReading() {
   const t = T()
-  if (!t) return [sourceNote('umami') || h('p', { class: 'empty', text: 'Umami 的数据拿不到' })]
+  if (!t) return noTable()
   const r = t.reading
   const out = [sourceNote('umami'), ...periodSwitch(true)]
   out.push(h('p', { class: 'note', text: '站内 PDF 阅读器（论文和研报）记下的数据：PDF 加载了多久、有没有人等不及就走了、读到哪、读了多久。每打开一次阅读器算一次阅读；进度和时长每次阅读每个档位只记一次，时长只算页面在前台的时间。' }))
