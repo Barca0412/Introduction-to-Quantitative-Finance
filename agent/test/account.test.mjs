@@ -41,11 +41,11 @@ function fakeUsers() {
   }
 }
 
-async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, people, signupWait } = {}) {
+async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, notifySignup, people, signupWait } = {}) {
   const config = accountConfig({ ...ENV, ...env })
   const key = await sessionKey('')
   const events = []
-  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), people: people || (async () => null), ...(signupWait && { signupWait }) }))
+  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), people: people || (async () => null), ...(signupWait && { signupWait }) }))
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
   const base = 'http://127.0.0.1:' + server.address().port + '/account/api'
@@ -679,6 +679,23 @@ test('a request, its change and its withdrawal are each told to the Feishu group
   assert.match(said[2], /^读者撤回了意见｜网站问题\nthe PDF does not open on any phone\n/)
 })
 
+test('with a bot address of its own, a new account goes to that group and a request stays in the other', async t => {
+  const requests = [], signups = [], wait = ms => new Promise(done => setTimeout(done, ms))
+  const dir = mkdtempSync(join(tmpdir(), 'account-'))
+  const { call, users } = await start(t, { env: { FPR_ACCOUNT_ORIGINS: 'https://quant.example.test', FPR_ACCOUNT_STATE_DIR: dir }, signupWait: { unfinished: 300, settle: 10 },
+    notify: async text => { requests.push(text) }, notifySignup: async text => { signups.push(text) } })
+  await call('/code', { email: 'a@example.com' })
+  const ticket = (await call('/verify', { email: 'a@example.com', code: users.mailed.get('a@example.com') })).body.signup
+  await call('/signup', { ticket, accept: true }, { origin: 'https://quant.example.test' })
+  await call('/settings', { purposes: ['learning'] })
+  await call('/requests', { kind: 'idea', text: '加一个导出按钮' })
+  await wait(80)
+  assert.equal(signups.length, 1)
+  assert.match(signups[0], /^新注册｜引导已填完/)
+  assert.equal(requests.length, 1)
+  assert.match(requests[0], /加一个导出按钮/)
+})
+
 test('a new account is told once after the onboarding, with its answers, or after a while as not finished', async t => {
   const said = [], wait = ms => new Promise(done => setTimeout(done, ms))
   const people = async email => ({ people: 251, subscribers: 247, weekly: { status: email === 'a@example.com' ? 'subscribed' : 'none', lang: 'zh' } })
@@ -697,8 +714,8 @@ test('a new account is told once after the onboarding, with its answers, or afte
   await wait(60)
   assert.equal(said.length, 1)
   assert.equal(said[0], ['新注册｜引导已填完', '邮箱：a@example.com', '身份：学生', '单位：湖南大学', '用途：学术研究、业界量化投研',
-    '　学术研究：学科方向 金融学、金融科技', '　业界量化投研：资产 A 股', '补充：写毕业论文', '周报：已订阅（中文）', '站点：quant.example.test',
-    '现有 251 人（订阅和注册合计，同一邮箱只算一次）'].join('\n'))
+    '　学术研究：学科方向 金融学、金融科技', '　业界量化投研：资产 A 股', '补充：写毕业论文', '周报：已订阅（中文）', '测试站：quant.example.test',
+    '注册合计 43 人'].join('\n'))
   await call('/settings', { purposes: ['learning'] })   // changed later on the personal page: not told again
   await wait(30)
   assert.equal(said.length, 1)
@@ -706,8 +723,14 @@ test('a new account is told once after the onboarding, with its answers, or afte
   await join('b@example.com')
   await wait(250)
   assert.equal(said.length, 2)
-  assert.match(said[1], /^新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：b@example.com\n身份：未填\n单位：未填\n周报：未订阅\n站点：quant.example.test\n现有 251 人/)
+  assert.match(said[1], /^新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：b@example.com\n身份：未填\n单位：未填\n周报：未订阅\n测试站：quant.example.test\n注册合计 44 人$/)
   assert.equal(signupNotice({ email: 'c@example.com', finished: false }), '新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：c@example.com\n身份：未填\n单位：未填')
+  // The live site is not named; a test site is.
+  assert.ok(!signupNotice({ email: 'c@example.com', finished: false, site: 'quant.hfthnu.com' }).includes('quant.hfthnu.com'))
+  assert.match(signupNotice({ email: 'c@example.com', finished: false, site: 'clean.example.test' }), /\n测试站：clean\.example\.test$/)
+  assert.match(signupNotice({ email: 'c@example.com', finished: false, accounts: 7, base: 42 }), /\n注册合计 49 人$/)
+  // With its own bot address, a new account goes to that group and a reader's request stays in the other.
+  assert.deepEqual(accountConfig({ ...ENV, FPR_ACCOUNT_SIGNUP_FEISHU_WEBHOOK: ' https://example.com/signup ' }).signupFeishu, { url: 'https://example.com/signup', secret: '' })
 })
 
 test('Feishu: nothing is sent without an address; a signed message carries the bot\'s signature; a failure never throws', async () => {
