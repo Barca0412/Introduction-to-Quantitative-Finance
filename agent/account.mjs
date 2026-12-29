@@ -20,11 +20,13 @@
 //   POST /account/api/logout
 //   GET  /account/api/settings                            what the reader chose on their personal page
 //   POST /account/api/settings  { topics, follows, reading, feeds, skills, language,
-//                                 purposes, purpose_detail, purpose_note }             any of them
+//                                 purposes, purpose_detail, purpose_note, overview }   any of them
 //   GET  /account/api/requests                            what the signed-in reader asked us to build, newest first
 //   POST /account/api/requests  { text, kind, ref }       a new request
 //   POST /account/api/requests/update    { id, text, kind, ref }   only while it is still 'received'
 //   POST /account/api/requests/withdraw  { id }           only while it is still 'received'; the record is deleted
+//   GET  /account/api/count                               public: { accounts }, how many accounts there are; the
+//                                                         home page adds it to the number of digest subscribers
 //   GET  /account/api/requests/live                       public: names and dates of skills built from requests,
 //                                                         never who asked or what they wrote
 //   GET  /account/api/points                              the signed-in reader's MCP points: { balance, granted, spent, calls }.
@@ -155,6 +157,7 @@ function ids(value, limit, field, shape = ID) {
 const SKILL_IDS = new Set(SKILLS.map(s => s.id))
 export const PURPOSES = [...PACKS.slice(1).map(pack => pack.id), 'learning']   // the skill packs' ids, and one for learners
 const QUESTION = /^[a-z][a-z_]{0,23}$/, OPTION = /^[a-z0-9][a-z0-9-]{0,39}$/
+const OVERVIEW_BLOCKS = ['updates', 'deadlines', 'saved', 'news', 'skills']
 const SITE_FIELDS = {
   topics: v => ids(v, SITE_LIMITS.topics, 'topics', PICK),
   follows(v) {
@@ -202,6 +205,12 @@ const SITE_FIELDS = {
     return out
   },
   purpose_note(v) { if (typeof v !== 'string') throw bad('purpose_note'); return plain(v, 100) },
+  // The blocks the reader keeps on the overview of the personal page, in the page's own order. No field: the page's default.
+  overview(v) {
+    const picked = ids(v, OVERVIEW_BLOCKS.length, 'overview')
+    if (!picked.every(id => OVERVIEW_BLOCKS.includes(id))) throw bad('overview')
+    return picked
+  },
 }
 
 /** The settings a page sent, checked; unknown fields are refused so a typo is not silently dropped. */
@@ -321,6 +330,14 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       }
       return users.get(id)
     },
+    /** How many accounts there are. Logto reports the total of a list in a header. */
+    async count() {
+      const response = await api('/users?page_size=1')
+      if (!response.ok) throw await failed('user count', response)
+      const total = Number(response.headers.get('total-number'))
+      if (!Number.isSafeInteger(total) || total < 0) throw new Error('login service user count: no Total-Number header')
+      return total
+    },
     /** The personal page's settings, replaced as a whole (Logto merges customData one level deep). */
     async setSite(id, site) {
       const response = await api('/users/' + encodeURIComponent(id) + '/custom-data', { method: 'PATCH', body: { customData: { site } } })
@@ -364,7 +381,7 @@ export function pointsReader(config, { fetch: get = fetch } = {}) {
 // One JSON file, written only here: to a temporary file first, then renamed over the old one, so a crash
 // never leaves half a file. It is read again on every call, so a record edited by hand (the status, the
 // reply) shows at once and is not overwritten by what this process remembered.
-export const REQUEST_KINDS = ['pack', 'method', 'data', 'other']
+export const REQUEST_KINDS = ['pack', 'method', 'data', 'other', 'issue', 'idea']   // the last two: about the site itself, from the personal page
 export const REQUEST_STATUSES = ['received', 'reviewing', 'scheduled', 'live', 'declined']
 export const REQUEST_LIMITS = { text: 300, ref: 500, perDay: 5, open: 10, perAccount: 200 }
 const line = (value, limit) => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, limit + 1) : ''
@@ -462,6 +479,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
+  let counted = null
 
   const signed = (claims, audience, lifetime) => new SignJWT(claims).setProtectedHeader({ alg: 'ES256', kid: key.kid })
     .setIssuer(config.url).setAudience(audience).setIssuedAt(seconds()).setExpirationTime(seconds() + lifetime).sign(key.privateKey)
@@ -706,6 +724,11 @@ export function createAccountApp(config, { key, users = config.management ? logt
       await requests.edit(reader.id, id, null)
       event(req, 'request_withdraw', { account: reader.id, id })
       send(req, res, 200, { ok: true })
+    },
+    // Asked by every visitor of the home page, so the login service is asked at most once in ten minutes.
+    async 'GET /count'(req, res) {
+      if (!counted || now() - counted.at > 600_000) counted = { at: now(), accounts: await users.count() }
+      send(req, res, 200, { accounts: counted.accounts }, { 'Cache-Control': 'public, max-age=300' })
     },
     async 'GET /requests/live'(req, res) { send(req, res, 200, { items: await requests.live() }, { 'Cache-Control': 'public, max-age=300' }) },
     async 'POST /logout'(req, res) {

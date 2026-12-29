@@ -2,7 +2,7 @@
 // 个人主页：左栏导航的控制台（Claude 12-28 重做，原版备份在 reports/account-console-design-20261228/backup-codex-before）。
 // 关注 = 研究方向矩阵（user.topics，和周报订阅同一份，最多 9 个）+ 期刊 + 会议：概览按它筛新内容和截稿，周报按它挑论文。
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { auth, hasAccount, accountEnabled, previewEnabled, signOut, updateReader, editPurposes } from '../../auth.js'
+import { auth, hasAccount, accountEnabled, previewEnabled, signOut, updateReader, editPurposes, onboardingMode } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { data as feed } from '../../accountFeed.data.js'
 import { journalSitePath } from '../library/journalPaper.mjs'
@@ -13,6 +13,7 @@ import TopicGrid from '../TopicGrid.vue'
 import { channels } from './preferences.mjs'
 import { packs, selectedSkills } from '../../../../../agent/reader-skills.mjs'
 import RequestEntry from './RequestEntry.vue'
+import RequestForm from './RequestForm.vue'
 import SkillsSoon from './SkillsSoon.vue'
 import { skillsSoon } from './skillsSoon.mjs'
 import { readPoints } from './points.mjs'
@@ -24,6 +25,7 @@ const DAY = 86400000
 const SECTIONS = [
   ['overview', '概览', 'Overview'], ['follow', '关注', 'Following'], ['saved', '收藏', 'Saved'],
   ['weekly', '周报', 'Weekly digest'], ['skills', 'Agent 与技能', 'Agent & skills'], ['profile', '账号', 'Account'],
+  ['feedback', '意见与需求', 'Feedback & requests'],
 ]
 const current = ref('overview')
 function fromHash() {
@@ -118,6 +120,25 @@ const stats = computed(() => [
   // 新版 MCP 待上线期间，不放技能和点数的数字
   ...(skillsSoon ? [] : [[skillsOn.value.length, pick('已开的研究技能', 'Research skills on'), 'skills']]),
 ])
+// ---- 概览的版面：读者自己选放哪几块（12-29）。存在账号的 overview 里；没存过就是前三块 ----
+const BLOCKS = [
+  ['updates', '为你更新', 'For you'], ['deadlines', '快到的截止', 'Upcoming deadlines'], ['saved', '收藏', 'Saved'],
+  ['news', '资讯', 'News'], ...(skillsSoon ? [] : [['skills', '研究技能', 'Research skills']]),
+]
+const DEFAULT_BLOCKS = ['updates', 'deadlines', 'saved']
+const blocks = computed(() => (Array.isArray(user.value?.overview) ? user.value.overview : DEFAULT_BLOCKS).filter((id) => BLOCKS.some(([key]) => key === id)))
+const on = (id) => blocks.value.includes(id)
+const arranging = ref(false)
+function toggleBlock(id) {
+  const next = BLOCKS.map(([key]) => key).filter((key) => (key === id ? !on(key) : on(key)))
+  updateReader({ overview: next })
+}
+const wide = computed(() => on('updates') || on('news'))
+const side = computed(() => on('deadlines') || on('saved') || on('skills'))
+// 资讯：按「周报」里选的资讯分类挑；一类都没选就各类都放
+const newsKinds = computed(() => (user.value?.feeds || []).filter((id) => id.startsWith('news-')).map((id) => id.slice(5)))
+const news = computed(() => (feed.news?.[code.value] || []).filter((n) => !newsKinds.value.length || newsKinds.value.includes(n.k)).slice(0, 6))
+
 // 登录后问过的用途（Onboarding.vue）；改的时候重新打开那三页
 const purposeNames = computed(() => PURPOSES.filter((p) => (user.value?.purposes || []).includes(p.id)).map((p) => pick(p.zh, p.en)))
 // 身份：现在六项；老账号可能还是 industry，照样显示出来，改了才换
@@ -137,6 +158,8 @@ function resetDraft() {
   })
 }
 watch(() => user.value?.email, resetDraft, { immediate: true })
+// 三步引导（Onboarding.vue）改的是同一个账号：它关掉以后草稿重填，不然这里点保存会把刚选的栏目和身份写回旧值
+watch(onboardingMode, (now, before) => { if (before && !now) resetDraft() })
 const saved = ref('')
 function flash(id) { saved.value = id; setTimeout(() => { if (saved.value === id) saved.value = '' }, 2400) }
 const mailChanged = computed(() => draft.subscribed !== Boolean(user.value?.subscribed))
@@ -167,7 +190,14 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
       <section class="cs-main">
         <!-- 概览 -->
         <template v-if="current === 'overview'">
-          <h1>{{ pick('概览', 'Overview') }}</h1>
+          <div class="cs-top">
+            <h1>{{ pick('概览', 'Overview') }}</h1>
+            <button type="button" class="cs-link" :aria-expanded="arranging" @click="arranging = !arranging">{{ arranging ? pick('完成', 'Done') : pick('调整版面', 'Arrange') }}</button>
+          </div>
+          <div v-if="arranging" class="cs-arrange">
+            <p>{{ pick('概览里放哪几块，点一下显示或收起，马上生效。', 'Choose what your overview shows. Click to show or hide; changes apply at once.') }}</p>
+            <div class="cs-pick"><button v-for="[id, zh, en] in BLOCKS" :key="id" type="button" :aria-pressed="on(id)" @click="toggleBlock(id)">{{ pick(zh, en) }}</button></div>
+          </div>
           <div v-if="!topics.length && !follows.journals.length" class="cs-start">
             <h2>{{ pick('你最关心哪几个方向？选两三个，这里和周报就按它们给你挑。', 'Which areas matter most to you? Pick a few and this page and your digest will follow them.') }}</h2>
             <div class="cs-pick">
@@ -178,12 +208,14 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <div class="cs-stats" :class="{ three: stats.length === 3 }">
             <button v-for="[n, label, to] in stats" :key="label" type="button" @click="go(to)"><b>{{ n }}</b><span>{{ label }}</span></button>
           </div>
-          <div class="cs-two">
-            <section>
+          <p v-if="!wide && !side" class="cs-empty">{{ pick('版面里一块都没选。点右上角「调整版面」选几块。', 'Nothing is shown. Use Arrange to choose what appears here.') }}</p>
+          <div v-else class="cs-two" :class="{ one: !wide || !side }">
+            <div v-if="wide" class="cs-col">
+            <section v-if="on('updates')">
               <div class="cs-head">
                 <h2>{{ pick('为你更新', 'For you') }}</h2>
                 <div class="cs-tabs" v-if="updates.length">
-                  <button v-for="[id, zh, en] in [['all','全部','All'],['radar','论文雷达','Radar'],['journal','期刊','Journals']]" :key="id" type="button" :aria-pressed="kindFilter === id" @click="kindFilter = id">{{ pick(zh, en) }}</button>
+                  <button v-for="[id, zh, en] in [['all','全部','All'],['radar','AI+金融论文雷达','AI + finance papers'],['journal','期刊','Journals']]" :key="id" type="button" :aria-pressed="kindFilter === id" @click="kindFilter = id">{{ pick(zh, en) }}</button>
                 </div>
               </div>
               <ul v-if="shown.length" class="cs-rows">
@@ -195,18 +227,31 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
               </ul>
               <p v-else class="cs-empty">{{ followCount ? pick('你关注的方向和期刊最近没有新内容。', 'Nothing new in what you follow yet.') : pick('选了关注之后，这里会列出相关的新论文。', 'Follow a few areas to see new papers here.') }}</p>
             </section>
-            <aside>
-              <section>
+            <section v-if="on('news')">
+              <div class="cs-head"><h2>{{ pick('资讯', 'News') }}</h2><a :href="link('/news/')">{{ pick('全部资讯', 'All news') }}</a></div>
+              <ul v-if="news.length" class="cs-rows">
+                <li v-for="n in news" :key="n.id"><a :href="link(`/news/item/${n.id}/`)">{{ n.t }}</a><p class="cs-meta">{{ n.kn }}　{{ day(n.d) }}</p></li>
+              </ul>
+              <p v-else class="cs-empty">{{ pick('这几天没有你选的那几类资讯。分类在「周报」里改。', 'No recent stories in the categories you chose. Change them under Weekly digest.') }}</p>
+            </section>
+            </div>
+            <aside v-if="side">
+              <section v-if="on('deadlines')">
                 <div class="cs-head"><h2>{{ pick('快到的截止', 'Upcoming deadlines') }}</h2><a :href="link('/events/')">{{ pick('全部日程', 'All dates') }}</a></div>
                 <ul v-if="deadlines.length" class="cs-rows cs-dl">
                   <li v-for="r in deadlines.slice(0, 5)" :key="r.id"><span>{{ r.name }}</span><b>{{ day(r.when) }}</b></li>
                 </ul>
                 <p v-else class="cs-empty">{{ pick('你关注的会议近期没有截止。', 'No upcoming deadlines for what you follow.') }}</p>
               </section>
-              <section>
+              <section v-if="on('saved')">
                 <div class="cs-head"><h2>{{ pick('收藏', 'Saved') }}</h2><button type="button" @click="go('saved')">{{ pick('全部', 'All') }}</button></div>
                 <ul v-if="reading.length" class="cs-rows"><li v-for="r in reading.slice(0, 3)" :key="r.href"><a :href="r.href">{{ r.title }}</a></li></ul>
                 <p v-else class="cs-empty">{{ pick('读到想留着的论文，点「加入阅读清单」就会出现在这里。', 'Use “Save for later” on any paper to keep it here.') }}</p>
+              </section>
+              <section v-if="on('skills')">
+                <div class="cs-head"><h2>{{ pick('研究技能', 'Research skills') }}</h2><button type="button" @click="go('skills')">{{ pick('管理', 'Manage') }}</button></div>
+                <ul v-if="skillsOn.length" class="cs-rows"><li v-for="s in skillsOn.slice(0, 5)" :key="s.id">{{ pick(s.zh, s.en) }}</li></ul>
+                <p v-else class="cs-empty">{{ pick('还没开研究技能。', 'No research skills on yet.') }}</p>
               </section>
             </aside>
           </div>
@@ -261,7 +306,7 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
             <small>{{ mailChanged ? pick('待保存', 'Not saved yet') : user.weekly === 'pending' ? pick('还没确认', 'Not confirmed') : t(user.subscribed ? 'auth.activeMail' : 'auth.inactiveMail') }}</small></label>
           <p v-if="pendingMail" class="cs-note">{{ pick('你之前用这个邮箱提交过订阅，还没点确认信。勾选上面这项并点「确认订阅」就开始收，不用再去邮箱确认。', 'You signed up with this address before but never confirmed. Tick the box above and choose Subscribe to start; no need to confirm by email.') }}</p>
           <p v-if="mailUnknown" class="cs-note">{{ t('auth.serviceDown') }}</p>
-          <label class="cs-field cs-inline">{{ t('auth.language') }}<select v-model="draft.language"><option value="zh">中文</option><option value="en">English</option></select></label>
+          <div class="cs-field cs-inline" role="group" :aria-label="t('auth.language')"><span>{{ t('auth.language') }}</span><span class="cs-pick"><button v-for="[k, label] in [['zh', '中文'], ['en', 'English']]" :key="k" type="button" :aria-pressed="draft.language === k" @click="draft.language = k">{{ label }}</button></span></div>
           <p class="cs-note">{{ pick('收件邮箱：', 'Sent to: ') }}{{ user.email }}</p>
           <section class="cs-block">
             <h2>{{ pick('周报里的论文按哪些方向挑', 'Research areas for your digest') }} <small>{{ pick('和「关注」里是同一份，点选马上生效', 'The same choices as under Following; changes apply at once') }}</small></h2>
@@ -305,13 +350,20 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
           <RequestEntry />
         </form>
 
+        <!-- 意见与需求：和各页「告诉我们」是同一份记录 -->
+        <template v-else-if="current === 'feedback'">
+          <h1>{{ pick('意见与需求', 'Feedback & requests') }}</h1>
+          <p class="cs-lead">{{ pick('遇到问题、有建议，或者需要新的数据、方法和技能，写在这里。处理进展会显示在下面。', 'Report a problem, make a suggestion, or ask for new data, methods and skills. Progress is shown below.') }}</p>
+          <RequestForm inline />
+        </template>
+
         <!-- 账号 -->
         <div v-else class="cs-narrow">
         <form class="cs-form" @submit.prevent="saveProfile">
           <h1>{{ pick('账号', 'Account') }}</h1>
           <label class="cs-field">{{ pick('邮箱', 'Email') }}<input type="text" :value="user.email" readonly></label>
-          <label class="cs-field">{{ t('auth.role') }}
-            <select v-model="draft.role"><option v-for="k in roleOptions" :key="k" :value="k">{{ t('auth.' + k) }}</option></select></label>
+          <div class="cs-field" role="group" :aria-label="t('auth.role')">{{ t('auth.role') }}
+            <div class="cs-pick"><button v-for="k in roleOptions" :key="k" type="button" :aria-pressed="draft.role === k" @click="draft.role = k">{{ t('auth.' + k) }}</button></div></div>
           <label class="cs-field">{{ t('auth.affiliation') }}<input type="text" v-model="draft.org" required maxlength="100" autocomplete="off" :placeholder="t('auth.orgHint')"></label>
           <div class="cs-save"><button type="submit" class="btn btn-accent" :disabled="!draft.org.trim()">{{ t('auth.save') }}</button><span v-if="saved === 'profile'" role="status">{{ pick('已保存', 'Saved') }}</span></div>
         </form>
@@ -364,7 +416,13 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-stats b { display:block; font-size:30px; font-weight:500; line-height:1.2; font-variant-numeric:tabular-nums; }
 .cs-stats span { font-size:13px; color:var(--muted); line-height:1.5; display:block; }
 .cs-stats button:hover span { color:var(--ink); }
+.cs-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.cs-arrange { margin-top:14px; padding:14px 16px; border:1px solid var(--rule); border-radius:8px; }
+.cs-arrange p { font-size:14px; color:var(--muted); }
 .cs-two { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:40px; }
+.cs-two.one { grid-template-columns:minmax(0,1fr); }
+.cs-col > section + section { margin-top:28px; }
+.cs-inline .cs-pick { margin-top:0; }
 .cs-two aside > section + section { margin-top:28px; }
 .cs-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; margin-bottom:8px; }
 .cs-head h2,.cs-block h2 { font-size:18px; font-weight:600; line-height:1.5; }
@@ -394,10 +452,9 @@ const roleName = computed(() => (user.value?.role ? t('auth.' + user.value.role)
 .cs-check input { appearance:auto; accent-color:var(--ink); width:18px; height:18px; }
 .cs-check small { color:var(--muted); font-size:13px; }
 .cs-field { display:block; margin-top:18px; font-size:14px; }
-.cs-field input,.cs-field select { display:block; width:100%; box-sizing:border-box; border:1px solid var(--control); background:var(--bg); color:var(--ink); padding:8px 12px; margin-top:6px; min-height:44px; font-size:16px; border-radius:7px; appearance:auto; }
+.cs-field input { display:block; width:100%; box-sizing:border-box; border:1px solid var(--control); background:var(--bg); color:var(--ink); padding:8px 12px; margin-top:6px; min-height:44px; font-size:16px; border-radius:7px; appearance:auto; }
 .cs-field input[readonly] { color:var(--muted); background:var(--surface); }
 .cs-inline { display:flex; align-items:center; gap:12px; }
-.cs-inline select { width:auto; margin:0; }
 .cs-narrow { max-width:440px; }
 .cs-points { display:flex; flex-wrap:wrap; gap:8px 44px; margin-top:12px; }
 .cs-points p { min-width:96px; }

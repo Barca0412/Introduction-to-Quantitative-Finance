@@ -1,7 +1,7 @@
 <script setup>
 // 第一次登录后的三页引导（样稿 reports/account-purpose-onboarding-20261229/index.html 的做法 C，12-29）：
 // 用途 → 关注方向与周报 → 身份与单位。盖在读者正在看的页面上面，问完就回到原页原来的位置。
-// 没有「跳过」，每页都可以不选直接下一步。存什么、每个选项会先帮读者选好什么，见 purposes.mjs。
+// 没有「跳过」，一个用途都不选可以直接下一步；选了用途，它下面每个小问题至少选一项（都有「其他」）。存什么、每个选项会先帮读者选好什么，见 purposes.mjs。
 // 个人主页「关注」里的「重新设置用途」打开的是同一个（mode = 'edit'，可以关掉）。
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { auth, closeOnboarding, onboardingMode, resumeAfterOnboarding, updateReader } from '../../auth.js'
@@ -91,7 +91,25 @@ const gets = computed(() => {
 })
 
 // ---- 第 2 页 ----
+// 选了用途却没答它下面的小问题：不让过，标出第一处没答的。小问题决定先帮读者选好什么，空着就等于白选。
+const missing = ref('')
+function firstMissing() {
+  for (const p of PURPOSES) {
+    if (!has(p.id)) continue
+    for (const q of p.questions) if (!answers(p.id, q.id).length) return { p, q }
+  }
+  return null
+}
+watch(() => JSON.stringify(d.detail) + d.purposes.join(), () => { if (missing.value && !firstMissing()) { missing.value = ''; error.value = '' } })
 function toStep2() {
+  const gap = firstMissing()
+  if (gap) {
+    missing.value = gap.p.id + '.' + gap.q.id
+    error.value = pick(`请为「${name(gap.p)}」选择${name(gap.q)}（至少一项）`, `Choose at least one under “${name(gap.q)}” for ${name(gap.p)}`)
+    nextTick(() => box.value?.querySelector('fieldset.need')?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    return
+  }
+  missing.value = ''
   if (!keepsTopics.value && !touched.topics) d.topics = [...preTopics.value]
   if (!keepsFeeds.value && !touched.feeds) d.feeds = [...preFeeds.value]
   go(2)
@@ -106,7 +124,7 @@ const mailTo = computed(() => user.value.email || '')
 const roleNote = computed(() => (ROLE_FEEDS[d.role] || []).map(feedName).join(sep.value))
 // 回到哪一页：盖在原页上面，问完就是原页。按钮上写页面标题（去掉站名）。
 const pageTitle = ref('')
-const doneLabel = computed(() => (mode.value === 'edit' ? t('auth.save') : pageTitle.value ? pick(`完成，回到《${pageTitle.value}》`, `Done, back to “${pageTitle.value}”`) : pick('完成', 'Done')))
+const doneLabel = computed(() => (mode.value === 'edit' ? t('auth.save') : pick('完成', 'Done')))
 
 function go(n) { step.value = n; error.value = ''; nextTick(() => { box.value?.scrollTo?.({ top: 0 }); box.value?.querySelector('h2')?.focus?.({ preventScroll: true }) }) }
 
@@ -185,6 +203,10 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
           <span>{{ pick(`${carried.length} 个关注方向、${user.language === 'en' ? '英文' : '中文'}周报`, `${carried.length} research areas, digest in ${user.language === 'en' ? 'English' : 'Chinese'}`) }}</span>
           <small>{{ pick('下一页可以改', 'Change them on the next page') }}</small>
         </p>
+        <div class="ob-intro">
+          <b>{{ pick('设置你的个人主页和周报', 'Set up your home page and weekly digest') }}</b>
+          <span>{{ pick('共三步，约一分钟。我们按你的用途和关注方向，为你选好个人主页的内容和每周周报。', 'Three steps, about a minute. From what you use the site for and the areas you follow, we set up your home page and your weekly digest.') }}<template v-if="mode === 'first'">{{ pick('完成后回到你刚才阅读的页面，继续阅读。', ' When you finish, you return to the page you were reading.') }}</template></span>
+        </div>
         <ol class="ob-steps">
           <li v-for="([zh, en], i) in STEPS" :key="i" :class="{ now: step === i + 1, done: step > i + 1 }" :aria-current="step === i + 1 ? 'step' : undefined">{{ i + 1 }}　{{ pick(zh, en) }}</li>
         </ol>
@@ -201,7 +223,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
                   <span><b>{{ name(p) }}</b><small>{{ pick(p.descZh, p.descEn) }}</small></span>
                 </label>
                 <div v-if="has(p.id)" class="ob-subq">
-                  <fieldset v-for="q in p.questions" :key="q.id">
+                  <fieldset v-for="q in p.questions" :key="q.id" :class="{ need: missing === p.id + '.' + q.id }">
                     <legend>{{ name(q) }}<em v-if="q.hintZh">{{ pick(q.hintZh, q.hintEn) }}</em></legend>
                     <div class="ob-pills">
                       <button v-for="x in q.options" :key="x.id" type="button" :aria-pressed="answers(p.id, q.id).includes(x.id)" @click="toggleOption(p.id, q.id, x.id)">{{ name(x) }}</button>
@@ -247,7 +269,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
                   <p v-if="weekly === 'pending'" class="ob-small">{{ pick('你之前提交过订阅，还没确认。勾上就开始收，不用再去邮箱点确认。', 'You signed up before but never confirmed. Tick the box to start; no confirmation email needed.') }}</p>
                   <p v-else-if="weekly === 'unsubscribed'" class="ob-small">{{ pick('你之前退订过，想再收可以勾上。', 'You unsubscribed before; tick the box to get it again.') }}</p>
                 </template>
-                <label class="ob-lang">{{ pick('周报语言', 'Digest language') }}<select v-model="d.language"><option value="zh">中文</option><option value="en">English</option></select></label>
+                <div class="ob-lang" role="group" :aria-label="pick('周报语言', 'Digest language')"><span>{{ pick('周报语言', 'Digest language') }}</span><span class="ob-pills"><button v-for="[k, label] in [['zh', '中文'], ['en', 'English']]" :key="k" type="button" :aria-pressed="d.language === k" @click="d.language = k">{{ label }}</button></span></div>
               </div>
             </aside>
           </div>
@@ -260,7 +282,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
         <!-- 3 身份与单位 -->
         <div v-else class="ob-three">
           <h2 id="ob-title" tabindex="-1">{{ pick('你现在在哪里学习或工作？', 'Where do you study or work?') }}</h2>
-          <p class="ob-sub">{{ pick('按身份，我们会在你的周报栏目里补上几类内容：学生补征稿与竞赛、教程与方法，金融机构从业者补卖方研报、监管动态。只加不减，个人主页里可以改。', 'Your role adds a few sections to your digest: calls and tutorials for students, sell-side research and regulation for finance professionals. Nothing is removed, and you can change it in your account.') }}</p>
+          <p class="ob-sub">{{ pick('按身份，我们会在你的周报栏目里补上几类内容：学生补征稿与竞赛、教程与方法，金融机构从业者补卖方研报、监管与央行。只加不减，个人主页里可以改。', 'Your role adds a few sections to your digest: calls and tutorials for students, sell-side research and regulators for finance professionals. Nothing is removed, and you can change it in your account.') }}</p>
           <div class="ob-fields">
             <fieldset>
               <legend>{{ t('auth.role') }}</legend>
@@ -279,13 +301,14 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
           <button v-else-if="step === 2" type="button" class="btn btn-accent" @click="go(3)">{{ pick('下一步', 'Next') }}</button>
           <button v-else type="button" class="btn btn-accent ob-done" :disabled="finishing" @click="finish">{{ doneLabel }}</button>
           <button v-if="step > 1" type="button" class="ob-back" @click="go(step - 1)">{{ pick('上一步', 'Back') }}</button>
+          <span v-if="step === 3 && mode === 'first' && pageTitle" class="ob-to">{{ pick('完成后回到：', 'Then back to: ') }}{{ pageTitle }}</span>
           <span v-if="error" class="ob-bad" role="alert">{{ error }}</span>
           <span class="ob-count">{{ pick(`第 ${step} 步，共 3 步`, `Step ${step} of 3`) }}</span>
         </footer>
       </div>
     </div>
     <Transition name="ob-toast">
-      <p v-if="toast" class="ob-toast" role="status"><span>{{ pick('已按你的选择设好。个人主页里随时可以修改。', 'All set from your choices. Change them any time in your account.') }}</span><a :href="link('/account/') + '#follow'" @click="toast = false">{{ pick('去看看', 'Take a look') }}</a></p>
+      <p v-if="toast" class="ob-toast" role="status"><span>{{ pick('已按你的选择设好。个人主页里随时可以修改。', 'All set from your choices. Change them any time in your account.') }}</span><a :href="link('/account/')" @click="toast = false">{{ pick('去看看', 'Take a look') }}</a></p>
     </Transition>
   </Teleport>
 </template>
@@ -303,6 +326,14 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
 .ob-carry { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin:0 0 20px; padding:12px 16px; border:1px solid var(--rule); border-radius:8px; font-size:14px; }
 .ob-carry b { font-weight:600; }
 .ob-carry small { margin-left:auto; font-size:13px; color:var(--muted); }
+.ob-intro { margin:0 0 18px; padding-bottom:16px; border-bottom:1px solid var(--rule); }
+.ob-intro b { display:block; font-size:15px; font-weight:600; }
+.ob-intro span { display:block; margin-top:2px; color:var(--muted); font-size:14px; }
+.ob-subq fieldset.need legend { color:#ac3e25; }
+.ob-subq fieldset.need .ob-pills button:not([aria-pressed=true]) { border-color:#ac3e25; }
+:global(html.dark .ob-subq fieldset.need legend) { color:#ffb1a1; }
+:global(html.dark .ob-subq fieldset.need .ob-pills button:not([aria-pressed=true])) { border-color:#ffb1a1; }
+.ob-to { max-width:min(46ch, 100%); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--muted); }
 .ob-steps { display:flex; flex-wrap:wrap; gap:4px 22px; margin:0; padding:0; list-style:none; font-size:13px; color:var(--muted); }
 .ob-steps .now { color:var(--ink); font-weight:600; }
 .ob-steps .done { color:var(--ink); }
@@ -353,7 +384,7 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
 .ob-subd i { flex:none; width:8px; height:8px; margin-top:8px; border-radius:50%; background:#36a16b; }
 .ob-subd small { display:block; font-size:13px; color:var(--muted); }
 .ob-lang { display:flex; align-items:center; gap:10px; margin-top:12px; font-size:13px; color:var(--muted); }
-.ob .ob-lang select { min-height:34px; font-size:14px; padding:2px 8px; }
+.ob-lang .ob-pills { margin-top:0; }
 .ob-feeds { margin-top:28px; padding-top:16px; border-top:1px solid var(--rule); }
 .ob-feeds h3 small { margin-left:10px; font-size:13px; font-weight:400; color:var(--muted); }
 .ob-fields { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:28px; max-width:900px; }
@@ -363,7 +394,6 @@ const STEPS = [['用途', 'Purpose'], ['关注方向与周报', 'Areas and diges
 .ob-foot { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin-top:26px; padding-top:16px; border-top:1px solid var(--rule); }
 .ob-foot .btn { block-size:42px; padding-inline:24px; font-size:15px; max-width:100%; }
 .ob-foot .btn:disabled { opacity:.5; }
-.ob-foot .ob-done { white-space:normal; block-size:auto; min-block-size:42px; padding-block:8px; text-align:left; line-height:1.4; }
 .ob-back { color:var(--muted); font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 .ob-back:hover { color:var(--ink); }
 .ob-bad { color:#ac3e25; font-size:13.5px; }

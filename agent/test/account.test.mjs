@@ -20,6 +20,7 @@ function fakeUsers() {
     add(email, extra = {}) { const user = { id: 'user_' + (++n), primaryEmail: email, name: null, customData: {}, isSuspended: false, ...extra }; accounts.set(user.id, user); return user },
     async sendCode(email) { if (this.limited) return 'limited'; mailed.set(email, String(100000 + mailed.size)); return 'sent' },
     async checkCode(email, code) { return mailed.get(email) === code ? 'ok' : code === '000000' ? 'expired' : 'wrong' },
+    async count() { return accounts.size },
     async findByEmail(email) { return [...accounts.values()].find(u => u.primaryEmail === email) || null },
     async get(id) { return accounts.get(id) || null },
     async create({ email, role, affiliation, acceptedAt }) { return (await this.findByEmail(email)) || this.add(email, { customData: { role, affiliation, terms_accepted_at: acceptedAt } }) },
@@ -630,4 +631,14 @@ test('points: a different gift, a directory that is not there, nothing configure
   await assert.rejects(read('user_2', 'tok'))
   await assert.rejects(pointsReader({ pointsUrl: 'http://x' }, { fetch: async () => ({ ok: false, status: 401 }) })('user_1', 'tok'))
   assert.equal(pointsReader({}), null)
+})
+
+test('anyone may ask how many accounts there are; the login service is asked once in ten minutes', async t => {
+  const { call, users } = await start(t)
+  users.add('one@example.com'); users.add('two@example.com')
+  const first = await call('/count')
+  assert.equal(first.status, 200)
+  assert.deepEqual(first.body, { accounts: 2 })
+  users.add('three@example.com')
+  assert.deepEqual((await call('/count')).body, { accounts: 2 })
 })

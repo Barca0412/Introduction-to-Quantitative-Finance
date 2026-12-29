@@ -5,13 +5,16 @@ import { loadRadar } from '../../../scripts/site/paper_pages.mjs'
 import { loadEvents } from '../../../scripts/site/events.mjs'
 import { timeline, stageOf, upcoming } from './components/events/events.mjs'
 import { journalPapers } from './library.data.js'
+import { newsIndex } from '../../../scripts/site/news_pages.mjs'
+import { LOCALES } from '../locales.mjs'
 
 const RADAR_KEEP = 160
 const JOURNAL_KEEP = 200
 const DEADLINE_KEEP = 40
+const NEWS_KEEP = 40
 
 export default {
-  watch: ['../../public/arxiv-data/manifest.json', '../../../data/journals/site.json', '../../../data/events/events.json'],
+  watch: ['../../public/arxiv-data/manifest.json', '../../../data/journals/site.json', '../../../data/events/events.json', '../../../data/news/site.json'],
   load() {
     const built = Date.parse(process.env.SITE_BUILT_AT || new Date().toISOString())
     const radar = loadRadar()
@@ -31,6 +34,9 @@ export default {
         .slice(0, DEADLINE_KEEP).map(({ id, kind, when, event }) => ({ id, kind, when: when.slice(0, 10), event: event.id }))
       : []
     const events = ev.rows.map(({ id, short, title, field, type }) => ({ id, short, zh: title?.[0] || short, en: title?.[1] || short, field, type }))
-    return { built, latest: papers[0]?.d || '', papers, domains, journals, articles, deadlines, events }
+    // The latest stories per language, for the overview's optional news block (filtered there by the reader's categories).
+    const news = Object.fromEntries(LOCALES.map((l) => [l.code, newsIndex(l.code).days.flatMap((day) => day.events).slice(0, NEWS_KEEP)
+      .map(({ id, day, kind, kindName, text }) => ({ id, d: day, k: kind, kn: kindName, t: text }))]))
+    return { built, latest: papers[0]?.d || '', papers, domains, journals, articles, deadlines, events, news }
   },
 }

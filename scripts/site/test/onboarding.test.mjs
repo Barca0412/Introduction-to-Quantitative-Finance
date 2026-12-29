@@ -4,7 +4,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PURPOSES, PURPOSE_IDS, ROLE_IDS, ROLE_FEEDS, OTHER, presetTopics, presetFeeds, presetFollows, suggestedTopics, addTopic, withRoleFeeds, cleanDetail } from '../../../docs/.vitepress/theme/components/auth/purposes.mjs'
-import { feeds } from '../../../docs/.vitepress/theme/components/auth/preferences.mjs'
+import { feeds, channels, currentFeeds } from '../../../docs/.vitepress/theme/components/auth/preferences.mjs'
+import { NEWS_KINDS } from '../../../docs/.vitepress/theme/components/news/newsText.mjs'
+import { REQUEST_KINDS } from '../../../agent/account.mjs'
 import { skillsSoon, skillsLiveAt, countdownParts } from '../../../docs/.vitepress/theme/components/auth/skillsSoon.mjs'
 import { packs } from '../../../agent/reader-skills.mjs'
 import { PURPOSES as STORED, ROLES, cleanSettings } from '../../../agent/account.mjs'
@@ -120,4 +122,43 @@ test('the new pages keep to the house rules: no colour bars on an edge, no gradi
   }
   // The roles and the request prompt have their words in both languages.
   for (const lang of ['zh', 'en']) for (const key of [...ROLE_IDS, 'industry', 'promptTitle_request', 'prompt_request', 'requestDaily', 'requestOpen', 'requestLocked', 'requestInvalid']) assert.ok(MESSAGES[lang]['auth.' + key], lang + ' auth.' + key)
+})
+
+test('digest sections: news by its five kinds; sections stored before 12-29 are read as what they became', () => {
+  const ids = feeds.map((f) => f.id)
+  for (const kind of NEWS_KINDS) assert.ok(ids.includes('news-' + kind), kind)
+  assert.ok(!channels.some((group) => group.id === 'capital'))
+  for (const old of ['funding', 'ma', 'funds', 'business', 'regulation', 'news']) assert.ok(!ids.includes(old), old)
+  assert.deepEqual(currentFeeds(['radar', 'funding', 'ma', 'business']), ['radar', 'news-capital', 'news-product'])
+  assert.deepEqual(currentFeeds(['news']), NEWS_KINDS.map((kind) => 'news-' + kind))
+  assert.deepEqual(currentFeeds(['regulation', 'gone', 'events']), ['news-regulation', 'events'])
+  assert.deepEqual(currentFeeds(undefined), [])
+  assert.deepEqual(cleanSettings({ feeds: currentFeeds(['news']) }).feeds.length, 5)
+})
+
+test('the overview keeps only blocks the page has; the two site kinds of a request are accepted', () => {
+  assert.deepEqual(cleanSettings({ overview: ['updates', 'news'] }), { overview: ['updates', 'news'] })
+  assert.deepEqual(cleanSettings({ overview: [] }), { overview: [] })
+  assert.throws(() => cleanSettings({ overview: ['updates', 'ads'] }), { error: 'settings_invalid' })
+  assert.throws(() => cleanSettings({ overview: 'updates' }), { error: 'settings_invalid' })
+  // requests.mjs needs the browser's build to load, so its kinds are read from the source
+  const kinds = [...readFileSync(AUTH + 'requests.mjs', 'utf8').matchAll(/^  \['([a-z]+)', '/gm)].map((m) => m[1])
+  assert.deepEqual(kinds.sort(), [...REQUEST_KINDS].sort())
+})
+
+test('every question under a purpose can be answered with 其他, so asking for one answer never traps a reader', () => {
+  for (const p of PURPOSES) for (const q of p.questions) assert.ok(q.options.some((x) => x.id === OTHER), p.id + '.' + q.id)
+})
+
+test('no native drop-downs in the sign-in, onboarding and account pages', () => {
+  for (const name of ['Onboarding.vue', 'AccountHome.vue', 'LoginForm.vue', 'RequestForm.vue']) assert.doesNotMatch(readFileSync(AUTH + name, 'utf8'), /<select\b/, name)
+})
+
+test('开源与数据 wishes: every item has an id of its own and both languages; a browser keeps only ids that exist', async () => {
+  const { WISHES, WISH_IDS, keptWishes } = await import('../../../docs/.vitepress/theme/components/openWishes.mjs')
+  assert.deepEqual(Object.keys(WISHES), ['repro', 'data', 'factors'])
+  assert.equal(new Set(WISH_IDS).size, WISH_IDS.length)
+  for (const row of Object.values(WISHES).flat()) { assert.equal(row.length, 5); for (const text of row) assert.ok(text && typeof text === 'string') }
+  assert.deepEqual(keptWishes(['data-ashare', 'gone', 'data-ashare']), ['data-ashare'])
+  assert.deepEqual(keptWishes('x'), [])
 })

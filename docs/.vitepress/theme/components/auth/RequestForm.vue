@@ -1,15 +1,21 @@
 <script setup>
 // 读者提需求的表单（样稿 reports/account-purpose-onboarding-20261229/request.html，12-29）：三项输入，
 // 下面直接列「我提过的需求」。全站只挂一个（主题 Layout），由 auth.requests 开关；入口是 RequestEntry.vue。
+// 个人主页「意见与需求」放的是同一个组件的整页样子（inline）：不是浮层，多两类（网站问题、改进建议），记录是同一份。
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { auth, closeRequests, hasAccount, updateReader } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { skills as ALL_SKILLS, selectedSkills } from '../../../../../agent/reader-skills.mjs'
 import { skillsSoon } from './skillsSoon.mjs'
-import { KINDS, STATUSES, TEXT_MAX, REF_MAX, SHOWN, requestDay, listRequests, createRequest, updateRequest, withdrawRequest } from './requests.mjs'
+import { KINDS, SITE_KINDS, STATUSES, TEXT_MAX, REF_MAX, SHOWN, requestDay, listRequests, createRequest, updateRequest, withdrawRequest } from './requests.mjs'
 
 const { t, pick, code } = useI18n()
-const open = computed(() => auth.requests && hasAccount.value)
+const props = defineProps({ inline: { type: Boolean, default: false } })
+const open = computed(() => (props.inline || Boolean(auth.requests)) && hasAccount.value)
+// 从开源与数据页点进来的（auth.js 的 openRequests('open')）：问的是数据、工具和代码，类别先选「一类数据」
+const forOpen = computed(() => !props.inline && auth.requests === 'open')
+// 浮层里只给和技能、数据有关的四类；整页多「网站问题」「改进建议」。历史记录里六类都认。
+const kinds = computed(() => (props.inline ? [...SITE_KINDS, ...KINDS] : KINDS))
 const box = ref(null), first = ref(null)
 const text = ref(''), kind = ref(''), reference = ref('')
 const list = ref([]), loaded = ref(false), all = ref(false), opened = ref('')
@@ -17,7 +23,7 @@ const busy = ref(false), note = ref(''), error = ref(''), blocked = ref('')
 const editing = ref(''), withdrawing = ref('')
 
 const shown = computed(() => (all.value ? list.value : list.value.slice(0, SHOWN)))
-const kindName = (id) => { const row = KINDS.find(([key]) => key === id); return row ? pick(row[1], row[2]) : '' }
+const kindName = (id) => { const row = [...SITE_KINDS, ...KINDS].find(([key]) => key === id); return row ? pick(row[1], row[2]) : '' }
 const statusName = (id) => pick(...(STATUSES[id] || STATUSES.received))
 const day = (iso) => requestDay(iso, code.value)
 const safeUrl = (url) => (typeof url === 'string' && /^(?:\/(?!\/)|https:\/\/)/.test(url) ? url : '')
@@ -65,7 +71,7 @@ async function submit() {
 function edit(r) {
   editing.value = r.id; text.value = r.text; kind.value = r.kind; reference.value = r.ref || ''
   note.value = ''; error.value = ''; withdrawing.value = ''
-  nextTick(() => { first.value?.focus(); document.querySelector('.rq-scrim')?.scrollTo?.({ top: 0, behavior: 'smooth' }) })
+  nextTick(() => { first.value?.focus(); if (props.inline) box.value?.scrollIntoView({ block: 'start', behavior: 'smooth' }); else document.querySelector('.rq-scrim')?.scrollTo?.({ top: 0, behavior: 'smooth' }) })
 }
 async function withdraw(r) {
   busy.value = true
@@ -82,17 +88,19 @@ let oldOverflow, previous
 function restore() { if (oldOverflow !== undefined) { document.body.style.overflow = oldOverflow; oldOverflow = undefined } }
 watch(open, async (now) => {
   if (typeof document === 'undefined') return
+  if (props.inline) { if (now) load(); return }   // 整页：不锁滚动、不抢焦点
   if (!now) { restore(); if (previous?.isConnected) previous.focus({ preventScroll: true }); return }
   previous = document.activeElement
   oldOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
   reset(); note.value = ''; error.value = ''; blocked.value = ''; all.value = false; opened.value = ''; withdrawing.value = ''
+  if (forOpen.value) kind.value = 'data'
   load()
   await nextTick()
   first.value?.focus({ preventScroll: true })
-})
+}, { immediate: props.inline })
 function onKey(event) {
-  if (!open.value) return
+  if (!open.value || props.inline) return
   if (event.key === 'Escape') { event.preventDefault(); closeRequests(); return }
   if (event.key !== 'Tab' || !box.value) return
   const els = [...box.value.querySelectorAll('a[href],button,input,select,textarea')].filter((el) => !el.disabled && el.getClientRects().length)
@@ -107,22 +115,23 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="inline">
     <Transition name="rq-fade">
-      <div v-if="open" class="rq-scrim" @click.self="closeRequests">
-        <div ref="box" class="rq-card" role="dialog" aria-modal="true" aria-labelledby="rq-title">
-          <div class="rq-top">
+      <div v-if="open" :class="inline ? 'rq-page' : 'rq-scrim'" @click.self="inline || closeRequests()">
+        <div ref="box" class="rq-card" :class="{ flat: inline }" :role="inline ? undefined : 'dialog'" :aria-modal="inline ? undefined : 'true'" :aria-labelledby="inline ? undefined : 'rq-title'">
+          <div v-if="!inline" class="rq-top">
             <h2 id="rq-title">{{ pick('告诉我们你需要什么', 'Tell us what you need') }}</h2>
             <button type="button" class="rq-x" :aria-label="t('auth.close')" @click="closeRequests">×</button>
           </div>
-          <p class="rq-intro">{{ pick('技能库按读者需求持续更新。你提出问题，我们来找答案：背后是顶刊论文库、方法卡和全球知名学者的意见，每个答案都注明出处。', 'The skill library grows with readers’ requests. You bring the question and we find the answer, drawing on our library of top-journal papers, method notes and the views of leading scholars worldwide. Every answer cites its sources.') }}</p>
+          <p v-if="forOpen" class="rq-intro">{{ pick('数据源、因子目录和研报复现代码正在陆续上线。你想先用上哪一块、缺哪类数据或工具，写在这里；评估结果和上线进展会显示在下面。', 'Data sources, the factor catalog and reproduction code are going live in stages. Tell us which you want first and what data or tools you are missing; our assessment and progress will appear below.') }}</p>
+          <p v-else-if="!inline" class="rq-intro">{{ pick('技能库按读者需求持续更新。你提出问题，我们来找答案：背后是顶刊论文库、方法卡和全球知名学者的意见，每个答案都注明出处。', 'The skill library grows with readers’ requests. You bring the question and we find the answer, drawing on our library of top-journal papers, method notes and the views of leading scholars worldwide. Every answer cites its sources.') }}</p>
 
           <form novalidate @submit.prevent="submit">
-            <label class="rq-f" for="rq-text">{{ pick('想让 Agent 帮你做什么', 'What should your Agent do for you') }}<em>{{ pick('一句话就行', 'One sentence is enough') }}</em></label>
-            <textarea id="rq-text" ref="first" v-model="text" rows="3" :maxlength="TEXT_MAX" :placeholder="pick('例：帮我做事件研究，A 股日度数据，要处理停牌和涨跌停', 'e.g. Run an event study on daily stock data, handling trading halts and price limits')"></textarea>
+            <label class="rq-f" for="rq-text">{{ inline ? pick('你想告诉我们什么', 'What would you like to tell us') : forOpen ? pick('你需要什么数据、工具或代码', 'What data, tool or code do you need') : pick('想让 Agent 帮你做什么', 'What should your Agent do for you') }}<em>{{ pick('一句话就行', 'One sentence is enough') }}</em></label>
+            <textarea id="rq-text" ref="first" v-model="text" rows="3" :maxlength="TEXT_MAX" :placeholder="inline ? pick('例：论文页的 PDF 打不开；希望期刊列表能按年份筛选；需要港股分钟数据', 'e.g. The PDF on a paper page does not open; a year filter for the journal list; minute data for Hong Kong stocks') : forOpen ? pick('例：分钟级行情的免费数据源；某篇金工研报里因子的复现代码', 'e.g. A free source of minute-level quotes; reproduction code for the factors in a sell-side report') : pick('例：帮我做事件研究，A 股日度数据，要处理停牌和涨跌停', 'e.g. Run an event study on daily stock data, handling trading halts and price limits')"></textarea>
             <p class="rq-f" id="rq-kind">{{ pick('属于哪一类', 'What kind of request') }}</p>
             <div class="rq-kinds" role="radiogroup" aria-labelledby="rq-kind">
-              <button v-for="[id, zh, en] in KINDS" :key="id" type="button" role="radio" :aria-checked="kind === id" @click="kind = kind === id ? '' : id">{{ pick(zh, en) }}</button>
+              <button v-for="[id, zh, en] in kinds" :key="id" type="button" role="radio" :aria-checked="kind === id" @click="kind = kind === id ? '' : id">{{ pick(zh, en) }}</button>
             </div>
             <label class="rq-f" for="rq-ref">{{ pick('参考', 'References') }}<em>{{ pick('论文、网址或你现在的做法都可以', 'A paper, a link or how you do it now') }}</em></label>
             <textarea id="rq-ref" v-model="reference" rows="1" :maxlength="REF_MAX"></textarea>
@@ -136,7 +145,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
           </form>
 
           <section v-if="loaded && list.length" class="rq-hist">
-            <div class="rq-hist-h"><h3>{{ pick('我提过的需求', 'My requests') }}</h3><span>{{ pick(list.length + ' 条', String(list.length)) }}</span></div>
+            <div class="rq-hist-h"><h3>{{ inline ? pick('我提过的', 'What I have sent') : pick('我提过的需求', 'My requests') }}</h3><span>{{ pick(list.length + ' 条', String(list.length)) }}</span></div>
             <div v-for="r in shown" :key="r.id" class="rq-item" :class="{ open: opened === r.id }">
               <button type="button" class="rq-row" :aria-expanded="opened === r.id" @click="opened = opened === r.id ? '' : r.id">
                 <time :datetime="r.created_at">{{ day(r.created_at) }}</time>
@@ -168,6 +177,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
             </div>
             <p v-if="list.length > SHOWN" class="rq-all"><button type="button" class="rq-lnk" @click="all = !all">{{ all ? pick('只看最近 ' + SHOWN + ' 条', 'Show the latest ' + SHOWN) : pick('全部 ' + list.length + ' 条', 'All ' + list.length) }}</button></p>
           </section>
+          <p v-else-if="inline && loaded" class="rq-none">{{ pick('你还没有提交过。提交后，这里会列出每一条和它的处理进展。', 'Nothing sent yet. Each item and its progress will be listed here.') }}</p>
         </div>
       </div>
     </Transition>
@@ -178,6 +188,9 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
 .rq-scrim { position:fixed; inset:0; z-index:1350; display:flex; padding:24px 16px; overflow:auto; overscroll-behavior:contain; background:var(--scrim); }
 .rq-card { position:relative; box-sizing:border-box; width:min(620px,100%); margin:auto; padding:26px 28px 24px; border-radius:8px; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:14px; line-height:1.6; box-shadow:0 20px 48px rgb(0 0 0 / .18); }
 .rq-card * { box-sizing:border-box; }
+/* 整页（个人主页「意见与需求」）：没有浮层的底、边和阴影，宽度跟着栏走 */
+.rq-card.flat { width:min(720px,100%); margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+.rq-none { margin:24px 0 0; padding-top:14px; border-top:1px solid var(--rule); font-size:14px; color:var(--muted); }
 .rq-top { display:flex; align-items:center; gap:12px; }
 .rq-top h2 { margin:0; padding:0; border:0; font-size:20px; font-weight:600; line-height:1.4; }
 .rq-x { margin:-6px -10px -6px auto; width:40px; height:40px; border-radius:50%; font-size:24px; line-height:1; font-weight:300; color:var(--muted); }
@@ -226,7 +239,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); restore(
 .rq-fade-enter-from, .rq-fade-leave-to { opacity:0; }
 /* 深色：浮层抬亮一档加细边，遮罩用黑色（和站里其他浮层一致） */
 :global(html.dark .rq-scrim) { background:rgb(0 0 0 / .55); }
-:global(html.dark .rq-card) { --bg:#161619; --surface:#222226; --rule:#303036; --control:#4a4a50; border:1px solid #34343a; box-shadow:0 24px 64px rgb(0 0 0 / .6); }
+:global(html.dark .rq-card:not(.flat)) { --bg:#161619; --surface:#222226; --rule:#303036; --control:#4a4a50; border:1px solid #34343a; box-shadow:0 24px 64px rgb(0 0 0 / .6); }
 :global(html.dark .rq-card .rq-ok) { color:#8fd3a8; }
 :global(html.dark .rq-card .rq-bad) { color:#ffb1a1; }
 :global(html.dark .rq-card .rq-st[data-status=reviewing]) { background:#1d2a3a; color:#a9c8ec; }

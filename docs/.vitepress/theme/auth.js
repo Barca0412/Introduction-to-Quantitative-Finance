@@ -10,6 +10,7 @@
 //   off   any other build (the backup site, a build without the flag): no login anywhere, every page
 //         reads as it did before accounts. Also what a live page falls back to when the account service
 //         cannot be reached, so a broken service never locks readers out of the text.
+import { currentFeeds } from './components/auth/preferences.mjs'
 import { computed, nextTick, reactive } from 'vue'
 
 const local = import.meta.env.DEV && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -30,12 +31,17 @@ export const onboardingDue = computed(() => accountEnabled && notAsked(auth.user
 export const onboardingMode = computed(() => (onboardingDue.value ? 'first' : auth.onboarding === 'edit' && auth.user ? 'edit' : null))
 export function editPurposes() { if (auth.user) auth.onboarding = 'edit' }
 export function closeOnboarding() { auth.onboarding = null }
-/** The request form (RequestForm.vue), one for the whole site: signed out, the login form comes first. */
-export function openRequests() {
+/**
+ * The request form (RequestForm.vue), one for the whole site: signed out, the login form comes first.
+ * `topic` says where the reader asked from: 'open' (the Open Source & Data page) words the form for
+ * data, tools and code; anything else is the form about skills and methods.
+ */
+export function openRequests(topic = '') {
   if (!accountEnabled) return
-  if (hasAccount.value) { auth.requests = true; return }
+  const show = () => { auth.requests = topic === 'open' ? 'open' : true }
+  if (hasAccount.value) { show(); return }
   if (auth.unavailable) return
-  requireLogin('request', () => { auth.requests = true })
+  requireLogin('request', show)
 }
 export function closeRequests() { auth.requests = false }
 
@@ -94,7 +100,7 @@ async function fullUser(account) {
   return {
     id: account.id, email: account.email, name: account.name || (account.email || '').split('@')[0],
     role: account.role || '', org: account.affiliation || '',
-    ...LISTS, ...site,
+    ...LISTS, ...site, feeds: currentFeeds(site.feeds),
     // Topics chosen when subscribing, before there was an account, until the reader picks some here.
     topics: site.topics || (mail?.topics?.length ? mail.topics : []),
     topicsFrom: site.topics ? 'site' : mail?.topics?.length ? 'mail' : '',
@@ -298,7 +304,7 @@ export function updateReader(fields) {
   const profile = {}, settings = {}, weekly = {}
   if ('role' in fields) profile.role = fields.role
   if ('org' in fields) profile.affiliation = fields.org
-  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note']) if (key in fields) settings[key] = fields[key]
+  for (const key of ['topics', 'follows', 'reading', 'feeds', 'skills', 'language', 'purposes', 'purpose_detail', 'purpose_note', 'overview']) if (key in fields) settings[key] = fields[key]
   if ('subscribed' in fields) weekly.subscribed = fields.subscribed
   if ('launchNotify' in fields) Object.assign(weekly, { launch_notify: Boolean(fields.launchNotify), path: location.pathname })
   const hasRow = fields.subscribed === true || (auth.user.weekly && !['none', 'unknown'].includes(auth.user.weekly))

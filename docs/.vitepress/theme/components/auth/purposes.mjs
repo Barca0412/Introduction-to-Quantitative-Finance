@@ -74,7 +74,7 @@ export const PURPOSES = [
     ] },
   { id: 'ai', zh: 'AI 与模型研究', en: 'AI and model research',
     descZh: '做金融大模型、智能体或评测，关注 arXiv 和顶会', descEn: 'Financial LLMs, agents and evaluation; arXiv and top conferences',
-    topics: ['d:fin-nlp', 't:understanding', 't:generation'], feeds: ['radar', 'conference', 'business'],
+    topics: ['d:fin-nlp', 't:understanding', 't:generation'], feeds: ['radar', 'conference', 'news-product'],
     questions: [
       q('object', '研究对象', 'What you study', [
         o('llm', '金融大模型与文本', 'Financial LLMs and text', { topics: ['t:understanding', 't:generation'] }),
@@ -82,7 +82,7 @@ export const PURPOSES = [
         o('timeseries', '时间序列预测', 'Time-series forecasting', { topics: ['t:forecasting'] }),
         o('graph', '图与知识图谱', 'Graphs and knowledge graphs'),
         o('eval', '评测与基准', 'Evaluation and benchmarks'),
-        o('compliance', '可解释与合规', 'Explainability and compliance', { feeds: ['regulation'] }),
+        o('compliance', '可解释与合规', 'Explainability and compliance', { feeds: ['news-regulation'] }),
       ]),
       q('venues', '关注的会议', 'Conferences you follow', [
         o('ml', '机器学习（NeurIPS、ICML、ICLR）', 'Machine learning (NeurIPS, ICML, ICLR)', { events: ['@NeurIPS', '@ICML', '@ICLR'] }),
@@ -93,16 +93,16 @@ export const PURPOSES = [
     ] },
   { id: 'industry', zh: '金融业务与产业跟踪', en: 'Financial business and industry',
     descZh: '在银行、券商、资管、投资机构或咨询工作，关注应用、融资和监管', descEn: 'Banks, brokers, asset managers, investors and consultancies; applications, funding and regulation',
-    topics: ['d:credit-banking', 'd:insurance-household', 't:risk-assessment'], feeds: ['news', 'regulation', 'funding', 'ma', 'business'],
+    topics: ['d:credit-banking', 'd:insurance-household', 't:risk-assessment'], feeds: ['news-regulation', 'news-institution', 'news-capital', 'news-product'],
     questions: [
       q('business', '关注的业务', 'Lines of business', [
-        o('primary', '一级市场（创投、融资并购）', 'Private markets (venture, funding, M&A)', { feeds: ['funding', 'ma', 'funds'] }),
+        o('primary', '一级市场（创投、融资并购）', 'Private markets (venture, funding, M&A)', { feeds: ['news-capital'] }),
         o('secondary', '二级市场（投研、交易）', 'Public markets (research, trading)', { feeds: ['reports', 'overseas'] }),
         o('banking', '银行与信贷', 'Banking and credit', { topics: ['d:credit-banking'] }),
         o('insurance', '保险', 'Insurance', { topics: ['d:insurance-household'] }),
         o('asset-mgmt', '资管与财富管理', 'Asset and wealth management', { topics: ['d:portfolio-risk'] }),
-        o('payments', '支付与金融科技', 'Payments and fintech', { feeds: ['business'] }),
-        o('regulation', '监管与合规', 'Regulation and compliance', { feeds: ['regulation'] }),
+        o('payments', '支付与金融科技', 'Payments and fintech', { feeds: ['news-product'] }),
+        o('regulation', '监管与合规', 'Regulation and compliance', { feeds: ['news-regulation'] }),
       ]),
       q('region', '关注的地区', 'Regions', [
         o('mainland', '中国内地', 'Mainland China'), o('hk', '香港', 'Hong Kong'), o('sea', '新加坡与东南亚', 'Singapore and Southeast Asia'),
@@ -129,8 +129,8 @@ export const PURPOSE_IDS = PURPOSES.map((p) => p.id)
 export const ROLE_IDS = ['student', 'faculty', 'finance', 'tech', 'public', 'other']
 // Digest sections added for a role, on top of what the reader picked (never removed).
 export const ROLE_FEEDS = {
-  student: ['events', 'tutorials'], faculty: ['scholar', 'events'], finance: ['reports', 'regulation'],
-  tech: ['business', 'radar'], public: ['regulation', 'overseas'],
+  student: ['events', 'tutorials'], faculty: ['scholar', 'events'], finance: ['reports', 'news-regulation'],
+  tech: ['news-product', 'radar'], public: ['news-regulation', 'overseas'],
 }
 
 const uniq = (list) => [...new Set(list)]

@@ -8,6 +8,11 @@ export const KINDS = [
   ['data', '一类数据', 'A kind of data'],
   ['other', '其他', 'Something else'],
 ]
+// Two more kinds, offered only on the personal page's "意见与需求" (RequestForm.vue, inline): about the site itself.
+export const SITE_KINDS = [
+  ['issue', '网站问题', 'A problem with the site'],
+  ['idea', '改进建议', 'A suggestion'],
+]
 export const STATUSES = {
   received: ['已收到', 'Received'], reviewing: ['评估中', 'In review'], scheduled: ['已排期', 'Scheduled'],
   live: ['已上线', 'Live'], declined: ['暂不做', 'Not planned'],

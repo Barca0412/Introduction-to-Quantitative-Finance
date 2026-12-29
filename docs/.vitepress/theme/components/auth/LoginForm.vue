@@ -137,10 +137,9 @@ async function submit(){
     </template>
     <template v-else>
       <p class="lf-lead">{{ email }}</p>
-      <label>{{ t('auth.role') }}<select ref="first" class="lf-input" v-model="role" required>
-        <option disabled value="">{{ t('auth.choose') }}</option>
-        <option v-for="key in ['student','faculty','finance','tech','public','other']" :value="key" :key="key">{{ t('auth.'+key) }}</option>
-      </select></label>
+      <div class="lf-role" role="group" :aria-label="t('auth.role')"><span>{{ t('auth.role') }}</span>
+        <div><button v-for="(key, i) in ['student','faculty','finance','tech','public','other']" :key="key" :ref="el => { if (i === 0) first = el }" type="button" :aria-pressed="role === key" @click="role = key">{{ t('auth.'+key) }}</button></div>
+      </div>
       <label>{{ t('auth.affiliation') }}<input class="lf-input" v-model="org" maxlength="100" required :placeholder="t('auth.orgHint')" autocomplete="off"></label>
       <label class="accept"><input type="checkbox" v-model="accepted" required> {{ t('auth.consent') }}</label>
     </template>
@@ -192,6 +191,11 @@ async function submit(){
 .lf-alt button {font-size:13px;min-height:34px;text-decoration:underline;text-underline-offset:4px;color:var(--hint)}
 .lf label {display:block;font-size:13px;margin-top:12px}
 .lf label .lf-input {margin-top:4px;height:42px}
+.lf-role {margin-top:14px;font-size:13px}
+.lf-role > div {display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.lf-role button {min-height:34px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--fill);color:var(--text);font:inherit;font-size:14px;line-height:1.4}
+.lf-role button:hover {border-color:var(--text)}
+.lf-role button[aria-pressed=true] {background:var(--text);border-color:var(--text);color:var(--fill)}
 .lf label.accept {display:flex;align-items:center;gap:8px;min-height:32px}
 .accept input {appearance:auto;width:16px;height:16px;flex:none;accent-color:var(--text)}
 .lf-site .lf-title,.lf-site .lf-lead {text-align:center;text-wrap:balance}

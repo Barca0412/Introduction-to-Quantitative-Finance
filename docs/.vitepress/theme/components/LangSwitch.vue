@@ -69,12 +69,12 @@ watch(() => route.path, () => { close(); setTimeout(readQuery) })
 .lang-switch svg * { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 .lang-switch:hover, .lang-menu[open] > .lang-switch { color: var(--ink-hover); }
 .lang-switch:active { transform: scale(0.94); }
-.lang-menu > ul { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); z-index: 30; min-inline-size: 208px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--control); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 0.9375rem; }
-.lang-menu li > a, .lang-menu li.soon { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 36px; padding: 6px 10px; border-radius: 4px; white-space: nowrap; }
+.lang-menu > ul { position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 6px); z-index: 30; min-inline-size: 168px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--control); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 0.9375rem; }
+.lang-menu li > a, .lang-menu li.soon { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 34px; padding: 5px 10px; border-radius: 4px; white-space: nowrap; }
 .lang-menu li > a:hover { background: var(--surface); }
 .lang-menu li > a[aria-current] { font-weight: 600; }
 /* 当前语言：右边一个小圆点，和站名前面的圆点同一种记号 */
 .lang-menu li > a[aria-current]::after { content: ''; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }
 .lang-menu li.soon { color: var(--muted); cursor: default; }
-.lang-menu li.soon small { padding: 1px 7px; border: 1px solid var(--control); border-radius: 4px; font-size: 0.75rem; line-height: 1.5; }
+.lang-menu li.soon small { padding: 0 6px; border: 1px solid var(--control); border-radius: 4px; font-size: 0.6875rem; line-height: 1.5; }
 </style>

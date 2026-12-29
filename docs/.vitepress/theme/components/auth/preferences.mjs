@@ -13,19 +13,26 @@ export const channels = [
     ['repro','复现代码','Replication code','/library/'],
     ['tutorials','教程与方法','Tutorials','/tutorials/'],
   ]],
-  ['capital','资本与产业','Capital and industry',[
-    ['funding','股权融资','Equity financing','/capital/'],
-    ['ma','并购与上市','M&A and listings','/capital/'],
-    ['funds','AI 专项基金','AI funds','/capital/'],
-    ['business','金融 AI 应用','AI applications','/industry/'],
-  ]],
+  // News by what it is about (12-29): the five kinds the news pages already sort by (NEWS_KINDS in
+  // news/newsText.mjs). The deals library goes with capital, regulatory documents with regulation.
   ['updates','资讯与日程','News and events',[
-    ['news','每日资讯','News','/news/'],
-    ['regulation','监管动态','Regulation','/regulation/'],
+    ['news-regulation','监管与央行','Regulators and central banks','/news/'],
+    ['news-institution','金融机构落地','Adoption by financial institutions','/news/'],
+    ['news-product','AI 公司与金融产品','AI companies and products','/news/'],
+    ['news-capital','融资与资本市场','Funding and capital markets','/capital/'],
+    ['news-research','研究与报告','Research and reports','/news/'],
     ['events','征稿与竞赛','Calls and competitions','/events/'],
   ]],
 ].map(([id,zh,en,rows])=>({id,zh,en,items:rows.map(([id,zh,en,path])=>({id,zh,en,path}))}))
 export const feeds = channels.flatMap(group=>group.items)
+// Sections as they were before 12-29, and what each became. Stored choices are read through this, so
+// nobody loses a section; the account is rewritten the next time the reader saves.
+const NEWS = ['news-regulation','news-institution','news-product','news-capital','news-research']
+const FORMER = { funding:['news-capital'], ma:['news-capital'], funds:['news-capital'], business:['news-product'], regulation:['news-regulation'], news:NEWS }
+export function currentFeeds(list) {
+  const known = new Set(feeds.map(item=>item.id))
+  return [...new Set((Array.isArray(list)?list:[]).flatMap(id=>FORMER[id]||[id]))].filter(id=>known.has(id))
+}
 export const selectedFeeds = reader => feeds.filter(item => reader?.feeds?.includes(item.id))
 export function toggleGroup(selected, group) {
   const ids = group.items.map(row=>row.id)

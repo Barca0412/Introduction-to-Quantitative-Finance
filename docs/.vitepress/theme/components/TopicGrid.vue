@@ -85,7 +85,7 @@ function toggleCell(d, k) { if (!covered(d, k)) toggle(cellKey(d, k)) }
 .sub-grid caption { caption-side: bottom; padding-block-start: 10px; color: var(--muted); font-size: 12px; text-align: start; }
 .sub-grid th { padding: 0; font-weight: 400; white-space: nowrap; }
 .sub-grid button { color: var(--ink); }
-.col-h { inline-size: var(--cell); vertical-align: bottom; padding-block-end: 6px !important; }
+.col-h { inline-size: var(--cell); vertical-align: bottom; padding-block-end: 6px !important; padding-inline: 2px !important; }
 .col-h button { display: inline-flex; justify-content: center; inline-size: 100%; min-block-size: 64px; align-items: flex-end; padding-block: 4px; border-radius: 8px; }
 .col-h button span { writing-mode: vertical-rl; letter-spacing: 0.05em; line-height: 1.2; }
 .row-h { padding-inline-end: 8px !important; text-align: start; }
