@@ -17,7 +17,7 @@ import { loadRegulation } from './regulation.mjs'
 import { loadEvents } from './events.mjs'
 import { loadAtlas } from './atlas.mjs'
 import { loadRegistry, publishedPages, isPublished, effectiveStatus } from './registry.mjs'
-import { loadStudy, studyKey, agentStudy } from './arxiv_study.mjs'
+import { loadStudy, studyKey, agentStudy, studyUniverses, studyCode } from './arxiv_study.mjs'
 import { paperDataset, meetingDataset, reportDataset, newsDataset, SITE } from './public_data.mjs'
 import {
   journalDataset, libraryPaperDataset, csPaperDataset, scholarDataset, scholarPaperDataset, overseasDataset, capitalDataset,
@@ -25,6 +25,38 @@ import {
 } from './public_sections.mjs'
 
 const dataFile = (...path) => join(ROOT, 'data', ...path)
+// study.json is large and the build asks for it twice (the papers here, publicStudies below): read it once.
+let studyMemo = null
+const allStudies = () => (studyMemo ??= loadStudy())
+const studyOf = (studies, id) => studies.get(id) || studies.get(studyKey(id))
+
+/**
+ * A conference paper the site lists without radar notes, read in full all the same (study_cs.json):
+ * the markets and pools of its data and the code it gives, like a radar row. A paper on the radar
+ * gets them from its radar record instead.
+ */
+export function withListedStudies(dataset, studies = allStudies()) {
+  return {
+    ...dataset,
+    records: dataset.records.map(r => {
+      if (r.radar_id) return r
+      const entry = studyOf(studies, r.id)
+      return entry ? { ...r, has_study: true, universes: studyUniverses(entry), code: studyCode(entry) } : { ...r, has_study: false }
+    }),
+  }
+}
+
+/**
+ * A list row says whether the site has read the paper's full text and, when it has, the markets
+ * and asset pools of its data, so an AI answering "which universe" need not open every paper.
+ */
+export function withStudies(dataset, studies = allStudies()) {
+  if (!dataset) return dataset
+  return { ...dataset, records: dataset.records.map(p => {
+    const entry = studyOf(studies, p.id)
+    return { ...p, has_study: Boolean(entry), ...(entry && { universes: studyUniverses(entry) }) }
+  }) }
+}
 const json = (...path) => (existsSync(dataFile(...path)) ? JSON.parse(readFileSync(dataFile(...path), 'utf8')) : null)
 
 /**
@@ -34,7 +66,7 @@ const json = (...path) => (existsSync(dataFile(...path)) ? JSON.parse(readFileSy
  * docs/.vitepress/theme/components/agent/research.mjs; agent-coverage.test.mjs checks both.
  */
 export const DATASET_BUILDERS = {
-  papers: ({ origin }) => { const radar = loadRadar(); return radar && paperDataset(radar.manifest, radar.papers, origin) },
+  papers: ({ origin }) => { const radar = loadRadar(); return radar && withStudies(paperDataset(radar.manifest, radar.papers, origin)) },
   meetings: ({ origin }) => {
     const file = fileURLToPath(new URL('../../docs/public/library-data/conferences.json', import.meta.url))
     const meetings = existsSync(file) && JSON.parse(readFileSync(file, 'utf8'))
@@ -52,7 +84,9 @@ export const DATASET_BUILDERS = {
   },
   cs_conference_papers: ({ origin }) => {
     const cs = json('research', 'cs-conferences.json')
-    return cs && csPaperDataset(cs, libraryPageFinder(json('papers', 'papers.json')?.papers || []), origin)
+    if (!cs) return null
+    const dataset = csPaperDataset(cs, libraryPageFinder(json('papers', 'papers.json')?.papers || []), origin)
+    return withListedStudies(dataset)
   },
   scholars: ({ origin }) => { const data = json('research', 'scholars.json'); return data && scholarDataset(data, origin) },
   scholar_papers: ({ origin }) => { const data = json('research', 'scholar-works.json'); return data && scholarPaperDataset(data, origin) },
@@ -153,11 +187,11 @@ const readJson = file => JSON.parse(readFileSync(file, 'utf8'))
  * { paper id: breakdown } for the published radar papers whose full text the site has read, the same
  * breakdowns their pages show (arxiv_study.mjs). null without the papers or the study files.
  */
-export function publicStudies(papers, studies = loadStudy()) {
+export function publicStudies(papers, studies = allStudies()) {
   if (!papers?.records?.length || !studies.size) return null
   const found = {}
   for (const { id } of papers.records) {
-    const entry = studies.get(id) || studies.get(studyKey(id))
+    const entry = studyOf(studies, id)
     if (entry) found[id] = agentStudy(entry)
   }
   return Object.keys(found).length ? found : null

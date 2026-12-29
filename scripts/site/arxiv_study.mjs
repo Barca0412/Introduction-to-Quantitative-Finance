@@ -13,9 +13,12 @@ export const STUDY_FILE = fileURLToPath(new URL('../../data/arxiv_study/study.js
 // Papers the radar has from proceedings and journals (DOI ids) are read the same way, filed under a
 // key without ':' and '/' ("doi:10.1609/x" -> "doi_10.1609_x").
 const STUDY_DOI_FILE = STUDY_FILE.replace(/study\.json$/, 'study_doi.json')
+// Papers the site lists from the conferences it screened in full but has not put on the radar,
+// keyed by studyKey of their cs_conference_papers ID (cs:doi:10.1145/x -> cs_doi_10.1145_x).
+const STUDY_CS_FILE = STUDY_FILE.replace(/study\.json$/, 'study_cs.json')
 export const studyKey = (id) => String(id).replace(/[/:]/g, '_')
 
-export function loadStudy(files = [STUDY_FILE, STUDY_DOI_FILE]) {
+export function loadStudy(files = [STUDY_FILE, STUDY_DOI_FILE, STUDY_CS_FILE]) {
   const studies = new Map()
   for (const file of [files].flat()) {
     if (!existsSync(file)) continue
@@ -31,6 +34,45 @@ export function agentStudy(entry) {
   return study
 }
 
+/** Code as the breakdown read it in the full text: a link the paper gives, or the paper saying nothing. null without one. */
+// `code.links` holds only the authors' own code; their data and other people's work the paper uses are apart.
+export function studyCode(entry) {
+  if (!entry) return null
+  const { links = [], data_links: data = [], third_party: others = [] } = entry.code || {}
+  return {
+    status: links.length ? "authors' code linked in the paper" : entry.code?.on_request ? 'paper says the code is available on request' : entry.code?.public === false ? 'paper says not released' : "no link to the authors' code in the paper",
+    ...(links.length && { links: links.slice(0, 3) }),
+    ...(data.length && { data_links: data.slice(0, 3) }),
+    ...(others.length && { third_party: others.slice(0, 3), third_party_note: "Code or data by others that the paper uses, not the authors' implementation." }),
+  }
+}
+
+// Market data first: that is where a paper's stock pool is. Made-up data and question sets have none.
+const POOL_FIRST = ['price', 'orderbook', 'fundamentals']
+const NO_POOL = new Set(['synthetic', 'qa'])
+const cut = (text, max = 200) => (text.length > max ? text.slice(0, max - 1) + '…' : text)
+
+/**
+ * The markets and asset pools a breakdown's data sets name, short enough for a list row:
+ * [{ market: { zh, en }, assets: { zh, en }, where }], one per market, at most `max`.
+ * get_paper's `study.data` has every data set in full.
+ */
+export function studyUniverses(entry, max = 3) {
+  const markets = new Map()
+  for (const d of entry?.data || []) {
+    if (NO_POOL.has(d.kind) || !(d.assets_zh || d.assets_en)) continue
+    const key = d.market_en || d.market_zh || ''
+    let m = markets.get(key)
+    if (!m) markets.set(key, m = { rank: POOL_FIRST.includes(d.kind) ? 0 : 1, market: { zh: d.market_zh || null, en: d.market_en || null }, zh: [], en: [], where: d.where || null })
+    if (POOL_FIRST.includes(d.kind)) m.rank = 0
+    if (d.assets_zh && !m.zh.includes(d.assets_zh)) m.zh.push(d.assets_zh)
+    if (d.assets_en && !m.en.includes(d.assets_en)) m.en.push(d.assets_en)
+  }
+  return [...markets.values()].sort((a, b) => a.rank - b.rank).slice(0, max).map(m => ({
+    market: m.market, assets: { zh: m.zh.length ? cut(m.zh.join('；')) : null, en: m.en.length ? cut(m.en.join('; ')) : null }, where: m.where,
+  }))
+}
+
 const PART_ORDER = ['module', 'objective', 'architecture', 'deployment', 'evaluation', 'construction', 'scale', 'task',
   'procedure', 'model', 'assumption', 'result', 'taxonomy', 'coverage', 'finding']
 export const BACKTEST_ORDER = ['period', 'time_split', 'costs', 'slippage', 'rebalance', 'survivorship', 'constraints', 'benchmark']
@@ -39,7 +81,7 @@ export const BACKTEST_ORDER = ['period', 'time_split', 'costs', 'slippage', 'reb
  * { kind, findings: [{ name, body }] (empirical papers), scoreTables: [{ table, columns, rows }] (benchmarks),
  *   question, task: { input, output, horizon }, data: [...], groups: [{ kind, items: [{ name, body }] }],
  *   baselines, metrics: [{ name, how }], results, ablations, setup, contributions, limitations,
- *   code, llm, backtest: [{ key, stated, text, where }] | null, fromPdf } — or null without an entry.
+ *   code, dataLinks, thirdParty (web links), llm, backtest: [{ key, stated, text, where }] | null, fromPdf } — or null without an entry.
  * Labels (kinds, frequencies, uses) are left as ids for the page to name in its language. The texts the
  * reader's language has (question, task, data descriptions, setup, contributions...) are HTML.
  */
@@ -113,6 +155,8 @@ export function webLink(text) {
   return ''
 }
 
+const links = (list) => [...new Set((list || []).map(webLink).filter(Boolean))]
+
 export function studyView(entry, code = 'zh', tex = null) {
   if (!entry) return null
   const zh = code === 'zh'
@@ -155,7 +199,10 @@ export function studyView(entry, code = 'zh', tex = null) {
     setup: pick(entry, 'setup'),
     contributions: (entry.contributions || []).map(both).filter(Boolean),
     limitations: (entry.limitations || []).map(both).filter(Boolean),
-    code: [...new Set((entry.code?.links || []).map(webLink).filter(Boolean))],
+    code: links(entry.code?.links),
+    codeOnRequest: Boolean(entry.code?.on_request && !entry.code?.links?.length),
+    dataLinks: links(entry.code?.data_links),
+    thirdParty: links(entry.code?.third_party),
     llm: entry.llm || null,
     backtest: notes,
     fromPdf: entry.equations_from === 'pdf',

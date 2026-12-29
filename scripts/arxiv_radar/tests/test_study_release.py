@@ -13,11 +13,12 @@ class StudyReleaseTest(unittest.TestCase):
             src.mkdir()
             (src / "study.json").write_text('{"2601.00001": {"v": 2}}', encoding="utf-8")
             (src / "study_doi.json").write_text('{"doi_10.1_x": {"v": 2}}', encoding="utf-8")
+            (src / "study_cs.json").write_text('{"cs_doi_10.1_y": {"v": 2}}', encoding="utf-8")
             staged = study_release.stage(src, up)
-            self.assertEqual(sorted(staged), ["arxiv-study-doi.json.gz", "arxiv-study.json.gz"])
+            self.assertEqual(sorted(staged), ["arxiv-study-cs.json.gz", "arxiv-study-doi.json.gz", "arxiv-study.json.gz"])
             got = study_release.restore(out, get=lambda url: (up / url.rsplit("/", 1)[1]).read_bytes())
-            self.assertEqual(got, {"study.json": "restored", "study_doi.json": "restored"})
-            for name in ("study.json", "study_doi.json"):
+            self.assertEqual(got, {"study.json": "restored", "study_doi.json": "restored", "study_cs.json": "restored"})
+            for name in ("study.json", "study_doi.json", "study_cs.json"):
                 self.assertEqual((out / name).read_bytes(), (src / name).read_bytes())
 
     def test_missing_asset_is_not_an_error(self):

@@ -146,3 +146,15 @@ test('the other tools know the journal papers: listed, searched with the rest, r
   const fresh = await query(get, 'whats_new', { since: '2026-12-01', datasets: ['journal_papers'] })
   assert.deepEqual(fresh.datasets[0].items.map(r => r.id), ['journal:jf-2', 'journal:jf-1'])
 })
+
+test('an empty journal search says which journals and years the site holds', async () => {
+  const get = store()
+  const unknown = await query(get, 'search_journal_papers', { journal: ['经济研究'], q: '货币政策' })
+  assert.equal(unknown.total, 0)
+  assert.deepEqual(unknown.coverage.journals_not_held, ['经济研究'])
+  assert.deepEqual(unknown.coverage.journals_held.map(j => [j.id, j.years]).sort(), [['cie', '2026-2026'], ['jf', '2026-2026']])
+  assert.match(unknown.not_found, /not that it does not exist/)
+  const early = await query(get, 'search_journal_papers', { journal: ['cie'], to: '2020-12-31' })
+  assert.deepEqual(early.coverage.years_not_held, [{ journal: '中国工业经济', held: '2026-2026' }])
+  assert.equal((await query(get, 'search_journal_papers', { journal: ['jf'] })).coverage, undefined)
+})

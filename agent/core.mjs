@@ -5,6 +5,23 @@ import { SITE } from '../scripts/site/public_data.mjs'
 
 export const anyOf = (values, wanted) => !wanted || [].concat(wanted).some(w => values.includes(w))
 
+/** The names in a venue filter: one, or several separated by commas. */
+export const venueNames = wanted => [].concat(wanted || []).flatMap(v => String(v).split(/[,;，、；]+/)).map(v => fold(v).trim()).filter(Boolean)
+const wholeWord = new Map()
+/** Any of the names, as whole words: "ACL" is in "Findings of ACL 2026", not in "NAACL 2026". */
+export function venueMatches(name, wanted) {
+  const names = venueNames(wanted)
+  if (!names.length) return true
+  const have = fold(name || '')
+  return names.some(n => {
+    let re = wholeWord.get(n)
+    if (!re) wholeWord.set(n, re = new RegExp('(^|[^a-z0-9])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])'))
+    return re.test(have)
+  })
+}
+/** The venue's year (KDD 2025: 2025). A paper without one fails a year filter. */
+export const inYears = (year, args) => (args.year_from === undefined || year >= args.year_from) && (args.year_to === undefined || year <= args.year_to)
+
 /** Every filter of a paper except the free-text query. Tag filters take one ID or a list (any of). */
 export function paperPasses(p, args) {
   return during(p.date, args)
@@ -14,8 +31,24 @@ export function paperPasses(p, args) {
     && anyOf(p.tasks || [], args.task) && anyOf(p.markets || [], args.market)
     && (!args.paper_type || p.paper_type === args.paper_type)
     && (args.has_code === undefined || Boolean(p.code_urls?.length) === args.has_code)
-    && contains(p.authors.join(' '), args.author) && contains(p.venue?.name, args.venue)
+    && contains(p.authors.join(' '), args.author) && venueMatches(p.venue?.name, args.venue)
+    && ((args.year_from === undefined && args.year_to === undefined) || (Number.isInteger(p.venue?.year) && inYears(p.venue.year, args)))
     && contains((p.affiliations || []).join(' '), args.affiliation)
+    && universeMatches(p.universes, args.universe)
+}
+
+// Stock pools are written many ways: CSI 1000, CSI1000, 中证 1000, 中证1000指数成分股.
+const POOLS = [[/中证\s*(\d{3,4})/g, 'csi$1'], [/沪深\s*300/g, 'csi300'], [/上证\s*50/g, 'sse50'], [/(标普|s\s*&\s*p)\s*500/g, 'sp500'],
+  [/纳斯达克\s*100|nasdaq\s*-?\s*100/g, 'nasdaq100'], [/道琼斯|dow\s*jones|djia/g, 'dji'], [/罗素\s*(\d{4})|russell\s*(\d{4})/g, 'russell$1$2']]
+export const poolKey = text => POOLS.reduce((t, [from, to]) => t.replace(from, to), fold(String(text || ''))).replace(/[\s_-]+/g, '')
+/** Any of the wanted pools (comma-separated) occurs in the paper's universes read from its full text. */
+export function universeMatches(universes, wanted) {
+  if (!wanted) return true
+  if (!universes?.length) return false
+  const have = poolKey(universes.map(u => [u.assets?.zh, u.assets?.en, u.market?.zh, u.market?.en]).flat().join(' '))
+  // A pool's number ends where the name does: CSI 100 is not CSI 1000.
+  return String(wanted).split(/[,，、]/).map(poolKey).filter(Boolean)
+    .some(w => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/\d$/.test(w) ? '(?!\\d)' : '')).test(have))
 }
 
 /** A paper as a search result: everything but the long notes. */
@@ -25,12 +58,61 @@ export function brief({ points, terms, affiliations, code_stated, ...paper }) {
 
 // Daily collection is younger than the oldest paper, so a plain date range would read as
 // full coverage of the whole period. Say how many are recent instead.
-export const scope = data => {
+export const scope = (data, screened = null, args = {}) => {
   const days = date => Date.parse(date) / 86_400_000
   const newest = data.records[0]?.date
   const recent = data.records.filter(p => days(newest) - days(p.date) <= 90).length
-  return 'Only AI x finance papers the site selected: ' + data.records.length + ' papers, ' + recent + ' of them from the 90 days up to ' + newest
-    + '. Earlier papers (back to ' + data.records.at(-1)?.date + ') are covered only in part. A paper missing here may still exist, above all an earlier one: say so and search elsewhere as well.'
+  const radar = 'Only AI x finance papers the site selected: ' + data.records.length + ' papers, ' + recent + ' of them from the 90 days up to ' + newest + '. '
+  if (!screened) return radar + 'Earlier papers (back to ' + data.records.at(-1)?.date + ') are covered only in part. A paper missing here may still exist, above all an earlier one: say so and search elsewhere as well.'
+  const asked = venueNames(args.venue)
+  const others = asked.filter(n => !screened.names.some(name => fold(name) === n))
+  return radar + screened.text
+    + ' Other venues, and arXiv papers before the last 90 days (back to ' + data.records.at(-1)?.date + '), are covered only in part: a paper of theirs missing here may still exist, say so and search elsewhere for those.'
+    + (others.length ? ' Not screened in full: ' + others.map(n => n.toUpperCase()).join(', ') + '. The site did not go through these proceedings: the papers of theirs here are only the few the radar happened to collect, not a list of what they published. Say so, and search elsewhere for those.' : '')
+    + outsideYears(screened, asked, args)
+}
+
+// A screened conference asked for years the screening does not reach: nothing found there is no answer.
+function outsideYears(screened, asked, { year_from, year_to }) {
+  if (year_from == null && year_to == null) return ''
+  const out = []
+  for (const [name, [low, high]] of screened.years || []) {
+    if (!asked.includes(fold(name))) continue
+    if ((year_to != null && year_to < low) || (year_from != null && year_from > high)) out.push(name + ' (screened ' + low + '-' + high + ')')
+  }
+  return out.length ? ' The years asked are outside what the site screened for ' + out.join(', ') + ': the site has no list for those years, which says nothing about what was published.' : ''
+}
+
+/** Said with every empty answer: the site not having something is not evidence that it does not exist. */
+export const NOT_COLLECTED = 'Nothing here means the site has not collected it, not that it does not exist. Tell the user the site has no record of it and what the site covers; do not guess its content or details.'
+
+/**
+ * What the site says of the conferences it screened paper by paper (data/research/cs-conferences.json),
+ * from the cs_conference_papers records: their names, the years each covers and how many are not read yet.
+ */
+export function screenedConferences(cs) {
+  const years = new Map()
+  let pending = 0
+  for (const r of cs.records) {
+    if (!r.venue?.name || !Number.isInteger(r.year)) continue
+    const [low, high] = years.get(r.venue.name) || [r.year, r.year]
+    years.set(r.venue.name, [Math.min(low, r.year), Math.max(high, r.year)])
+    if (r.ai_finance === 'pending') pending += 1
+  }
+  if (!years.size) return null
+  const spans = new Map()
+  for (const [name, [low, high]] of [...years].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const span = low === high ? String(low) : low + '-' + high
+    spans.set(span, [...(spans.get(span) || []), name])
+  }
+  const list = [...spans].map(([span, names]) => names.join(', ') + ' (' + span + ')').join('; ')
+  return {
+    names: [...years.keys()], years,
+    text: 'Conferences screened in full: ' + list + '. The site went through every paper of their official proceedings (list as of ' + String(cs.generated_at).slice(0, 10)
+      + ') and discover_papers lists the AI x finance papers it found there, also those not on the radar (dataset cs_conference_papers). '
+      + 'For these conferences treat the list as the site\'s complete one and do not search each conference again'
+      + (pending ? '; ' + pending + ' of their candidates are not read yet (ai_finance: pending)' : '') + '.',
+  }
 }
 
 // Derived data lives as long as the object it was derived from (one snapshot).
@@ -132,9 +214,12 @@ export const FIELDS = [
  * papers the site's vectors place next to them, so a paper that words the idea
  * differently is still found. No model runs here.
  */
-export function discover(data, table, args) {
-  const pool = data.records.filter(p => paperPasses(p, args))
-  const texts = once(data, 'fields', () => new Map(data.records.map(p => [p.id, FIELDS.map(([, , read]) => fold(read(p).flat(Infinity).filter(Boolean).join(' ')))])))
+export function discover(data, table, args, extra = []) {
+  const pool = [...data.records, ...extra].filter(p => paperPasses(p, args))
+  const fields = rows => new Map(rows.map(p => [p.id, FIELDS.map(([, , read]) => fold(read(p).flat(Infinity).filter(Boolean).join(' ')))]))
+  const radarTexts = once(data, 'fields', () => fields(data.records))
+  const extraTexts = extra.length ? once(extra, 'fields', () => fields(extra)) : new Map()
+  const texts = { get: id => radarTexts.get(id) || extraTexts.get(id) }
   const keywords = [...new Set((args.keywords || []).map(k => k.trim()).filter(Boolean))]
   const understood = questionTerms(args.question).filter(t => !keywords.some(k => fold(k) === t))
   // Without keywords the words of the question are all there is to go by.
@@ -182,7 +267,7 @@ export function discover(data, table, args) {
     results.push({ paper: p, score: lex + 0.5 * near + (p.core ? 0.03 : 0), matched_keywords: own,
       found_by: lex < 0.2 ? 'similar to the best matches' : own.length ? 'keywords' : 'single words of the question only' })
   }
-  results.sort((a, b) => b.score - a.score || b.paper.date.localeCompare(a.paper.date))
+  results.sort((a, b) => b.score - a.score || (b.paper.date || '').localeCompare(a.paper.date || ''))
   return {
     results, understood,
     unmatched: groups.filter(g => g.own && !g.hits.size).map(g => g.text),

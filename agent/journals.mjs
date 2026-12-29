@@ -263,6 +263,36 @@ export function journalPaper(r, { parts = PARTS, steps = null, lang = 'both' } =
 }
 
 /** Counts for list_datasets. */
+/**
+ * When a search finds nothing because of what it asked for: journals the site does not hold, or years
+ * outside what it holds of a journal. Each held journal with the years of its papers. null when neither.
+ */
+export function journalGaps(records, args) {
+  const years = new Map()
+  for (const r of records) {
+    const y = Number(String(r.date || '').slice(0, 4))
+    const j = years.get(r.journal.id) || { id: r.journal.id, name: r.journal.name, name_en: r.journal.name_en, from: y, to: y }
+    if (y) { j.from = Math.min(j.from || y, y); j.to = Math.max(j.to || y, y) }
+    years.set(r.journal.id, j)
+  }
+  const held = [...years.values()]
+  const keyOf = j => [j.id, j.name, j.name_en].map(fold)
+  const unknown = (args.journal || []).filter(w => !held.some(j => keyOf(j).includes(fold(w))))
+  const asked = (args.journal || []).length ? held.filter(j => (args.journal || []).some(w => keyOf(j).includes(fold(w)))) : []
+  const fromY = args.from ? Number(String(args.from).slice(0, 4)) : null
+  const toY = args.to ? Number(String(args.to).slice(0, 4)) : null
+  const outside = asked.filter(j => (toY && toY < j.from) || (fromY && fromY > j.to))
+  if (!unknown.length && !outside.length) return null
+  return {
+    ...(unknown.length && { journals_not_held: unknown }),
+    ...(outside.length && { years_not_held: outside.map(j => ({ journal: j.name, held: j.from + '-' + j.to })) }),
+    journals_held: held.map(j => ({ id: j.id, name: j.name, ...(j.name_en && j.name_en !== j.name && { name_en: j.name_en }), years: j.from + '-' + j.to })),
+    note: (unknown.length ? 'The site does not hold ' + unknown.join(', ') + ': nothing was searched there. ' : '')
+      + (outside.length ? 'The years asked are outside what the site holds of ' + outside.map(j => j.name + ' (' + j.from + '-' + j.to + ')').join(', ') + '. ' : '')
+      + 'Not finding a paper here says nothing about what those journals published; journals_held lists what the site has.',
+  }
+}
+
 export function journalCoverage(records) {
   const count = test => records.filter(test).length
   const journals = new Map()
