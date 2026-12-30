@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
 import { datasets, undatedDatasets, recordDate, matchesRecord, matches, compile, nearest, searchText, contains, during, fold, page, searchRecords, glossary } from '../docs/.vitepress/theme/components/agent/research.mjs'
 import { sources, statuses, VERSION, SITE } from '../scripts/site/public_data.mjs'
-import { paperPasses, brief, listBrief, scope, NOT_COLLECTED, screenedConferences, venueNames, teach, vectorTable, neighbours, overlap, discover, codeLink, round, topicList, topicDigest, once } from './core.mjs'
+import { paperPasses, brief, listBrief, hasCode, scope, NOT_COLLECTED, screenedConferences, venueNames, teach, vectorTable, neighbours, overlap, discover, codeLink, round, topicList, topicDigest, once } from './core.mjs'
 import { answer } from './coverage.mjs'
 import { WHAT, PURPOSES, REASON, ApplicationError, createApplications } from './applications.mjs'
 import { searchJournals, journalRow, journalPaper, journalCoverage, journalGaps, PARTS, STEPS } from './journals.mjs'
@@ -61,7 +61,7 @@ const filters = {
   task: text.optional().describe('Exact task ID from list_datasets, e.g. signal-mining'),
   market: text.optional().describe('Exact data market ID from list_datasets, e.g. a-share, us, crypto'),
   paper_type: text.optional().describe('Exact paper type ID from list_datasets, e.g. benchmark, survey'),
-  has_code: z.boolean().optional().describe('True keeps papers whose authors wrote a code or model link'),
+  has_code: z.boolean().optional().describe('True keeps papers with a link to the authors\' code or model, in the abstract or arXiv comment or in the full text the site read'),
   universe: text.optional().describe('Stock pool or asset universe the paper\'s data uses, any of (comma-separated), e.g. CSI 1000, 沪深300, S&P 500. Only papers whose full text the site has read (has_study) can match.'),
   core: z.boolean().optional().describe('True selects relevance level 3'),
 }
@@ -81,7 +81,7 @@ function papers(data, args) {
 const titleKey = title => fold(title || '').replace(/[^a-z0-9\u3400-\u9fff]+/g, '')
 const accepted = p => p.status === 'accepted' || p.status === 'published'
 // The record a merged row shows: the venue's own, then the one the site read in full, then one with code.
-const keep = p => (accepted(p) && p.venue?.official ? 4 : 0) + (p.has_study ? 2 : 0) + (p.code_urls?.length ? 1 : 0)
+const keep = p => (accepted(p) && p.venue?.official ? 4 : 0) + (p.has_study ? 2 : 0) + (hasCode(p) ? 1 : 0)
 const people = p => new Set((p.authors || []).map(a => fold(a).replace(/[^a-z\u3400-\u9fff]+/g, '')).filter(Boolean))
 /**
  * Rows in order, each paper once: the same title with an author in common is one paper. The first
@@ -155,8 +155,8 @@ function listRow(name, row) {
   const out = { ...row }
   for (const key of drop) delete out[key]
   // A row searchRecords already trimmed has its has_code; only set it where the links are still here.
-  if ('code_urls' in row) out.has_code = Boolean(row.code_urls?.length)
-  if (name === 'cs_conference_papers' && 'code' in row) out.has_code = Boolean(row.code?.links?.length)
+  if ('code_urls' in row || (name === 'cs_conference_papers' && 'code' in row)) out.has_code = hasCode(row)
+  delete out.study_code
   return out
 }
 const listGroups = found => ({ ...found, datasets: found.datasets?.map(group => group.items ? { ...group, items: group.items.map(row => listRow(group.dataset, row)) } : group) })
@@ -178,7 +178,7 @@ async function rosterRow(get, p) {
   return {
     ...(p.dataset && { dataset: p.dataset }), id: p.id, title: p.title, authors: p.authors, venue: p.venue?.name || null, year: p.venue?.year ?? null,
     ...rosterIds(p.id), url: p.url || null, has_study: Boolean(p.has_study),
-    has_code: Boolean(p.code_urls?.length || p.code?.links?.length || study?.code?.links?.length),
+    has_code: hasCode(p) || Boolean(study?.code?.links?.length),
   }
 }
 const rosterNote = n => ({ cost: { points: rosterPoints(n), rule: 'Listing a whole conference year costs 1 point per ' + ROSTER_ROWS_PER_POINT + ' rows returned.' },
@@ -270,7 +270,7 @@ function describe(name, records) {
     case 'papers': return {
       ...range, sources: distinct('sources'), statuses: distinct('status'), domains: distinct('domains'), methods: distinct('methods'),
       tasks: distinct('tasks'), markets: distinct('markets'), paper_types: distinct('paper_type'),
-      with_code_link: records.filter(r => r.code_urls?.length).length,
+      with_code_link: records.filter(hasCode).length,
       scope: 'The daily radar: AI x finance papers the site selected, not all of arXiv. discover_papers also lists the papers of the conferences the site screened in full (cs_conference_papers), so conference questions are answered from both.',
     }
     case 'meetings': return { ...range, conferences: distinct('conference') }
@@ -712,7 +712,7 @@ export const tools = {
     async run(get, args) {
       const data = await get('papers')
       const table = await vectors(get)
-      const withCode = data.records.filter(p => p.code_urls?.length)
+      const withCode = data.records.filter(hasCode)
       return {
         ...metadata('papers', data),
         papers: await Promise.all([...new Set(args.ids)].map(async id => {

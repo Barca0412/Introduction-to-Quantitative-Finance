@@ -52,9 +52,9 @@ const cs = {
 const library = { built: stamp, papers: [{ s: SLUG, t: cs.rows[1].t, tz: '用大模型智能体挖掘公式化因子', y: 2025, v: 'neurips', vn: 'NeurIPS', a: ['Gu Han'],
   zh: '用智能体在沪深 300 上挖因子。', en: 'Agents mine formulaic alphas on CSI 300.' }] }
 
-function fixture(records = Object.values(R)) {
+function fixture(records = Object.values(R), read = studies) {
   const dir = mkdtempSync(join(tmpdir(), 'radar-roundup-'))
-  const papers = withStudies(paperDataset({ generated_at: stamp }, records.map(record => ({ record }))), studies)
+  const papers = withStudies(paperDataset({ generated_at: stamp }, records.map(record => ({ record }))), read)
   const datasets = {
     papers,
     library_papers: libraryPaperDataset(library),
@@ -310,4 +310,21 @@ test('site-wide and code lists give flags, not code addresses', async () => {
   for (const row of fresh.datasets[0].items) assert.equal(row.code_urls, undefined)
   const code = await query(get, 'get_paper_code', { ids: [P.mining.id] })
   assert.deepEqual(code.papers[0].links.map(l => l.url), ['https://github.com/example/alpha'], 'one paper at a time the address is there')
+})
+
+test('a paper whose code link is only in its full text has code in every list, the same answer each time', async () => {
+  // The abstract gives no link; the full text the site read links the authors' code (12-29: LEXICON).
+  const read = new Map([[R.naacl.id, { code: { links: ['https://github.com/example/naacl'] } }]])
+  const get = fixture(Object.values(R), read)
+  const flag = rows => rows.find(p => p.id === R.naacl.id)?.has_code
+  assert.equal(flag((await query(get, 'search_papers', { q: 'NAACL readers' })).items), true)
+  assert.ok((await query(get, 'search_papers', { q: 'alpha mining', has_code: true, limit: 20 })).items.some(p => p.id === R.naacl.id), 'the has_code filter agrees')
+  assert.equal(flag((await query(get, 'whats_new', { since: '2000-01-01', datasets: ['papers'], limit: 20 })).datasets[0].items), true)
+  const research = await query(get, 'search_research', { q: 'NAACL readers', limit: 5 })
+  assert.equal(flag(research.datasets.find(g => g.dataset === 'papers').items), true)
+  assert.equal(flag((await query(get, 'discover_papers', { ...ask, venue: 'NAACL', limit: 20 })).items), true)
+  // Still flags only: no address and no study_code in a list.
+  for (const row of (await query(get, 'search_papers', { q: 'NAACL readers' })).items) { assert.equal(row.study_code, undefined); assert.equal(row.code_urls, undefined) }
+  const datasets = await query(get, 'list_datasets', {})
+  assert.equal(datasets.datasets.find(d => d.dataset === 'papers').with_code_link, 1)
 })

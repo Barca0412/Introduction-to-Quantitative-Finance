@@ -140,12 +140,13 @@ export function searchRecords(name, records, args) {
   const result = page(rows, args)
   if (near) result.relaxed = near.relaxed
   result.items = result.items.map(row => {
-    const { points, links, code_urls, terms, ...brief } = trim(name, row)
+    // study_code: the authors' code is linked in the full text the site read (papers only), so it counts as code too.
+    const { points, links, code_urls, terms, study_code, ...brief } = trim(name, row)
     if (links) {
       const link = newsLink(row, args)
       return { ...brief, title: link.title || row.title, url: link.url, provider: link.name, official: link.official, paywall: link.paywall, link_count: links.length }
     }
-    return code_urls ? { ...brief, has_code: Boolean(code_urls.length) } : brief
+    return code_urls ? { ...brief, has_code: Boolean(code_urls.length || study_code) } : brief
   })
   return result
 }

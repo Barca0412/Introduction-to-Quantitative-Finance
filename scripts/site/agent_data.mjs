@@ -54,7 +54,8 @@ export function withStudies(dataset, studies = allStudies()) {
   if (!dataset) return dataset
   return { ...dataset, records: dataset.records.map(p => {
     const entry = studyOf(studies, p.id)
-    return { ...p, has_study: Boolean(entry), ...(entry && { universes: studyUniverses(entry) }) }
+    // study_code: the full text links the authors' code where the abstract may not (12-29), so every list's has_code can say so.
+    return { ...p, has_study: Boolean(entry), ...(entry && { universes: studyUniverses(entry) }), ...(entry?.code?.links?.length && { study_code: true }) }
   }) }
 }
 const json = (...path) => (existsSync(dataFile(...path)) ? JSON.parse(readFileSync(dataFile(...path), 'utf8')) : null)

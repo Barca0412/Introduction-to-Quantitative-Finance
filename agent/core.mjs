@@ -30,7 +30,7 @@ export function paperPasses(p, args) {
     && anyOf(p.domains, args.domain) && anyOf(p.methods, args.method)
     && anyOf(p.tasks || [], args.task) && anyOf(p.markets || [], args.market)
     && (!args.paper_type || p.paper_type === args.paper_type)
-    && (args.has_code === undefined || Boolean(p.code_urls?.length) === args.has_code)
+    && (args.has_code === undefined || hasCode(p) === args.has_code)
     && contains(p.authors.join(' '), args.author) && venueMatches(p.venue?.name, args.venue)
     && ((args.year_from === undefined && args.year_to === undefined) || (Number.isInteger(p.venue?.year) && inYears(p.venue.year, args)))
     && contains((p.affiliations || []).join(' '), args.affiliation)
@@ -51,9 +51,16 @@ export function universeMatches(universes, wanted) {
     .some(w => new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (/\d$/.test(w) ? '(?!\\d)' : '')).test(have))
 }
 
+/**
+ * Whether a paper has the authors' code: a link in the abstract or arXiv comment, or one the site
+ * found in the full text (study_code on radar papers, code.links on listed conference papers).
+ * Every list says has_code by this, so one paper never shows two answers.
+ */
+export const hasCode = p => Boolean(p.code_urls?.length || p.study_code || p.code?.links?.length)
+
 /** A paper as a search result: everything but the long notes. */
-export function brief({ points, terms, affiliations, code_stated, ...paper }) {
-  return { ...paper, has_code: Boolean(paper.code_urls?.length) }
+export function brief({ points, terms, affiliations, code_stated, study_code, ...paper }) {
+  return { ...paper, has_code: hasCode({ ...paper, study_code }) }
 }
 
 /**
@@ -63,7 +70,7 @@ export function brief({ points, terms, affiliations, code_stated, ...paper }) {
  */
 export function listBrief(paper) {
   const { code_urls, universes, code, ...row } = brief(paper)
-  return { ...row, has_code: Boolean(code_urls?.length) || Boolean(code?.links?.length) }
+  return row
 }
 
 // Daily collection is younger than the oldest paper, so a plain date range would read as
@@ -293,8 +300,8 @@ export function mentions(name, data, names, { from, limit = 5 } = {}) {
     const hits = wanted.filter(n => texts[i].includes(n)).length
     return hits ? { row, hits } : null
   }).filter(Boolean).sort((a, b) => b.hits - a.hits).slice(0, limit).map(({ row }) => {
-    const { links, code_urls, summary, ...rest } = row
-    return { ...rest, ...(code_urls && { has_code: Boolean(code_urls.length) }) }
+    const { links, code_urls, summary, study_code, ...rest } = row
+    return { ...rest, ...(code_urls && { has_code: hasCode(row) }) }
   })
 }
 
@@ -325,7 +332,7 @@ export function topicList(data, digest, tx) {
 
 /** A paper as a line of a digest. */
 export const paperLine = p => ({ id: p.id, title: p.title, date: p.date, summary: p.summary, status: p.status, venue: p.venue?.name || null,
-  has_code: Boolean(p.code_urls?.length), radar_url: p.radar_url })
+  has_code: hasCode(p), radar_url: p.radar_url })
 
 /**
  * One direction: size and weekly trend, frequent keywords, institutions and
@@ -340,7 +347,7 @@ export function topicDigest(data, { digest, tx, reports, meetings, today = new D
   const byId = once(data, 'byId', () => new Map(data.records.map(p => [p.id, p])))
   const names = [topic?.zh, topic?.en, ...(topic?.keywords || []).slice(0, 6).flatMap(k => [k.name, k.name_en])].filter(Boolean)
     .flatMap(n => n.split(/[（(、,，&与和]/)).map(n => n.replace(/[）)]/g, '').trim()).filter(n => n.length > 1)
-  const withCode = rows.filter(p => p.code_urls?.length)
+  const withCode = rows.filter(hasCode)
   return {
     topic: { id, kind: topic?.kind, zh: topic?.zh, en: topic?.en, page: topicPage(id) },
     papers: rows.length,
