@@ -26,6 +26,9 @@ from . import collect
 INDEX_URL = "https://quant.hfthnu.com/files/journals/index.json"
 FILES_FILE = collect.DATA_DIR / "files.json"
 BY_TITLE = ("erj", "kjyj")
+# Files the journal's own site shows on the wrong paper's page: file path -> url of the paper it belongs to.
+# 金融研究 2025 no. 8: the appendix of 《我国量化私募基金的业绩和系统性尾部风险》 is on the page of the paper before it.
+MISFILED = {"jryj/2025-08/1517-appendix.pdf": "http://www.jryj.org.cn/CN/abstract/abstract1518.shtml"}
 # What the journals call a file -> what the page calls it (resources.jpFile_*).
 KINDS = ("replication", "attachment", "supplement", "appendix", "digest")
 
@@ -47,6 +50,12 @@ def _by_title(paper: Dict[str, Any], labels: List[str], items: List[Dict[str, An
     return same[0] if len(same) == 1 else None
 
 
+def _shown(e: Dict[str, Any]) -> Dict[str, Any]:
+    return {"kind": e["kind"] if e["kind"] in KINDS else "attachment", "ext": e["path"].rsplit(".", 1)[-1], "size": e["size"],
+            "path": e["path"], **({"broken": True} if e.get("bad_zip") else {}),
+            **{k: e[k] for k in ("entries", "has") if e.get(k)}}
+
+
 def match(index: Dict[str, Any], items: List[Dict[str, Any]]) -> Dict[str, Any]:
     """{ files: paper id -> [file], alone: [papers of the list not found among items] }"""
     by_url = {it["url"]: it["id"] for it in items if it.get("url") and not it.get("link")}  # "link": not the paper's own page
@@ -55,8 +64,12 @@ def match(index: Dict[str, Any], items: List[Dict[str, Any]]) -> Dict[str, Any]:
         if it["src"] in BY_TITLE and it.get("cite"):
             by_issue.setdefault((it["src"], it["cite"]["year"], it["cite"]["issue"]), []).append(it)
     listed: Dict[str, List[Dict[str, Any]]] = {}
+    moved: List[tuple] = []
     for entry in index.get("files", {}).values():
-        listed.setdefault(entry["paper"], []).append(entry)
+        if entry["path"] in MISFILED:
+            moved.append((by_url.get(MISFILED[entry["path"]]), entry))
+        else:
+            listed.setdefault(entry["paper"], []).append(entry)
     out: Dict[str, List[Dict[str, Any]]] = {}
     alone = []
     for key, entries in listed.items():
@@ -67,10 +80,10 @@ def match(index: Dict[str, Any], items: List[Dict[str, Any]]) -> Dict[str, Any]:
         if not found:
             alone.append({k: paper.get(k) for k in ("journal", "year", "issue", "title")})
             continue
-        files = [{"kind": e["kind"] if e["kind"] in KINDS else "attachment", "ext": e["path"].rsplit(".", 1)[-1], "size": e["size"],
-                  "path": e["path"], **({"broken": True} if e.get("bad_zip") else {}),
-                  **{k: e[k] for k in ("entries", "has") if e.get(k)}} for e in entries]
-        out.setdefault(found, []).extend(files)
+        out.setdefault(found, []).extend(map(_shown, entries))
+    for found, entry in moved:
+        if found:
+            out.setdefault(found, []).append(_shown(entry))
     for files in out.values():
         files.sort(key=lambda f: (KINDS.index(f["kind"]), f["path"]))
     return {"files": out, "alone": alone}
