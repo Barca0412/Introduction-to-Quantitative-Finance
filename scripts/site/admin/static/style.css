@@ -210,6 +210,9 @@ table.tree tr.sec td { font-weight: 600; }
 table.tree tr.sub td:first-child { padding-left: 26px; color: var(--ink-2); }
 table.tree tr.sub td { padding-top: 6px; padding-bottom: 6px; }
 table.tree tr.zero td { color: var(--muted); }
+th.sort { cursor: pointer; user-select: none; }
+th.sort:hover { color: var(--ink); }
+.bad-n { color: var(--bad); font-weight: 500; }
 
 /* 阅读 tab: one reader's openings of PDFs, page by page */
 .trail { margin: 10px 0 0 2px; padding: 12px; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
@@ -226,3 +229,8 @@ table.tree tr.zero td { color: var(--muted); }
 .trail-section { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 4px 16px; padding-top: 8px; border-top: 1px solid var(--line); }
 .trail-section .name { display: flex; flex-direction: column; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .trail-section { grid-template-columns: minmax(0, 1fr); } }
+/* 读者表格里「看过的页面」（12-30） */
+details.trail, .card details.trail { border: 0; background: none; padding: 0; margin: 0; border-radius: 0; }
+.card details.trail > summary { margin: 0; font-weight: 400; cursor: pointer; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+details.trail ul { margin: 6px 0 0; padding: 0; list-style: none; max-height: 240px; overflow: auto; min-width: 260px; }
+details.trail li { font-size: 12px; line-height: 1.6; }

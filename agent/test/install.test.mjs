@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync,
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { sources, DEPLOY } from '../deploy/pack.mjs'
+import { sources, DEPLOY, ENTRIES } from '../deploy/pack.mjs'
 import { writeSnapshot } from '../../scripts/site/public_data.mjs'
 import { datasets, EXTRAS } from './fixture.mjs'
 
@@ -54,7 +54,7 @@ exit 0
   /** A copy of the package as it would be unpacked on the server. */
   const unpack = (release, change = () => {}) => {
     const top = at('home', release)
-    for (const file of [...sources(['agent/server.mjs', 'agent/usage.mjs']), 'agent/package.json', ...DEPLOY]) { mkdirSync(dirname(join(top, file)), { recursive: true }); cpSync(join(repo, file), join(top, file)) }
+    for (const file of [...sources(ENTRIES), 'agent/package.json', ...DEPLOY]) { mkdirSync(dirname(join(top, file)), { recursive: true }); cpSync(join(repo, file), join(top, file)) }
     symlinkSync(join(repo, 'agent/node_modules'), join(top, 'agent/node_modules'))
     writeFileSync(join(top, 'RELEASE'), release + '\n')
     change(top)

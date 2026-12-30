@@ -1,17 +1,34 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from './i18n/index.js'
+import { accountMode } from './auth.js'
 
 // 首页和订阅框共用一个数字和一个定时器。只读服务端合计，重复提交时不在本地加一。
 const MAIN = 'https://quant.hfthnu.com/site-stats.json'
 const STALE_MS = 10 * 60 * 1000
 const stats = ref(null)
+// 注册账号数由账号服务报（/account/api/count），十分钟取一次；取不到就只显示订阅数。
+const accounts = ref(null)
+let accountsAt = 0
 let readers = 0
 let timer
 let request
 
+async function loadAccounts() {
+  if (accountMode !== 'live' || Date.now() - accountsAt < STALE_MS) return
+  accountsAt = Date.now()
+  try {
+    const res = await fetch(withBase('/account/api/count'), { signal: AbortSignal.timeout(8000) })
+    const n = res.ok ? (await res.json())?.accounts : null
+    accounts.value = Number.isSafeInteger(n) && n >= 0 ? n : null
+  } catch {
+    accounts.value = null
+  }
+}
+
 async function load() {
   if (!readers || document.hidden) return
+  loadAccounts()
   if (request) return
   const current = new AbortController()
   request = current
@@ -51,8 +68,11 @@ export function useLiveStats(enabled = () => true) {
     }, { immediate: true })
   })
   const subscriberCount = computed(() => {
+    // 注册数和订阅数直接相加（12-29 定，不按邮箱去重）。没有账号服务的站点只有订阅数，文案也照旧。
     const n = stats.value?.total?.subscribers
-    return Number.isSafeInteger(n) && n >= 0 ? t('subscribe.count', { n: fmt.number(n) }) : ''
+    if (!Number.isSafeInteger(n) || n < 0) return ''
+    if (accounts.value === null) return t('subscribe.count', { n: fmt.number(n) })
+    return t('subscribe.readers', { n: fmt.number(n + accounts.value) })
   })
   return { stats, subscriberCount }
 }

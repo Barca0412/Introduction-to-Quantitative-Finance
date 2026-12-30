@@ -23,15 +23,15 @@ Each lecture is a small, self-contained project: it starts with the theory and d
 
 <div class="index-rest prose">
 
-## How to use these lectures
+## How to Use These Lectures
 
 - **If you are just starting**: first read the [multi-factor research framework](/en/resources/method-framework) in the research methods, to see the steps that make up a quant study, then work through the lectures in order.
 - **If you already write Python**: pick any lecture that interests you and build it yourself, following the step-by-step notes and the example prompts.
 - **If you want the latest research**: the "further reading" section at the end of each lecture links to related reports, papers and the [Paper Radar](/en/arxiv/).
 
-## Open to everyone, open to collaboration
+## Open to Everyone, Open to Collaboration
 
-All lectures and code are public. You can use them to study on your own, or in a class, a reading group or a student club. Each lecture states its license at the top.
+Sign in by email to read the full lectures for free. You can use them to study on your own, or in a class, a reading group or a student club. Each lecture states its license at the top.
 
 We’d also welcome help improving these tutorials:
 

@@ -4,11 +4,16 @@
 // else the earliest report we collected), the other reports by time, related stories and
 // papers, and the stories before and after it in the same week. Complete without JavaScript.
 // A merged-away id gets a forwarding page instead (newsRedirect; config.ts adds the redirect).
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import BackLink from '../BackLink.vue'
 import { newsShortDay } from './newsText.mjs'
 import './news.css'
+import { auth, loadAuth, signedIn } from '../../auth.js'
+import LoginCut from '../auth/LoginCut.vue'
+import { beforeElement } from '../auth/cut.mjs'
+import SaveReading from '../auth/SaveReading.vue'
 
 const { params } = useData()
 const { t, link, code, fmt } = useI18n()
@@ -20,11 +25,17 @@ const official = computed(() => item.value?.origin.type === 'official')
 // '12-16 03:23' (Beijing time); a report whose source gave no time shows its day only.
 const shortTime = (time) => (time ? time.slice(5) : '')
 const langName = (lang) => (lang === code.value ? '' : t(lang === 'zh' ? 'news.itemLangZh' : 'news.itemLangEn'))
+// 登录墙（用户 12-28 定）：正文照常渲染（网页源码里也有），没登录时从原始报道那一栏起渐渐盖毛玻璃，
+// 不再一进页面就弹对话框。被盖的正文带 iqf-locked，结构化标记和 AI 截断版都按它来。
+const root = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
+const cutAt = () => beforeElement(root.value, root.value?.querySelector('.nwi-grid'))
+onMounted(loadAuth)
 </script>
 
 <template>
-  <div v-if="item" class="page news nwi">
-    <nav class="nw-crumbs" :aria-label="t('site.crumbsLabel')"><a :href="link('/news/')">{{ t('news.crumb') }}</a><span aria-hidden="true"> / </span><a :href="link(`/news/${item.week}/`)">{{ item.weekName }}</a></nav>
+  <div v-if="item" ref="root" class="page news nwi">
+    <BackLink :to="link(`/news/${item.week}/`)" />
 
     <header class="nwi-head" :data-kind="item.kind">
       <p class="nw-story-kind"><i aria-hidden="true"></i><span>{{ item.kindName }}</span><span class="nw-story-date">{{ fmt.date(item.day) }}</span></p>
@@ -35,9 +46,11 @@ const langName = (lang) => (lang === code.value ? '' : t(lang === 'zh' ? 'news.i
         <span v-if="item.domains.length">{{ t('news.itemDomains') }}{{ item.domains.join(sep) }}</span>
         <span>{{ t('news.itemIn') }} <a :href="link(`/news/${item.week}/`)">{{ t('news.itemInWeek', { week: item.weekName }) }}</a></span>
       </p>
+      <SaveReading :title="item.text" />
     </header>
 
-    <div class="nwi-grid">
+    <LoginCut :target="root" :cut="cutAt" :title="t('auth.read_news')" :lead="t('auth.prompt_news')" />
+    <div class="nwi-grid iqf-locked" :inert="locked || undefined">
       <div class="nwi-main">
         <section class="nwi-origin" aria-labelledby="nwi-o">
           <h2 id="nwi-o" class="nwi-label">{{ official ? t('news.itemOrigin') : t('news.itemEarliest') }}</h2>

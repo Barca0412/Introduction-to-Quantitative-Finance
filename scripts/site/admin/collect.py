@@ -72,6 +72,10 @@ DEFAULTS: Dict[str, str] = {
     "AGENT_REPORT": "",  # e.g. /var/lib/finpaperradar/report/30d.json, exported by the admin (README)
     "AGENT_GAPS": "",  # e.g. /var/lib/finpaperradar/report/gaps.json, from agent/gaps.mjs (README); optional
     "AGENT_HEALTH": "http://127.0.0.1:8732/healthz",
+    # the account service (agent/account.mjs, on the login server in Singapore) answers how many accounts
+    # there are, publicly, through the site's nginx; it caches the number for 10 minutes itself
+    "ACCOUNT_COUNT": "https://quant.hfthnu.com/account/api/count",
+    "ACCOUNT_EVERY_MINUTES": "10",
     "GITHUB_REPO": "Barca0412/Introduction-to-Quantitative-Finance",
     "GITHUB_EVERY_MINUTES": "30",
     "CERT_HOSTS": "quant.hfthnu.com,analysis.hfthnu.com",
@@ -210,7 +214,9 @@ SITE_SECTIONS: List[Tuple[str, List[str]]] = [
     ("全景图", ["全景图"]),
     ("开源与数据", ["开源与数据总览", "开源项目", "复现代码页", "教程与方法笔记"]),
     ("Agent 接入", ["Agent 接入页"]),
-    ("订阅、关于与联系", ["订阅页面", "关于", "投稿与联系", "更新日志"]),
+    # the sign-in (12-29) put the reader's personal page behind the header's account button; the
+    # privacy policy and terms of use came with it, linked from the sign-in form and the footer
+    ("账号、订阅与关于", ["个人主页", "订阅页面", "关于", "投稿与联系", "更新日志", "隐私政策与用户协议"]),
     ("其他页面", ["其他页面"]),
 ]
 TOP_OF: Dict[str, str] = {sub: top for top, subs in SITE_SECTIONS for sub in subs}
@@ -268,6 +274,9 @@ SECTIONS: List[Tuple[str, str]] = [
     ("/about", "关于"),
     ("/contact", "投稿与联系"),
     ("/changelog", "更新日志"),
+    ("/account", "个人主页"),                # the signed-in reader's page: /account/ (sections as ?tab=…)
+    ("/privacy", "隐私政策与用户协议"),
+    ("/terms", "隐私政策与用户协议"),
 ]
 # Old addresses whose whole page moved to another part than their prefix says (exact matches, checked
 # first): /resources/ and /wiki/ were the open-source list before it joined the library (routes.mjs).
@@ -521,6 +530,12 @@ WHERE s.session_id IN (SELECT DISTINCT e.session_id FROM website_event e JOIN se
         "event_data": f"""SELECT d.website_event_id AS event_id, d.data_key, coalesce(d.string_value, d.number_value::text, '') AS value
 FROM event_data d JOIN website_event e ON e.event_id = d.website_event_id JOIN session s ON s.session_id = e.session_id
 WHERE {people};""",
+        # signed-in readers (12-30): the site calls umami.identify(account id), which Umami keeps as the session's
+        # distinct_id. Asked on its own, so an Umami without that column only loses the accounts' trails.
+        "identities": f"""SELECT s.session_id, s.distinct_id
+FROM session s
+WHERE s.distinct_id IS NOT NULL AND s.distinct_id <> ''
+  AND s.session_id IN (SELECT DISTINCT e.session_id FROM website_event e JOIN session s ON s.session_id = e.session_id WHERE {people});""",
         "totals": f"""SELECT count(*) AS visitors,
   to_char(min(s.created_at) AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS since
 FROM session s WHERE s.website_id = '{wid}' AND NOT ({EXA_PATTERN});""",
@@ -539,7 +554,7 @@ WHERE e.website_id = '{wid}' AND e.created_at > now() - interval '30 minutes' AN
 ORDER BY e.created_at;"""
 
 
-PERIODS = (7, 30, 90)
+PERIODS = (1, 7, 30, 90)  # days; 1 = today (Beijing), the dashboard's 今天
 
 
 # ---------------------------------------------------------------- real visitors
@@ -585,6 +600,30 @@ def real_visitors(events_rows: List[Dict], session_rows: List[Dict]) -> Tuple[se
     kept = everyone - bots - short
     return kept, {"all": len(everyone), "automated": len(everyone & bots), "short": len(short), "kept": len(kept),
                   "min_seconds": REAL_MIN_SECONDS, "setups": [label for label, _rule in AUTOMATED_SETUPS]}
+
+
+TRAIL_PAGES = 30
+
+
+def account_trails(events_rows: List[Dict], identities: List[Dict], now: datetime) -> Dict[str, Any]:
+    """Pages each signed-in account read (12-30), keyed by the account id the site gave Umami; never an address.
+    The admin page puts the id next to the reader it fetched from the account service."""
+    who = {r["session_id"]: r["distinct_id"] for r in identities if r.get("distinct_id")}
+    by_id: Dict[str, List[Dict]] = defaultdict(list)
+    for e in events_rows:
+        account = who.get(e["session_id"])
+        if account and str(e.get("event_type") or "1") == "1":
+            t = parse_time(e.get("ts"))
+            if t:
+                by_id[account].append({"t": t, "path": clean_path(e["url_path"]), "title": e.get("page_title") or ""})
+    week = now - timedelta(days=7)
+    out = {}
+    for account, pages in by_id.items():
+        pages.sort(key=lambda p: p["t"])
+        out[account] = {"pageviews": len(pages), "days": len({bj_day(p["t"]) for p in pages}), "last": iso(pages[-1]["t"]),
+                        "pages": [{"t": iso(p["t"]), "path": p["path"], "title": p["title"]} for p in reversed(pages[-TRAIL_PAGES:])]}
+    return {"accounts": out, "active_7d": sum(1 for v in out.values() if parse_time(v["last"]) >= week),
+            "tied": bool(identities)}
 
 
 def analyse_real(events_rows: List[Dict], session_rows: List[Dict], data_rows: List[Dict],
@@ -947,6 +986,28 @@ def _retention(events: List[Dict], today: date) -> Dict[str, Any]:
             "note": "Umami 的访客编号每月换一次，所以跨月回来的人会被算成新访客，回访比例偏低。"}
 
 
+def _hourly(events: List[Dict], now: datetime) -> List[Dict[str, Any]]:
+    """Today by the Beijing hour, up to the current one, with yesterday's same hour beside it."""
+    bj_now = now.astimezone(BEIJING)
+    today = bj_now.date().isoformat()
+    yesterday = (bj_now.date() - timedelta(days=1)).isoformat()
+    people: Dict[Tuple[str, int], set] = defaultdict(set)
+    visits: Dict[Tuple[str, int], set] = defaultdict(set)
+    views: Counter = Counter()
+    for e in events:
+        if e["_day"] not in (today, yesterday):
+            continue
+        key = (e["_day"], e["_t"].astimezone(BEIJING).hour)
+        people[key].add(e["session_id"])
+        visits[key].add(e["visit_id"])
+        if e["event_type"] == "1":
+            views[key] += 1
+    return [{"hour": hr, "visitors": len(people[(today, hr)]), "visits": len(visits[(today, hr)]),
+             "pageviews": views[(today, hr)], "y_visitors": len(people[(yesterday, hr)]),
+             "y_visits": len(visits[(yesterday, hr)]), "y_pageviews": views[(yesterday, hr)]}
+            for hr in range(bj_now.hour + 1)]
+
+
 def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: List[Dict],
                   now: datetime, days: int = 90) -> Dict[str, Any]:
     today = now.astimezone(BEIJING).date()
@@ -979,6 +1040,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             per_day_pv[e["_day"]] += 1
     daily = [{"day": d, "visitors": len(per_day_v[d]), "visits": len(per_day_visits[d]), "pageviews": per_day_pv[d]}
              for d in series_days]
+    hourly = _hourly(events, now)
 
     # ----- cards: today, 7 and 30 days, each with the period before
     def window(start_day: date, end_day: date) -> List[Dict]:
@@ -989,6 +1051,8 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
     for key, n in (("today", 1), ("7d", 7), ("30d", 30)):
         cur = window(today - timedelta(days=n - 1), today)
         prev = window(today - timedelta(days=2 * n - 1), today - timedelta(days=n))
+        if n == 1:  # today so far against yesterday up to the same time, not all of yesterday
+            prev = [e for e in prev if e["_t"] <= now - timedelta(days=1)]
         cards[key] = {"now": _period_stats(cur, visits), "before": _period_stats(prev, visits) if 2 * n <= days else None}
 
     # ----- tables for 7, 30 and 90 days
@@ -1088,6 +1152,23 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 if value != "":
                     props[f"{e['event_name']}|{key}"][value] += 1
         events_table = [{"name": k, "n": v, "visitors": len(ev_people[k])} for k, v in top(ev_counts, 60)]
+        # what readers typed into the site's search boxes (12-30), by part of the site; results 0 = found nothing
+        search_by: Dict[str, Dict[str, Any]] = {}
+        for e in custom:
+            if e["event_name"] != "search":
+                continue
+            d = dict(data_by_event.get(e["event_id"], []))
+            q = re.sub(r"\s+", " ", d.get("q", "")).strip().lower()
+            if not q:
+                continue
+            slot = search_by.setdefault(d.get("area") or "其他", {"n": 0, "people": set(), "top": Counter(), "empty": Counter()})
+            slot["n"] += 1
+            slot["people"].add(e["session_id"])
+            slot["top"][q] += 1
+            if d.get("results") == "0":
+                slot["empty"][q] += 1
+        searches = {area: {"n": v["n"], "visitors": len(v["people"]), "top": top(v["top"], 20), "empty": top(v["empty"], 20)}
+                    for area, v in sorted(search_by.items(), key=lambda kv: -kv[1]["n"])}
         # the site sends read-50 and read-90, and only on lecture and knowledge-base pages (analytics.js, DEPTHS)
         depth = {k: ev_counts.get(f"read-{k}", 0) for k in (50, 90)}
 
@@ -1113,6 +1194,19 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
                 ("提交邮箱", lambda e, en=en: e.get("event_name") == "subscribe-submit" and _on_english(e) == en),
                 ("在页面上看到已确认", lambda e, en=en: e.get("event_name") == "subscribe-confirmed-live" and _on_english(e) == en),
             ])} for site, en in (("中文站", False), ("英文站", True))),
+            # the site's own sign-in (auth.js, 12-30): a new reader from the form to the end of the two onboarding pages
+            {"name": "网站注册", "steps": _funnel(by_session, [
+                ("看到登录框", lambda e: e.get("event_name") in ("login-shown", "login-wall")),
+                ("发出验证码", lambda e: e.get("event_name") == "login-code"),
+                ("验证码通过（新读者）", lambda e: e.get("event_name") == "login-verified"
+                 and ("who", "new") in data_by_event.get(e["event_id"], [])),
+                ("建好账号", lambda e: e.get("event_name") == "signup-done"),
+                ("填完引导", lambda e: e.get("event_name") == "onboarding-done"),
+            ])},
+            {"name": "需求表单", "steps": _funnel(by_session, [
+                ("打开表单", lambda e: e.get("event_name") == "request-open"),
+                ("提交成功", lambda e: e.get("event_name") == "request-sent"),
+            ])},
             {"name": "卖方投研报告", "steps": _funnel(by_session, [
                 ("首页", lambda e: _is_page(e, "首页")),
                 ("卖方投研报告", lambda e: _is_page(e, "卖方投研报告")),
@@ -1180,6 +1274,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
             "regions": top(_per_visitor(lambda s: region_name(s.get("region")), sids, sessions), 30),
             "cities": top(_per_visitor(lambda s: s.get("city") or "未知", sids, sessions), 30),
             "events": events_table,
+            "searches": searches,
             "event_props": {k: top(v, 15) for k, v in props.items()},
             "read_depth": depth,
             "reading": reading_stats(custom, data_by_event, titles),
@@ -1213,7 +1308,7 @@ def analyse_umami(events_rows: List[Dict], session_rows: List[Dict], data_rows: 
     all_titles = {clean_path(e["url_path"]): SITE_SUFFIX.sub("", e["page_title"])
                   for e in events if e["event_type"] == "1" and e.get("page_title")}
     trails = reader_trails([e for e in events if e["event_type"] != "1"], data_by_event, sessions, all_titles)
-    return {"daily": daily, "cards": cards, "tables": tables, "retention": _retention(events, today),
+    return {"daily": daily, "hourly": hourly, "cards": cards, "tables": tables, "retention": _retention(events, today),
             "recent_visits": recent, "reader_trails": trails, "events_in_window": len(events), "days": days}
 
 
@@ -1277,22 +1372,42 @@ def classify_crawler(ua: str) -> Optional[Tuple[str, str, str]]:
     return None
 
 
-def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: date) -> int:
-    """Adds AI and search-engine page requests of new log lines to per-day counts in `state`."""
+def bj_hour(dt: datetime) -> str:
+    """'2026-12-29 09': the Beijing hour, the key of the hourly AI counts."""
+    return dt.astimezone(BEIJING).strftime("%Y-%m-%d %H")
+
+
+def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: date, *,
+                    days: bool = True, seen: Optional[List[datetime]] = None) -> int:
+    """Adds AI and search-engine page requests of new log lines to per-day and per-hour counts in `state`.
+
+    The hours (state["ai_hours"], Beijing "YYYY-MM-DD HH" -> crawler / user / search) are kept for today
+    and yesterday only. days=False counts the hours alone (used once, to fill in today's earlier hours from
+    lines the day counts already have). `seen` collects the time of the first line counted.
+    """
     ai = state.setdefault("ai_days", {})          # day -> {name: n}
     ai_user = state.setdefault("ai_user_days", {})  # day -> n
     se = state.setdefault("search_days", {})      # day -> {name: n}
     kinds = state.setdefault("ai_kinds", {})
+    hours = state.setdefault("ai_hours", {})
+    first: Optional[datetime] = None
     n = 0
     for line in lines:
         parsed = ss.parse_line(line)
         if not parsed:
             continue
         when, _ip, _path, ua = parsed
+        if first is None or when < first:
+            first = when
         hit = classify_crawler(ua)
         if not hit:
             continue
         group, name, kind = hit
+        hr = hours.setdefault(bj_hour(when), {"crawler": 0, "user": 0, "search": 0})
+        hr["search" if group != "ai" else "user" if kind == "user" else "crawler"] += 1
+        n += 1
+        if not days:
+            continue
         d = bj_day(when)
         if group == "ai":
             ai.setdefault(d, {})
@@ -1303,11 +1418,15 @@ def count_log_lines(state: Dict, lines: Iterable[str], keep_days: int, today: da
         else:
             se.setdefault(d, {})
             se[d][name] = se[d].get(name, 0) + 1
-        n += 1
+    if seen is not None and first is not None:
+        seen.append(first)
     oldest = (today - timedelta(days=keep_days)).isoformat()
     for table in (ai, ai_user, se):
         for d in [d for d in table if d < oldest]:
             del table[d]
+    yesterday = (today - timedelta(days=1)).isoformat()
+    for k in [k for k in hours if k[:10] < yesterday]:
+        del hours[k]
     return n
 
 
@@ -1327,25 +1446,58 @@ def read_log_file(path: Path) -> List[str]:
         return fh.read().decode("utf-8", "replace").splitlines(keepends=True)
 
 
+def logged_before(log: Path, cursor: Dict) -> List[List[str]]:
+    """The lines the day counts already have that the newest logs still hold: all of access.log.1, then
+    the file the cursor points into up to the cursor. [] if that file is gone."""
+    inode, offset = cursor.get("inode"), int(cursor.get("offset") or 0)
+    out: List[List[str]] = []
+    for p in (Path(str(log) + ".1"), log):
+        try:
+            st = p.stat()
+        except FileNotFoundError:
+            continue
+        with open(p, "rb") as fh:
+            data = fh.read(offset) if st.st_ino == inode else fh.read()
+        out.append(data.decode("utf-8", "replace").splitlines(keepends=True))
+        if st.st_ino == inode:
+            return out
+    return []
+
+
+def _hour_after(dt: datetime) -> str:
+    """The first whole Beijing hour from `dt` on: an hour that starts before the oldest log line is partial."""
+    bj = dt.astimezone(BEIJING)
+    start = bj.replace(minute=0, second=0, microsecond=0)
+    return bj_hour(start if start == bj else start + timedelta(hours=1))
+
+
 def update_crawlers(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
     log = Path(cfg["NGINX_LOG"])
     keep = int(cfg["KEEP_DAYS"])
     today = now.astimezone(BEIJING).date()
     first_run = "log_cursor" not in state
+    # the first run of the version that counts by the hour: fill in today's and yesterday's hours from the logs
+    new_hours = "ai_hours" not in state
+    seen: Optional[List[datetime]] = [] if new_hours else None
     if first_run:  # count what the rotated logs still hold
         for old in rotated_logs(log):
-            count_log_lines(state, read_log_file(old), keep, today)
+            count_log_lines(state, read_log_file(old), keep, today, seen=seen)
+    elif new_hours:
+        for old_lines in logged_before(log, state["log_cursor"]):
+            count_log_lines(state, old_lines, keep, today, days=False, seen=seen)
     lines, state["log_cursor"] = ss.read_new_lines(log, state.get("log_cursor", {}))
-    count_log_lines(state, lines, keep, today)
+    count_log_lines(state, lines, keep, today, seen=seen)
     if first_run:
-        seen = list(state.get("ai_days", {})) + list(state.get("search_days", {}))
-        state["log_backfilled_from"] = min(seen) if seen else today.isoformat()
+        days_seen = list(state.get("ai_days", {})) + list(state.get("search_days", {}))
+        state["log_backfilled_from"] = min(days_seen) if days_seen else today.isoformat()
+    if new_hours:
+        state["ai_hours_since"] = _hour_after(min(seen)) if seen else bj_hour(now)
     if not log.exists():
         raise FileNotFoundError(str(log))
-    return ai_section(state, today)
+    return ai_section(state, today, now)
 
 
-def ai_section(state: Dict, today: date) -> Dict[str, Any]:
+def ai_section(state: Dict, today: date, now: Optional[datetime] = None) -> Dict[str, Any]:
     ai = state.get("ai_days", {})
     se = state.get("search_days", {})
     kinds = state.get("ai_kinds", {})
@@ -1381,9 +1533,45 @@ def ai_section(state: Dict, today: date) -> Dict[str, Any]:
                 "user": sum(v for k, v in ai.get(d, {}).items() if kinds.get(k) == "user"),
                 "search": sum(se.get(d, {}).values())}
 
+    # today by the hour, up to the current one, with yesterday's same hour beside it
+    hours = state.get("ai_hours", {})
+    hours_since = state.get("ai_hours_since")
+    last = now.astimezone(BEIJING).hour if now else 23
+    yesterday = (today - timedelta(days=1)).isoformat()
+
+    def hour_counts(day: str, hr: int) -> Dict[str, Optional[int]]:
+        key = f"{day} {hr:02d}"
+        if not hours_since or key < hours_since:  # before hours were counted: unknown, not zero
+            return {"crawler": None, "user": None, "search": None}
+        c = hours.get(key, {})
+        return {k: c.get(k, 0) for k in ("crawler", "user", "search")}
+
+    hourly = []
+    for hr in range(last + 1):
+        row: Dict[str, Any] = {"hour": hr, **hour_counts(today.isoformat(), hr)}
+        row.update({"y_" + k: v for k, v in hour_counts(yesterday, hr).items()})
+        hourly.append(row)
+
+    periods = {"today": period(1), "7": period(7), "30": period(30), "90": period(90)}
+    # today so far against yesterday up to the same time, not all of yesterday: whole hours, and the share of
+    # the current hour that has gone by. Unknown when yesterday's hours were not counted from 0:00.
+    t = periods["today"]
+    t["before"] = t["before_user"] = None
+    if now and hours_since and hours_since <= f"{yesterday} 00":
+        part = now.astimezone(BEIJING).minute / 60
+        def same_time(*kinds: str) -> int:
+            c = 0.0
+            for hr in range(last + 1):
+                got = hours.get(f"{yesterday} {hr:02d}", {})
+                c += sum(got.get(k, 0) for k in kinds) * (part if hr == last else 1)
+            return round(c)
+        t["before"], t["before_user"] = same_time("crawler", "user"), same_time("user")
+    t["before_is"] = "same_time_yesterday"
     return {
         "daily": [day_row(d) for d in days],
-        "periods": {"today": period(1), "7": period(7), "30": period(30), "90": period(90)},
+        "hourly": hourly,
+        "hours_since": hours_since,
+        "periods": periods,
         "counted_since": state.get("log_backfilled_from"),
     }
 
@@ -1501,6 +1689,9 @@ def collect_subscribe(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         for r in readers:
             t = parse_time(r.get(field))
             if t and lo.isoformat() <= bj_day(t) <= hi.isoformat():
+                # today so far against yesterday up to the same time
+                if prev and n == 1 and t > now - timedelta(days=1):
+                    continue
                 out += 1
         return out
 
@@ -1656,6 +1847,14 @@ def collect_agent(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
         g = json.loads(Path(gaps).read_text(encoding="utf-8"))
         data["paper_gaps"] = {"total": g.get("total", 0), "checks": g.get("checks", 0), "reports": g.get("reports", 0),
                               "index_loaded": g.get("index_loaded", False), "period": g.get("period"), "rows": g.get("gaps", [])[:100]}
+    # signed-in accounts (newer Agent): name the institution behind each e-mail domain, the same
+    # way the subscription page does; an affiliation the user typed in wins over the guess
+    for org in data.get("orgs") or []:
+        org["name"] = school_of("x@" + org["domain"]) if "@" not in org["domain"] and not org["domain"].startswith("（") else org["domain"]
+    for row in data.get("accounts_list") or []:
+        if not row.get("affiliation") and row.get("email"):
+            guess = school_of(row["email"])
+            row["affiliation_guess"] = None if guess == "个人邮箱" or "." in guess else guess
     return data
 
 
@@ -1770,6 +1969,7 @@ def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
     attempt("subscribe_service", subscribe_health)
     attempt("confirm_failures_24h", lambda: confirm_failures(cfg))
     attempt("agent_service", agent_health)
+    attempt("accounts", lambda: update_accounts(cfg, state, now))
 
     gh_at = parse_time(state.get("github_at"))
     if not gh_at or now - gh_at >= timedelta(minutes=int(cfg["GITHUB_EVERY_MINUTES"])) or "github" not in state:
@@ -1786,6 +1986,47 @@ def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
         errors["github"] = state["github_error"]
     ops["errors"] = errors
     return ops
+
+
+# ---------------------------------------------------------------- accounts
+
+
+def update_accounts(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
+    """The number of accounts (site sign-in, 12-29), asked every ACCOUNT_EVERY_MINUTES, and the new ones
+    today and in the last 7 and 30 days. The number of each Beijing day is kept in state["accounts_days"]
+    (day -> the last count seen that day): new accounts = now minus the count at the end of the day before
+    the period, unknown (None) until the dashboard has a count from that day."""
+    today = now.astimezone(BEIJING).date()
+    days = state.setdefault("accounts_days", {})
+    last = state.get("accounts_last") or {}
+    at = parse_time(last.get("at"))
+    if not at or now - at >= timedelta(minutes=int(cfg["ACCOUNT_EVERY_MINUTES"])):
+        code, body = http_get(cfg["ACCOUNT_COUNT"], timeout=8)
+        n = None
+        if code == 200:
+            try:
+                n = int(json.loads(body)["accounts"])
+            except (ValueError, KeyError, TypeError):
+                pass
+        last = {"at": iso(now), "http": code, "accounts": n}
+        state["accounts_last"] = last
+        if n is not None:
+            days[today.isoformat()] = n
+            state.setdefault("accounts_since", today.isoformat())
+    oldest = (today - timedelta(days=int(cfg["KEEP_DAYS"]))).isoformat()
+    for d in [d for d in days if d < oldest]:
+        del days[d]
+    current = last.get("accounts")
+    if current is None and days:  # the service did not answer this time: the last count we have
+        current = days[max(days)]
+
+    def new_since(n: int) -> Optional[int]:
+        base = days.get((today - timedelta(days=n)).isoformat())
+        return None if current is None or base is None else current - base
+
+    return {"http": last.get("http"), "at": last.get("at"), "accounts": current,
+            "new": {"today": new_since(1), "7d": new_since(7), "30d": new_since(30)},
+            "since": state.get("accounts_since")}
 
 
 # ---------------------------------------------------------------- status lights
@@ -1828,6 +2069,14 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
         add("updates", "数据更新与部署", "bad", "最近一次失败：" + "、".join(w["name"] for w in failed[:3]))
     else:
         add("updates", "数据更新与部署", "ok", "最近几次都成功")
+
+    acc = ops.get("accounts")
+    if acc is None:
+        add("accounts", "登录与注册", "unknown", "查不到：" + errs.get("accounts", ""))
+    elif acc.get("http") != 200:
+        add("accounts", "登录与注册", "bad", f"账号服务没有正常回应（HTTP {acc.get('http')}），读者可能登录不了、注册不了")
+    else:
+        add("accounts", "登录与注册", "ok", f"账号服务在线；共 {acc['accounts']} 个账号")
 
     certs = ops.get("certs")
     if not certs:
@@ -1893,6 +2142,11 @@ def run(cfg: Dict[str, str], now: Optional[datetime] = None, force_umami: bool =
             rows = (run_psql(cfg, q["events"], 120), run_psql(cfg, q["sessions"]), run_psql(cfg, q["event_data"]))
             result = analyse_umami(*rows, now, int(cfg["UMAMI_DAYS"]))
             result["real"] = analyse_real(*rows, now, int(cfg["UMAMI_DAYS"]))
+            try:
+                identities = run_psql(cfg, q["identities"])
+            except Exception:
+                identities = []  # an older Umami without session.distinct_id
+            result["account_trails"] = account_trails(rows[0], identities, now)
             content = read_json(data_dir / "page-content.json", {}) or {}
             with_content(result, content)
             with_content(result["real"], content)

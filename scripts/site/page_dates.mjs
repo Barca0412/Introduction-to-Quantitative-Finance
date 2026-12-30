@@ -9,7 +9,7 @@
 //   - the deployed site publishes the fingerprints and dates as /page-dates.json;
 //   - the next build reads that file back (PAGE_DATES_PREVIOUS, downloaded by the workflow):
 //     a page whose fingerprint is unchanged keeps its date; a new or changed page gets this
-//     build's time (SITE_BUILT_AT, one time shared by both site builds).
+//     build's time (SITE_BUILT_AT, set by build_dual.mjs).
 //
 // Without a previous file (the first deployment with this, or a local build) every page gets
 // this build's time. Pages written in Markdown keep VitePress' git-based date.

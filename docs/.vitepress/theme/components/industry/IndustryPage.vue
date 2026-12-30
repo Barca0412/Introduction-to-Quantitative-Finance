@@ -6,6 +6,7 @@
 import { computed, onMounted, reactive, watch } from 'vue'
 import { ArrowRight, Check, Search } from 'lucide-vue-next'
 import { useI18n } from '../../i18n/index.js'
+import { requireLogin, gateFocus } from '../../auth.js'
 import { data } from '../../industry.data.js'
 import { sectors, tech, regions, roles, labTypes, evidence, steps, VIEWS, pages, tabName, captions, route, UI } from './industry.mjs'
 import './industry.css'
@@ -43,7 +44,9 @@ const shown = computed(() => {
 })
 const filtered = computed(() => Object.values(f).some(Boolean))
 const clear = () => Object.keys(f).forEach((k) => { f[k] = '' })
-const toggle = (key, id) => { f[key] = f[key] === id ? '' : id }
+// 12-28 用户定：筛选和搜索要登录
+const toggle = (key, id) => requireLogin('industry', () => { f[key] = f[key] === id ? '' : id })
+const pickAll = (key) => requireLogin('industry', () => { f[key] = '' })
 
 onMounted(() => {
   // 手机上切换条可以左右滑：把当前这一页滚到看得见的位置
@@ -158,11 +161,11 @@ const host = (u) => u.split('/')[2].replace(/^www\./, '')
       <div class="in-filters">
         <div v-for="g in filterRows" :key="g.key" class="in-filter">
           <span class="in-filter-name">{{ pick(filterName[g.key]) }}</span>
-          <button type="button" :aria-pressed="!f[g.key]" @click="f[g.key] = ''">{{ ui('all') }}</button>
+          <button type="button" :aria-pressed="!f[g.key]" @click="pickAll(g.key)">{{ ui('all') }}</button>
           <button v-for="x in g.items" :key="x.id" type="button" :aria-pressed="f[g.key] === x.id" @click="toggle(g.key, x.id)">{{ pick(x.label) }}<small>{{ x.n }}</small></button>
         </div>
         <div class="in-filter-foot">
-          <label class="in-search"><Search :size="16" aria-hidden="true" /><input v-model="f.q" type="search" :placeholder="ui('search')" :aria-label="ui('search')" /></label>
+          <label class="in-search"><Search :size="16" aria-hidden="true" /><input v-model="f.q" type="search" :data-results="shown.length" @focus="gateFocus('industry', $event)" :placeholder="ui('search')" :aria-label="ui('search')" /></label>
           <span class="in-count">{{ unit(shown.length, { companies: 'orgs', labs: 'teams', applications: 'apps', 'agentic-commerce': 'protocols' }[view]) }}</span>
           <button v-if="filtered" type="button" class="in-clear" @click="clear">{{ ui('clear') }}</button>
           <span class="in-checked">{{ ui('checked') }} {{ data.checked }}</span>

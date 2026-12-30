@@ -88,8 +88,8 @@ test('the English page writes the name in Latin letters and the institution in E
   assert.equal(first.journalAuthor.papers[0].title, 'The Fourth')
   assert.equal(first.journalAuthor.papers[0].original, '第四篇')
   assert.equal(first.journalAuthor.partners[0].name, '李四', 'co-authors are named as the papers name them, like the lines under the papers')
-  assert.equal(first.title, 'San Zhang (Xiamen University): papers in finance journals')
-  assert.equal(second.title, 'Si Li: papers in finance journals', 'no institution known: the name alone')
+  assert.equal(first.title, 'San Zhang (Xiamen University): Papers in Finance Journals')
+  assert.equal(second.title, 'Si Li: Papers in Finance Journals', 'no institution known: the name alone')
 })
 
 test('a paper by an author with a page carries the pages in the authors’ order; the others are left as they are', () => {

@@ -2,6 +2,7 @@
 import email
 import email.policy
 import json
+import smtplib
 from contextlib import redirect_stdout
 import sqlite3
 import io
@@ -379,6 +380,27 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.store.subscribed(), [])
 
 
+class RefusedAddressTest(FlowTest):
+    """12-30: the mail server would not take the address. The reader is told to check it (400 mail-rejected);
+    any other failure stays ours (502 mail-failed)."""
+    def test_refused_address_and_other_failures(self):
+        class Refusing(ss.Mailer):
+            def send(self, to, *args, **kwargs):
+                if to == "refused@example.com":
+                    raise smtplib.SMTPRecipientsRefused({to: (501, b"Bad address syntax")})
+                raise TimeoutError()
+        handler = ss.make_handler(self.store, Refusing(self.cfg), self.cfg, ss.RateLimiter(3, 3600), ss.Feishu(self.cfg))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.base = f"http://127.0.0.1:{server.server_address[1]}"
+        status, body, _ = self.post("/api/subscribe", {"email": "refused@example.com", "domains": ["d:trading"]})
+        self.assertEqual((status, body.get("error")), (400, "mail-rejected"))
+        status, body, _ = self.post("/api/subscribe", {"email": "slow@example.com", "domains": ["d:trading"]})
+        self.assertEqual((status, body.get("error")), (502, "mail-failed"))
+
+
 class QueueModeTest(FlowTest):
     """No mail service yet: store as pending, tell the reader, notify Feishu, mail later."""
     MODE = "queue"
@@ -462,6 +484,121 @@ class QueueModeTest(FlowTest):
         self.post("/api/subscribe/", {"email": "z@example.com"})
         self.assertEqual(ss.send_confirms(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({})), 1)
         self.assertEqual([r["email"] for r in self.store.pending_unsent()], ["z@example.com"])
+
+
+class AccountTest(unittest.TestCase):
+    """The personal page: the reader nginx names after checking the sign-in, no confirm mail."""
+    MODE = "outbox"
+    tearDown, post, outbox_mails = FlowTest.tearDown, FlowTest.post, FlowTest.outbox_mails  # FlowTest's own tests do not run twice
+
+    def setUp(self):
+        FlowTest.setUp(self)
+        self.cfg["ACCOUNT_ENDPOINT"] = "1"
+
+    def call(self, body=None, who="reader@example.com", origin=None):
+        headers = {"X-Account-Id": "user_1", "X-Account-Email": who} if who else {}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        if origin:
+            headers["Origin"] = origin
+        req = urllib.request.Request(self.base + "/api/subscribe/account", method="POST" if body is not None else "GET",
+                                     data=json.dumps(body).encode() if body is not None else None, headers=headers)
+        try:
+            with OPENER.open(req) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}")
+
+    def test_off_unless_configured_and_needs_the_headers(self):
+        self.cfg["ACCOUNT_ENDPOINT"] = "0"
+        self.assertEqual(self.call()[0], 401)
+        self.cfg["ACCOUNT_ENDPOINT"] = "1"
+        self.assertEqual(self.call(who=None)[0], 401)
+        self.assertEqual(self.call(who="not-an-address")[0], 401)
+        self.assertEqual(self.call(), (200, {"ok": True, "weekly": "none", "subscribed": False, "lang": None, "topics": [],
+                                             "launch_notify": False}))
+
+    def test_subscribing_in_the_onboarding_is_not_told_twice(self):
+        before = len(self.feishu.texts(0))
+        self.call({"subscribed": True, "page": "zh", "onboarding": True})
+        self.assertEqual(self.store.account_state("reader@example.com")["weekly"], "subscribed")
+        time.sleep(0.3)
+        self.assertEqual(len(self.feishu.texts(0)), before)
+
+    def test_pending_reader_confirms_with_one_click_and_no_mail(self):
+        self.post("/api/subscribe", {"email": "reader@example.com", "domains": ["d:trading"], "lang": "en"})
+        mails = len(self.outbox_mails())
+        code, state = self.call()
+        self.assertEqual((state["weekly"], state["lang"], state["topics"]), ("pending", "en", ["d:trading"]))
+        # Signing in changes nothing; ticking the box does.
+        code, state = self.call({"subscribed": True, "page": "zh"})
+        self.assertEqual((code, state["weekly"], state["lang"], state["topics"]), (200, "subscribed", "en", ["d:trading"]))
+        self.assertEqual(len(self.outbox_mails()), mails)
+        row = self.store.db.execute("SELECT confirm_token, confirmed_at FROM subscribers WHERE email='reader@example.com'").fetchone()
+        self.assertIsNone(row[0]); self.assertTrue(row[1])
+        self.assertIn("新订阅（个人主页）：reader@example.com（原来待确认）", self.feishu.texts(2)[-1])
+
+    def test_new_reader_subscribes_changes_and_leaves(self):
+        code, state = self.call({"subscribed": True, "topics": ["d:asset-pricing"], "language": "zh", "page": "zh"})
+        self.assertEqual((state["weekly"], state["topics"]), ("subscribed", ["d:asset-pricing"]))
+        src = self.store.db.execute("SELECT source, source_page FROM subscribers WHERE email='reader@example.com'").fetchone()
+        self.assertEqual(src, ("account", "/account/"))
+        self.assertEqual(self.call({"topics": ["d:credit-banking", "t:nope"]}), (400, {"ok": False, "error": "bad-domains"}))
+        self.assertEqual(self.call({"language": "fr"}), (400, {"ok": False, "error": "bad-language"}))
+        self.assertEqual(self.call({"topics": ["d:credit-banking"], "language": "en"})[1]["topics"], ["d:credit-banking"])
+        self.assertEqual(self.call()[1]["lang"], "en")
+        code, state = self.call({"subscribed": False})
+        self.assertEqual(state["weekly"], "unsubscribed")
+        self.assertIn("退订（个人主页）：reader@example.com", self.feishu.texts(2)[-1])
+
+    def test_files_login_sends_the_reader_on_to_the_page_of_the_file(self):
+        status, location = FlowTest.get(self, "/api/subscribe/files-login?u=/files/" + urllib.request.quote("论文") + "/A&B.pdf")
+        self.assertEqual((status, location), (303, "https://site.test/library/read?f=" + urllib.request.quote("论文", safe="") + "/A%26B.pdf"))
+        self.assertEqual(FlowTest.get(self, "/api/subscribe/files-login")[1], "https://site.test/library/")
+
+    def test_changes_without_a_row_store_nothing_and_other_sites_are_refused(self):
+        self.assertEqual(self.call({"topics": ["d:trading"]})[1]["weekly"], "none")
+        self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0], 0)
+        self.assertEqual(self.call({"subscribed": True}, origin="https://evil.example")[0], 403)
+
+
+    def test_launch_notify_is_asked_for_cancelled_and_mailed_once(self):
+        code, state = self.call({"launch_notify": True, "page": "en", "path": "/en/agent/"})
+        self.assertEqual((code, state["launch_notify"], state["weekly"]), (200, True, "none"))
+        time.sleep(0.3)
+        self.assertFalse(any("上线提醒" in t for t in self.feishu.texts(0)))  # the account service tells the feedback group
+        notes = len(self.feishu.texts(0))
+        self.assertTrue(self.call({"launch_notify": True})[1]["launch_notify"])  # twice is once
+        self.assertEqual(len(self.feishu.texts(0)), notes)
+        self.assertEqual(self.call({"launch_notify": "yes"}), (400, {"ok": False, "error": "bad-request"}))
+        self.assertEqual(self.call({"launch_notify": True}, who=None)[0], 401)
+        self.assertTrue(self.call()[1]["launch_notify"])
+        self.call({"launch_notify": True}, who="other@example.com")
+        self.assertFalse(self.call({"launch_notify": False}, who="other@example.com")[1]["launch_notify"])
+        # Listing sends nothing; sending reaches the one who still asks, in the language of the page, and only once.
+        mails = len(self.outbox_mails())
+        self.assertEqual(ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({})), 0)
+        self.assertEqual(len(self.outbox_mails()), mails)
+        self.assertEqual(ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({}), send=True), 0)
+        sent = self.outbox_mails()[mails:]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual((sent[0]["To"], sent[0]["Subject"]), ("reader@example.com", "The new Agent connection is open"))
+        self.assertIn("https://site.test/en/agent/", sent[0].get_body(("plain",)).get_content())
+        ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({}), send=True)
+        self.assertEqual(len(self.outbox_mails()), mails + 1)
+
+
+class FilePageTest(unittest.TestCase):
+    def test_a_guarded_file_leads_to_its_page_on_the_site(self):
+        q = urllib.request.quote
+        self.assertEqual(ss.file_page("/files/" + q("论文/某篇.pdf")), "/library/read?f=" + q("论文", safe="") + "/" + q("某篇.pdf", safe=""))
+        code = "/files/" + q("资料/研报复现代码/择时/策略A/src/main.py")
+        self.assertEqual(ss.file_page(code), "/library/code?d=" + "/".join(q(x, safe="") for x in ["资料", "研报复现代码", "择时", "策略A"])
+                         + "&f=" + q("src", safe="") + "/" + q("main.py", safe=""))
+        self.assertEqual(ss.file_page("/files/" + q("报告") + "/A&B.pdf"), "/library/read?f=" + q("报告", safe="") + "/A%26B.pdf")
+        for odd in ("/files/../etc/passwd", "https://evil.example/files/x.pdf", "/elsewhere.pdf", "/files/journals/jf/2026-01/a-data.zip"):
+            self.assertTrue(ss.file_page(odd).startswith("/library/"), odd)
+        self.assertNotIn("evil", ss.file_page("//evil.example/files/x.pdf"))
 
 
 class PicksTest(unittest.TestCase):

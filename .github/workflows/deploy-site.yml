@@ -58,8 +58,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # The build of both site paths took 13–28 minutes on 2026-12-28 (runner speed varies),
-    # and one run hit the old 30-minute limit while uploading. 60 leaves room to grow.
+    # Building the site twice took 13–28 minutes on 2026-12-28 and about 45 on 2026-12-29 with sign-in on
+    # (close to this limit). It is built once now; GitHub Pages gets redirect pages made from that build.
     timeout-minutes: 60
     outputs:
       source_ref: ${{ steps.source.outputs.ref }}
@@ -143,22 +143,41 @@ jobs:
           done
           rm -f .site-build/previous-page-dates.json
           echo "::warning title=Page dates::no previous page-dates.json; generated pages get this build's time as lastmod"
-      - name: Build and verify both site paths
+      # The build is five steps, so a deployment shows which part it is in and how long each took
+      # (scripts/site/build_dual.mjs; they share .site-build/build-state.json).
+      - name: "Site 1/5: prepare the data snapshot and the search model"
+        env:
+          # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run docs:build:dual -- prepare
+      - name: "Site 2/5: build every page"
         env:
           PAGE_DATES_PREVIOUS: .site-build/previous-page-dates.json
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
           BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
           BAIDU_SITE_VERIFICATION: ${{ vars.BAIDU_SITE_VERIFICATION }}
-          # Public Umami website IDs (analysis.hfthnu.com); unset = build without tracking.
+          # Public Umami website ID (analysis.hfthnu.com); unset = build without tracking.
           UMAMI_WEBSITE_ID_MAIN: ${{ vars.UMAMI_WEBSITE_ID_MAIN }}
-          UMAMI_WEBSITE_ID_PAGES: ${{ vars.UMAMI_WEBSITE_ID_PAGES }}
           # "1" once the online MCP service answers (agent/deploy/README.md); unset = its address is not shown.
           VITE_HOSTED_AGENT: ${{ vars.HOSTED_AGENT }}
+          # 网站登录：仓库变量 SITE_ACCOUNT 填 live 才打开（scripts/site/build_dual.mjs）；不填时没有登录，和登录上线前一样。
+          # GitHub Pages 只放转到主站的跳转页，不受这个开关影响。打开前账号服务要先在服务器上装好（scripts/site/account/README.md）。
+          SITE_ACCOUNT: ${{ vars.SITE_ACCOUNT }}
+          # 新版 MCP 还没开通的这段时间：SKILLS_SOON 填 1，接入页和个人主页里属于新版的部分显示「待上线」和倒计时；
+          # SKILLS_LIVE_AT 是倒计时走到的时刻（如 2027-01-05T00:00:00+08:00），不填则是这次构建后三天。
+          VITE_SKILLS_SOON: ${{ vars.SKILLS_SOON }}
+          VITE_SKILLS_LIVE_AT: ${{ vars.SKILLS_LIVE_AT }}
           # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
           GITHUB_TOKEN: ${{ github.token }}
           # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存，给 8 GB（12-25 实测一次构建峰值约 5.4 GB）
           NODE_OPTIONS: --max-old-space-size=8192
-        run: npm run docs:build:dual
+        run: npm run docs:build:dual -- build
+      - name: "Site 3/5: check the built files"
+        run: npm run docs:build:dual -- check
+      - name: "Site 4/5: check every internal link"
+        run: npm run docs:build:dual -- links
+      - name: "Site 5/5: make the GitHub Pages redirects"
+        run: npm run docs:build:dual -- redirects
       - name: Keep both builds for independent deployment and rollback
         uses: actions/upload-artifact@v4
         with:

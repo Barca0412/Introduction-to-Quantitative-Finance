@@ -99,7 +99,7 @@ html { scroll-padding-top: calc(var(--head-h) + 16px); }
 .section-bar :is(a, span) { display: inline-flex; align-items: center; flex: none; }
 /* 栏目名在左右滑时固定在最左；左边那段页边距也用底色盖住，滑过去的项不会从栏目名左边露出来 */
 .section-bar .sb-up { position: sticky; inset-inline-start: 0; z-index: 1; box-shadow: calc(-1 * var(--margin)) 0 0 var(--bg); padding-inline-end: 16px; margin-inline-end: 8px; border-inline-end: 1px solid var(--rule); background: var(--bg); color: var(--ink); font-weight: 650; font-size: 0.9375rem; }
-.section-bar .sb-g { padding-inline: 8px 4px; color: var(--muted); font-size: 0.75rem; }
+.section-bar .sb-g { padding-inline: 8px 4px; color: var(--ink); font-size: 0.9375rem; font-weight: 650; }
 .section-bar .sb-split { margin-inline-start: 10px; padding-inline-start: 18px; border-inline-start: 1px solid var(--rule); }
 .section-bar .sb-i { padding-inline: 10px; color: var(--muted); font-size: 0.9375rem; box-shadow: inset 0 -2px 0 transparent; transition: color 120ms ease-out, box-shadow 120ms ease-out; }
 .section-bar a.sb-i:hover { color: var(--ink); }
@@ -158,25 +158,28 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
 /* 放不下一行时依次收，站名最后才动（用户 12-22：站名不能先没；GitHub 只有带星数时是深色按钮，去掉星数后就是手机上那样 22px 的标志）：
    先去掉 GitHub 上的字，再去掉星数，然后收栏目间距、去掉小箭头，站名换短名，再把“一键订阅”缩成“订阅”、继续收间距，最后站名只留小圆点。
    12-23 加了“资本与产业”一栏后重新量过：中文需要的宽度依次约 1258 / 1170 / 1081 / 987 / 938 / 874 / 850 / 684px，
-   英文约 1474 / 1387 / 1298 / 1147 / 1075 / 1019 / 850 / 760px（英文最宽时也超过 --max，GitHub 上的字始终不显示）；断点比所需宽度留十几像素余量，改栏目后用逐 3px 扫描重新核对。 */
+   英文约 1474 / 1387 / 1298 / 1147 / 1075 / 1019 / 850 / 760px（英文最宽时也超过 --max，GitHub 上的字始终不显示）；断点比所需宽度留十几像素余量，改栏目后用逐 3px 扫描重新核对。
+   登录墙样稿（12-24）在订阅左边加了「登录」：各断点整体往上挪，中文和两种语言共用的加 56px，只管英文的加 62px。 */
 @media (min-width: 0px) { /* 英文页头在最宽（--max 1440px）时也放不下 GitHub 上的字，始终去掉 */ html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 8px; } html:not([lang="zh-CN"]) .site-acts { gap: 16px; } html:not([lang="zh-CN"]) .site-nav .gh-star .label { display: none; } }
-@media (max-width: 1385px) { html:not([lang="zh-CN"]) .site-nav .gh-star .count { display: none; } html:not([lang="zh-CN"]) .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } html:not([lang="zh-CN"]) .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
-@media (max-width: 1308px) { html:not([lang="zh-CN"]) .site-name .name-full { display: none; } html:not([lang="zh-CN"]) .site-name .name-short { display: inline; } }
-@media (max-width: 1262px) { .nav-item > a { padding-inline: 8px; } .site-acts { gap: 16px; } .site-nav .gh-star .label { display: none; } }
-@media (max-width: 1172px) { .site-nav .gh-star .count { display: none; } .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
-@media (max-width: 1145px) { html:not([lang="zh-CN"]) .sub-btn .sub-long { display: none; } html:not([lang="zh-CN"]) .sub-btn .sub-short { display: inline; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } }
-@media (max-width: 1083px) { .site-sep { margin-inline: 4px; } .nav-item > a { padding-inline: 6px; } .nav-item .chev { display: none; } .site-acts { gap: 14px; } }
-@media (max-width: 1083px) { html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } }
-@media (max-width: 1028px) { html:not([lang="zh-CN"]) .site-name .name-short { display: none; } }
-@media (max-width: 985px) { .site-name .name-full { display: none; } .site-name .name-short { display: inline; } }
-@media (max-width: 948px) { .sub-btn .sub-long { display: none; } .sub-btn .sub-short { display: inline; } .site-acts { gap: 12px; } .nav-item > a { padding-inline: 4px; } .site-sep { margin-inline: 2px; } }
-@media (max-width: 812px) { .site-name .name-short { display: none; } }
-@media (max-width: 882px) { .site-nav { column-gap: 10px; } .site-acts, html:not([lang="zh-CN"]) .site-acts { gap: 8px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 2px; } }
+@media (max-width: 1447px) { html:not([lang="zh-CN"]) .site-nav .gh-star .count { display: none; } html:not([lang="zh-CN"]) .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } html:not([lang="zh-CN"]) .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
+@media (max-width: 1370px) { html:not([lang="zh-CN"]) .site-name .name-full { display: none; } html:not([lang="zh-CN"]) .site-name .name-short { display: inline; } }
+@media (max-width: 1318px) { .nav-item > a { padding-inline: 8px; } .site-acts { gap: 16px; } .site-nav .gh-star .label { display: none; } }
+@media (max-width: 1228px) { .site-nav .gh-star .count { display: none; } .site-acts > .gh-star { inline-size: 22px; block-size: 22px; padding: 0; gap: 0; justify-content: center; background: none; color: var(--ink); } .site-acts > .gh-star > svg { inline-size: 22px; block-size: 22px; } }
+@media (max-width: 1207px) { html:not([lang="zh-CN"]) .sub-btn .sub-long { display: none; } html:not([lang="zh-CN"]) .sub-btn .sub-short { display: inline; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } }
+@media (max-width: 1139px) { .site-sep { margin-inline: 4px; } .nav-item > a { padding-inline: 6px; } .nav-item .chev { display: none; } .site-acts { gap: 14px; } }
+@media (max-width: 1145px) { html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 4px; } html:not([lang="zh-CN"]) .site-sep { margin-inline: 2px; } html:not([lang="zh-CN"]) .site-acts { gap: 12px; } }
+@media (max-width: 1090px) { html:not([lang="zh-CN"]) .site-name .name-short { display: none; } }
+@media (max-width: 1041px) { .site-name .name-full { display: none; } .site-name .name-short { display: inline; } }
+@media (max-width: 1004px) { .sub-btn .sub-long { display: none; } .sub-btn .sub-short { display: inline; } .site-acts { gap: 12px; } .nav-item > a { padding-inline: 4px; } .site-sep { margin-inline: 2px; } }
+@media (max-width: 900px) { .site-name .name-short { display: none; } }
+@media (max-width: 938px) { .site-nav { column-gap: 10px; } .site-acts, html:not([lang="zh-CN"]) .site-acts { gap: 8px; } html:not([lang="zh-CN"]) .nav-item > a { padding-inline: 2px; } }
+@media (min-width: 761px) and (max-width: 830px) { .site-nav { column-gap: 6px; } .site-acts, html:not([lang="zh-CN"]) .site-acts { gap: 6px; } } /* 登录墙样稿：这一段「登录」换成小图标，间距再收一点 */
+@media (min-width: 761px) and (max-width: 800px) { html:not([lang="zh-CN"]) .site-acts { gap: 4px; } html:not([lang="zh-CN"]) .site-nav { column-gap: 4px; } }
 @media (max-width: 860px) {
   :root { --margin: 20px; }
   .radar-tabs { gap: 22px; }
   .section-bar .sb-in { min-block-size: 44px; }
-  .section-bar .sb-i { padding-inline: 8px; font-size: 0.875rem; }
+  .section-bar .sb-i, .section-bar .sb-g { padding-inline: 8px; font-size: 0.875rem; }
   .radar-fresh { display: none; }
   .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-foot { margin-block-start: 96px; }
@@ -209,14 +212,26 @@ img, svg.chart, canvas, .figure, figure img, .chart-box { border-radius: var(--f
   .site-acts { margin-inline-start: auto; gap: 16px; }
   #site-header.on-home { background: var(--ink); color: var(--bg); border-block-end-color: rgba(247, 247, 247, 0.12); }
   /* 深色模式下 --ink 和 --bg 对调，这里固定成和首页封面一样的深底浅字 */
-  .dark #site-header.on-home { --ink: #07160f; --bg: #f7f7f7; }
+  .dark #site-header.on-home { --ink: #000; --bg: #f5f5f4; }
+  /* 上面这一对调只该管顶栏本身。顶栏里弹出的菜单是近黑底，颜色要换回深色模式的，否则菜单里是黑字压黑底 */
+  .dark #site-header.on-home .lang-menu > ul, .dark #site-header.on-home .hd-menu { --ink: #f5f5f4; --bg: #0b0b0c; color: var(--ink); }
   #site-header.on-home .site-name, #site-header.on-home .theme-switch { color: var(--bg); }
   #site-header.on-home .site-name i { border-color: var(--accent); }
   /* 深绿顶栏上的地球：浅色线条，不用半透明灰（看不清） */
   #site-header.on-home .site-nav .lang-switch, #site-header.on-home .site-nav .lang-switch:hover, #site-header.on-home .site-nav .lang-menu[open] > .lang-switch { color: var(--bg); }
   #site-header.on-home .gh-star, #site-header.on-home .gh-star:hover { background: none; color: var(--accent); }
 }
-/* 最窄的手机（约 320px）：英文站名较长，15px 时会把右边的图标挤到第二行，字号收一档。 */
+.site-name .name-mobile { display:none; }
+@media (max-width: 424px) {
+  html[lang^="en"] #site-header .site-name .name-mobile { display:inline }
+  html[lang^="en"] #site-header .site-name .name-short { display:none }
+}
+@media (max-width: 360px) {
+  #site-header .site-name { font-size:14px; gap:6px }
+  #site-header .site-nav { width:calc(100% - 24px); margin-inline:auto; padding-inline:0; column-gap:5px }
+  #site-header .site-acts { gap:11px }
+  #site-header .site-acts .hd-login { padding-inline:10px }
+}
 @media (max-width: 340px) { html:not([lang="zh-CN"]) .site-name { font-size: 0.875rem; gap: 6px; } }
 /* 文档页顶上那条「菜单 / 回到顶部」只在 959px 以下出现：这时「回到顶部」一律不显示；只剩它时整条不显示，
    带侧栏的页面留下「菜单」（打开侧栏导航）。用户 12-12 定：手机端整体都不要出现「回到顶部」。 */

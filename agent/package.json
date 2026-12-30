@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Read-only Agent access to the public FinPaperRadar dataset",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.mjs",
     "serve": "node server.mjs serve",
@@ -13,6 +15,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "jose": "6.3.1",
     "zod": "4.6.7"
   }
 }

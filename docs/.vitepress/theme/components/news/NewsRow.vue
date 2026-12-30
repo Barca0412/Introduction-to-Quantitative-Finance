@@ -1,7 +1,8 @@
 <script setup>
 // One news story: as a row of the list (kind | summary | sources) or as a card (本周要闻).
-// The summary links to the story's own page (/news/item/<id>/); the source names go straight to the originals.
+// Guests follow source labels to the same preview as the story headline.
 import { computed } from 'vue'
+import { signedIn,requireLogin } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
 import { newsShortDay } from './newsText.mjs'
 
@@ -21,7 +22,7 @@ const sep = computed(() => (code.value === 'zh' ? '、' : ', '))
     <p class="nw-story-text"><a v-if="e.id" :href="link(`/news/item/${e.id}/`)">{{ e.text }}</a><template v-else>{{ e.text }}</template></p>
     <p class="nw-story-src">
       <span class="nw-story-src-label">{{ t('news.sources') }}</span>
-      <template v-for="(l, i) in links" :key="l.url"><template v-if="i">{{ sep }}</template><a :href="l.url" :title="l.title" target="_blank" rel="noopener nofollow">{{ l.name }}</a><small v-if="l.official" class="nw-tag is-official">{{ t('news.official') }}</small><small v-if="l.paywall" class="nw-tag">{{ t('news.paywall') }}</small></template>
+      <template v-for="(l, i) in links" :key="l.url"><template v-if="i">{{ sep }}</template><a v-if="signedIn" :href="l.url" :title="l.title" target="_blank" rel="noopener nofollow">{{ l.name }}</a><a v-else-if="e.id" :href="link(`/news/item/${e.id}/`)">{{ l.name }}</a><button v-else type="button" @click="requireLogin('news')">{{ l.name }}</button><small v-if="l.official" class="nw-tag is-official">{{ t('news.official') }}</small><small v-if="l.paywall" class="nw-tag">{{ t('news.paywall') }}</small></template>
       <span v-if="e.sources > SHOWN" class="nw-story-more">{{ t('news.moreSources', { n: e.sources }) }}</span>
       <span v-else-if="card && e.sources > 1" class="nw-story-more">· {{ t('news.reports', { n: e.sources }) }}</span>
     </p>

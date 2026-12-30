@@ -3,8 +3,14 @@
 // institution, links, counts), the switch between all papers and the finance (or AI × finance) ones,
 // and the list, eight at first. The papers are fetched by the directory and passed in.
 import { computed, ref, watch } from 'vue'
+import ScholarLinks from './ScholarLinks.vue'
+import { auth, signedIn } from '../../auth.js'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 
+import LoginCover from '../auth/LoginCover.vue'
+
+const locked = computed(() => auth.ready && !signedIn.value)
 const props = defineProps({
   person: { type: Object, required: true },
   works: { type: Array, default: null },
@@ -35,7 +41,7 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
     <header class="sw-head">
       <div>
         <component :is="heading" class="sw-name"><span lang="en">{{ person.name }}</span><span v-if="person.zh" class="sw-zh">{{ person.zh }}</span></component>
-        <p class="sw-org" lang="en">{{ person.org }}</p>
+        <p class="sw-org">{{ orgLabel(person.org, isZh) }}</p>
         <p v-if="programs.length" class="sw-progs"><span v-for="x in programs" :key="x">{{ x }}</span></p>
       </div>
       <button type="button" class="sw-close" :aria-label="t('resources.slClosePanel')" @click="emit('close')">
@@ -44,37 +50,39 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
     </header>
     <p class="sw-links">
       <span class="sw-count">{{ t(cs ? 'resources.slCountCs' : 'resources.slCount', { nf: cs ? person.nx : person.nf, n: person.n }) }}</span>
-      <a v-if="person.home" :href="person.home" target="_blank" rel="noopener">{{ t('resources.slHome') }}</a>
-      <a v-if="person.url && person.field !== 'cs'" :href="person.url" target="_blank" rel="noopener">{{ t('resources.slProfile') }}</a>
+      <ScholarLinks :person="person" />
     </p>
 
     <p v-if="failed" class="rc-note">{{ t('resources.slWorksFailed') }} <button type="button" class="rc-more" @click="emit('retry')">↻</button></p>
     <p v-else-if="!works" class="rc-note">{{ t('resources.slWorksLoading') }}</p>
-    <template v-else>
-      <div class="rc-seg sw-filter" role="group">
-        <button type="button" :aria-pressed="!only" @click="only = false">{{ t('resources.slAllWorks') }} {{ works.length }}</button>
-        <button type="button" :aria-pressed="only" @click="only = true">{{ cs ? t('resources.slTagCross') : t('resources.slFinanceOnly') }} {{ cs ? person.nx : person.nf }}</button>
-      </div>
-      <ol class="sw-list">
-        <li v-for="w in visible" :key="w.id" class="rc-row ol-row sw-work">
-          <span class="rc-date">{{ w.d }}</span>
-          <div class="rc-body">
-            <div class="ol-tags">
-              <b>{{ t(`resources.slSrc_${w.k}`) }}</b>
-              <span v-if="w.x" class="ol-ai">{{ t('resources.slTagCross') }}</span>
-              <span v-else-if="w.f">{{ t('resources.slTagFinance') }}</span>
+    <div v-else :class="{ 'sw-lock': locked }">
+      <div class="sw-papers" :inert="locked || undefined">
+        <div class="rc-seg sw-filter" role="group">
+          <button type="button" :aria-pressed="!only" @click="only = false">{{ t('resources.slAllWorks') }} {{ works.length }}</button>
+          <button type="button" :aria-pressed="only" @click="only = true">{{ cs ? t('resources.slTagCross') : t('resources.slFinanceOnly') }} {{ cs ? person.nx : person.nf }}</button>
+        </div>
+        <ol class="sw-list">
+          <li v-for="w in visible" :key="w.id" class="rc-row ol-row sw-work">
+            <span class="rc-date">{{ w.d }}</span>
+            <div class="rc-body">
+              <div class="ol-tags">
+                <b>{{ t(`resources.slSrc_${w.k}`) }}</b>
+                <span v-if="w.x" class="ol-ai">{{ t('resources.slTagCross') }}</span>
+                <span v-else-if="w.f">{{ t('resources.slTagFinance') }}</span>
+              </div>
+              <a class="rc-title" :href="w.u" target="_blank" rel="noopener" lang="en">{{ w.t }}</a>
+              <p class="rc-meta">
+                <span lang="en">{{ authors(w.a) }}</span>
+                <a v-for="m in w.m || []" :key="m.m" class="ol-session" :href="m.u" target="_blank" rel="noopener">{{ t('resources.slMeeting') }} {{ meetingName(m.m) }}</a>
+                <a v-for="(v, i) in w.v || []" :key="i" class="ol-session" :href="v.u" target="_blank" rel="noopener">{{ t('resources.slVersion') }}</a>
+              </p>
             </div>
-            <a class="rc-title" :href="w.u" target="_blank" rel="noopener" lang="en">{{ w.t }}</a>
-            <p class="rc-meta">
-              <span lang="en">{{ authors(w.a) }}</span>
-              <a v-for="m in w.m || []" :key="m.m" class="ol-session" :href="m.u" target="_blank" rel="noopener">{{ t('resources.slMeeting') }} {{ meetingName(m.m) }}</a>
-              <a v-for="(v, i) in w.v || []" :key="i" class="ol-session" :href="v.u" target="_blank" rel="noopener">{{ t('resources.slVersion') }}</a>
-            </p>
-          </div>
-        </li>
-      </ol>
-      <button v-if="rest" type="button" class="rc-more" @click="all = true">{{ t('resources.slMoreWorks', { n: rest }) }}</button>
-    </template>
+          </li>
+        </ol>
+        <button v-if="rest" type="button" class="rc-more" @click="all = true">{{ t('resources.slMoreWorks', { n: rest }) }}</button>
+      </div>
+      <LoginCover v-if="locked" :title="t('auth.scholarTitle')" :lead="t('auth.scholarLead', { n: works.length })" />
+    </div>
   </div>
 </template>
 
@@ -90,8 +98,21 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
 .sw-close svg { inline-size: 14px; block-size: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; border-radius: 0; }
 .sw-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-block-start: 12px; font-size: 0.8125rem; }
 .sw-count { color: var(--ink); font-variant-numeric: tabular-nums; }
-.sw-links a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
-.sw-links a:hover { color: var(--ink); text-decoration-color: currentColor; }
+.sw-lock { display: grid; margin-block-start: 12px; }
+.sw-lock > * { grid-area: 1 / 1; min-inline-size: 0; }
+.sw-lock .sw-papers {
+  overflow: clip; max-block-size: 560px; user-select: none;
+  filter: blur(3.5px);
+  mask-image: linear-gradient(to bottom, transparent, #0009 40px, #0002 22%, #0001 65%, transparent),
+              linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  mask-composite: intersect;
+}
+.sw-lock :deep(.login-cover) {
+  position: relative; inset: auto; overflow: visible; overscroll-behavior-y: auto;
+  padding: 60px 0 32px; align-items: flex-start;
+  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.sw-lock :deep(.lc-card) { margin-block: 0; }
 .sw-filter { margin-block: 14px 4px; }
 .sw-work { padding-inline: 0; }
 .sw-work:hover { background: transparent; }

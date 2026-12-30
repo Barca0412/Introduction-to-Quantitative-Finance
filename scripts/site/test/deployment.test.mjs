@@ -53,6 +53,9 @@ test('server verification compares the exact public manifest', () => {
   assert.equal(siteSyncs.length, 1)
   assert.match(siteSyncs[0], / --checksum /)
   assert.match(siteSyncs[0], / --itemize-changes /)
+  // The previous build's files stay until the new ones are in place: no plain --delete on the site sync.
+  assert.match(siteSyncs[0], / --delete-delay /)
+  assert.doesNotMatch(siteSyncs[0], / --delete /)
   assert.doesNotMatch(deploy, /--dry-run/)
 })
 test('deployment verification rejects old UI even with the correct data manifest', async () => {

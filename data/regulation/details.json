@@ -1,0 +1,2590 @@
+{
+ "cac-genai-measures": {
+  "read": true,
+  "via": "https://www.cac.gov.cn/2023-07/13/c_1690898327029107.htm",
+  "scope": [
+   "利用生成式 AI 向境内公众提供文本、图片、音视频等生成服务的组织和个人；只研发、不对公众提供服务的不适用。",
+   "Organisations and individuals that use generative AI to offer text, image, audio or video generation to the public in China; those that only develop or use it without serving the public are excluded."
+  ],
+  "points": [
+   [
+    "训练数据须来源合法，不得侵犯知识产权，涉及个人信息应取得同意（第七条）。",
+    "Training data and base models must come from lawful sources, respect IP, and use personal information only with consent (Art. 7)."
+   ],
+   [
+    "数据标注须制定清晰规则，开展质量评估并抽样核验（第八条）。",
+    "Data labelling needs clear rules, quality assessment and sample checks (Art. 8)."
+   ],
+   [
+    "提供者须与用户签订服务协议，不得非法留存或向他人提供用户输入和使用记录（第九、十一条）。",
+    "Providers must sign service agreements with users and may not unlawfully keep or share user inputs and usage records (Arts. 9, 11)."
+   ],
+   [
+    "图片、视频等生成内容须按深度合成规定进行标识（第十二条）。",
+    "Generated images, videos and similar content must be labelled under the deep synthesis rules (Art. 12)."
+   ],
+   [
+    "具有舆论属性或社会动员能力的服务须做安全评估并办理算法备案（第十七条）。",
+    "Services with public-opinion or social-mobilisation capacity must pass a security assessment and file their algorithms (Art. 17)."
+   ]
+  ],
+  "finance": [
+   [
+    "办法未单独提及金融业；金融机构向公众提供生成式 AI 服务时作为提供者适用（间接影响）。",
+    "The measures do not mention finance specifically; a financial firm offering generative AI services to the public is covered as a provider (indirect effect)."
+   ]
+  ],
+  "dates": [
+   [
+    "2023-07-10",
+    "七部门签署公布",
+    "Signed and promulgated by seven agencies"
+   ],
+   [
+    "2023-08-15",
+    "施行",
+    "Takes effect"
+   ]
+  ]
+ },
+ "pboc-jrt0221": {
+  "read": true,
+  "via": "https://cfstc.pbc.gov.cn/bzgk/detail/?id=0&bzId=1912",
+  "scope": [
+   "开展 AI 算法金融应用的金融机构、算法提供商和第三方安全评估机构。",
+   "Financial institutions applying AI algorithms, algorithm vendors and third-party security assessors."
+  ],
+  "points": [
+   [
+    "从安全性、可解释性、精准性和性能四方面评价 AI 算法，并区分资金类与非资金类场景。",
+    "AI algorithms are evaluated on security, explainability, accuracy and performance, with separate treatment of funds-related and other scenarios."
+   ],
+   [
+    "安全性是能否使用的前提，覆盖目标函数、攻击防范、依赖库、可追溯性和内控。",
+    "Security is the precondition for use, covering the objective function, attack defence, dependency libraries, traceability and internal control."
+   ],
+   [
+    "列出窃取、药饵、对抗样本、模仿、逆向、供应链、后门等攻击的防范要求。",
+    "Sets defences against theft, poisoning, adversarial examples, imitation, inversion, supply-chain and backdoor attacks."
+   ],
+   [
+    "加入 10% 物理对抗样本后，资金类场景精准性下降不得超过 0.05。",
+    "With 10% physical adversarial samples added, accuracy in funds-related scenarios may fall by no more than 0.05."
+   ],
+   [
+    "须记录训练数据来源、获取时间、数据量和建模脚本、部署操作者等，以便追溯。",
+    "Training data source, time and volume, modelling scripts and deployment operators must be recorded for traceability."
+   ]
+  ],
+  "finance": [
+   [
+    "金融机构上线 AI 算法可按本标准查材料、测系统、做攻击测试，资金类场景要求更全。",
+    "Firms can use the standard to review documents, test systems and run attack tests before deploying AI; funds-related scenarios face the full set of requirements."
+   ]
+  ],
+  "dates": [
+   [
+    "2021-03-26",
+    "发布并实施",
+    "Published and effective"
+   ]
+  ]
+ },
+ "pboc-jrt0258": {
+  "read": true,
+  "via": "https://cfstc.pbc.gov.cn/bzgk/detail/?id=0&bzId=1983",
+  "scope": [
+   "金融领域从业机构开展科技伦理治理时参照。",
+   "Financial-sector institutions, as guidance for governing technology ethics."
+  ],
+  "points": [
+   [
+    "提出守正创新、数据安全、包容普惠、公开透明、公平竞争、风险防控、绿色低碳 7 方面规范。",
+    "Sets values and conduct rules in seven areas: integrity in innovation, data security, inclusion, transparency, fair competition, risk control and low-carbon."
+   ],
+   [
+    "建议探索设立企业级科技伦理委员会，建立伦理审查和信息披露机制。",
+    "Firms should explore an enterprise-level ethics committee and set up ethics review and disclosure mechanisms."
+   ],
+   [
+    "采集数据须取得授权并最小必要，处理敏感个人信息等须单独同意。",
+    "Data collection needs user authorisation and must be minimal; sensitive personal data and similar cases need separate consent."
+   ],
+   [
+    "消除歧视性标签和模型偏差，抵制算法歧视、大数据杀熟和制造信息茧房。",
+    "Remove discriminatory labels and model bias; reject algorithmic discrimination, big-data price discrimination and filter bubbles."
+   ],
+   [
+    "创新产品须有风险赔付方案和退出机制，退出时保障用户资金和信息安全。",
+    "Innovative products need compensation plans and exit arrangements that protect users' funds and data."
+   ]
+  ],
+  "finance": [
+   [
+    "人民银行通知要求各单位结合实际落实指引，防范技术滥用；行业协会据此制定自律公约。",
+    "The PBoC notice asks institutions to implement the guidelines and prevent misuse; industry associations are to draft self-regulatory codes."
+   ]
+  ],
+  "dates": [
+   [
+    "2022-10-09",
+    "发布并实施（银发〔2022〕227号）",
+    "Published and effective (Yinfa [2022] No. 227)"
+   ]
+  ]
+ },
+ "csrc-programmatic-securities": {
+  "read": true,
+  "via": "https://www.csrc.gov.cn/csrc/c101954/c7480579/7480579/files/附件1：证券市场程序化交易管理规定（试行）.pdf",
+  "scope": [
+   "在证券交易所进行程序化交易的私募、外资、券商、公募、保险等投资者，以及证券公司和交易所。",
+   "Investors trading programmatically on stock exchanges, including private funds, QFIs, brokers, mutual funds and insurers, plus brokers and exchanges."
+  ],
+  "points": [
+   [
+    "程序化交易投资者须报告账户、资金与杠杆、策略、最高申报速率和交易软件等信息。",
+    "Programmatic traders must report account, funding and leverage, strategy, peak order rate and trading software."
+   ],
+   [
+    "券商客户须经券商核查并报交易所确认后，方可开始程序化交易。",
+    "Broker clients may start only after the broker checks their report and the exchange confirms it."
+   ],
+   [
+    "交易所实时监控，重点监控申报撤单频繁、导致价格或市场明显异常的交易。",
+    "Exchanges monitor in real time, focusing on frequent orders and cancellations and trades causing clear price or market anomalies."
+   ],
+   [
+    "高频交易须另报服务器所在地、系统测试报告和应急方案，可被差异化收费。",
+    "High-frequency traders must also report server location, system test reports and contingency plans, and may face higher fees."
+   ],
+   [
+    "券商不得为程序化交易者提供特殊便利，对异常客户不得提供主机托管。",
+    "Brokers may not give programmatic traders special access and must deny co-location to clients with repeated anomalies."
+   ]
+  ],
+  "finance": [
+   [
+    "券商须与客户签委托协议、审核指令、监控异常交易并在突发事件时撤单报告。",
+    "Brokers must sign client agreements, vet orders, monitor abnormal trading and cancel and report in emergencies."
+   ],
+   [
+    "公募、私募、外资机构须建立程序化交易专门的合规风控制度。",
+    "Mutual funds, private funds and QFIs need dedicated compliance and risk controls for programmatic trading."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-05-11",
+    "证监会公告落款",
+    "CSRC announcement signed"
+   ],
+   [
+    "2024-10-08",
+    "施行",
+    "Takes effect"
+   ]
+  ]
+ },
+ "sse-programmatic-rules": {
+  "read": true,
+  "via": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/10781696/files/c60d05e3e84f4529956bbca3b9704170.docx",
+  "scope": [
+   "在上交所交易股票、债券、基金等的程序化交易投资者、会员（证券公司）和沪股通投资者。",
+   "Programmatic traders of stocks, bonds and funds on the SSE, member brokers and Northbound Stock Connect investors."
+  ],
+  "points": [
+   [
+    "单账户每秒申报撤单 300 笔以上或单日 20000 笔以上，即认定为高频交易。",
+    "An account is high-frequency if it sends 300+ orders or cancellations a second, or 20,000+ a day."
+   ],
+   [
+    "会员收到客户报告后须在五个交易日内报交易所，资料保存不少于二十年。",
+    "Members must forward client reports within five trading days and keep records for at least 20 years."
+   ],
+   [
+    "重点监控瞬时申报速率异常、频繁瞬时撤单、频繁拉抬打压和短时间大额成交。",
+    "Monitored anomalies: bursts of orders, frequent instant cancellations, repeated small price pushes and large trades in short periods."
+   ],
+   [
+    "资金规模、策略、最高申报速率等重大变更须在下月第五个交易日前报告。",
+    "Material changes such as capital, strategy or peak order rate must be reported by the fifth trading day of the next month."
+   ],
+   [
+    "对高频交易可加收流量费和撤单费，并提高增值行情使用费。",
+    "High-frequency traders may pay extra traffic and cancellation fees and higher fees for premium market data."
+   ]
+  ],
+  "finance": [
+   [
+    "券商须对客户穿透核查，对不报告或系统故障的客户拒绝委托、暂停主机托管。",
+    "Brokers must look through to clients and refuse orders or suspend co-location for clients who fail to report or have major system failures."
+   ],
+   [
+    "公募、资管等以拆单算法降低冲击且已报告的，免报高频交易附加信息。",
+    "Funds and asset managers using order-splitting algorithms to cut market impact, once reported, are exempt from extra HFT reporting."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-04-03",
+    "发布（上证发〔2025〕52号）",
+    "Issued (SSE [2025] No. 52)"
+   ],
+   [
+    "2025-07-07",
+    "施行",
+    "Takes effect"
+   ]
+  ]
+ },
+ "csrc-programmatic-futures": {
+  "read": true,
+  "via": "https://www.csrc.gov.cn/csrc/c101954/c7564346/7564346/files/附件1：《期货市场程序化交易管理规定（试行）》.pdf",
+  "scope": [
+   "境内期货市场（含上海国际能源交易中心）的程序化交易者、期货公司、期货交易所和期货市场监控中心。",
+   "Programmatic traders, futures firms, futures exchanges and the monitoring centre in China's futures market, including INE."
+  ],
+  "points": [
+   [
+    "客户须经期货公司核查、报交易所并获确认后，方可从事程序化交易。",
+    "Clients may trade programmatically only after the futures firm checks their report and the exchange confirms it."
+   ],
+   [
+    "高频交易者须另报策略、最高报撤单频率、服务器所在地、测试报告和应急方案。",
+    "HFT traders must also report strategy, peak order and cancellation rates, server location, test reports and contingency plans."
+   ],
+   [
+    "直接入场的非期货公司会员不得从事高频交易。",
+    "Non-futures-firm members with direct exchange access may not engage in high-frequency trading."
+   ],
+   [
+    "期货公司不得把客户系统直接接入交易所，测试记录保存不少于二十年。",
+    "Futures firms may not connect client systems directly to the exchange and must keep test records for at least 20 years."
+   ],
+   [
+    "交易所可对高频交易收取报撤单费、设交易限额并实行差异化手续费。",
+    "Exchanges may charge order and cancellation fees, set trading limits and apply differentiated fees to HFT."
+   ]
+  ],
+  "finance": [
+   [
+    "期货公司须建内控与风控制度，由首席风险官监督程序化交易合规性。",
+    "Futures firms need internal and risk controls, with the chief risk officer overseeing compliance of programmatic trading."
+   ],
+   [
+    "已在做程序化交易的，须在施行后 6 个月内满足第七至十二条报告要求。",
+    "Existing programmatic traders have six months from the effective date to meet the reporting rules in Arts. 7–12."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-06-13",
+    "证监会公告落款",
+    "CSRC announcement signed"
+   ],
+   [
+    "2025-10-09",
+    "施行",
+    "Takes effect"
+   ]
+  ]
+ },
+ "nfra-ai-guidance": {
+  "read": true,
+  "via": "https://www.nfra.gov.cn/cn/static/data/DocInfo/SelectByDocId/data_docId=1261784.json",
+  "scope": [
+   "开发应用 AI 的银行业保险业金融机构，以及金融监管总局及派出机构。",
+   "Banks and insurers that develop or use AI, and the NFRA and its local offices."
+  ],
+  "points": [
+   [
+    "董（理）事会须指定专门委员会负责 AI 开发应用，坚持谁使用谁负责。",
+    "The board must designate a committee responsible for AI; the institution that uses AI is responsible for it."
+   ],
+   [
+    "建立从需求分析到评估退出的全生命周期管理，实施风险分类分级。",
+    "Manage AI over its whole life cycle, from needs analysis to retirement, with risk tiering."
+   ],
+   [
+    "资金交易、信贷审批、承保理赔等场景属高风险应用，须经风险管理委员会批准。",
+    "Uses in trading, credit approval, underwriting and claims are high-risk and need risk committee approval."
+   ],
+   [
+    "可解释性不足的 AI 在高风险场景只能辅助，须人工最终决策。",
+    "AI lacking explainability may only assist in high-risk scenarios; humans make the final decision."
+   ],
+   [
+    "姓名、身份证号、手机号、银行卡号等不得用于生成式模型训练和优化。",
+    "Names, ID numbers, phone numbers and bank card numbers may not be used to train or tune generative models."
+   ]
+  ],
+  "finance": [
+   [
+    "外部引入的生成式模型须经网信部门备案，且须实施准入管理。",
+    "Externally sourced generative models must be filed with the CAC and pass internal admission review."
+   ],
+   [
+    "面向公众或高风险场景使用生成式 AI 的，须向金融监管总局或派出机构报告。",
+    "Using generative AI for public-facing or high-risk services must be reported to the NFRA or its local office."
+   ],
+   [
+    "AI 生成内容须显著标识并向消费者说明，日志保存期限不低于业务存续期。",
+    "AI-generated content must be clearly labelled and explained to consumers; logs must be kept for the life of the business."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-06-18",
+    "印发（金发〔2026〕8号）",
+    "Issued (Jinfa [2026] No. 8)"
+   ]
+  ]
+ },
+ "treasury-ai-cyber-2024": {
+  "read": true,
+  "via": "https://home.treasury.gov/system/files/136/Managing-Artificial-Intelligence-Specific-Cybersecurity-Risks-In-The-Financial-Services-Sector.pdf",
+  "scope": [
+   "美国金融机构、科技和数据供应商及金融监管部门。",
+   "US financial institutions, technology and data vendors, and financial regulators."
+  ],
+  "points": [
+   [
+    "依第 14110 号行政令撰写，基于 2023 年底对 42 家机构的访谈。",
+    "Written under Executive Order 14110, based on 42 interviews held in late 2023."
+   ],
+   [
+    "报告不设新要求，对金融业使用 AI 既不鼓励也不反对。",
+    "The report imposes no requirements and neither endorses nor discourages AI use in finance."
+   ],
+   [
+    "机构间欺诈数据共享有限，小机构缺少数据训练反欺诈模型。",
+    "Fraud data is rarely shared, so smaller institutions lack data to train anti-fraud models."
+   ],
+   [
+    "建议把 AI 风险纳入现有企业风险管理，梳理数据供应链并询问供应商。",
+    "Recommends folding AI risk into enterprise risk management, mapping data supply chains and questioning vendors."
+   ],
+   [
+    "提出共同 AI 术语、扩展 NIST AI 风险框架、可解释性和人才缺口等 10 项挑战。",
+    "Lists 10 challenges, including a common AI lexicon, extending the NIST AI RMF, explainability and talent gaps."
+   ]
+  ],
+  "finance": [
+   [
+    "金融机构需加强第三方风险管理，关注数据完整性和数据来源。",
+    "Firms need stronger third-party risk management, with attention to data integrity and provenance."
+   ],
+   [
+    "建议按风险分级使用多因素认证，以应对 AI 驱动的身份冒充。",
+    "Recommends risk-based tiered multifactor authentication to counter AI-enabled impersonation."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-03-27",
+    "发布",
+    "Published"
+   ]
+  ]
+ },
+ "treasury-ai-rfi-2024": {
+  "read": true,
+  "via": "https://home.treasury.gov/system/files/136/Treasury-AI-RFI-financial-sector-2024.pdf",
+  "scope": [
+   "金融服务提供方、科技公司、消费者和小企业权益组织、学者等各方。",
+   "Financial service providers, tech firms, consumer and small business advocates, academics and other stakeholders."
+  ],
+  "points": [
+   [
+    "就金融业 AI 的用途、机遇与风险公开征询意见，共列 19 个问题。",
+    "Seeks public comment on uses, opportunities and risks of AI in finance through 19 questions."
+   ],
+   [
+    "询问 AI 定义是否合适，以及机构如何在风控、资本市场、客服、合规等环节使用 AI。",
+    "Asks whether the AI definition fits and how firms use AI in risk management, capital markets, customer service and compliance."
+   ],
+   [
+    "关注数据隐私、AI 引发的欺诈和非法金融风险，以及小机构面临的特殊困难。",
+    "Covers data privacy, AI-driven fraud and illicit finance risks, and the particular difficulties of small institutions."
+   ],
+   [
+    "征询现行法律、监管和监督框架是否需要加强。",
+    "Asks whether legislative, regulatory and supervisory frameworks need strengthening."
+   ]
+  ],
+  "finance": [
+   [
+    "这里的金融机构范围包括银行、保险、券商、资管、金融科技和汇款公司等。",
+    "\"Financial institutions\" here include banks, insurers, broker-dealers, asset managers, fintechs and money transmitters."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-06-06",
+    "财政部宣布征询",
+    "Announced by Treasury"
+   ],
+   [
+    "2024-06-12",
+    "刊登于联邦公报",
+    "Published in the Federal Register"
+   ],
+   [
+    "2024-08-12",
+    "征询截止",
+    "Comment period closed"
+   ]
+  ]
+ },
+ "treasury-ai-report-2024": {
+  "read": true,
+  "via": "https://home.treasury.gov/system/files/136/Artificial-Intelligence-in-Financial-Services.pdf",
+  "scope": [
+   "美国金融机构、金融监管部门和相关政府机构。",
+   "US financial firms, financial regulators and other government agencies."
+  ],
+  "points": [
+   [
+    "汇总 2024 年信息征询收到的 103 份意见书。",
+    "Summarises the 103 comment letters received on the 2024 RFI."
+   ],
+   [
+    "回复显示 AI 在金融业使用增加，生成式 AI 带来新风险，面向客户的部署较谨慎。",
+    "Responses show growing AI use; generative AI adds new risks, so customer-facing deployment is cautious."
+   ],
+   [
+    "主要风险包括数据隐私、偏见与幻觉、消费者保护、集中度、第三方和非法金融。",
+    "Main risks: data privacy, bias and hallucinations, consumer protection, concentration, third parties and illicit finance."
+   ],
+   [
+    "建议加强国内外监管协作，并评估现有监管框架的缺口。",
+    "Recommends closer domestic and international coordination and review of gaps in existing frameworks."
+   ],
+   [
+    "建议监管部门协调完善风险管理框架，并推动金融业 AI 信息共享。",
+    "Recommends regulators coordinate on risk management frameworks and promote AI information sharing in finance."
+   ]
+  ],
+  "finance": [
+   [
+    "建议金融机构在部署前优先审查 AI 用例是否符合现行法律，并定期复核。",
+    "Firms should review AI use cases for legal compliance before deployment and re-check periodically."
+   ],
+   [
+    "小机构资源不足、依赖第三方供应商的问题被单独指出。",
+    "The report flags smaller firms' resource gaps and reliance on third-party providers."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-12-19",
+    "发布",
+    "Published"
+   ]
+  ]
+ },
+ "sec-pda-proposal": {
+  "read": true,
+  "via": "https://www.sec.gov/files/34-97990-fact-sheet.pdf",
+  "scope": [
+   "使用预测性数据分析等技术与投资者互动的经纪商和注册投资顾问。",
+   "Broker-dealers and registered investment advisers that use predictive data analytics and similar technology with investors."
+  ],
+  "points": [
+   [
+    "拟要求机构评估在投资者互动中使用的“受涵盖技术”是否存在利益冲突。",
+    "Would require firms to assess covered technologies used with investors for conflicts of interest."
+   ],
+   [
+    "受涵盖技术指预测、引导或影响投资者投资行为的算法、模型等。",
+    "Covered technology means algorithms, models and similar methods that predict, guide or direct investor behaviour."
+   ],
+   [
+    "冲突若把机构利益置于投资者之前，须消除或中和其影响。",
+    "Conflicts that put the firm's interest ahead of investors' would have to be eliminated or neutralised."
+   ],
+   [
+    "拟要求制定书面政策程序并保存相关记录。",
+    "Would require written policies and procedures and related recordkeeping."
+   ],
+   [
+    "SEC 已于 2025 年撤回该提案，表示不再出台最终规则。",
+    "The SEC withdrew the proposal in 2025 and said it will not adopt final rules."
+   ]
+  ],
+  "finance": [
+   [
+    "提案已撤回，对券商和投顾无约束力；若再立规，SEC 将重新提案。",
+    "The withdrawn proposal does not bind brokers or advisers; any future rule would need a new proposal."
+   ]
+  ],
+  "dates": [
+   [
+    "2023-07-26",
+    "SEC 发布提案",
+    "Proposed by the SEC"
+   ],
+   [
+    "2023-08-09",
+    "刊登于联邦公报",
+    "Published in the Federal Register"
+   ],
+   [
+    "2025-06-12",
+    "SEC 宣布撤回",
+    "Withdrawal issued"
+   ],
+   [
+    "2025-06-17",
+    "撤回生效",
+    "Withdrawal effective"
+   ]
+  ]
+ },
+ "fed-sr-11-7": {
+  "read": true,
+  "via": "https://www.federalreserve.gov/boarddocs/srletters/2011/sr1107.pdf",
+  "scope": [
+   "美联储监管的所有银行机构，按其规模、业务复杂程度和模型使用程度相应适用。",
+   "All banking organisations supervised by the Federal Reserve, applied according to their size, complexity and extent of model use."
+  ],
+  "points": [
+   [
+    "模型指运用统计、经济、金融或数学理论，把输入数据处理成量化估计的方法、系统或做法。",
+    "A model is a quantitative method, system or approach that applies statistical, economic, financial or mathematical theories to turn input data into quantitative estimates."
+   ],
+   [
+    "模型风险有两个来源：模型本身有根本错误、输出不准；或模型被错误使用、局限没有被理解。",
+    "Model risk has two sources: fundamental errors that produce inaccurate outputs, and incorrect use or misunderstanding of a model's limitations."
+   ],
+   [
+    "贯穿全文的原则是“有效质疑”：由客观、懂行的人做批判性分析，找出局限并推动修改。",
+    "The guiding principle is “effective challenge”: critical analysis by objective, informed parties who can identify limitations and bring about changes."
+   ],
+   [
+    "验证须独立于开发和使用，覆盖输入、处理、输出和报告，外购模型同样适用；每个模型至少每年复查一次。",
+    "Validation should be independent of development and use, cover inputs, processing, outputs and reports, apply equally to vendor models, and include at least an annual review of each model."
+   ],
+   [
+    "完整的验证包括概念合理性评估、持续监测和结果分析，回测是结果分析的一种。",
+    "Comprehensive validation covers evaluation of conceptual soundness, ongoing monitoring and outcomes analysis, of which back-testing is one form."
+   ]
+  ],
+  "finance": [
+   [
+    "模型对业务决策、资本和流动性规划影响越大，银行的模型风险管理框架就要越全面、越严格。",
+    "The more models affect business decisions and capital and liquidity planning, the more extensive and rigorous a bank's framework must be."
+   ],
+   [
+    "董事会和高管负责模型风险治理，内审评估框架整体有效性；银行须维护在用、在建和近期退役模型的清单。",
+    "The board and senior management govern model risk, internal audit assesses the framework, and banks must keep an inventory of models in use, in development and recently retired."
+   ]
+  ],
+  "dates": [
+   [
+    "2011-04-04",
+    "美联储与货币监理署发布本指引",
+    "Issued by the Federal Reserve and the OCC"
+   ]
+  ]
+ },
+ "fed-sr-26-2": {
+  "read": true,
+  "via": "https://www.federalreserve.gov/supervisionreg/srletters/SR2602a1.pdf",
+  "scope": [
+   "主要面向总资产超过 300 亿美元的银行机构；资产在此以下但模型多且复杂的机构也可能适用。",
+   "Mainly banking organisations with over $30 billion in total assets; smaller ones with significant model risk may also find it relevant."
+  ],
+  "points": [
+   [
+    "美联储、货币监理署和联邦存款保险公司联合发布，取代 SR 11-7 和 SR 21-8，采用基于风险、按机构情况调整的做法。",
+    "Issued jointly by the Federal Reserve, OCC and FDIC, it replaces SR 11-7 and SR 21-8 with a risk-based approach tailored to each organisation."
+   ],
+   [
+    "模型定义收窄为“复杂的”量化方法，不含电子表格中的简单算术，也不含没有理论支撑的确定性规则流程。",
+    "The model definition is narrowed to complex quantitative methods, excluding simple spreadsheet arithmetic and deterministic rule-based processes without underlying theory."
+   ],
+   [
+    "生成式 AI 和代理式 AI 模型不在本指引范围内；指引原则适用于传统统计模型和非生成式、非代理式 AI 模型。",
+    "Generative and agentic AI models are outside its scope; its principles apply to traditional statistical models and non-generative, non-agentic AI models."
+   ],
+   [
+    "模型风险由固有风险、敞口、用途和使用方式决定；敞口和用途决定重要性，重要性低的模型可只做识别和监测。",
+    "Model risk reflects inherent risk, exposure, purpose and use; exposure and purpose set materiality, and immaterial models may only need identifying and monitoring."
+   ],
+   [
+    "指引不设可执行标准，不遵守本身不会招致监管批评，但模型风险管理不足引发的违法或不安全做法仍可被处理。",
+    "The guidance sets no enforceable standards and non-compliance alone brings no criticism, but violations or unsafe practices from poor model risk management can still draw action."
+   ]
+  ],
+  "finance": [
+   [
+    "验证一般在首次使用前完成；因紧急需要先用的，须更关注局限、告知相关方并设控制，如限制用途。",
+    "Validation generally precedes first use; if urgent need requires earlier use, banks should watch limitations closely, inform stakeholders and add controls such as usage limits."
+   ],
+   [
+    "对外购模型，银行仍须了解其概念合理性、开发数据和表现，并做持续监测和结果分析。",
+    "For vendor models, banks should still understand conceptual soundness, development data and performance, and carry out ongoing monitoring and outcomes analysis."
+   ],
+   [
+    "银行使用生成式或代理式 AI 时，须依自身风险管理和治理做法确定相应控制。",
+    "For generative or agentic AI, banks should rely on their own risk management and governance practices to set appropriate controls."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-04-17",
+    "三家机构联合发布修订后的指引",
+    "Revised guidance issued jointly by the three agencies"
+   ]
+  ]
+ },
+ "cftc-ai-advisory-2024": {
+  "read": true,
+  "via": "https://www.cftc.gov/csl/24-17/download",
+  "scope": [
+   "受 CFTC 监管的交易所、互换执行设施、清算机构、互换数据存储库，以及期货佣金商、互换交易商、商品池运营商等注册人。",
+   "CFTC-regulated exchanges, swap execution facilities, clearing organisations and swap data repositories, plus registrants such as FCMs, swap dealers and commodity pool operators."
+  ],
+  "points": [
+   [
+    "由四个业务部门联合发布，提醒受监管实体使用 AI 时商品交易法和 CFTC 规则照常适用。",
+    "Issued by four CFTC divisions to remind regulated entities that the Commodity Exchange Act and CFTC regulations still apply when they use AI."
+   ],
+   [
+    "无论自建还是向第三方采购 AI，交易所和数据存储库都须按系统保障要求管理开发、运行、安全和容量。",
+    "Whether AI is built in-house or bought, exchanges and data repositories must follow system safeguards on development, operation, security and capacity."
+   ],
+   [
+    "用 AI 做市场监控的交易所须保有足够的合规人员和资源，开展审计轨迹审查和实时市场监测。",
+    "Exchanges using AI for surveillance must keep enough compliance staff and resources for audit trail reviews and real-time market monitoring."
+   ],
+   [
+    "清算机构外包 AI 仍须承担责任（第 39.18(d)(2) 条）；自动化系统的重大计划变更须提前通知 CFTC 工作人员。",
+    "A clearing organisation that outsources AI remains responsible (Regulation 39.18(d)(2)), and must give advance notice of material planned changes to automated systems."
+   ],
+   [
+    "公告不是合规清单，不设新规则；工作人员会把 AI 纳入检查等日常监管，并评估是否需要新规。",
+    "The advisory is not a checklist and creates no new rules; staff may raise AI in examinations and will assess the need for future regulation."
+   ]
+  ],
+  "finance": [
+   [
+    "互换交易商用 AI 计算和收取初始保证金的，仍须确认系统表现足以按第 23.152 条管好风险。",
+    "A swap dealer using AI to collect initial margin under §23.152 must still confirm the system performs adequately."
+   ],
+   [
+    "商品池运营商用生成式 AI 更新披露文件或编制账户报表，仍须符合 CFTC 规则第 4 部分。",
+    "A pool operator using generative AI to update disclosure documents or account statements remains subject to Part 4."
+   ],
+   [
+    "期货佣金商用 AI 核算客户隔离资金的，仍须满足 CFTC 规则第 1 部分的要求。",
+    "An FCM using AI to account for segregated customer funds must still meet the requirements of Part 1."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-01-25",
+    "CFTC 工作人员就 AI 征求意见，本公告参考了收到的意见",
+    "Staff request for comment on AI, whose responses informed this advisory"
+   ],
+   [
+    "2024-12-05",
+    "发布员工咨询意见（第 24-17 号函）",
+    "Staff advisory issued as Letter No. 24-17"
+   ]
+  ]
+ },
+ "finra-rn-24-09": {
+  "read": true,
+  "via": "https://www.finra.org/rules-guidance/notices/24-09",
+  "scope": [
+   "FINRA 会员券商及其相关人员。",
+   "FINRA member firms and their associated persons."
+  ],
+  "points": [
+   [
+    "不设新要求，也不作新解释；FINRA 规则保持技术中立，会员使用生成式 AI 时与使用其他技术一样适用。",
+    "It creates no new requirements or interpretations; FINRA rules are technology neutral and apply to generative AI as to any other tool."
+   ],
+   [
+    "按第 3110 条（监督），用生成式 AI 审查电子往来函件等监督工作的，制度须覆盖模型风险、数据隐私和准确性。",
+    "Under Rule 3110, firms using generative AI in supervision, such as reviewing correspondence, need policies on model risk, data privacy and accuracy."
+   ],
+   [
+    "第 2210 条（对公众沟通）的内容标准，对人工撰写和技术工具生成的内容同样适用。",
+    "Rule 2210 content standards apply whether communications are written by a person or generated by a technology tool."
+   ],
+   [
+    "无论自行开发还是使用第三方产品内嵌的生成式 AI 功能，规则同样适用；部署前应先评估工具。",
+    "The rules apply whether firms build generative AI themselves or use features embedded in third-party products, and tools should be evaluated before deployment."
+   ],
+   [
+    "对规则适用有疑问的可申请解释性指引；FINRA 将视情况发布进一步指引或修改规则。",
+    "Firms unsure how rules apply may request interpretive guidance; FINRA may issue further guidance or propose rule amendments."
+   ]
+  ],
+  "finance": [
+   [
+    "券商部署生成式 AI 前，须确认仍能遵守适用于该业务用途的现有 FINRA 规则。",
+    "Before deploying generative AI, a firm must confirm it can still comply with the FINRA rules that apply to that business use."
+   ],
+   [
+    "原文指出，生成式 AI 的使用可能涉及券商几乎所有领域的监管义务。",
+    "The notice says generative AI use could implicate virtually every area of a firm's regulatory obligations."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-06-27",
+    "FINRA 发布第 24-09 号监管通告",
+    "FINRA publishes Regulatory Notice 24-09"
+   ]
+  ]
+ },
+ "nydfs-ai-cyber-2024": {
+  "read": true,
+  "via": "https://www.dfs.ny.gov/industry-guidance/industry-letters/il20241016-cyber-risks-ai-and-strategies-combat-related-risks",
+  "scope": [
+   "纽约州金融服务局监管的所有机构（第 500 部分所称受管实体）的高管和信息安全人员。",
+   "Executives and information security staff at all entities regulated by NYDFS (Covered Entities under Part 500)."
+  ],
+  "points": [
+   [
+    "列出四类风险：AI 社会工程（如深度伪造）、AI 增强的网络攻击、非公开信息泄露或被盗、第三方和供应链漏洞。",
+    "It names four risks: AI-enabled social engineering such as deepfakes, AI-enhanced attacks, exposure or theft of nonpublic information, and third-party and supply-chain weaknesses."
+   ],
+   [
+    "风险评估须涵盖深度伪造、本机构和供应商的 AI 使用，并至少每年更新一次。",
+    "Risk assessments should cover deepfakes and the firm's and vendors' AI use, and be updated at least annually."
+   ],
+   [
+    "身份验证应避免短信、语音、视频方式，可考虑数字证书或实体安全密钥；生物识别应做活体检测。",
+    "Authentication should avoid SMS, voice and video, consider digital certificates or physical keys, and use liveness detection for biometrics."
+   ],
+   [
+    "每年至少一次含社会工程内容的安全培训；培训员工不要把非公开信息输入公共 AI 工具。",
+    "At least annual awareness training should cover social engineering, and staff should be taught not to enter nonpublic information into public AI tools."
+   ],
+   [
+    "不设第 500 部分以外的新要求；事件响应计划应纳入 AI 事件，对第三方服务商做 AI 相关尽职调查。",
+    "It adds nothing beyond Part 500; incident response plans should cover AI events and third-party due diligence should address AI threats."
+   ]
+  ],
+  "finance": [
+   [
+    "原文指出，深度伪造可能导致凭证泄露、未经授权的资金转账和生物识别验证被绕过。",
+    "Deepfakes can lead to shared credentials, unauthorised fund transfers and bypassed biometric checks."
+   ],
+   [
+    "机构应清理不再需要的非公开信息（包括用于 AI 的），维护数据清单并追踪 AI 系统。",
+    "Firms should dispose of unneeded nonpublic information, including data used for AI, keep data inventories and track AI systems."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-10-16",
+    "发布行业函",
+    "Industry letter issued"
+   ],
+   [
+    "2025-11-01",
+    "第 500 部分对所有信息系统的数据清单要求开始适用；同月起多因素认证须覆盖所有授权用户",
+    "Part 500 data inventory requirement for all information systems takes effect; MFA for all authorised users is required from the same month"
+   ]
+  ]
+ },
+ "nydfs-frontier-ai-2026": {
+  "read": true,
+  "via": "https://www.dfs.ny.gov/industry-guidance/industry-letters/20260521-heightened-cybersecurity-risks-assoc-with-frontier-ai-models",
+  "scope": [
+   "纽约州金融服务局监管机构的首席信息安全官。",
+   "Chief information security officers of NYDFS-regulated entities."
+  ],
+  "points": [
+   [
+    "指出部分前沿 AI 模型大幅提高发现和利用漏洞的能力、规模和速度，这类能力可能很快更易获得。",
+    "Some frontier AI models greatly increase the potency, scale and speed of finding and exploiting vulnerabilities, and such capabilities may soon be more widely available."
+   ],
+   [
+    "建议重新评估已知漏洞的危急程度判断，考虑缩短发现和修复时限；更新风险评估，考虑替换停止维护的旧系统。",
+    "Firms should reassess how they rate known vulnerabilities, consider faster detection and remediation, update risk assessments and consider replacing end-of-life systems."
+   ],
+   [
+    "绘制并维护依赖关系图，与关键第三方和重要下游服务商协调，监测和验证第三方代码。",
+    "Firms should maintain dependency maps, coordinate with critical third parties and downstream providers, and monitor and validate third-party code."
+   ],
+   [
+    "AI 生成的代码上线前应考虑测试和人工监督；用 AI 修复漏洞的，要防止出现未知的代码或配置变更。",
+    "AI-generated code should be tested and overseen by people before production, and AI-driven remediation must not make unknown code or configuration changes."
+   ],
+   [
+    "不设新要求；建议参照配套文件《高网络安全威胁环境下受监管机构应考虑的措施》第 1、2 节和第 3.2 节。",
+    "It sets no new requirements and points to Sections 1, 2 and 3.2 of the companion guidance on measures for a heightened threat environment."
+   ]
+  ],
+  "finance": [
+   [
+    "机构应确认可疑活动能及时被标记和处理，评估日志和安全告警是否足够，并测试运营韧性程序。",
+    "Firms should ensure suspicious activity is flagged and handled promptly, check logging and alerting, and test operational resilience procedures."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-05-21",
+    "发布行业函",
+    "Industry letter issued"
+   ]
+  ]
+ },
+ "nydfs-insurance-cl7": {
+  "read": true,
+  "via": "https://www.dfs.ny.gov/industry-guidance/circular-letters/cl2024-07",
+  "scope": [
+   "获准在纽约州经营的保险公司、健康维护组织、互助会和纽约州保险基金等。",
+   "Insurers authorised in New York, HMOs, fraternal benefit societies, the State Insurance Fund and similar bodies."
+  ],
+  "points": [
+   [
+    "适用于保单和年金的核保与定价，界定了“AI 系统”和“外部消费者数据与信息来源”两个概念。",
+    "It covers underwriting and pricing of policies and annuities, and defines AI systems and external consumer data and information sources."
+   ],
+   [
+    "保险公司须能证明所用外部数据或 AI 系统不基于受保护类别、不造成不公平歧视，且有精算依据。",
+    "Insurers must be able to show the data or AI system is not based on protected classes, does not discriminate unfairly and is actuarially supported."
+   ],
+   [
+    "分三步评估：是否对相似被保险人或受保护群体有不成比例的不利影响；有则看是否有正当解释；再找歧视更小的替代方案。",
+    "A three-step assessment tests for disproportionate adverse effects, then for a legitimate explanation, then for less discriminatory alternatives."
+   ],
+   [
+    "测试须在上线前、定期和重大变更后进行，使用多种指标并记录结果，应金融服务局要求提供。",
+    "Testing must happen before production, regularly and after material changes, use multiple metrics and be documented for the Department on request."
+   ],
+   [
+    "依赖供应商数据或模型时，保险公司仍负合规责任，不能只凭第三方的不歧视声明。",
+    "Insurers stay responsible when relying on vendor data or models and may not rely solely on a third party's claim of non-discrimination."
+   ]
+  ],
+  "finance": [
+   [
+    "董事会负责监督，高管负责日常执行；须有至少每年复核的书面政策、模型清单和投诉处理程序。",
+    "The board oversees and senior management runs day-to-day work; insurers need written policies reviewed at least annually, a model inventory and complaint procedures."
+   ],
+   [
+    "经 AI 流程未能获批的申请人，应在 15 天内收到书面理由，并可核查所用数据是否准确。",
+    "Applicants not approved through an AI-based process should get written reasons within 15 days and a way to check the data used."
+   ],
+   [
+    "不利决定的理由不能以供应商算法属专有为由含糊其辞；披露不足可能构成不公平贸易行为。",
+    "Insurers may not cite proprietary vendor algorithms to give vague adverse-action reasons, and inadequate disclosure may be an unfair trade practice."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-01-17",
+    "发布征求意见稿",
+    "Proposed version published"
+   ],
+   [
+    "2024-07-11",
+    "发布正式版",
+    "Final circular letter issued"
+   ]
+  ]
+ },
+ "nydfs-agentic-rfi-2026": {
+  "read": true,
+  "via": "https://www.dfs.ny.gov/industry-guidance/industry-letters/il20261203-Request-for-Information-Regarding-Consumer-Facing-Agentic-AI",
+  "scope": [
+   "纽约州金融服务局监管的机构及其他利益相关方。",
+   "Entities regulated by NYDFS and other interested stakeholders."
+  ],
+  "points": [
+   [
+    "把 AI 代理界定为能接收消费者指令、调用工具执行且很少或无需人工参与的系统，不同于只给建议的聊天机器人。",
+    "An AI agent is a system that takes a consumer's instructions and uses tools to carry them out with little or no human involvement, unlike a chatbot that only recommends."
+   ],
+   [
+    "“金融用途”范围较宽，包括金融交易、购买商品和服务、获取理财建议和管理个人财务。",
+    "“Financial purposes” is broad, covering financial transactions, buying goods and services, getting financial advice and managing one's finances."
+   ],
+   [
+    "列出的风险包括奖励投机和不可预测行为、可审计性、代理究竟为谁服务（含提示注入）、数据隐私和代理引发的挤兑。",
+    "Risks named include reward hacking and unpredictable behaviour, auditability, whom the agent works for (including prompt injection), data privacy and agent-driven deposit runs."
+   ],
+   [
+    "共 26 个问题，涉及现有和计划用途、数据使用与训练、代理行为与控制、网络安全、专有与开源的风险差异。",
+    "Its 26 questions cover current and planned uses, data and training, agent actions and controls, cybersecurity, and proprietary versus open-source risks."
+   ],
+   [
+    "金融服务局将据回复评估可能的监管行动；回复发至 innovation@dfs.ny.gov，商业秘密须在提交时注明。",
+    "DFS will use responses to inform possible supervisory and regulatory action; replies go to innovation@dfs.ny.gov, with trade secrets flagged on submission."
+   ]
+  ],
+  "finance": [
+   [
+    "问到机构如何区分代理与真人操作、记录代理的推理过程、核实并记录消费者授权、防止未授权操作。",
+    "It asks how firms tell agent actions from human ones, document agent reasoning, verify and record consumer authorisation, and prevent unauthorised actions."
+   ],
+   [
+    "还问到代理促成的欺诈、代理违背消费者利益的情形，以及机构如何监控代理和供应商。",
+    "It also asks about agent-enabled fraud, agents acting against consumers' interests, and how firms monitor agents and vendors."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-12-03",
+    "发布信息征询",
+    "Request for information issued"
+   ],
+   [
+    "2027-02-16",
+    "回复截止",
+    "Deadline for responses"
+   ]
+  ]
+ },
+ "eu-ai-act": {
+  "read": true,
+  "via": "http://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0006.03/DOC_1",
+  "scope": [
+   "在欧盟投放或使用 AI 系统的提供者和部署者，包括使用高风险 AI 的银行和保险公司。",
+   "Providers and deployers of AI systems in the EU, including banks and insurers using high-risk AI."
+  ],
+  "points": [
+   [
+    "附件三第 5 点 (b) 把评估自然人信用或确定信用评分的 AI 列为高风险，用于发现金融欺诈的除外。",
+    "Annex III point 5(b) lists AI for assessing the creditworthiness or credit score of natural persons as high-risk, except AI used to detect financial fraud."
+   ],
+   [
+    "附件三第 5 点 (c) 把人寿和健康保险中对自然人做风险评估和定价的 AI 列为高风险。",
+    "Annex III point 5(c) lists AI for risk assessment and pricing of natural persons in life and health insurance as high-risk."
+   ],
+   [
+    "第 4 条要求提供者和部署者尽力确保员工及代为操作 AI 的人员具备足够的 AI 素养。",
+    "Article 4 requires providers and deployers to ensure, to their best extent, sufficient AI literacy among staff and others operating AI for them."
+   ],
+   [
+    "高风险 AI 部署者须按说明使用，并指派具备能力、培训和权限的自然人进行人工监督（第 26 条）。",
+    "Deployers of high-risk AI must use it according to its instructions and assign human oversight to people with the competence, training and authority (Article 26)."
+   ],
+   [
+    "违反第 5 条禁止性规定最高罚 3500 万欧元或全球年营业额 7%（取高者）；违反其他多项义务最高 1500 万欧元或 3%。",
+    "Breaching the Article 5 prohibitions can cost up to €35 million or 7% of worldwide turnover; breaching many other duties up to €15 million or 3%."
+   ]
+  ],
+  "finance": [
+   [
+    "部署附件三第 5 点 (b)(c) 系统的机构，使用前须做基本权利影响评估（第 27 条）。",
+    "Deployers of systems under Annex III points 5(b) and (c) must carry out a fundamental rights impact assessment before use (Article 27)."
+   ],
+   [
+    "受欧盟金融服务法内部治理要求约束的金融机构，应把高风险 AI 日志纳入该法要求保存的文件。",
+    "Financial institutions under EU financial services governance rules must keep high-risk AI logs within the documentation those rules require."
+   ],
+   [
+    "金融机构直接用于提供金融服务的高风险 AI，由负责其金融监管的国家机关担任市场监督机关（第 74(6) 条）。",
+    "For high-risk AI used by financial institutions in direct connection with financial services, the national financial supervisor is the market surveillance authority (Article 74(6))."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-06-13",
+    "欧洲议会和理事会通过本条例",
+    "Adopted by the European Parliament and the Council"
+   ],
+   [
+    "2024-07-12",
+    "刊登于欧盟官方公报",
+    "Published in the Official Journal"
+   ],
+   [
+    "2024-08-01",
+    "生效（刊登后第 20 天）",
+    "Enters into force, 20 days after publication"
+   ],
+   [
+    "2025-02-02",
+    "第一章（含第 4 条 AI 素养）和第二章（禁止的 AI 做法）开始适用",
+    "Chapters I (including Article 4 on AI literacy) and II (prohibited practices) apply"
+   ],
+   [
+    "2025-08-02",
+    "第三章第 4 节、第五章（通用 AI 模型）、第七章、第十二章（罚则，第 101 条除外）和第 78 条开始适用",
+    "Chapter III Section 4, Chapter V (general-purpose AI models), Chapters VII and XII (penalties, except Article 101) and Article 78 apply"
+   ],
+   [
+    "2026-08-02",
+    "本条例一般适用日；附件三高风险义务原定此日适用，后经 AI Omnibus 推迟到 2027 年 12 月 2 日",
+    "General date of application; Annex III high-risk duties were due then but the AI Omnibus moved them to 2 December 2027"
+   ],
+   [
+    "2027-08-02",
+    "第 6(1) 条（附件一产品中的高风险系统）及相应义务原定此日适用，后经 AI Omnibus 推迟到 2028 年 8 月 2 日",
+    "Article 6(1) (high-risk systems in Annex I products) and related duties were due then; the AI Omnibus moved them to 2 August 2028"
+   ]
+  ]
+ },
+ "eu-ai-omnibus-proposal": {
+  "read": true,
+  "via": "http://publications.europa.eu/resource/cellar/c8c51d1a-c572-11f0-8da2-01aa75ed71a1.0001.03/DOC_1",
+  "scope": [
+   "欧盟《人工智能法》的提供者和部署者，尤其是高风险 AI 相关方、中小企业和小型中型市值企业。",
+   "Providers and deployers under the EU AI Act, especially those with high-risk AI, SMEs and small mid-caps."
+  ],
+  "points": [
+   [
+    "高风险义务的适用改为与标准、通用规范和委员会指南等配套措施挂钩，由委员会作出决定确认后起算。",
+    "High-risk duties would apply once the Commission decides that support measures such as standards, common specifications and guidelines are available."
+   ],
+   [
+    "确认后附件三系统 6 个月、附件一系统 12 个月后适用，最迟分别为 2027 年 12 月 2 日和 2028 年 8 月 2 日。",
+    "They would then apply after 6 months for Annex III and 12 months for Annex I systems, and no later than 2 December 2027 and 2 August 2028."
+   ],
+   [
+    "把第 4 条中企业的 AI 素养义务改为委员会和成员国推动 AI 素养的义务。",
+    "The Article 4 AI literacy duty on firms becomes a duty on the Commission and member states to foster AI literacy."
+   ],
+   [
+    "新增第 4a 条，允许提供者和部署者在一定条件下例外处理特殊类别个人数据，用于发现和纠正偏差。",
+    "A new Article 4a lets providers and deployers exceptionally process special categories of personal data, under conditions, to detect and correct bias."
+   ],
+   [
+    "中小企业在技术文档、质量管理体系和罚款上的优待扩展到小型中型市值企业；豁免系统不再需要在数据库登记。",
+    "SME privileges on technical documentation, quality management and fines extend to small mid-caps, and exempted systems no longer need database registration."
+   ]
+  ],
+  "finance": [
+   [
+    "按提案，信用评分、人寿和健康保险定价等附件三高风险用途的义务最迟于 2027 年 12 月 2 日适用。",
+    "Under the proposal, duties for Annex III uses such as credit scoring and life and health insurance pricing would apply by 2 December 2027 at the latest."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-11-19",
+    "欧盟委员会发布提案 COM(2025) 836",
+    "Commission publishes proposal COM(2025) 836"
+   ],
+   [
+    "2027-02-02",
+    "2026 年 8 月 2 日前上市的生成式 AI 系统须在此前满足第 50(2) 条标识要求（提案）",
+    "Generative AI systems placed on the market before 2 August 2026 must comply with Article 50(2) by this date (proposed)"
+   ],
+   [
+    "2027-12-02",
+    "附件三高风险义务最迟适用日（提案）",
+    "Latest application date for Annex III high-risk duties (proposed)"
+   ],
+   [
+    "2028-08-02",
+    "附件一高风险义务最迟适用日（提案）",
+    "Latest application date for Annex I high-risk duties (proposed)"
+   ]
+  ]
+ },
+ "eu-ai-omnibus": {
+  "read": true,
+  "via": "https://digital-strategy.ec.europa.eu/en/news/ai-omnibus-enters-force",
+  "scope": [
+   "受欧盟《人工智能法》约束的企业，尤其是高风险 AI 系统的提供者和部署者。",
+   "Firms covered by the EU AI Act, especially providers and deployers of high-risk AI systems."
+  ],
+  "points": [
+   [
+    "AI Omnibus 于 2026 年 7 月 27 日在欧盟全境生效，延长部分适用时间并简化行政要求。",
+    "The AI Omnibus entered into force across the EU on 27 July 2026, extending timelines and simplifying administration."
+   ],
+   [
+    "附件三高风险系统的规则自 2027 年 12 月 2 日起适用；嵌入机械、玩具、电梯等附件一产品的自 2028 年 8 月 2 日起适用。",
+    "Rules for Annex III high-risk systems apply from 2 December 2027, and for those in Annex I products such as machinery, toys and lifts from 2 August 2028."
+   ],
+   [
+    "原先只给中小企业的部分简化义务扩展到小型中型市值企业；企业 AI 素养要求简化，由委员会和成员国加强推动。",
+    "Some simplifications for SMEs extend to small mid-caps, and the AI literacy requirement is simplified, with a stronger role for the Commission and member states."
+   ],
+   [
+    "禁止生成未经同意的性露骨或私密内容及儿童性虐待材料的 AI 系统；允许为发现和纠正偏差处理特殊类别个人数据。",
+    "AI systems generating non-consensual sexual or intimate content or child sexual abuse material are banned, and special-category data may be processed to correct bias."
+   ],
+   [
+    "扩大监管沙盒的使用并设立欧盟层面的沙盒；AI 办公室对基于通用模型的系统和大型平台内嵌系统的监管权扩大。",
+    "Sandbox access is widened with an EU-level sandbox, and the AI Office gains oversight of systems built on general-purpose models and those in large platforms."
+   ]
+  ],
+  "finance": [
+   [
+    "信用评分、人寿和健康保险定价属附件三用途，其高风险义务的合规期限由此延到 2027 年 12 月 2 日。",
+    "Credit scoring and life and health insurance pricing are Annex III uses, so their high-risk duties now apply from 2 December 2027."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-11-19",
+    "欧盟委员会提出 AI Omnibus",
+    "AI Omnibus proposed by the Commission"
+   ],
+   [
+    "2026-07-27",
+    "AI Omnibus 生效",
+    "AI Omnibus enters into force"
+   ],
+   [
+    "2027-12-02",
+    "附件三高风险 AI 系统规则开始适用",
+    "Rules for Annex III high-risk AI systems apply"
+   ],
+   [
+    "2028-08-02",
+    "嵌入附件一产品的高风险 AI 系统规则开始适用",
+    "Rules for high-risk AI in Annex I products apply"
+   ]
+  ]
+ },
+ "esma-ai-statement-2024": {
+  "read": true,
+  "via": "https://www.esma.europa.eu/sites/default/files/2024-05/ESMA35-335435667-5924__Public_Statement_on_AI_and_investment_services.pdf",
+  "scope": [
+   "在欧盟提供零售投资服务并使用 AI 的投资公司，包括提供投资服务的信贷机构。",
+   "Investment firms in the EU that use AI in retail investment services, including credit institutions that provide investment services."
+  ],
+  "points": [
+   [
+    "无论决定由人还是 AI 工具作出，公司管理层都要为公司的决定负责。",
+    "Firms' decisions remain the responsibility of the management body, whether they are taken by people or by AI tools."
+   ],
+   [
+    "员工自行使用 ChatGPT 等第三方 AI 工具也在声明范围内，公司须有相应控制措施。",
+    "The statement also covers staff use of third-party AI such as ChatGPT, even without management approval, and firms need controls for it."
+   ],
+   [
+    "用聊天机器人等自动系统与客户互动时，应向客户披露使用了 AI。",
+    "Firms that use chatbots or other AI-based automated systems to interact with clients should disclose this to clients."
+   ],
+   [
+    "输入 AI 的数据须相关、充分、有代表性；公司应定期测试模型并做压力测试。",
+    "Data fed into AI systems must be relevant, sufficient and representative; firms should test models regularly and run periodic stress tests."
+   ],
+   [
+    "公司须保存 AI 使用记录，包括决策过程、数据来源、算法及其修改，以及相关客户投诉。",
+    "Firms should keep records of AI use, covering decision processes, data sources, algorithms and later changes, as well as related client complaints."
+   ]
+  ],
+  "finance": [
+   [
+    "用 AI 提供投资建议或组合管理时，适当性评估和产品治理须更加审慎。",
+    "When AI supports investment advice or portfolio management, suitability assessments and product governance require heightened diligence."
+   ],
+   [
+    "采购第三方 AI 方案适用 MiFID II 关于关键职能外包的规定，须做尽职调查并设控制。",
+    "Buying third-party AI solutions falls under MiFID II outsourcing rules for critical functions, requiring due diligence and adequate controls."
+   ],
+   [
+    "公司须对相关员工开展 AI 培训，内容覆盖操作、风险、伦理和监管影响。",
+    "Firms should train relevant staff on AI, covering its operation, risks, ethical considerations and regulatory implications."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-05-30",
+    "声明发布",
+    "Statement published"
+   ]
+  ]
+ },
+ "esma-csa-ai-2026": {
+  "read": true,
+  "via": "https://www.esma.europa.eu/node/236847",
+  "scope": [
+   "欧盟提供投资服务的投资公司，以及负责监督它们的各国主管机关。",
+   "Investment firms providing investment services in the EU, and the national competent authorities that supervise them."
+  ],
+  "points": [
+   [
+    "ESMA 将与各国主管机关启动共同监管行动，审查投资公司在投资服务中使用 AI 等创新技术的情况。",
+    "ESMA will launch a Common Supervisory Action with national authorities on how investment firms use AI and other innovative technologies in investment services."
+   ],
+   [
+    "审查对象包括面向客户的聊天机器人和虚拟助手、辅助投资或组合决策的工具，以及第三方和公开 AI 工具。",
+    "It covers client-facing chatbots and virtual assistants, tools supporting investment or portfolio decisions, and third-party and publicly available AI tools."
+   ],
+   [
+    "治理方面关注 AI 工具及其输出的问责、新用途的审批与监控、员工培训和第三方工具监督。",
+    "On governance it looks at accountability for AI tools and outputs, approval and monitoring of new uses, staff training and oversight of third-party tools."
+   ],
+   [
+    "风险方面关注防止不准确或误导性输出、识别和处理偏差、确保人工监督。",
+    "On risks it looks at preventing inaccurate or misleading outputs, identifying and addressing bias, and ensuring human oversight."
+   ],
+   [
+    "行动由 ESMA 和各国主管机关在 2027 年开展，目的是统一适用欧盟规则、加强投资者保护。",
+    "ESMA and the national authorities will carry out the action in 2027 to support consistent application of EU rules and strengthen investor protection."
+   ]
+  ],
+  "finance": [
+   [
+    "投资公司需能说明其 AI 使用符合 MiFID II，并有相应的治理、控制和保障措施。",
+    "Investment firms need to show their AI use complies with MiFID II, with appropriate governance, controls and safeguards."
+   ],
+   [
+    "使用第三方或公开 AI 工具的公司同样在审查范围内，需能说明如何监督这些工具。",
+    "Firms using third-party or publicly available AI tools are also in scope and need to show how they oversee them."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-12-01",
+    "ESMA 宣布启动共同监管行动",
+    "ESMA announces the Common Supervisory Action"
+   ]
+  ]
+ },
+ "eiopa-ai-opinion-2025": {
+  "read": true,
+  "via": "https://www.eiopa.europa.eu/document/download/88342342-a17f-4f88-842f-bf62c93012d6_en?filename=Opinion%20on%20Artificial%20Intelligence%20governance%20and%20risk%20management.pdf",
+  "scope": [
+   "意见发给各国保险监管机关，内容适用于在保险价值链中使用 AI 的保险公司和保险中介。",
+   "Addressed to national competent authorities; it covers insurers and insurance intermediaries that use AI across the insurance value chain."
+  ],
+  "points": [
+   [
+    "只适用于《人工智能法》下非禁止、非高风险的保险 AI 系统；不设新要求，只解释现有保险法规。",
+    "It covers insurance AI systems that are neither prohibited nor high-risk under the AI Act; it sets no new requirements and interprets existing insurance law."
+   ],
+   [
+    "公司先评估每个 AI 系统的影响，如数据规模与敏感度、受影响客户数、自主程度，再采取相称措施。",
+    "Firms first assess each AI system's impact, such as data scale and sensitivity, customers affected and autonomy, then apply proportionate measures."
+   ],
+   [
+    "风险管理须覆盖六方面：公平与伦理、数据治理、记录保存、透明与可解释、人工监督、准确稳健与网络安全。",
+    "Risk management should cover fairness and ethics, data governance, record keeping, transparency and explainability, human oversight, and accuracy, robustness and cybersecurity."
+   ],
+   [
+    "无论自研还是第三方提供，公司都对所用 AI 系统负最终责任，应向供应商获取训练数据和局限等信息。",
+    "Firms are ultimately responsible for AI systems whether built in-house or by third parties, and should obtain information on training data and limitations from providers."
+   ],
+   [
+    "客户可要求用简明语言说明 AI 对其重大决定的影响；公司应设投诉等救济机制。",
+    "On request, customers should get a plain-language explanation of how AI influenced a decision materially affecting them, and redress mechanisms should exist."
+   ]
+  ],
+  "finance": [
+   [
+    "保险公司须尽力清除数据偏差和不合法的代理歧视变量，并用公平性指标监控结果。",
+    "Insurers should make reasonable efforts to remove data bias and unlawful proxy discrimination variables, and monitor outcomes with fairness metrics."
+   ],
+   [
+    "管理机构对 AI 使用负总责；合规、审计、精算职能和数据保护官各自承担监督职责。",
+    "The management body is responsible for overall AI use, while compliance, audit, the actuarial function and the data protection officer each have oversight roles."
+   ],
+   [
+    "公司须保存训练和测试数据及建模方法的记录，确保结果可复现、可追溯。",
+    "Firms should keep records of training and testing data and modelling methods so results are reproducible and traceable."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-08-06",
+    "意见发布（EIOPA-BoS-25-360）",
+    "Opinion published (EIOPA-BoS-25-360)"
+   ]
+  ]
+ },
+ "fca-ai-update-2024": {
+  "read": false,
+  "scope": [],
+  "points": [],
+  "finance": [],
+  "dates": [],
+  "via": "https://www.fca.org.uk/publications/corporate-documents/artificial-intelligence-ai-update-further-governments-response-ai-white-paper"
+ },
+ "fca-agentic-ai-2026": {
+  "read": false,
+  "scope": [],
+  "points": [],
+  "finance": [],
+  "dates": [],
+  "via": "https://www.fca.org.uk/firms/innovation/ai-approach/agentic-ai"
+ },
+ "fca-fs25-5": {
+  "read": false,
+  "scope": [],
+  "points": [],
+  "finance": [],
+  "dates": [],
+  "via": "https://www.fca.org.uk/publications/feedback-statements/fs25-5-ai-live-testing"
+ },
+ "boe-fca-ai-survey-2024": {
+  "read": true,
+  "via": "https://www.bankofengland.co.uk/report/2024/artificial-intelligence-in-uk-financial-services-2024",
+  "scope": [
+   "受英格兰银行和 FCA 监管的英国金融机构，以及关注金融业 AI 应用的监管和研究人员。",
+   "UK financial firms regulated by the Bank of England and the FCA, and regulators and researchers following AI use in finance."
+  ],
+  "points": [
+   [
+    "共 118 家机构回复；75% 已在使用 AI，另有 10% 计划三年内使用，2022 年分别为 58% 和 14%。",
+    "118 firms responded; 75% already use AI and another 10% plan to within three years, against 58% and 14% in 2022."
+   ],
+   [
+    "基础模型占全部 AI 用例的 17%；三分之一的用例由第三方实施，2022 年为 17%。",
+    "Foundation models make up 17% of all AI use cases; a third of use cases are third-party implementations, up from 17% in 2022."
+   ],
+   [
+    "55% 的用例有一定程度的自动决策，完全自主决策的只占 2%。",
+    "55% of use cases involve some automated decision-making, while only 2% are fully autonomous."
+   ],
+   [
+    "46% 的机构称只「部分理解」所用 AI 技术，34% 称「完全理解」，差距主要来自第三方模型。",
+    "46% of firms report only partial understanding of the AI they use and 34% complete understanding, largely because of third-party models."
+   ],
+   [
+    "84% 的机构为 AI 框架指定了负责人；72% 称由高管层对 AI 用例负责。",
+    "84% of firms have an accountable person for their AI framework; 72% say executive leadership is accountable for AI use cases."
+   ]
+  ],
+  "finance": [
+   [
+    "当前前五大风险中有四项与数据有关；预计三年内上升最快的是第三方依赖、模型复杂度和嵌入式模型。",
+    "Four of the top five current risks relate to data; third-party dependencies, model complexity and embedded models are expected to rise most."
+   ],
+   [
+    "机构认为最大的监管约束是数据保护与隐私，其次是韧性、网络安全与第三方规则和消费者责任。",
+    "Firms see data protection and privacy as the largest regulatory constraint, followed by resilience, cybersecurity and third-party rules, and the Consumer Duty."
+   ],
+   [
+    "前三大云、模型和数据供应商分别占 73%、44% 和 33%，第三方集中度较高。",
+    "The top three providers account for 73% of cloud, 44% of model and 33% of data providers reported, showing high concentration."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-11-21",
+    "调查报告发布",
+    "Survey report published"
+   ]
+  ]
+ },
+ "boe-fpc-ai-2025": {
+  "read": true,
+  "via": "https://www.bankofengland.co.uk/financial-stability-in-focus/2025/april-2025",
+  "scope": [
+   "英国银行、保险公司和金融市场参与者，以及关注 AI 系统性风险的监管和研究人员。",
+   "UK banks, insurers and financial market participants, and regulators and researchers concerned with systemic AI risk."
+  ],
+  "points": [
+   [
+    "FPC 关注四个领域：银行和保险核心决策用 AI、金融市场用 AI、对 AI 服务商的运营依赖、网络威胁变化。",
+    "The FPC focuses on AI in banks' and insurers' core decisions, AI in financial markets, operational reliance on AI providers, and the changing cyber threat."
+   ],
+   [
+    "广泛使用的模型若有共同缺陷，可能使多家机构同时误判风险，导致信贷错误定价和错配。",
+    "Common weaknesses in widely used models could lead many firms to misestimate risks and so misprice and misallocate credit."
+   ],
+   [
+    "更先进的 AI 交易策略可能使机构持仓趋同，在压力时期同向操作而放大冲击。",
+    "More advanced AI trading strategies could lead firms to take correlated positions and act alike in stress, amplifying shocks."
+   ],
+   [
+    "若依赖少数 AI 服务商又难以快速迁移，服务商中断可能引发系统性风险。",
+    "Reliance on a few AI providers could create systemic risk if they are disrupted and firms cannot migrate quickly."
+   ],
+   [
+    "FPC 将结合 AI 调查、AI 联盟以及定向的市场和监管情报监测风险，并参与国际合作。",
+    "The FPC will monitor risks using the AI Survey, the AI Consortium and targeted market and supervisory intelligence, and work with international initiatives."
+   ]
+  ],
+  "finance": [
+   [
+    "机构依赖 AI 作关键决定可能带来行为风险，例如决定遭法律挑战并需作出赔偿。",
+    "Relying on AI for key decisions could create conduct risk, for example if decisions face legal challenge and financial redress."
+   ],
+   [
+    "AI 冲击其他行业的商业模式时，可能削弱借款企业信用，增加贷款机构的信用风险。",
+    "If AI disrupts business models in other sectors, borrowers' creditworthiness could weaken, raising lenders' credit risk."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-04-09",
+    "报告发布",
+    "Report published"
+   ]
+  ]
+ },
+ "hkma-sandbox-cohort1": {
+  "read": true,
+  "via": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2024/12/20241219-5/",
+  "scope": [
+   "香港的银行，以及与银行合作开发生成式 AI 方案的技术公司。",
+   "Banks in Hong Kong and technology firms developing generative AI solutions with them."
+  ],
+  "points": [
+   [
+    "从 40 多份提案中选出 15 个用例，来自 10 家银行和 4 家技术伙伴。",
+    "15 use cases were selected from over 40 proposals, from 10 banks and four technology partners."
+   ],
+   [
+    "用例主要集中在风险管理、反欺诈和客户体验三个方向。",
+    "The use cases mainly target risk management, anti-fraud measures and customer experience."
+   ],
+   [
+    "例子包括自动处理非结构化数据以改进信用评估和欺诈识别，以及能处理更复杂个性化查询的客服。",
+    "Examples include automated processing of unstructured data for credit assessment and fraud detection, and customer service handling more complex, personalised enquiries."
+   ],
+   [
+    "参与者将逐步接入数码港人工智能超算中心的专用平台，金管局和数码港全程提供监管和技术指导。",
+    "Participants will join a dedicated platform at Cyberport's AI Supercomputing Centre, with supervisory and technical guidance from the HKMA and Cyberport."
+   ],
+   [
+    "技术测试预计 2025 年初开始、持续到年中；第二批申请安排将于 2025 年第一季度末前公布。",
+    "Technical trials are expected to run from early to mid-2025; the second cohort's application process will be announced by end-Q1 2025."
+   ]
+  ],
+  "finance": [
+   [
+    "银行可在风险受控的环境中测试生成式 AI 方案，并获得金管局的监管指导。",
+    "Banks can test generative AI solutions in a risk-controlled environment with supervisory guidance from the HKMA."
+   ],
+   [
+    "金管局将从测试中总结经验，向业界分享最佳做法。",
+    "The HKMA will draw insights from the trials and share best practices with the industry."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-09-20",
+    "金管局就生成式 AI 沙盒发出通函",
+    "HKMA issues circular on the GenAI Sandbox"
+   ],
+   [
+    "2024-12-19",
+    "公布首批参与者",
+    "First cohort announced"
+   ]
+  ]
+ },
+ "hkma-sandbox-cohort2": {
+  "read": true,
+  "via": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2025/10/20251015-4/",
+  "scope": [
+   "香港的银行，以及与银行合作开发 AI 方案的技术公司。",
+   "Banks in Hong Kong and technology firms developing AI solutions with them."
+  ],
+  "points": [
+   [
+    "收到 60 多份提案，选出 27 个用例，涉及 20 家银行和 14 家技术伙伴。",
+    "Over 60 proposals were received and 27 use cases selected, involving 20 banks and 14 technology partners."
+   ],
+   [
+    "本批的核心主题是主动的 AI 治理，例如用 AI 自动检查 AI 生成内容的质量（「以 AI 治 AI」）。",
+    "Its defining theme is proactive AI governance, such as using AI to quality-check AI-generated outputs (\"A.I. vs. A.I.\")."
+   ],
+   [
+    "多家参与者将用 AI 做对抗性模拟，测试并加强对深度伪造等数字欺诈的防御。",
+    "Several participants will run adversarial simulations with AI to test and strengthen defences against deepfakes and other digital fraud."
+   ],
+   [
+    "重心从测试 AI 能做什么，转向确保 AI 安全、可靠地落地。",
+    "The focus moves from testing what AI can do to enabling its secure and reliable implementation."
+   ],
+   [
+    "参与者于 2025 年稍后接入数码港人工智能超算中心平台，2026 年初开始测试。",
+    "Participants will join the Cyberport AI Supercomputing Centre platform later in 2025, with trials starting in early 2026."
+   ]
+  ],
+  "finance": [
+   [
+    "参与银行可在受控环境中测试 AI 治理和防欺诈方案，为正式应用做准备。",
+    "Participating banks can test AI governance and anti-fraud solutions in a controlled setting before wider use."
+   ],
+   [
+    "金管局把沙盒作为向金融业分享良好做法、推动负责任使用 AI 的核心工作。",
+    "The HKMA treats the sandbox as the core of its work to share good practices and promote responsible AI adoption in finance."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-10-15",
+    "公布第二批参与者",
+    "Second cohort announced"
+   ]
+  ]
+ },
+ "hkma-sandbox-report": {
+  "read": true,
+  "via": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/getPdf/20251031-6-EN/20251031-6-EN.pdf",
+  "scope": [
+   "全体香港认可机构，尤其是正在开发或使用生成式 AI 的银行。",
+   "All Authorized Institutions in Hong Kong, especially banks developing or using generative AI."
+  ],
+  "points": [
+   [
+    "首批沙盒 2025 年初开始，10 月 31 日结束，共有 10 家银行、4 家技术伙伴的 15 个用例。",
+    "The first cohort began in early 2025 and ended on 31 October, with 15 use cases from 10 banks and four technology partners."
+   ],
+   [
+    "报告按实施流程总结经验：数据准备、模型选择、提示工程、检索增强生成、参数高效微调、验证与评估。",
+    "It shares lessons across the lifecycle: data preparation, model selection, prompt engineering, RAG, parameter-efficient fine-tuning, and validation and evaluation."
+   ],
+   [
+    "应对幻觉的做法包括自我核查提示、分步推理并注明来源、强制结构化输出、限定只用给定资料作答。",
+    "Hallucination mitigations include self-verification prompts, step-by-step reasoning citing sources, structured output mandates and restricting answers to supplied material."
+   ],
+   [
+    "报告指出特定领域微调优于通用模型，参与银行使用了小模型微调、LoRA 等方法和合成数据。",
+    "Domain-specific fine-tuning outperformed general-purpose models; banks used fine-tuned small language models, LoRA and other methods, and synthetic data."
+   ],
+   [
+    "第二批将把 AI 治理纳入三道防线，发展「以 AI 治 AI」，并实施自适应护栏和自我纠错系统。",
+    "The second cohort will build AI governance into the three lines of defence, develop \"A.I. vs A.I.\", and use adaptive guardrails and self-correcting systems."
+   ]
+  ],
+  "finance": [
+   [
+    "参与银行报告，可疑交易报告和案件叙述的准备时间缩短 30% 至 80%，备忘录处理从一天缩到约五分钟。",
+    "Banks cut preparation time for suspicious transaction reports and case narratives by 30–80%, and memo processing from one day to about five minutes."
+   ],
+   [
+    "用户对 86% 的生成式 AI 输出评价正面，七成以上的信用评估输出被认为有参考价值。",
+    "Users rated 86% of GenAI outputs favourably, and over 70% of generated credit assessment outputs were rated valuable references."
+   ],
+   [
+    "金管局鼓励所有认可机构参考报告，负责任地用 AI 创新。",
+    "The HKMA encourages all Authorized Institutions to review the report and innovate with AI responsibly."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-08-13",
+    "金管局与数码港推出生成式 AI 沙盒",
+    "HKMA and Cyberport launch the GenAI Sandbox"
+   ],
+   [
+    "2024-12-19",
+    "公布首批参与者",
+    "First cohort announced"
+   ],
+   [
+    "2025-10-31",
+    "报告发布，首批沙盒正式结束",
+    "Report published; first cohort formally concludes"
+   ]
+  ]
+ },
+ "hkma-sandbox-plus": {
+  "read": true,
+  "via": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2026/08/20260827-3/",
+  "scope": [
+   "参与沙盒的银行、证券、保险、强积金机构及其技术合作伙伴；关注代理式 AI 的金融机构。",
+   "Banks, securities firms, insurers, MPF trustees and their technology partners in the sandbox, and financial institutions following agentic AI."
+  ],
+  "points": [
+   [
+    "金管局与证监会、保监局、积金局及数码港联合公布 GenA.I. Sandbox++ 首批参与者。",
+    "The HKMA, SFC, IA and MPFA, together with Cyberport, announced the first cohort of the GenA.I. Sandbox++."
+   ],
+   [
+    "从近 100 份申请中选出 36 个用例，涉及 30 家金融机构和 27 家技术合作伙伴。",
+    "36 use cases were chosen from nearly 100 proposals, involving 30 financial institutions and 27 technology partners."
+   ],
+   [
+    "遴选看创新性、技术复杂度和对业界的潜在价值，由来自中大、科大、港大的四位学者组成的委员会提供意见。",
+    "Selection weighed innovation, technical complexity and potential value to the industry, advised by four academics from CUHK, HKUST and HKU."
+   ],
+   [
+    "本批以代理式 AI 为重点，测试客户开户、支付、保险理赔和客户互动等端到端流程。",
+    "The cohort focuses on agentic AI, testing end-to-end processes such as customer onboarding, payments, insurance claims and customer interactions."
+   ],
+   [
+    "延续上一批“以 AI 治 AI”主题，研究用 AI 动态监督其他 AI 应用的行为。",
+    "It builds on the previous cohort's “A.I. vs. A.I.” theme, examining how AI can dynamically oversee actions of other AI applications."
+   ]
+  ],
+  "finance": [
+   [
+    "参与机构将接入数码港人工智能超算中心管理的平台，技术测试于今年稍后开始。",
+    "Participants will be onboarded to a platform run by Cyberport's AI Supercomputing Centre, with technical trials starting later this year."
+   ],
+   [
+    "证监会表示沙盒提供受控环境，并让机构在早期就与监管直接沟通。",
+    "The SFC said the sandbox offers a controlled environment with early, direct supervisory engagement."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-08-27",
+    "公布首批参与者",
+    "First cohort announced"
+   ]
+  ]
+ },
+ "hkma-genai-consumer": {
+  "read": true,
+  "via": "https://brdr.hkma.gov.hk/eng/doc-ldg/docId/getPdf/20241107-1-EN/20241107-1-EN.pdf",
+  "scope": [
+   "香港所有认可机构（银行），适用于面向客户的生成式 AI 应用。",
+   "All authorized institutions (banks) in Hong Kong, for customer-facing generative AI applications."
+  ],
+  "points": [
+   [
+    "要求银行把 2019 年大数据与 AI 消费者保护四项原则延伸到生成式 AI，并按风险高低处理。",
+    "Banks must extend the 2019 big data and AI consumer protection principles to GenAI, using a risk-based approach."
+   ],
+   [
+    "董事会和高管对生成式 AI 驱动的决策和流程负责，须界定应用范围、制定政策并做好模型验证。",
+    "The board and senior management remain accountable for GenAI-driven decisions, and must define scope, set policies and validate models."
+   ],
+   [
+    "面向客户的应用在部署初期须采用“人在回路”，由人保留决策控制，确保输出准确、不误导。",
+    "In the early stage of customer-facing deployment, banks should keep a human in the loop so outputs are accurate and not misleading."
+   ],
+   [
+    "部署初期应尽量让客户选择不用生成式 AI 并要求人工介入；做不到时须提供复核渠道。",
+    "Early on, customers should be able to opt out of GenAI and request human intervention where practicable, or else request a review."
+   ],
+   [
+    "须向客户披露使用了生成式 AI，说明用途和局限；处理个人资料须遵守《个人资料（私隐）条例》。",
+    "Banks must disclose GenAI use, its purpose and limitations, and comply with the Personal Data (Privacy) Ordinance."
+   ]
+  ],
+  "finance": [
+   [
+    "银行须防止模型输出对任何客户群体造成不公平偏见，可采用数据匿名化、代表性数据集等方法。",
+    "Banks must prevent unfair bias against any customer group, for example by anonymising data or using representative datasets."
+   ],
+   [
+    "鼓励银行用 AI 识别弱势客户、发出高风险交易的欺诈提醒，以加强消费者保护。",
+    "Banks are encouraged to use AI to identify vulnerable customers and send fraud alerts on higher-risk transactions."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-08-19",
+    "通函发出",
+    "Circular issued"
+   ]
+  ]
+ },
+ "hkma-art-2026": {
+  "read": true,
+  "via": "https://www.hkma.gov.hk/eng/news-and-media/press-releases/2026/10/20261015-3",
+  "scope": [
+   "香港银行业，尤其是采用生成式和代理式 AI 的银行。",
+   "Hong Kong's banking sector, especially banks adopting generative and agentic AI."
+  ],
+  "points": [
+   [
+    "金管局公布 ART 框架，以问责、韧性和信任为核心，推动银行负责任地采用 AI。",
+    "The HKMA announced the ART Framework, built on Accountability, Resilience and Trust, to support responsible AI adoption by banks."
+   ],
+   [
+    "同时发布最新的《负责任采用人工智能监管指引》，内容参考了第二批生成式 AI 沙盒的经验。",
+    "It issued its latest Supervisory Guidance for Responsible Adoption of AI, informed by the second GenAI Sandbox cohort."
+   ],
+   [
+    "与数码港和港大建设 AI 训练数据共享平台，以数据质量保证为核心设计原则。",
+    "It is building an AI training data sharing platform with Cyberport and HKU, with data quality assurance as a core design principle."
+   ],
+   [
+    "将发布讨论文件，提出代理式 AI 监管框架，包括以意图为锚的问责、重要 AI 代理登记和有效干预机制。",
+    "A discussion paper will propose a supervisory framework for agentic AI, covering intent-anchored accountability, a registry of material agents and intervention mechanisms."
+   ],
+   [
+    "第二批沙盒完成技术测试，六成以上用例探索代理式 AI。",
+    "The second sandbox cohort completed its technical trials, with over 60% of use cases exploring agentic AI."
+   ]
+  ],
+  "finance": [
+   [
+    "银行采用 AI 时须配套明确问责、有韧性的运营模式和有效的人工监督。",
+    "Banks adopting AI should pair it with clear accountability, resilient operating models and effective human oversight."
+   ],
+   [
+    "使用 AI 代理的银行应关注即将出台的代理登记和干预要求。",
+    "Banks using AI agents should watch for the coming agent registry and intervention expectations."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-10-15",
+    "公布 ART 框架",
+    "ART Framework announced"
+   ]
+  ]
+ },
+ "sfc-24ec55": {
+  "read": true,
+  "via": "https://apps.sfc.hk/edistributionWeb/api/circular/list-content/circular/intermediaries/supervision/doc?lang=EN&refNo=24EC55",
+  "scope": [
+   "在受规管活动中提供或使用 AI 语言模型的证监会持牌法团，包括虚拟资产交易平台营运者。",
+   "SFC-licensed corporations offering or using AI language models in regulated activities, including virtual asset trading platform operators."
+  ],
+  "points": [
+   [
+    "持牌法团须按四项核心原则管理：高管责任、AI 模型风险、网络安全与数据风险、第三方供应商风险。",
+    "Licensed corporations must follow four core principles: senior management duties, AI model risk, cybersecurity and data risk, and third-party risk."
+   ],
+   [
+    "用 AI 语言模型向客户提供投资建议、投资意见或研究，一般视为高风险用途。",
+    "Using AI language models to give investment recommendations, advice or research to clients is generally treated as high-risk."
+   ],
+   [
+    "高风险用途须有人工在输出到达客户前核对准确性，并在每次互动时提示对方是 AI。",
+    "High-risk uses require a human to check outputs before they reach clients, and AI disclosure at every interaction."
+   ],
+   [
+    "模型上线前和重大变更后须验证，并做涵盖检索增强生成等组件的端到端测试，持续监察表现。",
+    "Models must be validated before use and after material changes, with end-to-end testing including components such as RAG, and ongoing monitoring."
+   ],
+   [
+    "须防止敏感资料输入或被模型记忆，定期做对抗测试，并为服务中断准备应急方案。",
+    "Firms must stop sensitive data being input or memorised, run adversarial tests periodically and keep contingency plans for outages."
+   ]
+  ],
+  "finance": [
+   [
+    "计划在高风险用途中采用 AI 语言模型的，须按《资料规则》履行业务重大变更通知义务。",
+    "Firms planning high-risk uses must meet notification requirements for significant business changes under the Information Rules."
+   ],
+   [
+    "把验证等职能交给集团公司或外部供应商，不免除持牌法团自身的监管责任。",
+    "Delegating functions such as validation to a group company or vendor does not remove the firm's own regulatory responsibility."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-11-12",
+    "通函发出并即时生效",
+    "Circular issued, effective immediately"
+   ]
+  ]
+ },
+ "hk-policy-statement-2024": {
+  "read": true,
+  "via": "https://gia.info.gov.hk/general/202410/28/P2024102800154_475819_1_1730087238713.pdf",
+  "scope": [
+   "香港金融机构、会计师事务所、方案供应商，以及金融监管机构。",
+   "Hong Kong financial institutions, accounting firms, solution providers and financial regulators."
+  ],
+  "points": [
+   [
+    "财库局提出双轨方针：推动金融业采用 AI，同时应对网络安全、数据隐私和知识产权等挑战。",
+    "FSTB sets a dual-track approach: promote AI adoption in finance while addressing cybersecurity, data privacy and IP challenges."
+   ],
+   [
+    "金融机构应制定 AI 治理策略，在采购、使用和管理 AI 时按风险施策，并保留人工监督。",
+    "Financial institutions should set an AI governance strategy, take a risk-based approach to AI systems and keep human oversight."
+   ],
+   [
+    "列出七类风险及对策，包括偏见与幻觉、模型透明、金融稳定与运营韧性、欺诈和岗位替代。",
+    "It lists seven risk types with mitigations, including bias and hallucination, transparency, financial stability, fraud and job displacement."
+   ],
+   [
+    "科大将向金融业开放 InvestLM 模型及算力，提供本地部署、API 和微调支持。",
+    "HKUST will offer its InvestLM model and computing resources to the industry, with on-premises, API and fine-tuning support."
+   ],
+   [
+    "金管局、证监会、保监局、积金局和会财局分别列出跟进措施，如证监会于 2024 年 11 月前发通函。",
+    "The HKMA, SFC, IA, MPFA and AFRC each set follow-up measures, such as an SFC circular by November 2024."
+   ]
+  ],
+  "finance": [
+   [
+    "金融机构须为服务商或 AI 模型中断制定应急计划，以应对 AI 服务集中和模型趋同带来的稳定风险。",
+    "Institutions should plan for disruption of AI providers or models, given concentration and herding risks to stability."
+   ],
+   [
+    "应让投资者和客户知道产品服务在多大程度上使用 AI，以及其数据如何被收集和使用。",
+    "Investors and customers should be told how far AI is used in products and services and how their data is used."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-10-28",
+    "政策宣言发布",
+    "Policy statement issued"
+   ]
+  ]
+ },
+ "mas-ai-mrm-paper-2024": {
+  "read": true,
+  "via": "https://www.mas.gov.sg/-/media/mas-media-library/publications/monographs-or-information-paper/imd/2024/information-paper-on-ai-risk-management-final.pdf",
+  "scope": [
+   "新加坡银行及其他金融机构；审查对象是部分银行，但良好做法适用于各类金融机构参考。",
+   "Banks and other financial institutions in Singapore; the review covered selected banks, but all FIs should refer to the good practices."
+  ],
+  "points": [
+   [
+    "金管局于 2024 年年中对部分银行的 AI 模型风险管理做专题审查，总结良好做法。",
+    "MAS reviewed selected banks' AI model risk management in mid-2024 and set out the good practices it observed."
+   ],
+   [
+    "治理方面：设跨职能 AI 监督论坛、更新控制标准和职责、制定公平合乎伦理使用 AI 的准则。",
+    "On governance: cross-functional AI oversight forums, updated control standards and roles, and principles for fair and ethical AI use."
+   ],
+   [
+    "识别全行 AI 使用情况，建立 AI 清单，并按关键维度评估风险重要性，相应施加控制。",
+    "Banks identify AI use across the bank, keep AI inventories and assess risk materiality on key dimensions to apply proportionate controls."
+   ],
+   [
+    "开发部署方面：制定数据管理、稳健性、可解释性、公平性和可复现性标准，上线前按重要性做独立验证。",
+    "On development: standards for data, robustness, explainability, fairness and reproducibility, with independent validation by materiality."
+   ],
+   [
+    "生成式 AI 目前多用于辅助员工、非直接面向客户；银行设输入输出过滤，并限制其接触敏感信息。",
+    "GenAI is mostly used to assist staff, not customers directly; banks use input and output filters and limit access to sensitive data."
+   ]
+  ],
+  "finance": [
+   [
+    "金融机构开发和部署 AI 时应参照这些做法，并定期检讨 AI 模型风险管理框架。",
+    "FIs should refer to these practices when developing and deploying AI, and review their AI model risk frameworks regularly."
+   ],
+   [
+    "使用第三方生成式 AI 时，需应对供应商透明度不足、难以评估测试等问题。",
+    "Using third-party GenAI means dealing with limited provider transparency and difficulty in testing and evaluation."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-12-05",
+    "信息文件发布",
+    "Information paper published"
+   ]
+  ]
+ },
+ "mas-airm-consultation": {
+  "read": true,
+  "via": "https://www.mas.gov.sg/-/media/mas-media-library/publications/consultations/bd/2025/final_consultation_paper_on_guidelines_on_ai_risk_management_forrelease.pdf",
+  "scope": [
+   "新加坡所有金融机构，按规模和风险状况分级适用；涵盖生成式 AI 和 AI 代理。",
+   "All financial institutions in Singapore, applied proportionately to size and risk; covers generative AI and AI agents."
+  ],
+  "points": [
+   [
+    "拟要求董事会和高管监督 AI 风险；整体 AI 风险重大时须设专门的跨职能委员会。",
+    "Proposes board and senior management oversight of AI risk, and a dedicated cross-functional committee where overall AI risk is material."
+   ],
+   [
+    "拟要求机构明确 AI 识别标准，并维护准确、最新的 AI 用例、系统和模型清单。",
+    "Proposes clear criteria to identify AI and an accurate, up-to-date inventory of AI use cases, systems and models."
+   ],
+   [
+    "风险重要性评估至少涵盖影响、复杂度和依赖程度三个维度。",
+    "Risk materiality assessment should cover at least three dimensions: impact, complexity and reliance."
+   ],
+   [
+    "生命周期控制涵盖数据管理、公平性、可解释性、人工监督、第三方 AI、测试、网络安全和变更管理。",
+    "Life-cycle controls cover data, fairness, explainability, human oversight, third-party AI, testing, cybersecurity and change management."
+   ],
+   [
+    "拟给予指引发布后 12 个月的过渡期，并就十个问题征求意见。",
+    "Proposes a 12-month transition period after issuance and asks ten consultation questions."
+   ]
+  ],
+  "finance": [
+   [
+    "所有金融机构至少须有基本 AI 使用政策，写明谁负责监督、哪些用途允许或禁止。",
+    "Every FI should have basic AI policies stating who oversees AI use and which uses are allowed or prohibited."
+   ],
+   [
+    "境外母公司的分行或子公司可沿用集团框架，前提是达到指引要求。",
+    "Branches or subsidiaries of foreign groups may use their parent's framework if it meets the Guidelines."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-11-13",
+    "征求意见稿发布",
+    "Consultation paper published"
+   ],
+   [
+    "2026-01-31",
+    "征求意见截止",
+    "Consultation closed"
+   ]
+  ]
+ },
+ "mas-airm-guidelines": {
+  "read": true,
+  "via": "https://www.mas.gov.sg/-/media/mas-media-library/regulation/guidelines/bd/guidelines-on-artificial-intelligence-risk-management-for-financial-institutions/guidelines-on-artificial-intelligence-risk-management.pdf",
+  "scope": [
+   "新加坡所有金融机构和各类 AI 技术，包括生成式 AI 和 AI 代理，按规模和风险分级适用。",
+   "All financial institutions in Singapore and all forms of AI, including generative AI and AI agents, applied proportionately."
+  ],
+  "points": [
+   [
+    "董事会或其委托的委员会须审批 AI 风险治理方针，并把 AI 风险写入风险偏好框架。",
+    "The board or a delegated committee must approve the AI risk governance approach and cover AI risks in the risk appetite framework."
+   ],
+   [
+    "机构须识别 AI 用例、建立 AI 清单，并按影响、复杂度、依赖程度评估风险重要性。",
+    "FIs must identify AI use cases, keep an AI inventory and assess risk materiality by impact, complexity and reliance."
+   ],
+   [
+    "风险重要性评估框架由指定的控制职能制定，并由其裁定或批准各用例的评级。",
+    "A designated control function sets the materiality framework and arbitrates or approves each use case's rating."
+   ],
+   [
+    "仅用于起草邮件、内部摘要等低影响用途的，可只执行基本治理要求，如指定高管负责、维护获批工具清单。",
+    "Low-impact uses such as drafting emails or internal summaries need only basic governance, such as a named senior manager and an approved tool list."
+   ],
+   [
+    "AI 代理的清单记录应包括代理标识、可访问的工具和系统，以及所设的防护措施。",
+    "Inventory records for AI agents should include identifiers, the tools and systems they can access, and their guardrails."
+   ]
+  ],
+  "finance": [
+   [
+    "2027 年 10 月 7 日起须达到监督和风险管理体系要求，2028 年 10 月 7 日前落实生命周期控制。",
+    "FIs must meet oversight, identification, inventory and assessment by 7 Oct 2027, and life-cycle controls and capabilities by 7 Oct 2028."
+   ],
+   [
+    "基本政策须禁止向公共 AI 工具输入机密或客户信息，并规定何时必须人工复核 AI 输出。",
+    "Basic policies should bar entering confidential or client data into public AI tools and set when human review of outputs is mandatory."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-10-07",
+    "指引发布",
+    "Guidelines published"
+   ],
+   [
+    "2027-10-07",
+    "指引生效；第 3–4 节（监督、风险管理体系）须达到",
+    "Guidelines take effect; Sections 3–4 (oversight, risk management systems) apply"
+   ],
+   [
+    "2028-10-07",
+    "第 5–6 节（生命周期控制、能力与资源）须达到",
+    "Sections 5–6 (life-cycle controls, capability and capacity) apply"
+   ]
+  ]
+ },
+ "mas-genai-cyber-2024": {
+  "read": true,
+  "via": "https://www.mas.gov.sg/-/media/mas-media-library/regulation/circulars/trpd/cyber-risks-associated-with-generative-artificial-intelligence.pdf",
+  "scope": [
+   "新加坡金融机构，尤其是使用或部署生成式 AI 的机构及其网络安全团队。",
+   "Financial institutions in Singapore, especially those using or deploying generative AI and their cybersecurity teams."
+  ],
+  "points": [
+   [
+    "文件分两类威胁：一是被用来作恶的生成式 AI，如深度伪造、钓鱼和恶意软件；二是针对机构自身部署的攻击。",
+    "It covers two threat types: GenAI used by attackers, such as deepfakes, phishing and malware, and attacks on FIs' own deployments."
+   ],
+   [
+    "应对深度伪造：人脸识别加活体检测，高风险交易和高权限账号启用多因素认证。",
+    "Against deepfakes: liveness detection in facial recognition, and multi-factor authentication for high-risk transactions and privileged accounts."
+   ],
+   [
+    "员工使用公共生成式 AI 可能泄露数据，机构应制定数据分类和使用政策，不输入机密信息。",
+    "Staff using public GenAI tools may leak data; FIs should set data classification and usage policies and avoid entering confidential data."
+   ],
+   [
+    "自建模型应安全设计，做渗透测试和红队测试；使用第三方或开源模型前须尽职调查和验证。",
+    "In-house models need security by design and red teaming; third-party or open-source models need due diligence and validation first."
+   ],
+   [
+    "针对数据投毒和越狱，应管好训练数据与基础模型的访问权限，并持续监测模型。",
+    "Against data poisoning and jailbreaks, FIs should control access to training data and foundation models and monitor models continuously."
+   ]
+  ],
+  "finance": [
+   [
+    "文件举例：香港一家跨国公司员工被深度伪造视频会议骗走 2,500 万美元。",
+    "It cites a Hong Kong case where a multinational's employee was tricked into paying US$25 million via a deepfake video call."
+   ],
+   [
+    "金融机构应把深度伪造情景纳入事件响应，把生成式 AI 应急措施纳入业务连续性计划。",
+    "FIs should include deepfake scenarios in incident response and GenAI contingencies in business continuity plans."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-07-30",
+    "信息文件发布",
+    "Information paper published"
+   ]
+  ]
+ },
+ "rbi-free-ai-2025": {
+  "read": true,
+  "via": "https://www.rbi.org.in/Scripts/PublicationReportDetails.aspx?ID=1306",
+  "scope": [
+   "印度储备银行监管的实体、金融科技公司及金融业 AI 相关各方。",
+   "Entities regulated by the Reserve Bank of India, fintechs and others involved in AI in finance."
+  ],
+  "points": [
+   [
+    "委员会由印度理工学院孟买分校 Pushpak Bhattacharyya 教授担任主席。",
+    "The committee was chaired by Prof. Pushpak Bhattacharyya of IIT Bombay."
+   ],
+   [
+    "报告提出七项原则（Sutras），包括信任为本、以人为先、公平、问责和设计上可理解。",
+    "The report sets out seven Sutras, including Trust is the Foundation, People First, Fairness, Accountability and Understandable by Design."
+   ],
+   [
+    "框架分六大支柱：促进创新的基础设施、政策、能力，以及控制风险的治理、保护、保证。",
+    "The framework has six pillars: infrastructure, policy and capacity for innovation, and governance, protection and assurance for risk."
+   ],
+   [
+    "共提出 26 条建议，包括把金融业数据基础设施作为数字公共设施，并设立 AI 创新沙盒。",
+    "It makes 26 recommendations, including financial-sector data infrastructure as public digital infrastructure and an AI innovation sandbox."
+   ],
+   [
+    "建议为小型机构采用 AI 设初始 500 亿卢比资金池，此后五年每年再增 100 亿卢比。",
+    "It suggests an initial ₹5,000 crore fund for smaller entities' AI adoption, plus ₹1,000 crore a year for five years."
+   ]
+  ],
+  "finance": [
+   [
+    "建议受监管实体制定经董事会批准的 AI 政策，并把产品审批、消费者保护和审计扩展到 AI。",
+    "It recommends board-approved AI policies at regulated entities and extending product approval, consumer protection and audit to AI."
+   ],
+   [
+    "建议加强网络安全和 AI 事件报告，并在客户与 AI 打交道时告知客户。",
+    "It recommends stronger cybersecurity and AI incident reporting, and telling customers when they are dealing with AI."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-08-13",
+    "委员会报告发布",
+    "Committee report released"
+   ]
+  ]
+ },
+ "rbi-raai-2026": {
+  "read": true,
+  "via": "https://rbi.org.in/scripts/NotificationUser.aspx?Id=13782&Mode=0",
+  "scope": [
+   "AI 价值链上的各方：印度储备银行监管实体、金融科技公司、技术服务商、模型开发者和提供者等。",
+   "Everyone in the AI value chain: RBI-regulated entities, fintechs, technology service providers, model developers and providers."
+  ],
+  "points": [
+   [
+    "指引是自愿、非规定性的参考框架，补充而非取代现行法规，按角色、用例重要性和自主程度适用。",
+    "The guidance is a voluntary, non-prescriptive framework that complements existing law, applied by role, materiality and autonomy."
+   ],
+   [
+    "董事会应批准 AI 战略和政策，设定 AI 风险偏好，并把用例分为低、中、高三级风险。",
+    "The board should approve an AI strategy and policy, set an AI risk appetite and tier use cases as low, medium or high risk."
+   ],
+   [
+    "应维护 AI 清单，记录负责人、风险等级、自主程度和测试状态；重大变更须重新评估。",
+    "Entities should keep an AI inventory with owner, risk class, autonomy and testing status, and reassess after material changes."
+   ],
+   [
+    "代理式 AI 权限应限于必要范围，行为可追溯，运营方能独立于代理本身干预、暂停或终止它。",
+    "AI agent permissions should be minimal, actions traceable, and operators able to intervene, suspend or stop agents independently."
+   ],
+   [
+    "应告知客户正在与 AI 交互，AI 显著影响决策时解释主要因素，并保留人工和非 AI 渠道。",
+    "Customers should be told when dealing with AI, given the main factors behind AI-influenced decisions, and offered human and non-AI channels."
+   ]
+  ],
+  "finance": [
+   [
+    "依赖第三方 AI 不减轻部署机构对客户的责任，须评估集中度风险并保留退出方案。",
+    "Relying on third-party AI does not reduce the deploying entity's responsibility; concentration risk and exit plans must be addressed."
+   ],
+   [
+    "高影响系统应做结构化红队测试，失效时能回退到人工或传统流程，必要时设紧急停止开关。",
+    "High-impact systems need structured red-teaming, safe fallback to human or conventional processes and a kill-switch where warranted."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-12-10",
+    "指引发布（未设生效日期和合规期限）",
+    "Guidance issued (no effective date or compliance deadline set)"
+   ]
+  ]
+ },
+ "jfsa-ai-dp-2025": {
+  "read": true,
+  "via": "https://www.fsa.go.jp/en/news/2025/20250304/aidp_en.pdf",
+  "scope": [
+   "日本各类金融机构，包括存款类机构、金融商品交易业者和保险公司，以及与其合作的金融科技企业。",
+   "Japanese financial institutions of all kinds, including deposit-taking institutions, financial instruments business operators and insurers, and the fintech firms working with them."
+  ],
+  "points": [
+   [
+    "文件基于金融厅 2024 年对 130 家金融机构的生成式 AI 调查和访谈，整理用例、难题和治理做法。",
+    "The paper draws on the FSA’s 2024 survey of 130 financial institutions on generative AI, plus interviews, to set out use cases, challenges and governance examples."
+   ],
+   [
+    "文件明确不代表金融厅的检查视角，也不列出对金融机构的具体要求，定位为后续对话的基础。",
+    "It states that it does not express the FSA’s monitoring viewpoints or specific actions expected of firms; it is a basis for further dialogue."
+   ],
+   [
+    "金融厅坚持技术中立，现行法规无论是否使用 AI 都适用；必要时先修订原则和指引，再考虑立法。",
+    "The FSA is technology-neutral: existing rules apply whether or not AI is used; where gaps appear it will first revise principles and guidelines before considering legislation."
+   ],
+   [
+    "文件提出要正视“不采取行动的风险”，即技术落后导致中长期难以提供优质金融服务。",
+    "It stresses the “risk of not taking actions”: falling behind technologically and struggling to provide high-quality financial services in the medium to long term."
+   ],
+   [
+    "列出数据准备、外部供应商、可解释性、公平性、个人信息、网络安全、幻觉、金融犯罪等难题及应对实例。",
+    "It covers challenges such as data preparation, external vendors, explainability, fairness, personal data, cybersecurity, hallucination and financial crime, with examples of responses."
+   ]
+  ],
+  "finance": [
+   [
+    "金融机构应按风险为本原则识别、评估 AI 风险，按用途设置管控，不必在解决全部难题后才采用 AI。",
+    "Firms should identify and assess AI risks on a risk-based approach with controls for each use, and need not resolve every listed challenge before adopting AI."
+   ],
+   [
+    "对法规适用有疑问可找金融科技支援窗口（2015 年至 2024 年 12 月共受理 2,380 件咨询）或概念验证中心。",
+    "Firms unsure how rules apply can use the Fintech Support Desk (2,380 consultations from 2015 to December 2024) or the Fintech Proof-of-Concept Hub."
+   ],
+   [
+    "金融厅将在本财年内设立官民利益相关方研究会，深入讨论文件所列问题，并视情况更新本文件。",
+    "The FSA will set up a Public-Private Stakeholder Study Group within the fiscal year to examine these issues further and update the paper as needed."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-10-03",
+    "金融厅生成式 AI 使用与风险管理调查开始（至 11 月 15 日）",
+    "FSA survey on generative AI use and risk management opens (runs to 15 November)"
+   ],
+   [
+    "2025-03-04",
+    "日文版发布",
+    "Japanese version published"
+   ],
+   [
+    "2025-04-10",
+    "英文版发布",
+    "English version published"
+   ]
+  ]
+ },
+ "fsc-ai-guideline-2021": {
+  "read": true,
+  "via": "https://www.fsc.go.kr/no010101/76206",
+  "scope": [
+   "在金融交易或客户服务中使用 AI 的所有金融企业，以及 AI 结果对金融交易影响重大的非金融企业（如个人信用评估机构）。",
+   "All financial firms using AI in transactions or customer services, and non-financial firms whose AI results significantly affect financial transactions, such as personal credit scoring companies."
+  ],
+  "points": [
+   [
+    "指引围绕四项核心价值：问责、训练数据准确安全、服务透明公平、保障消费者权利。",
+    "The guideline rests on four core values: accountability, accurate and secure training data, transparent and fair services, and consumer rights."
+   ],
+   [
+    "金融企业应制定 AI 伦理原则和风险管理政策，明确 AI 服务全周期的监督角色和责任。",
+    "Firms should adopt AI ethics principles and a risk management policy, and define oversight roles and responsibilities across the AI service lifecycle."
+   ],
+   [
+    "信用评分、贷款和保险核保、发卡等对缔约影响重大的高风险 AI，须设内部审批程序并指定责任人。",
+    "High-risk AI that significantly affects contracts, such as credit scoring, loan and insurance underwriting and card issuance, needs internal approval procedures and a designated responsible officer."
+   ],
+   [
+    "按服务类型设定公平性标准：政策性金融看审批率是否均等，信用评分和发卡看各群体真阳性率是否一致。",
+    "Fairness standards are set by service type: equal approval rates for policy finance, and equal true positive rates across groups for credit scoring and card approval."
+   ],
+   [
+    "使用 AI 时须告知消费者，说明评估依据和所用数据，并告知其异议、要求解释和重新评估的权利。",
+    "Consumers must be told when AI is used, given the evaluation criteria and data used, and informed of their rights to object, ask for an explanation and request re-evaluation."
+   ]
+  ],
+  "finance": [
+   [
+    "须核查训练数据的来源、质量、偏差和时效，尽量少用个人信用信息，敏感信息须去标识化后才能使用。",
+    "Firms must check training data for source, quality, bias and recency, minimise personal credit data and use sensitive data only after de-identification."
+   ],
+   [
+    "系统设计要让人能监督和推翻 AI 决定，利率等关键决定的 AI 结果须可复核。",
+    "Systems must let people supervise and override AI decisions, and AI results behind key decisions such as interest rates must be reviewable."
+   ],
+   [
+    "外包 AI 开发运营时，须为外包方设风险管理标准、定期报告和检查，并明确消费者损失的赔偿程序。",
+    "When outsourcing AI, firms must set risk standards for contractors, require periodic reporting and inspections, and set clear compensation procedures for consumer harm."
+   ]
+  ],
+  "dates": [
+   [
+    "2021-07-08",
+    "金融委员会在数字金融协议会数据分会首次会议上发布指引",
+    "FSC presents the guideline at the first data subcommittee meeting of the Digital Finance Council"
+   ]
+  ]
+ },
+ "fsc-ai-guideline-2026": {
+  "read": true,
+  "via": "https://www.fsc.go.kr/no010101/87142",
+  "scope": [
+   "所有使用 AI 的金融企业，不分业态；AI 使用可能影响金融交易的金融科技等非金融企业也适用。",
+   "All financial firms using AI regardless of sector, plus fintech and other non-financial firms whose AI use may affect financial transactions."
+  ],
+  "points": [
+   [
+    "修订版提出七项原则：治理、合法性、辅助性、可靠性、金融稳定性、诚信、安全。",
+    "The revision sets seven principles: governance, legality, auxiliary nature, reliability, financial stability, good faith and security."
+   ],
+   [
+    "辅助性原则要求现阶段 AI 只作辅助工具，最终决定和责任由员工承担，并保留人工介入。",
+    "Under the auxiliary principle, AI is for now a support tool: staff make the final decision and bear responsibility, with human intervention retained."
+   ],
+   [
+    "指引属自律性规范，企业可按自身资源、AI 使用范围和服务风险决定适用程度。",
+    "The guideline is self-regulatory; firms may set how far they apply it according to their resources, scope of AI use and service risk."
+   ],
+   [
+    "《人工智能基本法》对“高影响 AI”的义务另有法律约束力，企业须另行核查。",
+    "Duties for “high-impact AI” under the Framework Act on AI are legally binding separately, and firms must check them."
+   ],
+   [
+    "金融监督院 AI 风险管理框架和金融安全院 AI 安全指南分别细化治理和安全原则，同步实施。",
+    "The FSS AI risk management framework and the Financial Security Institute’s AI security guide flesh out the governance and security principles and take effect at the same time."
+   ]
+  ],
+  "finance": [
+   [
+    "金融企业须建立治理体系：高管主导，明确决策机构、专职部门和内部规章。",
+    "Firms must build governance led by senior management, with clear decision-making bodies, dedicated units and internal rules."
+   ],
+   [
+    "须制定安全标准并建立定期检查和改进流程，使用 AI 时优先保护消费者利益。",
+    "Firms must set security standards with a regular inspection and improvement process, and put consumer interests first when using AI."
+   ],
+   [
+    "可通过 finAI 平台的指引咨询窗口咨询适用问题，咨询内容原则上保密。",
+    "Firms can consult the guideline help desk on the finAI platform; consultations are confidential as a rule."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-06-18",
+    "金融委员会召开金融 AI 转型座谈会并公布修订版指引",
+    "FSC holds a roundtable on AI transformation in finance and announces the revised guideline"
+   ],
+   [
+    "2026-06-22",
+    "修订版指引及配套文件开始实施",
+    "Revised guideline and supporting documents take effect"
+   ]
+  ]
+ },
+ "boc-macklem-2026": {
+  "read": true,
+  "via": "https://www.bankofcanada.ca/2026/12/financial-stability-in-the-age-of-ai/",
+  "scope": [
+   "加拿大金融机构、投资者和金融监管部门，特别是对 AI 产业链有融资或投资敞口的机构。",
+   "Canadian financial institutions, investors and authorities, especially those with financing or investment exposure to the AI supply chain."
+  ],
+  "points": [
+   [
+    "行长认为核心问题不是投资者会否亏损，而是金融体系能否吸收损失、融资脆弱性是否会放大回调。",
+    "The governor says the key question is not whether investors lose money but whether the system can absorb losses and whether financing vulnerabilities could amplify a correction."
+   ],
+   [
+    "美国 AI 投资每年约 6,000 亿美元，近美国 GDP 的 2%；AI 股已从 10 月高点跌约 12%。",
+    "US AI investment is about US$600 billion a year, close to 2% of US GDP; AI-related stocks have fallen about 12% from their October 2026 peak."
+   ],
+   [
+    "最大科技公司表内债务在 2024 至 2026 年约翻倍，表外义务增长十倍以上，约为表内债务的三倍。",
+    "The largest tech firms’ on-balance-sheet debt roughly doubled from 2024 to 2026; off-balance-sheet obligations grew more than tenfold and are now about three times on-balance-sheet debt."
+   ],
+   [
+    "AI 还放大网络、第三方、模型和羊群行为风险，代理式 AI 在缺少人工监督时会带来新风险。",
+    "AI also amplifies cyber, third-party, model and herding risks, and agentic AI adds new risks when it acts with little human oversight."
+   ],
+   [
+    "加拿大央行将通过金融稳定理事会研究 AI 融资问题，包括私募信贷、循环融资和表外担保。",
+    "The Bank will work through the FSB on AI financing, including private credit, circular financing and off-balance-sheet guarantees."
+   ]
+  ],
+  "finance": [
+   [
+    "加拿大大型银行对 AI 的直接敞口不大但在上升，三年来对非银行金融机构的贷款增长 60%。",
+    "Canada’s big banks have modest but growing direct AI exposure, and their lending to non-bank financial institutions has risen 60% in three years."
+   ],
+   [
+    "金融机构在信贷、定价等决策中扩大使用 AI 前，应先具备相应的治理、技能和控制。",
+    "Institutions need governance, skills and controls in place before using AI more widely, especially in credit and pricing decisions."
+   ],
+   [
+    "模型、数据、算力和云服务集中于少数供应商，形成共同故障点；中小机构网络防御投入压力更大。",
+    "Concentration in models, data, compute and cloud creates shared points of failure, and smaller institutions face more strain funding cyber defences."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-12-15",
+    "麦克勒姆在大温哥华商会发表讲话",
+    "Macklem speaks to the Greater Vancouver Board of Trade"
+   ]
+  ]
+ },
+ "osfi-e23": {
+  "read": true,
+  "via": "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/guideline-e-23-model-risk-management-2027",
+  "scope": [
+   "加拿大联邦监管的银行、外资银行分行、寿险和互助会、财产险公司及信托贷款公司；不含联邦监管养老金计划。",
+   "Federally regulated banks, foreign bank branches, life and fraternal insurers, property and casualty insurers, and trust and loan companies in Canada; federally regulated pension plans are excluded."
+  ],
+  "points": [
+   [
+    "“模型”定义明确包括 AI 和机器学习方法，由数据输入、处理和结果三部分组成。",
+    "The definition of “model” explicitly includes AI and machine learning methods, with three components: data input, processing and result."
+   ],
+   [
+    "设三项预期结果：全机构理解和管理模型风险、按风险分级管理、治理覆盖模型全生命周期。",
+    "Three expected outcomes: model risk is understood and managed enterprise-wide, managed on a risk basis, and governed across the whole model lifecycle."
+   ],
+   [
+    "机构须建立全机构模型清单，附录 1 列出编号、风险评级、负责人、数据来源、审批用途等必填字段。",
+    "Institutions must keep an enterprise model inventory; Appendix 1 lists required fields such as ID, risk rating, owner, data sources and approved uses."
+   ],
+   [
+    "模型风险评级决定审查频率与范围、文档要求、审批层级和监测强度；风险可忽略的模型可豁免完整治理。",
+    "The model risk rating drives review frequency and scope, documentation, approval authority and monitoring intensity; negligible-risk models may be exempt from full governance."
+   ],
+   [
+    "独立审查须与开发分离；第三方模型须纳入框架、单独评级，并按 B-10 号指引管理。",
+    "Independent review must be separate from development; third-party models must be included, rated on a standalone basis and managed under Guideline B-10."
+   ]
+  ],
+  "finance": [
+   [
+    "银行和保险公司现有 AI、生成式 AI 模型都要登记入清单并评级，自学习模型须自定“重大变更”标准。",
+    "Banks and insurers must inventory and rate their AI and generative AI models, and set internal criteria for what counts as a material change in self-learning models."
+   ],
+   [
+    "第三方模型没有宽限期，使用前须验证，只可按例外政策在验证前有限使用。",
+    "There is no grace period for third-party models: they need validation before use, with only limited pre-validation use under an exceptions policy."
+   ],
+   [
+    "要求按机构规模、复杂度和关联度成比例执行，监管机构不规定固定审查频率。",
+    "Application is proportional to an institution’s size, complexity and interconnectedness, and OSFI sets no fixed review frequency."
+   ]
+  ],
+  "dates": [
+   [
+    "2023-11-20",
+    "征求意见稿发布",
+    "Draft published for consultation"
+   ],
+   [
+    "2024-03-22",
+    "征求意见截止",
+    "Consultation closes"
+   ],
+   [
+    "2025-09-11",
+    "最终版发布",
+    "Final guideline published"
+   ],
+   [
+    "2027-05-01",
+    "对所有联邦监管金融机构生效",
+    "Takes effect for all federally regulated financial institutions"
+   ]
+  ]
+ },
+ "fsb-ai-fs-2024": {
+  "read": true,
+  "via": "https://www.fsb.org/uploads/P14112024.pdf",
+  "scope": [
+   "二十国集团、各国金融监管部门和国际标准制定机构，以及使用 AI 的金融机构。",
+   "The G20, national financial authorities and standard-setting bodies, and financial institutions using AI."
+  ],
+  "points": [
+   [
+    "金融业 AI 用例目前多用于改进内部运营和合规，创造新收入的用例还不多见。",
+    "Most AI use cases in finance improve internal operations and regulatory compliance; use cases generating new revenue are not yet widely seen."
+   ],
+   [
+    "报告指出四类可能增加系统性风险的脆弱性：第三方依赖和服务商集中、市场相关性、网络风险、模型风险与数据治理。",
+    "It identifies four vulnerabilities that could raise systemic risk: third-party dependence and provider concentration, market correlations, cyber risk, and model risk, data quality and governance."
+   ],
+   [
+    "广泛使用相同模型和数据，可能使交易、放贷、定价趋同，放大市场压力和流动性紧张。",
+    "Widespread use of common models and data could make trading, lending and pricing more correlated, amplifying market stress and liquidity crunches."
+   ],
+   [
+    "生成式 AI 可能增加金融欺诈和市场虚假信息；未对齐法律和伦理边界的 AI 系统也可能损害金融稳定。",
+    "Generative AI could increase fraud and market disinformation, and AI systems misaligned with legal and ethical boundaries could harm financial stability."
+   ],
+   [
+    "建议各方弥补监测数据缺口、评估现行监管框架是否足够、提升监管能力并加强跨境跨业合作。",
+    "It suggests closing monitoring data gaps, assessing whether current frameworks suffice, and strengthening supervisory capabilities through cross-border and cross-sector cooperation."
+   ]
+  ],
+  "finance": [
+   [
+    "依赖专用硬件、云服务和预训练模型的金融机构，可能因少数关键服务商中断而面临运营风险。",
+    "Firms relying on specialised hardware, cloud and pre-trained models face operational risk if a few key providers are disrupted."
+   ],
+   [
+    "缺乏健全 AI 治理的机构，会因模型复杂、可解释性差、训练数据不透明和幻觉而承担更高模型风险。",
+    "Firms without robust AI governance face higher model risk from complexity, limited explainability, opaque training data and hallucinations."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-11-14",
+    "报告发布",
+    "Report published"
+   ]
+  ]
+ },
+ "fsb-ai-monitoring-2025": {
+  "read": true,
+  "via": "https://www.fsb.org/uploads/P101025.pdf",
+  "scope": [
+   "各国金融监管部门、国际标准制定机构和金融稳定理事会；应南非二十国集团主席国要求撰写。",
+   "National financial authorities, standard-setting bodies and the FSB; prepared at the request of the South African G20 Presidency."
+  ],
+  "points": [
+   [
+    "各国对 AI 的监测仍处早期，难点包括 AI 定义不统一、跨国难比较、难判断 AI 服务的关键程度和监测成本。",
+    "Monitoring is at an early stage; obstacles include no agreed AI definition, poor cross-country comparability, difficulty judging criticality of AI services, and cost."
+   ],
+   [
+    "报告提出直接指标，如按业务、AI 类型和重要程度分类的用例清单，以及按规模和用途统计的采用比例。",
+    "It proposes direct indicators, such as inventories of use cases by activity, AI type and materiality, and adoption shares by firm size and use case."
+   ],
+   [
+    "直接数据难收集时可用替代指标，如金融机构 AI 专利、AI 岗位招聘和科技研发支出。",
+    "Where direct data are hard to get, proxies include firms’ AI patents, AI-related job postings and technology and R&D spending."
+   ],
+   [
+    "案例研究分析生成式 AI 供应链的分层、集中和纵向整合，提出衡量第三方服务商关键性和可替代性的指标。",
+    "A case study examines the layered, concentrated and vertically integrated GenAI supply chain and suggests indicators of providers’ criticality and substitutability."
+   ],
+   [
+    "建议各国用好这些指标、加强与受监管机构沟通和国内数据共享；金融稳定理事会推动统一分类和指标。",
+    "Authorities are encouraged to use these indicators, engage more with regulated firms and share data domestically; the FSB will work towards aligned taxonomies and indicators."
+   ]
+  ],
+  "finance": [
+   [
+    "金融机构可能被要求在调查和监管沟通中报送 AI 用例清单、模型清单中 AI 模型占比等数据。",
+    "Firms may be asked, through surveys and supervisory engagement, for data such as AI use-case inventories and the share of AI models in model inventories."
+   ],
+   [
+    "报告认为金融机构目前在关键职能中使用生成式 AI 仍有限，但对第三方服务商的依赖可能变成关键依赖。",
+    "The report finds firms’ GenAI use in critical functions still limited, but their reliance on third-party providers could become a critical dependency."
+   ]
+  ],
+  "dates": [
+   [
+    "2025-10-10",
+    "报告发布",
+    "Report published"
+   ]
+  ]
+ },
+ "fsb-ai-sound-practices-2026": {
+  "read": true,
+  "via": "https://www.fsb.org/uploads/P151026-1.pdf",
+  "scope": [
+   "所有类型的金融机构，主要面向董事会和高级管理层；监管部门可作参考。",
+   "All types of financial institutions, aimed mainly at boards and senior management; also a reference for supervisors."
+  ],
+  "points": [
+   [
+    "报告列出 12 项稳健做法，不具规定性，也不是有约束力的国际标准，机构可按自身情况调整使用。",
+    "The report sets out 12 sound practices; they are non-prescriptive, not a binding international standard, and can be tailored by each firm."
+   ],
+   [
+    "前 4 项讲全机构 AI 治理：董事会和高管监督、职责分工、把 AI 风险纳入风控框架并记录、持续学习调整。",
+    "The first four cover organisation-wide governance: board and senior management oversight, clear roles, folding AI risk into risk management with documentation, and continuous adaptation."
+   ],
+   [
+    "后 8 项覆盖 AI 全生命周期：用例评估、技术选择、数据治理、可解释性、绩效、人工监督、网络风险、第三方依赖。",
+    "The other eight cover the AI lifecycle: use-case materiality, technology selection, data governance, explainability, performance, human oversight, cyber and ICT risk, and third-party dependence."
+   ],
+   [
+    "报告特别提到代理式 AI 可能越权或误操作，先进模型可能加快网络攻击；不采用 AI 也有竞争力下降等风险。",
+    "It flags that agentic AI may take unauthorised or erroneous actions and advanced models may speed up cyber attacks, while not adopting AI carries risks such as lost competitiveness."
+   ]
+  ],
+  "finance": [
+   [
+    "规模大、复杂或关联度高、在关键职能中使用 AI 的机构应采用更严格的做法；小机构和低风险用例可选择适用。",
+    "Large, complex or highly connected firms using AI in critical functions should apply more robust practices; smaller firms and low-risk uses may apply only relevant ones."
+   ],
+   [
+    "董事会和高管在制定 AI 治理、风控和内控框架时被强烈鼓励参照这些做法，并纳入现有网络和第三方风险框架。",
+    "Boards and senior management are strongly encouraged to reference the practices when building AI governance and controls, integrating them into existing cyber and third-party frameworks."
+   ]
+  ],
+  "dates": [
+   [
+    "2026-06-10",
+    "征求意见稿发布",
+    "Consultation report published"
+   ],
+   [
+    "2026-10-15",
+    "最终报告发布",
+    "Final report published"
+   ]
+  ]
+ },
+ "iosco-ai-toolkit-2026": {
+  "read": false,
+  "via": "https://www.iosco.org/library/pubdocs/pdf/IOSCOPD823.pdf",
+  "scope": [],
+  "points": [],
+  "finance": [],
+  "dates": []
+ },
+ "bis-aer-2024-ai": {
+  "read": true,
+  "via": "https://www.bis.org/publications/aer-2024/artificial-intelligence-economy-implications-central-banks",
+  "scope": [
+   "各国中央银行和金融监管部门，也涉及使用 AI 的金融机构。",
+   "Central banks and financial authorities, and also financial institutions using AI."
+  ],
+  "points": [
+   [
+    "AI 可改进金融机构的反欺诈、合规和信用评估，用替代数据评估信用有助于普惠金融。",
+    "AI can improve fraud detection, compliance and credit scoring at financial firms, and credit assessment with alternative data may widen financial inclusion."
+   ],
+   [
+    "风险包括生成式 AI 让钓鱼攻击更逼真、提示注入和数据投毒等新攻击方式，以及模型偏见和隐私方面的法律风险。",
+    "Risks include more convincing phishing, new attacks such as prompt injection and data poisoning, and legal risks from model bias and privacy."
+   ],
+   [
+    "少数服务商主导前沿模型，形成第三方依赖；广泛使用相似算法可能加剧羊群效应、挤兑、抛售和顺周期性。",
+    "A few providers dominate frontier models, creating third-party dependence; widespread use of similar algorithms could amplify herding, runs, fire sales and procyclicality."
+   ],
+   [
+    "算法定价可能让价格更快调整，加快冲击向通胀传导；AI 对就业、工资和通胀的影响尚不确定。",
+    "Algorithmic pricing could make prices adjust faster and speed the pass-through of shocks to inflation; effects on jobs, wages and inflation remain uncertain."
+   ],
+   [
+    "报告建议央行建立“实践共同体”，共享知识、数据和工具，健全数据治理，并通过合作培养人才。",
+    "It calls on central banks to form a “community of practice” to share knowledge, data and tools, strengthen data governance and build talent through cooperation."
+   ]
+  ],
+  "finance": [
+   [
+    "央行可用 AI 做即时预测、金融稳定预警和反洗钱；国际清算银行 Aurora 项目显示汇集数据的机器学习优于规则方法。",
+    "Central banks can use AI for nowcasting, financial stability early warning and AML; BIS Project Aurora found machine learning on pooled data beat rule-based methods."
+   ],
+   [
+    "使用外部现成模型成本低但透明度差、依赖少数供应商，自研微调模型则需大量 IT 和人员投入。",
+    "Off-the-shelf external models are cheaper but less transparent and create dependence on few providers; in-house fine-tuned models need heavy IT and staff investment."
+   ]
+  ],
+  "dates": [
+   [
+    "2024-06-30",
+    "国际清算银行 2024 年度经济报告发布",
+    "BIS Annual Economic Report 2024 published"
+   ]
+  ]
+ }
+}

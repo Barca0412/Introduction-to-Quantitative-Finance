@@ -5,6 +5,7 @@
 // 环节与板块计数），格内是落在这一格的代表性工作。选时期看演变；点格子列出其中的论文。
 import { computed, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
+import { openLogin, signedIn } from '../../auth.js'
 
 const props = defineProps({ entries: { type: Array, required: true }, papers: { type: Array, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['hover', 'pick'])
@@ -41,7 +42,8 @@ const LIMIT = 6
 const opened = ref(new Set())
 const toggleMore = (key) => { const next = new Set(opened.value); next.has(key) ? next.delete(key) : next.add(key); opened.value = next }
 const picked = ref('')
-const pickCell = (key) => { picked.value = picked.value === key ? '' : key }
+// 登录墙样稿：格子里的论文清单要登录
+const pickCell = (key) => { if (!signedIn.value) { openLogin('atlasCell'); return } picked.value = picked.value === key ? '' : key }
 const list = computed(() => {
   if (!picked.value) return []
   const [segment, stage] = picked.value === 'base' ? ['', 'base'] : picked.value.split('|')

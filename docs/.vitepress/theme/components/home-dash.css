@@ -3,7 +3,7 @@
    右边直接列今天的几条要闻。下半部分是一组面板：新论文、研究领域、周报、研报库、顶会 AI 占比、教程、资源清单。
    不用渐变、不加阴影、不用左侧竖线；条目之间用细横线；图的圆角用 --fig-radius 以内的小圆角。 */
 .content-view.home { --cover-bg: var(--ink); --cover-ink: var(--bg); --cover-line: rgba(247, 247, 247, 0.16); --cover-soft: rgba(247, 247, 247, 0.72); }
-.dark .content-view.home { --cover-bg: #07160f; --cover-ink: #f7f7f7; }
+.dark .content-view.home { --cover-bg: #000; --cover-ink: #f5f5f4; }
 .content-view.home main { padding-block-start: 0; }
 
 .content-view .d-cover { background: var(--cover-bg); color: var(--cover-ink); }

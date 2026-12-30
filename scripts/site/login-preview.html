@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<script>
+// A file preview would otherwise resolve every /path against the disk root.
+if (location.protocol === 'file:') {
+  location.replace('http://127.0.0.1:4327/login-preview.html')
+}
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>登录体验预览 · AI+金融开放平台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f9f6;color:#0c2d21;font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header{width:min(1040px,89%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:24px;border-bottom:1px solid #d5ddd6;font-weight:600;line-height:1.25}
+header b:before{content:'';display:inline-block;margin-right:10px;vertical-align:-1px;width:13px;height:13px;background:#fae411;border-radius:50%;border:1px solid currentColor}
+header span,footer,.num{color:#617267;font:12px/1.55 ui-monospace,SFMono-Regular,monospace}
+h1{font-weight:600;font-size:clamp(32px,3.6vw,45px);line-height:1.25;margin:0 0 12px;letter-spacing:-.025em}
+h2{font-weight:600;font-size:17px;margin:0 0 14px}
+p{margin:0;color:#52665a}
+.intro{padding:clamp(28px,5vh,62px) 0 30px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:2px solid #0e8264;outline-offset:3px}
+.cta{background:#f7df12;padding:12px 24px;border-radius:28px;white-space:nowrap;font-weight:600}
+.cta:hover{background:#ffe835}
+.grid{display:grid;grid-template-columns:1.52fr 1fr;gap:6vw;align-items:start}
+.rows{border-top:1px solid #9daea4}
+.row{border-bottom:1px solid #d5ddd6;display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:14px;padding:16px 0}
+.row strong{font-weight:550;font-size:17px}
+.row span em{display:block;font-style:normal;color:#52665a;font-size:14px;margin-top:3px;line-height:1.55}
+.row:hover{background:#eef1ec}
+.row:hover strong{text-decoration:underline;text-underline-offset:4px}
+.row:after{content:'→';font-size:21px}
+.credentials{background:#102e24;color:#fff;border-radius:13px;padding:23px 25px;margin-bottom:25px}
+.credentials p{color:#c6d6cc;font-size:13px}
+dl{margin:16px 0}
+dl div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff23;padding:8px 0;gap:8px}
+dt{font-size:14px}
+dd{margin:0}
+button{border:0;background:none;padding:5px 0;cursor:pointer;font:14px ui-monospace,SFMono-Regular,monospace;color:white}
+button:hover{text-decoration:underline}
+button:focus-visible{outline-color:#f7df12}
+#code{color:#f7df12;font-size:20px;letter-spacing:.14em}
+aside .row{padding:10px 0;grid-template-columns:1fr auto}
+aside .row strong{font-size:15px}
+footer{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;margin:28px 0 30px;font-size:13px}
+footer a{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){.grid{display:flex;flex-direction:column;align-items:stretch;gap:24px}.intro{align-items:flex-start;flex-direction:column}.cta{font-size:14px;padding:8px 19px}.row{gap:8px;padding:13px 0}header{font-size:13px}header span{font-size:11px}.credentials{padding:19px 18px}.credentials button{font-size:13px}.intro{padding:23px 0}.intro p{font-size:14px}.row span em{font-size:13px}header b:before{width:10px;height:10px;margin-right:6px}}
+</style>
+</head>
+<body>
+<header><b>AI+金融开放平台</b><span>本地预览 · 4327</span></header>
+<main>
+<section class="intro">
+<div><h1>登录体验预览</h1><p>选择一个场景试用，用浏览器返回键切换场景。</p></div>
+<a class="cta" href="http://127.0.0.1:4327/?ui-preview=guest">从主站首页开始　→</a>
+</section>
+<div class="grid">
+<section>
+<h2>访客视角</h2>
+<div class="rows">
+<a class="row" href="/?ui-preview=login"><span class="num">01</span><span><strong>顶栏 · 整页登录</strong><em>邮箱验证后，老用户回到原页，新用户补充身份和单位。</em></span></a>
+<a class="row" href="/?ui-preview=auto"><span class="num">02</span><span><strong>紧凑弹窗 · 立即演示</strong><em>此入口跳过计时。正常阅读计时请用 05。</em></span></a>
+<a class="row" href="/arxiv/paper/2612.32316/?ui-preview=guest"><span class="num">03</span><span><strong>论文 · 正文内登录</strong><em>以 MarketChartBench 为例，登录后原位展开解读。</em></span></a>
+<a class="row" href="/library/read?f=资料%2F卖方金工研报%2F华泰多因子系列%2F20190104-华泰证券-多因子系列之十：因子合成方法实证分析.pdf&amp;ui-preview=guest"><span class="num">04</span><span><strong>研报 · PDF 阅读器</strong><em>对照登录前的首页预览和登录后的阅读工具栏。</em></span></a>
+<a class="row" href="/?ui-preview=timer"><span class="num">05</span><span><strong>跨页阅读 · 实测 45 秒</strong><em>前台累计 45 秒，切页后至少等 15 秒。关闭后间隔递增。</em></span></a>
+<a class="row" href="/library/papers?inst=jryj&amp;ui-preview=guest#paper=jryj-76d6b837"><span class="num">06</span><span><strong>期刊论文 · 样本段落</strong><em>下滑右侧详情，查看样本中段开始的遮罩。</em></span></a>
+<a class="row" href="/library/scholars?person=joshua_aizenman&amp;ui-preview=guest"><span class="num">07</span><span><strong>学者名录 · 全部论文</strong><em>检查右侧论文区、个人主页与 NBER 链接。</em></span></a>
+<a class="row" href="/capital/?ui-preview=guest"><span class="num">08</span><span><strong>融资与交易 · 筛选</strong><em>点击任一选项，登录后自动应用筛选。</em></span></a>
+<a class="row" href="/news/item/2026-12-21-ai-cyberattacks-financial-sector/?ui-preview=guest"><span class="num">09</span><span><strong>每日资讯 · 详情弹窗</strong><em>关闭后仍保留预览，验证后才显示来源和相关报道。</em></span></a>
+<a class="row" href="/regulation/?ui-preview=guest"><span class="num">10</span><span><strong>监管 · 接下来一年</strong><em>前六个月可见，点击筛选按钮时弹出登录框。</em></span></a>
+<a class="row" href="/events/?ui-preview=guest#ev-2027-01"><span class="num">11</span><span><strong>日程 · 按月展开</strong><em>在近三个月的日程中原地展开和收起更多活动。</em></span></a>
+<a class="row" href="/atlas/?ui-preview=guest"><span class="num">12</span><span><strong>全景图 · 四个分类</strong><em>切换研究脉络、业务地图、研究关系图和影响力。</em></span></a>
+<a class="row" href="/tutorials/01-capm-beta/?ui-preview=guest"><span class="num">13</span><span><strong>教程 · 详情弹窗</strong><em>关闭后只展示简介和章节预览，登录后展开讲义。</em></span></a>
+<a class="row" href="/arxiv/papers?ui-preview=guest"><span class="num">14</span><span><strong>论文列表 · 会议录用统计</strong><em>在顶部切换六个雷达页面，检查导航位置。</em></span></a>
+<a class="row" href="/arxiv/nber?ui-preview=guest"><span class="num">15</span><span><strong>NBER · 三篇预览</strong></span></a>
+<a class="row" href="/arxiv/trends?ui-preview=guest"><span class="num">16</span><span><strong>趋势 · 论文研究方向</strong></span></a>
+<a class="row" href="/arxiv/people?ui-preview=guest"><span class="num">17</span><span><strong>作者与机构 · 机构排名</strong></span></a>
+<a class="row" href="/library/scholars?ui-preview=guest"><span class="num">18</span><span><strong>学者名录 · 三行预览</strong></span></a>
+<a class="row" href="/library/?code=1&amp;ui-preview=guest"><span class="num">19</span><span><strong>卖方研报 · 附复现代码</strong><em>从报告进入配套代码，再返回带代码的报告列表。</em></span></a>
+<a class="row" href="/news/?ui-preview=guest"><span class="num">20</span><span><strong>订阅每周精选</strong><em>点击订阅后用原页弹窗登录，按兴趣定制周报。</em></span></a>
+</div>
+</section>
+<aside>
+<section class="credentials">
+<h2>演示账号</h2>
+<p>点击复制。仅使用示例信息，不会发邮件。</p>
+<dl>
+<div><dt>已有账号</dt><dd><button>reader@example.com</button></dd></div>
+<div><dt>新注册</dt><dd><button id="new">new@example.com</button></dd></div>
+<div><dt>验证码</dt><dd><button id="code">123456</button></dd></div>
+</dl>
+<p id="tip" role="status">完成注册再返回这里，会显示新的测试邮箱。</p>
+</section>
+<section>
+<h2>登录后预览</h2>
+<div class="rows">
+<a class="row" href="/account/?ui-preview=reader"><strong>个人主页与阅读清单</strong></a>
+<a class="row" href="/account/?ui-preview=skills"><strong>选择研究技能</strong></a>
+<a class="row" href="/agent/?ui-preview=guest"><strong>Agent 接入 · 登录前</strong></a>
+<a class="row" href="/agent/?ui-preview=reader"><strong>Agent 接入 · 登录后</strong></a>
+<a class="row" href="/arxiv/paper/2612.32316/?ui-preview=reader"><strong>论文精读与模型得分 · 开发版</strong></a>
+<a class="row" href="/arxiv/paper/2612.32316/?ui-preview=reader&amp;paper-layout=published"><strong>同篇论文 · 线上正文对照</strong></a>
+<a class="row" href="/account/?ui-preview=profile"><strong>个人资料</strong></a>
+<a class="row" href="/account/?ui-preview=weekly"><strong>周报设置与关注方向</strong></a>
+</div>
+</section>
+</aside>
+</div>
+<footer><span id="snapshot">codex/login-ui-1227</span><a href="/en/?ui-preview=login" lang="en">English · Sign in</a></footer>
+</main>
+<script>
+fetch('/arxiv-data/manifest.json', {cache:'no-store'}).then(res=>res.json()).then(data=>{
+  const source = data.source_last_updated.slice(0,10)
+  document.getElementById('snapshot').textContent =
+    'codex/login-ui-1227 · 雷达快照 ' + source + ' · ' + data.total_papers.toLocaleString('zh-CN') + ' 篇'
+}).catch(()=>{ document.getElementById('snapshot').textContent = '论文数据未加载' })
+function updateAddress(){
+  try{
+    let n=1, addr='new@example.com'
+    while(sessionStorage.getItem('iqf-local-ui:reader:'+addr))addr='new'+(++n)+'@example.com'
+    document.getElementById('new').textContent=addr
+  }catch{}
+}
+window.addEventListener('pageshow',updateAddress)
+document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+  const tip=document.getElementById('tip')
+  try{await navigator.clipboard.writeText(b.textContent);tip.textContent='已复制 '+b.textContent}
+  catch{tip.textContent='请手动复制 '+b.textContent}
+})
+</script>
+</body>
+</html>

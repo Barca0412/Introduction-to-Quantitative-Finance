@@ -86,6 +86,47 @@ export function renderNotebook(nb, { md, katex, highlight, sanitize, sanitizeMar
   }).join('\n')
 }
 
+// The public excerpt and the small sample behind the login form are rendered
+// independently. An absent sample must never replace formatted HTML with source.
+// `total`: the whole file's code cells (notebook) or lines (code) when `text` is only the server's preview of it.
+export function renderCodeDocument(path, text, signedIn, tools, total = null) {
+  const kind = fileKind(path)
+  const full = (html) => ({ html, teaser: '', cut: null })
+  if (kind === 'notebook') {
+    const nb = JSON.parse(text)
+    const cells = nb.cells || []
+    const render = (part) => renderNotebook({ ...nb, cells: part }, tools)
+    if (signedIn) return full(render(cells))
+    const code = []
+    cells.forEach((cell, i) => {
+      if (cell.cell_type === 'code' && (joined(cell.source).trim() || cell.outputs?.length)) code.push(i)
+    })
+    const free = 2
+    const count = total ?? code.length
+    if (count <= free) return full(render(cells))
+    const end = code[free - 1] + 1
+    const sampleEnd = code[Math.min(free + 2, code.length) - 1] + 1
+    return { html: render(cells.slice(0, end)), teaser: render(cells.slice(end, sampleEnd)),
+      cut: { kind: 'cells', n: count - free } }
+  }
+  if (kind === 'code') {
+    const highlight = (s) => tools.highlight(s, codeLang(path))
+    if (signedIn) return full(highlight(text))
+    // A final line terminator is not an extra line of code.
+    const lines = text.replace(/\r?\n$/, '').split(/\r?\n/)
+    const free = 30
+    const count = total ?? lines.length
+    if (count <= free) return full(highlight(text))
+    return { html: highlight(lines.slice(0, free).join('\n')), teaser: highlight(lines.slice(free, free + 40).join('\n')),
+      cut: { kind: 'lines', n: count - free } }
+  }
+  if (kind === 'markdown') {
+    const html = renderMarkdown(text, { ...tools, sanitize: tools.sanitizeMarkdown })
+    return full(`<div class="cv-md prose">${html}</div>`)
+  }
+  return full(`<pre class="cv-pre">${escapeHtml(text)}</pre>`)
+}
+
 /** The first `limit` rows of a CSV file: { rows, more } (quoted fields with commas understood). */
 export function parseCsv(text, limit = 200) {
   const rows = []

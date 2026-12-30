@@ -8,6 +8,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
+import { trackLoadError } from '../../analytics.js'
+import { requireLogin, gateFocus } from '../../auth.js'
 import { libraryPaperPath, paperSitePath } from '../radar/paperLinks.mjs'
 
 const { t, isZh, code } = useI18n()
@@ -33,6 +35,21 @@ const years = computed(() => [...count((r) => r.year).entries()].sort((a, b) => 
 const tracks = computed(() => { const n = count((r) => r.track); return TRACKS.filter((k) => n.get(k)).map((k) => [k, n.get(k)]) })
 const marks = computed(() => { const n = count((r) => r.ai); return AI.map((k) => [k, n.get(k) || 0]) })
 const venueName = (id) => data.value?.venues[id] || id
+// 「收录的会议」（用户 12-28 定）：每个会议一格，写「缩写（全称）」、收录年份和篇数，没登录也能看到，点一下筛到这个会议。
+// 篇数按全部论文算，不随筛选变。
+const venueCells = computed(() => {
+  const span = new Map()
+  for (const r of rows.value) {
+    const s = span.get(r.venue) || { from: r.year, to: r.year }
+    span.set(r.venue, { from: Math.min(s.from, r.year), to: Math.max(s.to, r.year) })
+  }
+  return venues.value.map(([id, n]) => ({ id, n, full: t('resources.ccVenueFull', { id }), ...span.get(id) }))
+})
+// 12-28 用户定：筛选和搜索要登录（收录了哪些会议照样能看）
+const gate = (action) => requireLogin('csConf', action)
+const pickVenue = (id) => gate(() => { venue.value = venue.value === id ? '' : id })
+// 「ACL（计算语言学协会年会）」；英文页用半角括号
+const fullName = (id) => { const f = t('resources.ccVenueFull', { id }); return f ? (isZh.value ? `（${f}）` : ` (${f})`) : '' }
 
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
 const shown = computed(() => {
@@ -43,17 +60,27 @@ const shown = computed(() => {
     (!q || norm(`${r.t} ${r.a.join(' ')}`).includes(q)))
 })
 const filtered = computed(() => venue.value || year.value || track.value || ai.value || query.value.trim())
-// Newest year first; within a year, by conference.
+// 先按会议（篇数多的在前），再按年份（新的在前）分组（用户 12-28 定）。
+const order = computed(() => new Map(venues.value.map(([id], i) => [id, i])))
 const sections = computed(() => {
-  const byYear = new Map()
+  const byVenue = new Map()
   for (const r of shown.value) {
-    if (!byYear.has(r.year)) byYear.set(r.year, [])
-    byYear.get(r.year).push(r)
+    if (!byVenue.has(r.venue)) byVenue.set(r.venue, [])
+    byVenue.get(r.venue).push(r)
   }
-  return [...byYear.entries()].sort((a, b) => b[0] - a[0])
-    .map(([y, list]) => ({ year: y, rows: list.sort((a, b) => venueName(a.venue).localeCompare(venueName(b.venue)) || a.t.localeCompare(b.t)) }))
+  return [...byVenue.entries()].sort((a, b) => order.value.get(a[0]) - order.value.get(b[0]))
+    .map(([id, list]) => ({ venue: id, rows: list.sort((a, b) => b.year - a.year || a.t.localeCompare(b.t)) }))
 })
 const LIMIT = 60
+// 一个会议里先显示前 LIMIT 篇，再按年份切成小组
+const byYear = (list) => {
+  const out = []
+  for (const r of list) {
+    if (out.at(-1)?.year !== r.year) out.push({ year: r.year, rows: [] })
+    out.at(-1).rows.push(r)
+  }
+  return out
+}
 const more = ref({})
 const authors = (a) => (a.length > 4 ? `${a.slice(0, 4).join(', ')}${isZh.value ? ' 等' : ' et al.'}` : a.join(', '))
 const radarHref = (r) => withBase(paperSitePath(r.radar, code.value))
@@ -75,6 +102,7 @@ onMounted(async () => {
     data.value = await r.json()
   } catch {
     failed.value = true
+    trackLoadError('cs-conferences')
   }
   ready.value = true
 })
@@ -93,24 +121,35 @@ watch([venue, year, track, ai, query], () => {
 
 <template>
   <p v-if="!data" class="rc-empty">{{ failed ? t('resources.ccMissing') : t('resources.ccLoading') }}</p>
-  <div v-else class="rc-layout">
+  <section v-if="data" class="cc-venues" aria-labelledby="cc-venues-h">
+    <div class="cc-venues-head"><h2 id="cc-venues-h">{{ t('resources.ccVenuesTitle') }}</h2><p>{{ t('resources.ccVenuesNote') }}</p></div>
+    <ul>
+      <li v-for="v in venueCells" :key="v.id">
+        <button type="button" :aria-pressed="venue === v.id" @click="pickVenue(v.id)">
+          <span class="cc-v-name"><b lang="en">{{ venueName(v.id) }}</b><span v-if="v.full">{{ fullName(v.id) }}</span></span>
+          <span class="cc-v-facts"><span>{{ t('resources.ccVenueYears', { from: v.from, to: v.to }) }}</span><span class="num">{{ t('resources.ccVenueCount', { n: v.n }) }}</span></span>
+        </button>
+      </li>
+    </ul>
+  </section>
+  <div v-if="data" class="rc-layout">
     <aside class="rc-rail" :aria-label="t('resources.rcFilters')">
       <h2 class="rc-rail-h">{{ t('resources.ccAi') }}</h2>
       <ul class="rc-opts">
-        <li v-for="[k, n] in marks" :key="k"><button type="button" :aria-pressed="ai === k" @click="ai = ai === k ? '' : k"><span><span class="cc-mark" :class="`cc-${k}`" aria-hidden="true"></span>{{ t(`resources.ccAi_${k}`) }}</span><span class="num">{{ n }}</span></button></li>
+        <li v-for="[k, n] in marks" :key="k"><button type="button" :aria-pressed="ai === k" @click="gate(() => { ai = ai === k ? '' : k })"><span><span class="cc-mark" :class="`cc-${k}`" aria-hidden="true"></span>{{ t(`resources.ccAi_${k}`) }}</span><span class="num">{{ n }}</span></button></li>
       </ul>
       <h2 class="rc-rail-h">{{ t('resources.ccVenue') }}</h2>
       <ul class="rc-opts">
-        <li><button type="button" :aria-pressed="!venue" @click="venue = ''"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ rows.length }}</span></button></li>
-        <li v-for="[k, n] in venues" :key="k"><button type="button" :aria-pressed="venue === k" @click="venue = venue === k ? '' : k"><span lang="en">{{ venueName(k) }}</span><span class="num">{{ n }}</span></button></li>
+        <li><button type="button" :aria-pressed="!venue" @click="gate(() => { venue = '' })"><span>{{ t('resources.rcAll') }}</span><span class="num">{{ rows.length }}</span></button></li>
+        <li v-for="[k, n] in venues" :key="k"><button type="button" :aria-pressed="venue === k" @click="gate(() => { venue = venue === k ? '' : k })"><span lang="en">{{ venueName(k) }}</span><span class="num">{{ n }}</span></button></li>
       </ul>
       <h2 class="rc-rail-h">{{ t('resources.ccYear') }}</h2>
       <ul class="rc-opts">
-        <li v-for="[k, n] in years" :key="k"><button type="button" :aria-pressed="year === k" @click="year = year === k ? 0 : k"><span>{{ k }}</span><span class="num">{{ n }}</span></button></li>
+        <li v-for="[k, n] in years" :key="k"><button type="button" :aria-pressed="year === k" @click="gate(() => { year = year === k ? 0 : k })"><span>{{ k }}</span><span class="num">{{ n }}</span></button></li>
       </ul>
       <h2 class="rc-rail-h">{{ t('resources.ccTrack') }}</h2>
       <ul class="rc-opts">
-        <li v-for="[k, n] in tracks" :key="k"><button type="button" :aria-pressed="track === k" @click="track = track === k ? '' : k"><span>{{ t(`resources.ccTrack_${k}`) }}</span><span class="num">{{ n }}</span></button></li>
+        <li v-for="[k, n] in tracks" :key="k"><button type="button" :aria-pressed="track === k" @click="gate(() => { track = track === k ? '' : k })"><span>{{ t(`resources.ccTrack_${k}`) }}</span><span class="num">{{ n }}</span></button></li>
       </ul>
     </aside>
 
@@ -118,7 +157,7 @@ watch([venue, year, track, ai, query], () => {
       <div class="rc-toolbar">
         <label class="rc-search">
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-          <input v-model="query" type="search" :placeholder="t('resources.ccSearch')" :aria-label="t('resources.ccSearch')" />
+          <input v-model="query" type="search" :data-results="shown.length" @focus="gateFocus('csConf', $event)" :placeholder="t('resources.ccSearch')" :aria-label="t('resources.ccSearch')" />
         </label>
       </div>
       <p class="rc-status" aria-live="polite">
@@ -127,11 +166,12 @@ watch([venue, year, track, ai, query], () => {
       </p>
       <p v-if="!shown.length" class="rc-empty">{{ t('resources.ccNone') }}</p>
 
-      <section v-for="s in sections" :key="s.year" class="rc-group">
-        <header class="rc-group-head"><h2>{{ s.year }}</h2><span class="rc-group-n num">{{ s.rows.length }}</span></header>
+      <section v-for="s in sections" :key="s.venue" class="rc-group">
+        <header class="rc-group-head"><h2><span lang="en">{{ venueName(s.venue) }}</span><span class="cc-full">{{ fullName(s.venue) }}</span></h2><span class="rc-group-n num">{{ s.rows.length }}</span></header>
+        <template v-for="y in byYear(more[s.venue] ? s.rows : s.rows.slice(0, LIMIT))" :key="y.year">
+        <h3 class="cc-year">{{ y.year }}</h3>
         <ol class="rc-list">
-          <li v-for="r in (more[s.year] ? s.rows : s.rows.slice(0, LIMIT))" :key="r.id" class="rc-row cc-row">
-            <span class="rc-date" lang="en">{{ venueName(r.venue) }}</span>
+          <li v-for="r in y.rows" :key="r.id" class="rc-row cc-row">
             <div class="rc-body">
               <div class="ol-tags">
                 <span :class="{ 'ol-ai': r.ai === 'yes' }">{{ t(`resources.ccAi_${r.ai}`) }}</span>
@@ -148,7 +188,8 @@ watch([venue, year, track, ai, query], () => {
             </span>
           </li>
         </ol>
-        <button v-if="!more[s.year] && s.rows.length > LIMIT" type="button" class="rc-more cc-more" @click="more = { ...more, [s.year]: true }">{{ t('resources.slMoreWorks', { n: s.rows.length - LIMIT }) }}</button>
+        </template>
+        <button v-if="!more[s.venue] && s.rows.length > LIMIT" type="button" class="rc-more cc-more" @click="more = { ...more, [s.venue]: true }">{{ t('resources.slMoreWorks', { n: s.rows.length - LIMIT }) }}</button>
       </section>
       <p class="rc-credit">{{ t('resources.ccFine') }}</p>
     </section>
@@ -156,10 +197,26 @@ watch([venue, year, track, ai, query], () => {
 </template>
 
 <style scoped>
-.cc-row { grid-template-columns: 6.5em minmax(0, 1fr) auto; }
 .cc-mark { display: inline-block; inline-size: 8px; block-size: 8px; margin-inline-end: 8px; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: 1px; }
 .cc-yes { background: var(--accent); border-color: var(--ink); }
 .cc-pending { border-style: dashed; }
 .cc-more { margin-block-start: 10px; }
+.cc-full { font-weight: 400; font-size: 0.8em; color: var(--muted); }
+.cc-year { margin-block: 18px 0; font-size: var(--step-small); font-weight: 600; color: var(--muted); }
+.cc-row { grid-template-columns: minmax(0, 1fr) auto; } /* 年份已在小标题里 */
+/* 收录的会议：细线方格，像目录；选中的会议整格反白 */
+.cc-venues { margin-block-start: 36px; }
+.cc-venues-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.cc-venues-head h2 { margin: 0; font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem); font-weight: 600; }
+.cc-venues-head p { margin: 0; color: var(--muted); font-size: var(--step-small); }
+.cc-venues ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0; margin: 14px 0 0; padding: 0; list-style: none; border-block-start: 1px solid var(--rule); border-inline-start: 1px solid var(--rule); }
+.cc-venues li { border-block-end: 1px solid var(--rule); border-inline-end: 1px solid var(--rule); }
+.cc-venues button { display: grid; gap: 6px; inline-size: 100%; block-size: 100%; padding: 12px 14px; text-align: start; transition: background-color 100ms ease-out; }
+.cc-venues button:hover { background: var(--surface); }
+.cc-venues button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.cc-venues button[aria-pressed="true"] .cc-v-facts { color: inherit; opacity: 0.8; }
+.cc-v-name { font-size: 0.9375rem; line-height: 1.4; }
+.cc-v-name b { font-weight: 600; }
+.cc-v-facts { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 0.8125rem; }
 @media (max-width: 640px) { .cc-row { grid-template-columns: minmax(0, 1fr); } }
 </style>

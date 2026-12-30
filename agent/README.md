@@ -27,20 +27,20 @@ Agent 独立安装依赖，站点构建无需安装 MCP SDK。下面的示例都
 **[Codex](https://developers.openai.com/codex/mcp/)**
 
 ```sh
-codex mcp add finpaperradar -- "$(command -v node)" "$PWD/agent/server.mjs"
-codex mcp get finpaperradar
+codex mcp add ai-finance-open-platform -- "$(command -v node)" "$PWD/agent/server.mjs"
+codex mcp get ai-finance-open-platform
 ```
 
 **[Claude Code](https://code.claude.com/docs/en/mcp)**
 
 ```sh
-claude mcp add --transport stdio finpaperradar -- "$(command -v node)" "$PWD/agent/server.mjs"
-claude mcp get finpaperradar
+claude mcp add --transport stdio ai-finance-open-platform -- "$(command -v node)" "$PWD/agent/server.mjs"
+claude mcp get ai-finance-open-platform
 ```
 
 **[WorkBuddy](https://www.codebuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide) 或支持 `mcpServers` 的客户端**
 
-运行 `node agent/server.mjs config`，得到含本机绝对路径的 JSON。WorkBuddy 进入「插件 → MCP 服务器 → 配置 MCP」，将 `finpaperradar` 这一项合并到已有的 `mcpServers` 下。也可以使用项目的 `.workbuddy/mcp.json` 或 Claude Code 的 `.mcp.json`。不要把本机路径提交到仓库。
+运行 `node agent/server.mjs config`，得到含本机绝对路径的 JSON。WorkBuddy 进入「插件 → MCP 服务器 → 配置 MCP」，将 `ai-finance-open-platform` 这一项合并到已有的 `mcpServers` 下。也可以使用项目的 `.workbuddy/mcp.json` 或 Claude Code 的 `.mcp.json`。不要把本机路径提交到仓库。
 
 连接后先让 Agent 调用 `list_datasets`，确认每个库的覆盖日期和筛选值。支持 MCP 资源的客户端还可以读取 `finpaperradar://catalog`。
 
@@ -144,7 +144,7 @@ node --test scripts/site/test/public-data.test.mjs scripts/site/test/agent-acces
 ```sh
 node agent/server.mjs --data-dir docs/.vitepress/dist/data/v1 serve --port 8732 --log-dir /tmp/usage
 curl 'http://127.0.0.1:8732/api/v1/discover_papers?question=LLM+alpha+mining&keywords=LLM,alpha+mining&has_code=true'
-claude mcp add --transport http finpaperradar-local http://127.0.0.1:8732/mcp
+claude mcp add --transport http ai-finance-open-platform-local http://127.0.0.1:8732/mcp
 FINPAPERRADAR_API=http://127.0.0.1:8732/api/v1 python3 agent/examples/rest_example.py "LLM 挖掘因子有没有增量？" LLM "alpha mining"
 ```
 

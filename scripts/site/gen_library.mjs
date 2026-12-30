@@ -73,27 +73,27 @@ export const TEXT = {
     moved: 'The report index is now part of the library. Taking you there.',
     library: 'Library',
     papers: {
-      title: 'Finance & economics journals',
+      title: 'Finance & Economics Journals',
       seoTitle: 'New Finance Journal Papers & Selected Quant Papers',
       description: 'New finance and economics papers from international journals since December 2025 and from Chinese journals since October 2023, and selected papers on investor sentiment, behavioral finance, factor mining and AI in quant investing, readable online on this site.',
     },
     conferences: {
-      title: 'Conference papers',
+      title: 'Conference Papers',
       seoTitle: 'Finance Conference Papers & Finance Papers at CS Conferences',
       description: 'Papers from AFA, CICF, CFRC, CFAM and EFA programs with dashboards, and finance papers at 14 computer-science conferences such as NeurIPS, ICML, KDD, ACL and ICAIF, each marked for whether it uses AI.',
     },
     scholars: {
-      title: 'Scholar directory',
+      title: 'Scholar Directory',
       seoTitle: 'Finance Scholars (NBER) & AI × Finance Scholars',
       description: 'Members of the NBER Asset Pricing, Corporate Finance, International Finance and Macroeconomics, and Monetary Economics programs, and computer scientists and economists with AI × finance papers: affiliations, programs and all working papers, each linked to the source, with NBER coverage and a filter by paper topic.',
     },
     overseas: {
-      title: 'Quant research from international firms',
+      title: 'Quant Research from International Firms',
       seoTitle: 'International Quant Research: AQR, J.P. Morgan, PIMCO & More',
       description: 'Free research from AQR, Goldman Sachs, J.P. Morgan, PIMCO and others, collected weekly with a one-line note on each, plus research libraries and data sources.',
     },
     opensource: {
-      title: 'Open-source projects',
+      title: 'Open-Source Projects',
       seoTitle: 'Curated Open-Source Quant Finance Libraries & Tools',
       description: 'Open-source quant projects for backtesting, factor mining, portfolio optimization, RL trading, HFT and data APIs, each with a reason to use it.',
     },

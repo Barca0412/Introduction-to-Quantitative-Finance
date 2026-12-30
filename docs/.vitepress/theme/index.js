@@ -9,6 +9,7 @@ import SiteFooter from './components/SiteFooter.vue'
 import TabBar from './components/TabBar.vue'
 import SectionBar from './components/SectionBar.vue'
 import TutorialSidebar from './components/TutorialSidebar.vue'
+import RadarNav from './components/RadarNav.vue'
 import RadarNotice from './components/radar/RadarNotice.vue'
 import ResourceIntro from './components/ResourceIntro.vue'
 import ResourceOutline from './components/ResourceOutline.vue'
@@ -18,9 +19,19 @@ import TutorialList from './components/TutorialList.vue'
 import { installAnalytics } from './analytics.js'
 import { warmReaderOnIntent } from './components/library/pdfEngine.js'
 import { installNavigation } from './navigation.mjs'
+import { installBackNav } from './backNav.mjs'
+import BackLink from './components/BackLink.vue'
 import { loaders, pending, ReportCatalog, view } from './navigationViews.js'
+import LoginDialog from './components/auth/LoginDialog.vue'
+import Onboarding from './components/auth/Onboarding.vue'
+import RequestForm from './components/auth/RequestForm.vue'
 import SubscribeCard from './components/SubscribeCard.vue'
 import { installSubscribeTimer } from './subscribe.js'
+import LessonCut from './components/auth/LessonCut.vue'
+import SaveReading from './components/auth/SaveReading.vue'
+import { accountEnabled, auth, signedIn } from './auth.js'
+import PageComments from './components/auth/PageComments.vue'
+import { installLoginTimer } from './loginTimer.js'
 import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
@@ -53,6 +64,7 @@ const NewsPage = view('/news/')
 const NewsItemPage = asyncComponent(() => import('./components/news/NewsItem.vue'))
 const EventsPage = view('/events/')
 const RegulationPage = view('/regulation/')
+const RegulationItem = asyncComponent(() => import('./components/regulation/RegulationItem.vue'))
 const CapitalPage = view('/capital/')
 const IndustryPage = view('/industry/')
 const WeeklyDigest = asyncComponent(() => import('./components/weekly/WeeklyDigest.vue'))
@@ -65,14 +77,25 @@ export const RadarDatasetLinks = {setup(){ const {t}=useI18n(); return ()=>h('sp
  t('site.fullData'), ...(__HF_DATASET_REPO__ ? [externalLink(`https://huggingface.co/datasets/${__HF_DATASET_REPO__}`,'Hugging Face'),' · '] : []), externalLink(__RADAR_RELEASE_URL__,'GitHub Release')
 ])}}
 // Page checks use the path inside its language ('en/resources/x.md' -> 'resources/x.md').
-const Layout = {setup(){const {frontmatter,page}=useData();const {t,link}=useI18n();const rel=computed(()=>splitLocale(page.value.relativePath).rest);const tutorial=computed(()=>Boolean(frontmatter.value.tutorial));const resource=computed(()=>rel.value.startsWith('resources/'));const radar=computed(()=>rel.value.startsWith('arxiv/'));return ()=>h(DefaultTheme.Layout,{class:{'lecture-page':tutorial.value,'resource-page':resource.value}},{
- 'layout-top':()=>[h(SiteHeader), h(SectionBar), radar.value ? h(RadarNotice) : null, tutorial.value ? h('div',{class:'lecture-intro page'},[h('nav',{class:'lecture-crumbs','aria-label':t('site.crumbsLabel')},[h('a',{href:link('/tutorials/')},t('site.navTutorials'))]),h('header',{class:'lecture-heading'},[h('h1',frontmatter.value.title),h('p',{class:'read-lead'},frontmatter.value.lead||frontmatter.value.description)]),h(TutorialSidebar,{class:'lecture-mobile-sidebar',mobile:true})]) : null],
+const Layout = {setup(){
+ const {frontmatter,page}=useData()
+ const {t,link}=useI18n()
+ const rel=computed(()=>splitLocale(page.value.relativePath).rest)
+ const tutorial=computed(()=>Boolean(frontmatter.value.tutorial))
+ const resource=computed(()=>rel.value.startsWith('resources/'))
+ const radar=computed(()=>rel.value.startsWith('arxiv/'))
+ // 教程和方法笔记：正文照常渲染，没登录时由 LessonCut 从约一屏半处盖毛玻璃（用户 12-28 定，不再只给目录）
+ const lesson=computed(()=>tutorial.value || rel.value.startsWith('resources/method-'))
+ return ()=>[h(DefaultTheme.Layout,{class:{'lecture-page':tutorial.value,'resource-page':resource.value}},{
+ 'layout-top':()=>[h(SiteHeader), h(SectionBar), radar.value ? h(RadarNav) : null, radar.value ? h(RadarNotice) : null, tutorial.value ? h('div',{class:'lecture-intro page'},[h(BackLink,{to:link('/tutorials/')}),h('header',{class:'lecture-heading'},[h('h1',frontmatter.value.title),h('p',{class:'read-lead'},frontmatter.value.lead||frontmatter.value.description)]),h(TutorialSidebar,{class:'lecture-mobile-sidebar',mobile:true})]) : null],
  'sidebar-nav-before':()=>tutorial.value?h(TutorialSidebar):null,
- 'doc-before':()=>tutorial.value?null:[resource.value?h(ResourceIntro):null,h(WikiMeta)],
+ 'doc-before':()=>[...(tutorial.value?[h(SaveReading,{title:frontmatter.value.title})]:[resource.value?h(ResourceIntro):null,h(WikiMeta),rel.value.startsWith('resources/method-')?h(SaveReading,{title:frontmatter.value.title}):null]),lesson.value&&!signedIn.value?h(LessonCut):null],
  'aside-outline-before':()=>resource.value?h(ResourceOutline):null,
- 'doc-after':()=>h(WikiBacklinks),
- 'layout-bottom':()=>[h(SiteFooter),h(TabBar),h(SubscribeCard)]
-})}}
+ 'doc-after':()=>[h(WikiBacklinks),h(PageComments,{auto:true,place:'doc'})],
+ // 登录关着或账号服务连不上时，照旧挂订阅卡（见 subscribe.js 的 openSubscribe）
+ 'layout-bottom':()=>[h(PageComments,{auto:true,place:'bottom'}),h(SiteFooter),h(TabBar),...(accountEnabled&&!auth.unavailable?[]:[h(SubscribeCard)])]
+ }), h(LoginDialog), ...(accountEnabled?[h(Onboarding),h(RequestForm)]:[])]
+}}
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).
  if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
@@ -80,8 +103,9 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
   installAnalytics(router)
   warmReaderOnIntent(loadPdfReader)
   installNavigation(router, siteData.value.base, loaders, loading => { pending.value = loading })
+  installBackNav()
  }
- if(typeof window!=='undefined') installSubscribeTimer()
+ if(typeof window!=='undefined') { installLoginTimer(); installSubscribeTimer() }
  if(typeof window!=='undefined') document.addEventListener('click',event=>{const img=event.target.closest?.('.vp-doc img');if(img&&!img.closest('a'))window.open(img.currentSrc||img.src,'_blank','noopener')})
- for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,JournalPaperPage,JournalAuthorPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,NewsItemPage,EventsPage,RegulationPage,CapitalPage,IndustryPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,SubscribeLeaving,IconWrapper,RadarDatasetLinks,SectionOverview}))app.component(name,component)
+ for(const [name,component] of Object.entries({HomePage,TutorialIndex,TutorialList,ReportCatalog,PdfReader,CodeViewer,ConferenceSession,SiteArticle,RadarOverview,RadarPapers,RadarTrends,RadarPeople,RadarEntity,RadarAbout,RadarPaperPage,LibraryPaperPage,JournalPaperPage,JournalAuthorPage,RadarArchive,RadarTopic,RadarWeekly,RadarFaq,AgentAccess,AtlasPage,NewsPage,NewsItemPage,EventsPage,RegulationPage,RegulationItem,CapitalPage,IndustryPage,WeeklyDigest,SubscribeTopics,SubscribeFeedback,SubscribeLeaving,IconWrapper,RadarDatasetLinks,SectionOverview}))app.component(name,component)
 }}

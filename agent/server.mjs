@@ -27,7 +27,7 @@ async function main() {
   if (command === 'serve') return (await import('./http.mjs')).listen(get, values)
   if (command === 'config') {
     const args = [fileURLToPath(import.meta.url), ...(dir ? ['--data-dir', dir] : [])]
-    return { mcpServers: { finpaperradar: { command: process.execPath, args } } }
+    return { mcpServers: { 'ai-finance-open-platform': { command: process.execPath, args } } }
   }
   if (command === 'call' && target) return query(get, target, JSON.parse(input ?? '{}'))
   if (command === 'snapshot' && target) {

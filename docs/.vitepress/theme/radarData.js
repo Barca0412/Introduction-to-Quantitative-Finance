@@ -229,6 +229,19 @@ export async function loadPaperDetail(paper) {
 }
 
 /**
+ * A few lines of a paper's full-text reading for the drawer (scripts/site/arxiv_study_brief.mjs), or null.
+ * The file is written at build time; a site built without the readings has none and every paper gets null.
+ */
+export async function loadStudyBrief(paperId) {
+  let briefs = {}
+  try {
+    const manifest = await loadManifest()
+    briefs = await fetchJson('study-brief.json', manifest.generated_at)
+  } catch { /* no readings on this build */ }
+  return briefs[paperId] || briefs[String(paperId).replace(/[/:]/g, '_')] || null
+}
+
+/**
  * Int8 vectors for one group: { dim, ids, scales: Float32Array, data: Int8Array }.
  * Row i of `data` (length dim) belongs to ids[i]; value ≈ data * scales[i].
  */

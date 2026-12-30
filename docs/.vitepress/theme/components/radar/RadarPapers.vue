@@ -1,18 +1,27 @@
 <script setup>
-import RadarNav from '../RadarNav.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
-import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail,
+import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail, loadStudyBrief,
   loadGroupVectors, scoreAgainst, vectorFor, hydratePaper, taxonomyFrom } from '../../radarData.js'
 import { data as snapshot } from '../../radarSnapshot.data.js'
 import { paperReaderPath, paperSitePath } from './paperLinks.mjs'
 import { FACETS, facetTitle, facetLabel, facetVocabulary, publication, entityPath, values, initialState, stateQuery,
   dateSpan, utc, iso, matches, orderPapers, matrixCounts } from './paperFilters.mjs'
 import { useI18n } from '../../i18n/index.js'
+import { orgLabel } from '../../orgNames.mjs'
 import { createSemanticClient, SEARCH_MODEL, SEARCH_DIMENSION } from './semanticClient.js'
+import { auth, loadAuth, signedIn } from '../../auth.js'
+import { track, trackLoadError } from '../../analytics.js'
+import LoginCover from '../auth/LoginCover.vue'
 import './papers.css'
 
 const { t, link, fmt, code, isZh } = useI18n()
+
+// 登录墙样稿（用户 12-27 定）：没登录打开论文列表，列表照常显示在后面，从雷达标签页下面盖一层半透明毛玻璃，
+// 正中是登录表单（LoginCover）；标题和雷达标签页露在外面还能点。单篇论文页不锁。
+const listTitle = ref(null)
+const toolbar = ref(null) // 没登录时工具栏也露出来（看得到怎么搜、怎么筛），遮罩从它下沿盖起
+const locked = computed(() => auth.ready && !signedIn.value)
 
 const manifest = shallowRef(null)
 const taxonomy = shallowRef(null)
@@ -22,6 +31,7 @@ const ready = ref(false)
 const mounted = ref(false)
 const loading = ref(true)
 const loadError = ref('')
+watch(loadError, (error) => { if (error) trackLoadError('radar-papers') })
 const shown = ref(60)
 const filtersOpen = ref(false)
 const filterPanel = ref(null)
@@ -31,6 +41,8 @@ const closeButton = ref(null)
 const selected = shallowRef(null)
 const detailLoading = ref(false)
 const detailError = ref('')
+// What was read from the full text (scripts/site/arxiv_study_brief.mjs): only what the abstract's points do not say.
+const studyBrief = shallowRef(null)
 const similarPapers = shallowRef([])
 const similarLoading = ref(false)
 const similarError = ref('')
@@ -44,6 +56,15 @@ let rangeRequest = 0, searchRequest = 0, detailRequest = 0, locationRequest = 0,
 let applyingLocation = false
 let previousFocus, filterFocus, savedOverflow = '', disposed = false
 
+const coverLead = computed(() => {
+  const total = manifest.value?.total_papers ?? snapshot?.total ?? 0
+  const stats = snapshot?.officialConferences
+  const current = !manifest.value || snapshot?.version === manifest.value.generated_at
+  return t('auth.coverPapersLead', {
+    n: fmt.number(total),
+    verified: current && stats?.count ? t('auth.officialConferences', { n: fmt.number(stats.count), venues: stats.venues }) : '',
+  })
+})
 const latest = computed(() => manifest.value?.latest_published_date || snapshot?.latest || '')
 // Until the data loads (and in the HTML itself): the newest papers as of the build.
 const snapshotPapers = (snapshot?.papers || []).map((record) => hydratePaper(record, 'recent'))
@@ -68,6 +89,25 @@ const sideGroups = ['pub', 'discipline', 'method', 'type', 'market']
 const pointData = computed(() => (isZh.value ? selected.value?.detail?.points : selected.value?.detail?.points_en) || {})
 const hasPoints = computed(() => Object.values(pointData.value).some(Boolean))
 // The first repository (else the first model or dataset) as a button next to the PDF.
+const studyRows = computed(() => {
+  const b = studyBrief.value
+  if (!b) return []
+  const sep = isZh.value ? '、' : ', '
+  const list = (part) => (part.n > part.names.length ? t('papers.studyNames', { names: part.names.join(sep), n: part.n }) : part.names.join(sep))
+  const rows = []
+  if (b.ex?.names.length) rows.push([t('papers.studyExisting'), list(b.ex)])
+  if (b.own?.names.length) rows.push([t('papers.studyOwn'), list(b.own) + (b.sy ? (isZh.value ? '，' : ', ') + t('papers.studySyntheticMore', { n: b.sy }) : '')])
+  else if (b.sy) rows.push([t('papers.studySynthetic'), t('papers.studySyntheticN', { n: b.sy })])
+  if (b.f && (isZh.value ? b.f.zh : b.f.en)) rows.push([t('papers.studyFinding'), isZh.value ? b.f.zh : b.f.en])
+  else if (b.s) rows.push([t('papers.studyBest'), t('papers.studyBestText', b.s)])
+  else if (b.r) rows.push([t('papers.studyResult'), t('papers.studyResultText', b.r)])
+  const compare = [b.nb && t('papers.studyBaselines', { n: b.nb }), b.nm && t('papers.studyMetrics', { n: b.nm })].filter(Boolean)
+  if (compare.length) rows.push([t('papers.studyCompare'), compare.join(sep)])
+  if (b.bt) rows.push([t('papers.studyBacktest'), t('papers.studyBacktestText', { a: b.bt[0], n: b.bt[1] })])
+  // The radar's own code links already show under the actions and in the classification.
+  if (!selected.value?.code_links?.length) rows.push([t('papers.studyCode'), b.code || t('papers.studyNoCode'), b.code || ''])
+  return rows
+})
 const drawerCode = computed(() => selected.value?.code_links?.find((c) => c.source) || selected.value?.code_links?.[0] || null)
 const drawerReason = computed(() => isZh.value ? selected.value?.detail?.reason : selected.value?.detail?.reason_en)
 const relevanceName = computed(() => taxonomy.value?.relevance?.[selected.value?.relevance === 3 ? 3 : 2] || (selected.value?.relevance === 3 ? t('papers.core') : ''))
@@ -99,6 +139,8 @@ function label(group, id, short = false) { return facetLabel(taxonomy.value || s
 // carry .vp-raw so VitePress' router (which handles clicks first) leaves them to us.
 function paperHref(paper) { return withBase(paperSitePath(paper.id, code.value)) }
 // An arXiv paper opens in the site's own reader (the PDF still comes from arXiv); others link to their PDF.
+// The reader links to arXiv itself (PdfReader.vue), so an arXiv paper that opens there or as a PDF needs no arXiv button.
+function showAbs(paper) { return !paper.is_arxiv || (!readerHref(paper) && !paper.pdf_link) }
 function readerHref(paper) { const path = paper.is_arxiv ? paperReaderPath(paper.id, code.value) : ''; return path ? withBase(path) : '' }
 function onPaperClick(event, paper) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -108,7 +150,7 @@ function onPaperClick(event, paper) {
 function vocabulary(group) { return facetVocabulary(taxonomy.value, group, code.value) }
 // Chinese pages show the Chinese summary; other languages show their own or nothing.
 function summary(paper) { return isZh.value ? paper.tldr_zh || paper.summary_zh : paper.tldr_en || '' }
-function institutionName(institution) { return isZh.value ? institution.name : institution.name_en || institution.name }
+function institutionName(institution) { return isZh.value ? orgLabel(institution.name, true) : institution.name_en || institution.name }
 function keywordNames(paper) { return paper.keywords_std?.length ? paper.keywords_std.map((k) => isZh.value ? k.label : k.label_en || k.label).join(' · ') : (paper.keywords || []).join(' · ') }
 function facetItems(group) {
   const base = papers.value.filter((paper) => matches(paper, state, span.value, { skip: group, scores: scores.value, code: code.value }))
@@ -139,7 +181,7 @@ function step(direction) {
   state.anchor = iso(Math.min(utc(latest.value), Math.max(utc(min), utc(state.anchor) + direction * (state.range === 'week' ? 7 : 1) * 86400000)))
 }
 function syncUrl() {
-  if (!ready.value || disposed || applyingLocation) return
+  if (!ready.value || disposed || applyingLocation || locked.value) return
   const query = stateQuery(state, latest.value)
   const hash = selected.value ? `#paper=${encodeURIComponent(selected.value.id)}` : ''
   history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : '') + hash)
@@ -197,6 +239,7 @@ async function runSemantic() {
     semanticError.value = t('papers.semError')
     state.mode = 'kw'
     semanticStatus.value = 'error'
+    trackLoadError('radar-semantic')
   } finally { clearTimeout(deadline) }
 }
 function retrySemantic() { semanticError.value = ''; state.mode = 'sem' }
@@ -211,13 +254,17 @@ function scheduleSearch() {
   else client.stop()
 }
 async function openPaper(paper, focus = true) {
+  if (locked.value) return
   if (!selected.value) previousFocus = document.activeElement
   const ticket = ++detailRequest
+  if (selected.value?.id !== paper.id) track('paper-open', { source: 'radar', id: String(paper.id || '').slice(0, 120) })
   selected.value = paper
   detailLoading.value = true
   detailError.value = ''
   similarPapers.value = []
   similarError.value = ''
+  studyBrief.value = null
+  loadStudyBrief(paper.id).then((brief) => { if (ticket === detailRequest && !disposed) studyBrief.value = brief })
   syncUrl()
   await nextTick()
   if (focus) closeButton.value?.focus({ preventScroll: true })
@@ -265,7 +312,7 @@ async function fromLocation() {
     Object.assign(state, initialState(location.search, latest.value))
     await ensureRange()
     if (ticket !== locationRequest || disposed) return
-    if (id) {
+    if (id && !locked.value) {
       const paper = papers.value.find((item) => item.id === id) || (await loadPapersByIds([id]))[0]
       if (ticket !== locationRequest || disposed) return
       if (paper) await openPaper(paper)
@@ -296,6 +343,14 @@ function onKey(event) {
     if (event.key === 'ArrowRight') { event.preventDefault(); navigatePaper(1) }
   }
 }
+// Keep a shared ?paper= or #paper= URL intact until sign-in. The teleported
+// drawer otherwise sits above the cover and traps the guest's keyboard focus.
+watch(locked, (blocked) => {
+  if (blocked) {
+    filtersOpen.value = false
+    if (selected.value) closePaper(false)
+  } else if (ready.value) fromLocation()
+})
 watch(state, () => { shown.value = 60; syncUrl() }, { deep: true })
 watch(() => [state.range, state.anchor], async () => { if (ready.value && !applyingLocation) { await ensureRange(); if (state.mode === 'sem' && state.query.trim()) runSemantic() } })
 watch(() => [state.query, state.mode], () => { if (ready.value) scheduleSearch() })
@@ -307,6 +362,7 @@ watch(() => Boolean(selected.value) || filtersOpen.value, (open) => {
 watch(selected, (paper) => { if (typeof document !== 'undefined') document.getElementById('app')?.toggleAttribute('inert', Boolean(paper)) })
 onMounted(async () => {
   mounted.value = true
+  loadAuth()
   document.addEventListener('keydown', onKey)
   window.addEventListener('popstate', fromLocation)
   window.addEventListener('hashchange', fromLocation)
@@ -332,18 +388,18 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="radar-papers" :data-locale="code" :data-range="state.range" :data-ready="ready ? '1' : '0'">
-    <div class="rp-title-row">
+    <div ref="listTitle" class="rp-title-row">
       <h1>{{ title }}</h1>
-      <div class="rp-seg rp-sort" role="group" :aria-label="t('papers.sort')">
+      <div v-if="!locked" class="rp-seg rp-sort" role="group" :aria-label="t('papers.sort')">
         <button type="button" :aria-pressed="state.sort === 'new'" @click="state.sort = 'new'">{{ t('papers.sortNew') }}</button>
         <button type="button" :aria-pressed="state.sort === 'rel'" @click="state.sort = 'rel'">{{ t('papers.sortRelevance') }}</button>
       </div>
     </div>
-    <RadarNav />
-    <div class="rp-toolbar">
+    <LoginCover v-if="locked" :below="toolbar" :keep="listTitle" :title="t('auth.coverPapersTitle')" :lead="coverLead" />
+    <div ref="toolbar" class="rp-toolbar" :inert="locked || undefined">
       <form class="rp-search" role="search" @submit.prevent="state.mode === 'sem' && runSemantic()">
         <label class="rp-vh" for="radar-paper-query">{{ t('papers.searchLabel') }}</label>
-        <input id="radar-paper-query" v-model="state.query" type="search" autocomplete="off" :placeholder="state.mode === 'sem' ? t('papers.searchPlaceholderSem') : t('papers.searchPlaceholderKw')">
+        <input id="radar-paper-query" v-model="state.query" type="search" :data-results="loading ? '' : filtered.length" :data-area="state.mode === 'sem' ? 'arxiv/semantic' : undefined" autocomplete="off" :placeholder="state.mode === 'sem' ? t('papers.searchPlaceholderSem') : t('papers.searchPlaceholderKw')">
         <div class="rp-seg" role="group" :aria-label="t('papers.searchMode')">
           <button type="button" :aria-pressed="state.mode === 'kw'" @click="state.mode = 'kw'; semanticError = ''">{{ t('papers.modeKeyword') }}</button>
           <button type="button" :aria-pressed="state.mode === 'sem'" @click="state.mode = 'sem'">{{ t('papers.modeMeaning') }}</button>
@@ -361,15 +417,15 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="semanticStatus === 'loading'" class="rp-search-status" role="status">{{ t('papers.semLoading') }}</p>
     <p v-else-if="semanticStatus === 'ready' && scores" class="rp-search-status" role="status">{{ t('papers.semReady') }}</p>
-    <p v-if="semanticError" class="rp-search-status" role="status">{{ semanticError }} <button type="button" @click="retrySemantic">{{ t('papers.semRetry') }}</button></p>
-    <p v-if="loadError" class="rp-search-status" role="alert">{{ loadError }} <button type="button" @click="retryLoad">{{ t('papers.retry') }}</button></p>
-    <div v-if="chips.length || state.code || state.core" class="rp-chips">
+    <p v-if="semanticError" class="rp-search-status" role="status" :inert="locked || undefined">{{ semanticError }} <button type="button" @click="retrySemantic">{{ t('papers.semRetry') }}</button></p>
+    <p v-if="loadError" class="rp-search-status" role="alert" :inert="locked || undefined">{{ loadError }} <button type="button" @click="retryLoad">{{ t('papers.retry') }}</button></p>
+    <div v-if="chips.length || state.code || state.core" class="rp-chips" :inert="locked || undefined">
       <button v-for="chip in chips" :key="chip.group + chip.id" type="button" class="rp-chip" :aria-label="t('papers.removeFilter', { label: chip.label })" @click="toggleFacet(chip.group, chip.id)">{{ chip.label }} <span aria-hidden="true">×</span></button>
       <button v-if="state.core" class="rp-chip" type="button" @click="state.core = false">{{ t('papers.chipCore') }}</button>
       <button v-if="state.code" class="rp-chip" type="button" @click="state.code = false">{{ t('papers.chipCode') }}</button>
       <button type="button" class="rp-chip rp-clear" @click="clearFilters">{{ t('papers.clear') }}</button>
     </div>
-    <div class="rp-work">
+    <div class="rp-work" :inert="locked || undefined">
       <section class="rp-list rp-panel" :aria-label="t('papers.listLabel')" :aria-busy="loading">
         <ul class="rp-rows">
           <template v-if="loading && !papers.length">
@@ -396,7 +452,7 @@ onBeforeUnmount(() => {
         <button v-if="shown < filtered.length" type="button" class="rp-more" @click="shown += 60">{{ t('papers.more', { n: Math.min(60, filtered.length - shown) }) }}</button>
         <p class="rp-archive"><a :href="link('/arxiv/archive/')">{{ t('paperArchive.fromList') }}</a></p>
       </section>
-      <aside id="radar-paper-filters" ref="filterPanel" class="rp-filters" :class="{ 'is-open': filtersOpen }" :role="filtersOpen ? 'dialog' : undefined" :aria-modal="filtersOpen ? 'true' : undefined" :aria-label="t('papers.filters')">
+      <aside id="radar-paper-filters" data-area="arxiv/papers" ref="filterPanel" class="rp-filters" :class="{ 'is-open': filtersOpen }" :role="filtersOpen ? 'dialog' : undefined" :aria-modal="filtersOpen ? 'true' : undefined" :aria-label="t('papers.filters')">
         <div class="rp-filters-head"><p>{{ t('papers.filters') }}</p><button type="button" @click="toggleFilters(false)">{{ t('papers.done') }}</button></div>
         <div class="rp-mobile-controls rp-panel">
           <button type="button" class="rp-toggle" :aria-pressed="state.core" @click="state.core = !state.core">{{ t('papers.coreOnly') }}</button>
@@ -432,14 +488,17 @@ onBeforeUnmount(() => {
         <div class="rp-drawer-body">
           <h2 id="radar-paper-title" class="rp-drawer-title" lang="en">{{ selected.title }}</h2>
           <div class="rp-drawer-authors"><p><template v-for="(author, index) in drawerAuthors" :key="author.id || index"><span v-if="index">{{ t('papers.authorSep') }}</span><a v-if="author.page" :href="entityLink('author', author)">{{ author.name }}</a><span v-else>{{ author.name }}</span><sup v-if="selected.detail?.author_institutions?.[index]?.length">{{ selected.detail.author_institutions[index].map((i) => i + 1).join(',') }}</sup></template><span v-if="selected.author_count > drawerAuthors.length">{{ t('papers.authorsMore', { n: selected.author_count }) }}</span></p>
-            <p class="rp-drawer-institutions"><template v-for="(institution, index) in drawerInstitutions" :key="institution.id || index"><span v-if="index"> · </span><sup>{{ index + 1 }}</sup><a v-if="institution.page" :href="entityLink('institution', institution)">{{ institutionName(institution) }}</a><span v-else>{{ institutionName(institution) }}</span></template><template v-if="!drawerInstitutions.length">{{ (selected.affiliations || []).join(' · ') }}</template></p>
+            <p class="rp-drawer-institutions"><template v-for="(institution, index) in drawerInstitutions" :key="institution.id || index"><span v-if="index"> · </span><sup>{{ index + 1 }}</sup><a v-if="institution.page" :href="entityLink('institution', institution)">{{ institutionName(institution) }}</a><span v-else>{{ institutionName(institution) }}</span></template><template v-if="!drawerInstitutions.length">{{ (selected.affiliations || []).map((a) => orgLabel(a, isZh)).join(' · ') }}</template></p>
           </div>
           <p class="rp-drawer-tldr" :class="{ 'is-missing': !isZh && !summary(selected) }"><span v-if="selected.relevance === 3" class="rp-core-mark">{{ t('papers.core') }}</span>{{ summary(selected) || t('papers.noSummary') }}</p>
           <p v-if="detailLoading" class="rp-status" role="status">{{ t('papers.detailLoading') }}</p>
           <p v-if="detailError" class="rp-status" role="status">{{ detailError }} <button type="button" @click="openPaper(selected)">{{ t('papers.retry') }}</button></p>
           <dl v-if="isZh || hasPoints || detailLoading" class="rp-points"><div v-for="[key, name] in pointFields" :key="key"><dt>{{ name }}</dt><dd>{{ pointData[key] || (detailLoading ? t('papers.pointLoading') : t('papers.pointMissing')) }}</dd></div></dl>
           <p v-else-if="!detailError" class="rp-status">{{ t('papers.noPoints') }}</p>
-          <p class="rp-drawer-actions"><a v-if="readerHref(selected)" class="rp-action-primary" :href="readerHref(selected)">{{ t('papers.openPdf') }}</a><a v-else-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="selected.abs_link" :class="{ 'rp-action-primary': !selected.pdf_link && !readerHref(selected) }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
+          <section v-if="studyRows.length" class="rp-drawer-section rp-study" aria-labelledby="rp-study-h"><h3 id="rp-study-h">{{ t('papers.studyTitle') }} <span>{{ t('papers.studyFrom') }}</span></h3><dl class="rp-kvs">
+            <div v-for="[name, text, href] in studyRows" :key="name"><dt>{{ name }}</dt><dd><a v-if="href" :href="href" target="_blank" rel="noopener noreferrer" lang="en">{{ text }}</a><template v-else>{{ text }}</template></dd></div>
+          </dl></section>
+          <p class="rp-drawer-actions"><a v-if="readerHref(selected)" class="rp-action-primary" :href="readerHref(selected)" target="_blank" rel="noopener">{{ t('papers.openPdf') }}</a><a v-else-if="selected.pdf_link" class="rp-action-primary" :href="selected.pdf_link" target="_blank" rel="noopener noreferrer">{{ t('papers.openPdf') }}</a><a v-if="studyRows.length" class="rp-action-primary" :href="`${paperHref(selected)}#rs-task-h`">{{ t('papers.studyMore') }}</a><a v-if="selected.abs_link && showAbs(selected)" :class="{ 'rp-action-primary': !selected.pdf_link && !readerHref(selected) }" :href="selected.abs_link" target="_blank" rel="noopener noreferrer">{{ selected.is_arxiv ? t('papers.arxivPage') : t('papers.paperPage') }}</a><a v-if="drawerCode" :href="drawerCode.url" target="_blank" rel="noopener noreferrer">{{ t('papers.code') }}</a><a v-if="!studyRows.length" :href="paperHref(selected)">{{ t('paperPage.drawerLink') }}</a></p>
           <section class="rp-drawer-section"><h3>{{ t('papers.classification') }}</h3><dl class="rp-kvs">
             <div><dt>{{ t('papers.relevance') }}</dt><dd><b>{{ relevanceName }}</b>　{{ drawerReason }}</dd></div>
             <div v-for="group in ['type', 'domain', 'task', 'method', 'market']" v-show="values(selected, group).length" :key="group"><dt>{{ facetTitle(group, code) }}</dt><dd>{{ values(selected, group).map((id) => label(group, id)).join(' · ') }}</dd></div>

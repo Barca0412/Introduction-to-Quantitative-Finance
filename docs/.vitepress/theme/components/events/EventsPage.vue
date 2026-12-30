@@ -12,8 +12,15 @@ import {
   startDay, upcoming, beijingDate, ongoing, countdown, monthsFrom, eventSource, calendarPath,
 } from './events.mjs'
 import './events.css'
+import LoginCut from '../auth/LoginCut.vue'
+import { auth, requireLogin, signedIn, gateLink } from '../../auth.js'
+import { track } from '../../analytics.js'
+import { afterElement } from '../auth/cut.mjs'
 
 const { t, link, code, fmt } = useI18n()
+// 登录墙样稿（用户 12-27 定）：「一年看全」只放近三个月，之后九个月和下面的全部活动要登录
+const root = ref(null)
+const yearCut = () => afterElement(root.value, root.value?.querySelector('.ev-near'), 8)
 const L = computed(() => (code.value === 'zh' ? 0 : 1))
 const name = (pair) => pair[L.value]
 
@@ -36,9 +43,11 @@ const groups = [['field', fields], ['type', types], ['stage', stages]]
 // 每个选项旁边的数字：按另外两项筛选后，还剩多少个节点
 const count = (key, value) => nodes.filter((r) => fits(r.event, stageOf(r.kind), key) &&
   (key === 'stage' ? stageOf(r.kind) === value : r.event[key] === value)).length
-const toggle = (key, value) => { f.value = { ...f.value, [key]: f.value[key] === value ? '' : value } }
+// 12-28 用户定：筛选、复制订阅地址、下载日历都要登录
+const toggle = (key, value) => requireLogin('eventsFilter', () => { f.value = { ...f.value, [key]: f.value[key] === value ? '' : value } })
+const pickAll = (key) => requireLogin('eventsFilter', () => { f.value = { ...f.value, [key]: '' } })
 const filtered = computed(() => Boolean(f.value.field || f.value.type || f.value.stage))
-const clear = () => { f.value = { field: '', type: '', stage: '' } }
+const clear = () => requireLogin('eventsFilter', () => { f.value = { field: '', type: '', stage: '' } })
 
 // ---- 头部的数字 ------------------------------------------------------------------------------------
 const eventCount = data.rows.length
@@ -81,14 +90,18 @@ const year = computed(() => months.value.map((m, i) => {
 // 近三个月：每个月一栏，逐条写日期、倒计时、名称和节点；之后九个月沿用小块
 const NEAR = 3
 const NEAR_SHOWN = 6
+const expanded = ref({})
+const locked = computed(() => auth.ready && !signedIn.value)
+function openEvent(event) {
+  if (!locked.value) return
+  event.preventDefault()
+  requireLogin('events')
+}
 // 近三个月只列还没过去的（已经过去的在「全部日程」最下面的「已经过去」里）
 const near = computed(() => year.value.slice(0, NEAR).map((col) => {
   const live = col.all.filter((r) => upcoming(r, now.value))
-  return {
-    ...col, count: live.length,
-    rows: live.slice(0, NEAR_SHOWN).map((r) => ({ r, c: r.status === 'official' ? countdown(r, now.value) : null })),
-    more: Math.max(0, live.length - NEAR_SHOWN), moreHref: live.length > NEAR_SHOWN ? anchor(live[NEAR_SHOWN]) : '',
-  }
+  const rows = live.map((r) => ({ r, c: r.status === 'official' ? countdown(r, now.value) : null }))
+  return { ...col, count: rows.length, groups: [rows.slice(0, NEAR_SHOWN), rows.slice(NEAR_SHOWN)] }
 }))
 const later = computed(() => year.value.slice(NEAR))
 // 倒计时的一句话：正在举办、今天、还有几天（带时刻的到小时）
@@ -127,14 +140,17 @@ const pending = computed(() => data.rows.flatMap((e) => (e.pending || []).map((p
 const ics = computed(() => withBase(calendarPath(code.value)))
 const copied = ref(false)
 async function copyIcs() {
+  if (!signedIn.value) return requireLogin('eventsCalendar', copyIcs)
   const url = new URL(ics.value, location.href).href.replace(/^https?:/, 'webcal:')
+  track('calendar-subscribe', { how: 'copy' })
   try { await navigator.clipboard.writeText(url); copied.value = true; setTimeout(() => { copied.value = false }, 2500) } catch { window.prompt(t('events.railCalCopy'), url) }
 }
 const checkedText = (date) => t('events.checked', { date })
 </script>
 
 <template>
-  <div class="page events">
+  <div ref="root" class="page events">
+    <LoginCut :target="root" :cut="yearCut" :title="t('auth.cutEventsTitle')" :lead="t('auth.cutEventsLead')" />
 
     <div class="ev-layout">
       <div class="ev-main">
@@ -153,7 +169,7 @@ const checkedText = (date) => t('events.checked', { date })
         <div class="ev-filters" role="group" :aria-label="t('events.filterLabel')">
           <div v-for="[key, table] in groups" :key="key" class="ev-filter">
             <span class="ev-filter-name">{{ t(`events.filter${key[0].toUpperCase() + key.slice(1)}`) }}</span>
-            <button type="button" :aria-pressed="!f[key]" @click="f = { ...f, [key]: '' }">{{ t('events.all') }}</button>
+            <button type="button" :aria-pressed="!f[key]" @click="pickAll(key)">{{ t('events.all') }}</button>
             <button v-for="(label, value) in table" :key="value" type="button" :data-field="key === 'field' ? value : undefined" :aria-pressed="f[key] === value" @click="toggle(key, value)">
               <i v-if="key === 'field'" aria-hidden="true"></i>{{ name(label) }}<small>{{ count(key, value) }}</small>
             </button>
@@ -165,26 +181,31 @@ const checkedText = (date) => t('events.checked', { date })
         <section class="ev-block ev-block-year" aria-labelledby="ev-year">
           <div class="ev-block-head"><h2 id="ev-year">{{ t('events.yearTitle') }}</h2><p>{{ t('events.yearLead') }}</p></div>
           <div class="ev-near">
-            <section v-for="(col, i) in near" :key="col.m" class="ev-near-m" :class="{ now: i === 0 }" :aria-label="col.label">
+            <section v-for="(col, i) in near" :key="col.m" :id="locked ? 'ev-' + col.m : undefined" class="ev-near-m" :class="{ now: i === 0 }" :aria-label="col.label">
               <h3>{{ col.label }}<small>{{ t('events.nodeCount', { n: col.count }) }}</small></h3>
-              <p v-if="!col.rows.length" class="ev-near-empty">{{ t('events.nearEmpty') }}</p>
-              <ol v-else>
-                <li v-for="{ r, c } in col.rows" :key="r.id" :data-field="r.event.field" :class="{ est: r.status === 'estimate' }">
-                  <a :href="anchor(r)">
-                    <span class="ev-near-when"><span>{{ dateText(r) }}</span>
-                      <b v-if="c" class="ev-near-left" :class="{ hot: c.ongoing || c.days < 7 }">{{ leftText(c) }}</b>
-                      <em v-else>{{ name(statuses.estimate) }}</em>
-                    </span>
-                    <span class="ev-near-t">{{ title(r.event) }}</span>
-                    <span class="ev-near-k"><i aria-hidden="true"></i>{{ name(moments[r.kind]) }}<template v-if="r.when.includes('T') && r.status === 'official'"> · {{ t('events.beijing') }} {{ beijingTime(r) }}</template></span>
-                  </a>
-                </li>
-              </ol>
-              <a v-if="col.more" class="ev-pip-more" :href="col.moreHref">{{ t('events.yearMore', { n: col.more }) }}</a>
+              <p v-if="!col.count" class="ev-near-empty">{{ t('events.nearEmpty') }}</p>
+              <template v-for="(rows, group) in col.groups" :key="group">
+                <button v-if="group && rows.length" class="ev-pip-more" type="button" :aria-expanded="!!expanded[col.m]"
+                  :aria-controls="'more-' + col.m" @click="expanded[col.m] = !expanded[col.m]">
+                  {{ expanded[col.m] ? t('events.collapse') : t('events.yearMore', { n: rows.length }) }}
+                </button>
+                <ol v-if="rows.length" v-show="!group || expanded[col.m]" :id="group ? 'more-' + col.m : undefined" :start="group ? NEAR_SHOWN + 1 : 1">
+                  <li v-for="{ r, c } in rows" :key="r.id" :data-field="r.event.field" :class="{ est: r.status === 'estimate' }">
+                    <a :href="anchor(r)" :class="{ 'vp-raw': locked }" @click="openEvent">
+                      <span class="ev-near-when"><span>{{ dateText(r) }}</span>
+                        <b v-if="c" class="ev-near-left" :class="{ hot: c.ongoing || c.days < 7 }">{{ leftText(c) }}</b>
+                        <em v-else>{{ name(statuses.estimate) }}</em>
+                      </span>
+                      <span class="ev-near-t">{{ title(r.event) }}</span>
+                      <span class="ev-near-k"><i aria-hidden="true"></i>{{ name(moments[r.kind]) }}<template v-if="r.when.includes('T') && r.status === 'official'"> · {{ t('events.beijing') }} {{ beijingTime(r) }}</template></span>
+                    </a>
+                  </li>
+                </ol>
+              </template>
             </section>
           </div>
           <h3 class="ev-later-h">{{ t('events.laterTitle') }}</h3>
-          <div class="ev-year is-later" role="list">
+          <div class="ev-year is-later" role="list" :inert="locked || undefined">
             <div v-for="col in later" :key="col.m" role="listitem">
               <span class="ev-year-m">{{ col.label }}</span>
               <a v-for="r in col.items" :key="r.id" class="ev-pip" :class="{ est: r.status === 'estimate', past: !upcoming(r, now) }" :data-field="r.event.field" :href="anchor(r)" :title="`${title(r.event)} · ${name(moments[r.kind])} · ${dateText(r)} · ${name(statuses[r.status])}`">{{ short(r.event) }} <span>{{ stageShort(r) }}</span></a>
@@ -199,10 +220,10 @@ const checkedText = (date) => t('events.checked', { date })
         </section>
 
         <!-- 全部日程 -->
-        <section class="ev-block" aria-labelledby="ev-all">
+        <section class="ev-block" aria-labelledby="ev-all" :inert="locked || undefined">
           <div class="ev-block-head"><h2 id="ev-all">{{ t('events.allTitle') }}</h2><p>{{ t('events.allLead') }}</p></div>
           <p v-if="!byMonth.length && !pending.length && !past.length" class="ev-empty">{{ t('events.empty') }}</p>
-          <details v-for="(g, i) in byMonth" :id="`ev-${g.m}`" :key="g.m" class="ev-month" :open="i < 2">
+          <details v-for="(g, i) in byMonth" :id="locked ? undefined : `ev-${g.m}`" :key="g.m" class="ev-month" :open="i < 2">
             <summary><b>{{ g.title }}</b><span>{{ t('events.nodeCount', { n: g.rows.length }) }}</span></summary>
             <ul class="ev-list">
               <li v-for="r in g.rows" :key="r.id" :data-field="r.event.field">
@@ -260,7 +281,7 @@ const checkedText = (date) => t('events.checked', { date })
           <p>{{ t('events.railCal') }}</p>
           <div class="ev-cal-actions">
             <button type="button" class="ev-btn accent" @click="copyIcs">{{ copied ? t('events.railCalCopied') : t('events.railCalCopy') }}</button>
-            <a class="ev-btn" :href="ics" download>{{ t('events.railCalDownload') }}</a>
+            <a class="ev-btn" :href="ics" download @click="gateLink('eventsCalendar', $event)">{{ t('events.railCalDownload') }}</a>
           </div>
         </section>
         <section class="ev-box">

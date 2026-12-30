@@ -3,11 +3,13 @@
 .content-view .rc-page { padding-block-start: 32px; }
 .content-view .rc-head { margin-block-start: 20px; }
 .content-view .rc-head h1 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; }
-.content-view .rc-lead { margin-block-start: 16px; max-inline-size: 40em; font-size: var(--step-body); line-height: 1.7; color: var(--ink); }
+.content-view .rc-lead { margin-block-start: 16px; font-size: var(--step-body); line-height: 1.7; color: var(--ink); }
 
 
-/* 几个数字：一行排开，大数字在下 */
+/* 几个数字：一行排开，大数字在下；看法切换放在同一行右侧（rc-statbar） */
+.content-view .rc-statbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; margin-block-start: 32px; padding-block: 20px; border-block: 1px solid var(--rule); }
 .content-view .rc-stats { display: flex; flex-wrap: wrap; gap: 12px 56px; margin-block-start: 32px; padding-block: 20px; border-block: 1px solid var(--rule); }
+.content-view .rc-statbar .rc-stats { margin: 0; padding: 0; border: 0; }
 .content-view .rc-stats div { display: grid; gap: 2px; }
 .content-view .rc-stats dt { color: var(--muted); font-size: var(--step-small); }
 .content-view .rc-stats dd { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem); font-weight: 600; letter-spacing: -0.02em; }
@@ -66,8 +68,6 @@
 .content-view .rc-group-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; padding-block-end: 10px; border-block-end: 1px solid var(--ink); }
 .content-view .rc-group-head h2 { font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem); font-weight: 600; letter-spacing: -0.01em; }
 .content-view .rc-group-n { color: var(--muted); font-size: var(--step-small); }
-.content-view .rc-folder { margin-inline-start: auto; color: var(--muted); font-size: var(--step-small); }
-.content-view .rc-folder:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .content-view .rc-credit { margin-block-start: 10px; color: var(--muted); font-size: var(--step-small); }
 .content-view .rc-credit a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--control); text-underline-offset: 3px; }
 
@@ -91,6 +91,7 @@
 
 /* 海外机构研究：「最新研究 / 机构入口」切换；最新研究每行上面一排小标签（机构、类型） */
 .content-view .rc-mode { margin-block-start: 28px; }
+.content-view .rc-statbar .rc-mode { margin-block-start: 0; }
 .content-view .ol-row { grid-template-columns: 4.5em minmax(0, 1fr) auto; }
 .content-view .ol-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.75rem; }
 /* 小标签：固定高度、行高 1、上下居中（中文字体的行高会让字偏上） */

@@ -94,7 +94,7 @@ test('every AI tool on the page has its steps in both languages and carries the 
       if (c.how === 'either') assert.equal(t('agent.client.' + c.id).split('|').length, 3, c.id)
     }
     assert.ok(t('agent.clientMessage', { mcp }).includes(mcp))
-    for (const key of ['papers', 'journals', 'reports', 'meetings', 'news', 'people']) assert.notEqual(t('agent.stat.' + key), 'agent.stat.' + key)
+    for (const key of ['papers', 'reports', 'meetings', 'news', 'people']) assert.notEqual(t('agent.stat.' + key), 'agent.stat.' + key)
     // The page's list of what else the MCP server searches: every collection beyond the trial's four.
     assert.deepEqual(Object.keys(otherPages), datasets.filter(name => !pageDatasets.includes(name)))
     for (const name of datasets.filter(name => !pageDatasets.includes(name))) {
@@ -112,7 +112,7 @@ test('every AI tool on the page has its steps in both languages and carries the 
   }
   const link = new URL(cursorLink(mcp))
   assert.equal(link.origin + link.pathname, 'https://cursor.com/en/install-mcp')
-  assert.equal(link.searchParams.get('name'), 'finpaperradar')
+  assert.equal(link.searchParams.get('name'), 'ai-finance-open-platform')
   assert.deepEqual(JSON.parse(Buffer.from(link.searchParams.get('config'), 'base64').toString()), { url: mcp })
 })
 

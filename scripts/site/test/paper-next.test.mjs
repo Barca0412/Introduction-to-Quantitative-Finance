@@ -127,6 +127,19 @@ test('arXiv papers open in the site reader; others keep their own PDF link; the 
   assert.deepEqual(classifyLink('/Introduction-to-Quantitative-Finance/arxiv/read?id=2612.16415', origin), ['pdf-open', { file: '2612.16415.pdf' }])
   assert.deepEqual(classifyLink('https://arxiv.org/pdf/2612.16415.pdf', origin), ['pdf-open', { file: '2612.16415.pdf' }])
   assert.equal(classifyLink('/arxiv/read', origin), null)
+  // other files the site serves are downloads (12-30); PDFs stay pdf-open
+  assert.deepEqual(classifyLink('/files/journals/jryj/2025-01/data.zip', origin), ['file-download', { file: 'data.zip', ext: 'zip' }])
+  assert.deepEqual(classifyLink('/files/library/code/README', origin), ['file-download', { file: 'README', ext: 'none' }])
+  assert.deepEqual(classifyLink('/files/library/x.pdf', origin)[0], 'pdf-open')
+})
+
+test('analytics: the part of the site, and how many results a search found', async () => {
+  const { areaOf, resultBand } = await import('../../../docs/.vitepress/theme/analytics.js')
+  assert.equal(areaOf('/library/scholars/'), 'library/scholars')
+  assert.equal(areaOf('/en/arxiv/papers'), 'arxiv/papers')
+  assert.equal(areaOf('/en/'), 'home')
+  assert.equal(areaOf('/capital/'), 'capital')
+  assert.deepEqual(['0', '3', '25', '', null].map(resultBand), ['0', '1-9', '10+', 'unknown', 'unknown'])
 })
 
 test('reader tracking: load bands, marks once each, abandon and exit', async () => {

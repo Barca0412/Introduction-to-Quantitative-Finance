@@ -152,6 +152,7 @@ export const AGENT_COVERAGE = {
     'weekly-mail': { none: 'the weekly e-mail\'s lines about the site itself; the stories are in news' },
   },
   pages: {
+    '/account/': { none: 'a signed-in reader\'s own page: their settings and answers, nothing public' },
     '/agent/': { none: 'this page explains the MCP server itself' },
     '/arxiv/': { datasets: ['papers'], extras: ['taxonomy', 'topics', 'vectors', 'experiments'] },
     '/atlas/': { datasets: ['atlas_milestones', 'library_papers', 'papers'] },
