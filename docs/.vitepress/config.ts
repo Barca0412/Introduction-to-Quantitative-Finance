@@ -935,6 +935,7 @@ export default defineConfig({
           ...(libraryPaper.original ? { '@id': libraryPaper.original, url: libraryPaper.original } : {}),
           headline: libraryPaper.title.length > 110 ? `${libraryPaper.title.slice(0, 109)}…` : libraryPaper.title,
           name: libraryPaper.title,
+          ...(libraryPaper.titleOriginal ? { alternateName: libraryPaper.titleOriginal } : {}),
           ...(libraryPaper.year ? { datePublished: String(libraryPaper.year) } : {}),
           author: libraryPaper.authors.map((name: string) => ({ '@type': 'Person', name })),
           ...(libraryPaper.doi ? { identifier: `doi:${libraryPaper.doi}` } : {}),

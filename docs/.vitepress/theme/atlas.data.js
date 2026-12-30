@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ATLAS_DIR, loadAtlas } from '../../../scripts/site/atlas.mjs'
 import { ROOT } from '../../../scripts/site/lib.mjs'
+import { englishTitles } from '../../../scripts/site/paper_library.mjs'
 import { paperSlug } from './components/radar/paperLinks.mjs'
 
 // The radar papers that have a page in this build. The map may be newer than the radar data
@@ -31,7 +32,10 @@ function loadMap(ids) {
   const map = JSON.parse(readFileSync(file, 'utf8'))
   // Milestones removed since the map was computed are left out; their lines go with them.
   const pages = radarPages()
+  // te: the English of a Chinese title, for the English page (AtlasPage.vue).
+  const english = englishTitles()
   const papers = map.papers.map((p) => {
+    if (english.has(p.k)) return { ...p, te: english.get(p.k) }
     const slug = p.h?.match(/^\/arxiv\/paper\/([^/]+)\/$/)?.[1]
     if (!slug || !pages || pages.has(slug)) return p
     return { ...p, h: /^\d{4}\.\d{4,5}(v\d+)?$/.test(slug) ? `https://arxiv.org/abs/${slug}` : '' }

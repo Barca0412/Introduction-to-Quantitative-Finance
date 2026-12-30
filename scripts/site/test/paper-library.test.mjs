@@ -60,6 +60,21 @@ test('a meeting paper takes its authors from the conference list, in English on 
   assert.equal(now({ ...paper, src: 'venue' }), null)
 })
 
+test('a Chinese title and session name are English on the English page, with the title as printed below', () => {
+  const paper = { s: 'cfam-2026-x', k: 'm:x', src: 'meeting', v: 'cfam', vn: 'CFAM', y: 2026, t: '数字金融与创新', se: '公司金融2', sp: '/library/session?m=cfam-2026&s=7', a: ['邓国营'], near: ['cfam-2026-y', 'cfam-2026-z'] }
+  const other = { ...paper, s: 'cfam-2026-y', t: '绿色信贷', near: [] }
+  const latin = { ...paper, s: 'cfam-2026-z', t: 'Banks', near: [] }
+  const list = [{ s: 'cfam', y: 2026, t: paper.t, te: 'Digital Finance and Innovation', se: '公司金融2', see: 'Corporate Finance 2', si: '7', a: '邓国营', ae: ['Guoying Deng'] }, { s: 'cfam', y: 2026, t: other.t, te: 'Green Credit', si: '8', a: '邓国营' }]
+  const lookup = (id) => ({ [other.s]: other, [latin.s]: latin })[id] || null
+  const en = libraryView(paper, 'en', null, '', lookup, meetingAuthors(list))
+  assert.deepEqual([en.title, en.titleOriginal, en.session], ['Digital Finance and Innovation', paper.t, 'Corporate Finance 2'])
+  assert.deepEqual(en.similar.map((s) => s.title), ['Green Credit', 'Banks'])
+  const zh = libraryView(paper, 'zh', null, '', lookup, meetingAuthors(list))
+  assert.deepEqual([zh.title, zh.titleOriginal, zh.session, zh.similar[0].title], [paper.t, '', '公司金融2', '绿色信贷'])
+  const bare = libraryView(paper, 'en')
+  assert.deepEqual([bare.title, bare.titleOriginal, bare.session], [paper.t, '', '公司金融2'], 'without the list the printed title shows')
+})
+
 test('every message of the paper pages exists in both languages', () => {
   const keys = (code) => Object.keys(MESSAGES[code]).filter((k) => k.startsWith('libPaper.')).sort()
   assert.ok(keys('zh').length > 20)

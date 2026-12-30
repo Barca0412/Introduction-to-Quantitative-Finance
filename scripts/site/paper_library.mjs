@@ -139,36 +139,47 @@ function loadLibrary(file = PAPERS_FILE) {
 
 /**
  * The authors of the finance meetings' papers as the conference list has them today (data/conferences/site.json):
- * in English for the English pages, and with the corrections made since papers.json was built.
- * Returns paper -> { a, ae }, or null for a paper the list lacks (or without the file): then papers.json's own names show.
+ * in English for the English pages, and with the corrections made since papers.json was built; of a Chinese
+ * title and session name also the English (te, see: scripts/conferences/titles.py).
+ * Returns paper -> { a, ae, te, see }, or null for a paper the list lacks (or without the file): then papers.json's own names show.
  */
 export function meetingAuthors(items) {
   const key = (venue, year, title) => `${venue}|${year}|${String(title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}`
-  const byPaper = new Map(items.map((it) => [key(it.s, it.y, it.t), { a: it.a, ae: it.ae }]))
-  return (paper) => (paper.src === 'meeting' && byPaper.get(key(paper.v, paper.my || paper.y, paper.t))) || null
+  const byPaper = new Map(items.map((it) => [key(it.s, it.y, it.t), { a: it.a, ae: it.ae, te: it.te }]))
+  const sessions = new Map(items.filter((it) => it.see).map((it) => [`${it.s}|${it.y}|${it.si}`, it.see]))
+  const sessionOf = (paper) => `${paper.v}|${paper.my || paper.y}|${new URLSearchParams((paper.sp || '').split('?')[1]).get('s')}`
+  return (paper) => {
+    const found = paper.src === 'meeting' && byPaper.get(key(paper.v, paper.my || paper.y, paper.t))
+    return found ? { ...found, see: sessions.get(sessionOf(paper)) } : null
+  }
 }
 let meetings = null
 const currentAuthors = () => (meetings ||= meetingAuthors(existsSync(MEETINGS_FILE) ? readJson(MEETINGS_FILE).items : []))
+
+/** slug -> the English title of a paper whose own title is Chinese, for the English research map (atlas.data.js). */
+export const englishTitles = (file = PAPERS_FILE) => new Map(loadLibrary(file).papers.map((p) => [p.s, currentAuthors()(p)?.te]).filter(([, te]) => te))
 
 const summaryIn = (paper, code) => (code === 'zh' ? paper.zh : paper.en) || ''
 
 /** Everything a page shows, in the page's language. Links to radar pages that this build lacks fall back to arXiv. */
 export function libraryView(paper, code, radarSlugs = null, built = '', lookup = () => null, authorsNow = () => null) {
   const L = (path) => localizePath(path, code)
+  const titleOf = (p) => (code === 'zh' ? '' : authorsNow(p)?.te) || p.t
   const similarOf = (id) => {
     const found = lookup(id)
     if (!found) return null
-    if (!id.startsWith('r:')) return { title: found.t, href: L(`/paper/${id}/`), venue: found.vn, year: found.my || found.y }
+    if (!id.startsWith('r:')) return { title: titleOf(found), href: L(`/paper/${id}/`), venue: found.vn, year: found.my || found.y }
     const slug = paperSlug(id.slice(2))
     const href = !radarSlugs || radarSlugs.has(slug) ? L(`/arxiv/paper/${slug}/`) : /^\d{4}\.\d{4,5}$/.test(slug) ? `https://arxiv.org/abs/${slug}` : ''
     return { title: found[0], href, venue: found[1], year: found[2] }
   }
-  const line = authorLine(authorsNow(paper) || { a: (paper.a || []).join(', ') }, code)
+  const now = authorsNow(paper)
+  const line = authorLine(now || { a: (paper.a || []).join(', ') }, code)
   const doi = paper.doi ? `https://doi.org/${paper.doi}` : ''
   return {
-    slug: paper.s, key: paper.k, onMap: paper.map === 1, kind: paper.src, workshop: paper.tr === 'workshop', title: paper.t, titleZh: paper.tz || '', authors: line.names.map(personName), moreAuthors: line.more,
+    slug: paper.s, key: paper.k, onMap: paper.map === 1, kind: paper.src, workshop: paper.tr === 'workshop', title: titleOf(paper), titleZh: paper.tz || '', titleOriginal: titleOf(paper) === paper.t ? '' : paper.t, authors: line.names.map(personName), moreAuthors: line.more,
     venue: paper.vn, venueId: paper.v, year: paper.y, meetingYear: paper.my || '',
-    session: paper.se || '', sessionHref: paper.sp ? L(paper.sp) : '',
+    session: (code === 'zh' ? '' : now?.see) || paper.se || '', sessionHref: paper.sp ? L(paper.sp) : '',
     summary: summaryIn(paper, code), generated: code === 'zh' ? Boolean(paper.gen) : Boolean(paper.gen_en),
     stage: paper.st || '', segment: paper.sg || '', assets: paper.as || [],
     cites: paper.c ?? null, citesDate: built,
