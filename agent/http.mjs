@@ -19,7 +19,7 @@ import { resolve } from 'node:path'
 import { z } from 'zod'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createServer, message, VERSION, INSTRUCTIONS } from './mcp.mjs'
-import { createPoints, pointsConfig, costOf, COSTS, PointsError } from './points.mjs'
+import { createPoints, pointsConfig, COSTS, PointsError } from './points.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
 import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from './usage.mjs'
 import { createAuth, authConfig, AuthError, challenge, signInNote, protectedResource, SITE } from './auth.mjs'
@@ -204,14 +204,19 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   /** Runs one tool and remembers what the privacy note says is remembered. */
   async function call({ name, args, via, req, isPrivate, meta, account }) {
     const started = performance.now()
-    // A signed-in account pays in points: checked before the tool runs, taken only when it succeeds.
+    // A signed-in account pays in points: taken before the tool runs, so calls arriving together
+    // cannot all spend the same last points, and given back when the tool fails.
     const paying = points && account ? account.account : null
     let result, error, charged
     try {
-      if (paying) await points.require(paying, costOf(name))
+      if (paying) charged = await points.charge(paying, name)
       result = await query(get, name, args)
     } catch (e) { error = e }
-    if (paying && !error) charged = await points.charge(paying, name)
+    if (charged && error) {
+      // A refund that cannot be written must not hide why the tool failed.
+      await points.refund(paying, charged.cost).catch(() => {})
+      charged = undefined
+    }
     usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
       error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account, points: charged })
     if (account && !isPrivate) auth.remember(account)

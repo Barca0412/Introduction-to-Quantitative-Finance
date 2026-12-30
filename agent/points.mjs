@@ -5,6 +5,12 @@
 // that fails costs nothing. An account without enough left is told so before the tool runs.
 // There is no way to buy points yet.
 //
+// The price is taken before the tool runs and given back when the tool fails (12-30). Checking
+// first and taking afterwards let calls that arrived together all pass the check on the same
+// last points: with 3 left, ten calls at once ran eight tools for 3 points. Taking first, in the
+// one-writer queue below, means each call sees what the ones before it left. A call cut off by
+// a restart between the two steps keeps its price; that is the only way to pay for nothing.
+//
 // Kept under the state directory, beside entitlements.json:
 //   points.json   { accounts: { <account>: { balance, granted, spent, calls, first, last } } }
 // The whole file is rewritten on each charge, one writer at a time. That is fine for
@@ -64,18 +70,29 @@ export function createPoints({ stateDir = '', grant = GRANT, now = () => Date.no
       if (isNew) await file.write({ ...data, accounts: { ...data.accounts, [account]: entry } })
       return view(entry)
     }),
-    /** Throws PointsError when the account cannot pay `cost`. */
-    async require(account, cost) {
-      const { balance } = await this.balance(account)
-      if (balance < cost) throw new PointsError(cost, balance)
-    },
-    /** Takes the tool's price off the account, never below zero. Returns { cost, balance }. */
+    /**
+     * Takes the tool's price off the account before the tool runs. Throws PointsError, and takes
+     * nothing, when the account cannot pay all of it. Returns { cost, balance }.
+     */
     charge: (account, name) => serial(async () => {
-      const [data, entry] = await open(account)
-      const cost = Math.min(costOf(name), entry.balance)
+      const [data, entry, isNew] = await open(account)
+      const cost = costOf(name)
+      if (entry.balance < cost) {
+        if (isNew) await file.write({ ...data, accounts: { ...data.accounts, [account]: entry } })
+        throw new PointsError(cost, entry.balance)
+      }
       const next = { ...entry, balance: entry.balance - cost, spent: entry.spent + cost, calls: entry.calls + 1, last: stamp() }
       await file.write({ ...data, accounts: { ...data.accounts, [account]: next } })
       return { cost, balance: next.balance }
+    }),
+    /** Gives back what charge() took for a call that then failed. Never more than the account has spent. */
+    refund: (account, cost) => serial(async () => {
+      const [data, entry, isNew] = await open(account)
+      const back = isNew ? 0 : Math.max(0, Math.min(cost, entry.spent))
+      if (!back) return view(entry)
+      const next = { ...entry, balance: entry.balance + back, spent: entry.spent - back, calls: Math.max(0, entry.calls - 1) }
+      await file.write({ ...data, accounts: { ...data.accounts, [account]: next } })
+      return view(next)
     }),
     flush: () => writing,
   }

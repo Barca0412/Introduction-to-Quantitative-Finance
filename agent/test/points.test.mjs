@@ -162,8 +162,70 @@ test('the ledger: calls arriving together are all counted, the file survives a r
   utimesSync(file, new Date(), new Date(Date.now() + 5000))
   const later = createPoints({ stateDir, grant: 100 })
   assert.equal((await later.balance('user_a')).balance, 500)
-  await assert.rejects(later.require('user_a', 501), PointsError)
-  await later.require('user_a', 500)
+  assert.deepEqual(await later.charge('user_a', 'compare_papers'), { cost: 3, balance: 497 })
+})
+
+test('calls arriving together on the last points: as many run as the points pay for, the rest are refused', async t => {
+  const { call, ledger, logged } = await start(t, { grant: 3 })
+  const token = await sign('user_a')
+  const answers = await Promise.all(Array.from({ length: 10 }, () => call('/api/v1/search_papers?q=LLM', { token })))   // 10 x 1 on 3
+  assert.deepEqual(answers.map(a => a.status).sort(), [200, 200, 200, 402, 402, 402, 402, 402, 402, 402])
+  assert.deepEqual((await call('/api/v1/account', { token })).body.points, { balance: 0, granted: 3, spent: 3, calls: 3 })
+  assert.equal(ledger().user_a.balance, 0)
+  const rows = (await logged()).filter(r => r.account === 'user_a')
+  assert.equal(rows.filter(r => r.ok).length, 3)
+  assert.deepEqual(rows.filter(r => r.ok).map(r => r.points_left).sort(), [0, 1, 2])
+  assert.ok(rows.filter(r => !r.ok).every(r => r.points === undefined))
+  // A dearer tool on too few points: none runs and nothing is taken.
+  const two = await start(t, { grant: 2 })
+  const other = await sign('user_b')
+  const dear = await Promise.all(Array.from({ length: 5 }, () => two.call('/api/v1/compare_papers?ids=a,b', { token: other })))
+  assert.ok(dear.every(a => a.status === 402))
+  assert.equal((await two.call('/api/v1/account', { token: other })).body.points.balance, 2)
+})
+
+test('the price of a call that fails is given back, also when failing and working calls arrive together', async t => {
+  const { call } = await start(t, { grant: 6 })
+  const token = await sign('user_a')
+  const mixed = await Promise.all([
+    call('/api/v1/get_paper?id=no-such-paper', { token }), call('/api/v1/search_papers?q=LLM', { token }),
+    call('/api/v1/get_paper?id=no-such-paper', { token }), call('/api/v1/search_papers?limit=abc', { token }),
+    call('/api/v1/search_papers?q=LLM', { token }), call('/api/v1/get_paper?id=no-such-paper', { token })])
+  assert.deepEqual(mixed.map(a => a.status), [404, 200, 404, 400, 200, 404])
+  assert.deepEqual((await call('/api/v1/account', { token })).body.points, { balance: 4, granted: 6, spent: 2, calls: 2 })
+  // The points that came back can be spent: a failed call on the last point does not use it up.
+  const last = await start(t, { grant: 1 })
+  const other = await sign('user_b')
+  assert.equal((await last.call('/api/v1/get_paper?id=no-such-paper', { token: other })).status, 404)
+  assert.equal((await last.call('/api/v1/search_papers?limit=abc', { token: other })).status, 400)
+  assert.equal((await last.call('/api/v1/search_papers?q=LLM', { token: other })).status, 200)   // 1 -> 0
+  assert.equal(last.ledger().user_b.balance, 0)
+  // While a call holds the last points, one arriving with it is refused even if the first then fails
+  // and gets them back: refused too early for a moment, never served for nothing.
+  const tight = await start(t, { grant: 1 })
+  const third = await sign('user_c')
+  const pair = await Promise.all([tight.call('/api/v1/get_paper?id=no-such-paper', { token: third }), tight.call('/api/v1/search_papers?q=LLM', { token: third })])
+  // Which of the two arrives first is not ours to say: one holds the point, the other is refused.
+  const [failing, working] = pair.map(a => a.status)
+  assert.ok((failing === 404 && working === 402) || (failing === 402 && working === 200), failing + ' ' + working)
+  assert.deepEqual((await tight.call('/api/v1/account', { token: third })).body.points,
+    working === 200 ? { balance: 0, granted: 1, spent: 1, calls: 1 } : { balance: 1, granted: 1, spent: 0, calls: 0 })
+})
+
+test('the ledger takes all of a price or nothing, and never gives back more than was spent', async () => {
+  const points = createPoints({ grant: 5 })
+  const taken = await Promise.allSettled(Array.from({ length: 4 }, () => points.charge('user_a', 'compare_papers')))   // 4 x 3 on 5
+  assert.deepEqual(taken.map(r => r.status), ['fulfilled', 'rejected', 'rejected', 'rejected'])
+  assert.ok(taken[1].reason instanceof PointsError)
+  assert.deepEqual(taken[1].reason.points, { cost: 3, balance: 2 })
+  assert.deepEqual(await points.balance('user_a'), { balance: 2, granted: 5, spent: 3, calls: 1 })
+  assert.deepEqual(await points.refund('user_a', 3), { balance: 5, granted: 5, spent: 0, calls: 0 })
+  assert.deepEqual(await points.refund('user_a', 3), { balance: 5, granted: 5, spent: 0, calls: 0 })
+  assert.deepEqual(await points.refund('never seen', 3), { balance: 5, granted: 5, spent: 0, calls: 0 })
+  // A refused call still gives a new account its gift.
+  const poor = createPoints({ grant: 1 })
+  await assert.rejects(poor.charge('user_b', 'compare_papers'), PointsError)
+  assert.equal((await poor.balance('user_b')).balance, 1)
 })
 
 test('the gift is set by FPR_POINTS_GRANT and must be a whole number', () => {
