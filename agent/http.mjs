@@ -19,7 +19,7 @@ import { resolve } from 'node:path'
 import { z } from 'zod'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createServer, message, VERSION, INSTRUCTIONS } from './mcp.mjs'
-import { createPoints, pointsConfig, costOf, COSTS, PointsError } from './points.mjs'
+import { createPoints, pointsConfig, COSTS, PointsError } from './points.mjs'
 import { pointsFor } from './queries.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
 import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from './usage.mjs'
@@ -205,21 +205,30 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   /** Runs one tool and remembers what the privacy note says is remembered. */
   async function call({ name, args, via, req, isPrivate, meta, account }) {
     const started = performance.now()
-    // A signed-in account pays in points: checked before the tool runs, taken only when it succeeds.
+    // A signed-in account pays in points: taken before the tool runs, so calls arriving together
+    // cannot all spend the same last points, and given back when the tool fails.
     const paying = points && account ? account.account : null
     let result, error, charged
     try {
       if (paying) {
-        // Points the platform granted on an application are added before anything is checked.
+        // Points the platform granted on an application are added before anything is taken.
         const granted = await get.applications?.pointsToAdd(paying)
         if (granted) await points.add(paying, granted)
-        await points.require(paying, costOf(name))
+        charged = await points.charge(paying, name)
       }
       // The account goes to the tools for its daily limits and its applications (request_quota).
       result = await query(get, name, args, { account: account?.account ?? null, usage: paying ? { points: await points.balance(paying) } : null })
     } catch (e) { error = e }
-    // A whole-conference list is priced by the rows it returns (pointsFor); everything else by COSTS.
-    if (paying && !error) charged = await points.charge(paying, name, pointsFor(result, costOf(name)))
+    if (charged && error) {
+      // A refund that cannot be written must not hide why the tool failed.
+      await points.refund(paying, charged.cost).catch(() => {})
+      charged = undefined
+    } else if (charged) {
+      // A whole-conference list is priced by the rows it returns (pointsFor), known only now:
+      // the difference from the tool's price is taken or given back.
+      const price = pointsFor(result, charged.cost)
+      if (price !== charged.cost) charged = await points.settle(paying, charged.cost, price)
+    }
     usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
       error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account, points: charged })
     if (account && !isPrivate) auth.remember(account)
