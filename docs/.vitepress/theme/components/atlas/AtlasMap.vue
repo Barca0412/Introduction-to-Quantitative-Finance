@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { LANES, clampView, mapMilestones, mapRegions, milestoneDots, textWidth, zoomView } from './layout.mjs'
 import { useI18n } from '../../i18n/index.js'
-import { auth, openLogin, signedIn } from '../../auth.js'
+import { openLogin, signedIn, useLoginLocked } from '../../auth.js'
 
 const props = defineProps({ map: { type: Object, required: true }, byId: { type: Object, required: true }, active: { type: String, default: '' } })
 const emit = defineEmits(['hover', 'pick'])
@@ -51,7 +51,9 @@ const tip = computed(() => {
 })
 // 服务端渲染时照样带链接（搜索引擎能顺着找到论文页）；浏览器里没登录就去掉链接，点了只弹登录。
 // 不能靠 preventDefault：VitePress 的路由在 window 上先接住了站内链接的点击。
-const paperHref = (p) => (auth.ready && !signedIn.value ? undefined : p.href || undefined)
+// 挂载前按服务器的状态算（auth.js 的 useLoginLocked），接管时属性才和 HTML 一致。
+const locked = useLoginLocked()
+const paperHref = (p) => (locked.value ? undefined : p.href || undefined)
 function paperClick(event, p) {
   if (signedIn.value || !p.href) return
   event.preventDefault()

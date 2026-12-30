@@ -36,6 +36,7 @@ import { installStaleBuildReload } from './staleBuild.js'
 import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
+import { patchSvgLinkPathname } from './svgLinks.js'
 const TutorialIndex = view('/tutorials/')
 const HomePage = view('/')
 const loadPdfReader = () => import('./components/library/PdfReader.vue')
@@ -100,6 +101,8 @@ const Layout = {setup(){
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).
  if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
+ // SVG 里的链接（全景图的点和小方块）补上 pathname，VitePress 预取读它时不再报错（svgLinks.js，12-30）
+ if(typeof window!=='undefined') patchSvgLinkPathname()
  if(typeof window!=='undefined') {
   installStaleBuildReload()
   installAnalytics(router)
