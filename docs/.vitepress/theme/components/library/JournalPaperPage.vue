@@ -38,6 +38,8 @@ const sep = computed(() => (isZh.value ? '、' : ', '))
 const colon = computed(() => (isZh.value ? '：' : ': '))
 const full = computed(() => paper.value?.data || null)
 const abstract = computed(() => paper.value?.abstract || null)
+const recog = computed(() => paper.value?.recognition || null)
+const placesOpen = ref(false)
 const study = computed(() => paper.value?.study || null)
 const files = computed(() => paper.value?.files || null)
 const filesTitle = computed(() => t({ code: 'resources.jpFiles', appendix: 'resources.jpFilesAppendix', files: 'resources.jpFilesOther' }[files.value?.heading || 'files']))
@@ -71,6 +73,7 @@ const toc = computed(() => {
   if (abstract.value) items.push({ id: 'pp-abstract-h', label: t('resources.jpAbstract') })
   if (signedIn.value && files.value) items.push({ id: 'pp-files-h', label: filesTitle.value })
   items.push({ id: 'pp-class-h', label: p.tagged ? t('resources.jpAngle') : t('resources.jpInfo') })
+  if (recog.value) items.push({ id: 'pp-recog-h', label: t('resources.jpRecog') })
   const s = study.value
   if (s) {
     items.push({ id: 'pp-study-h', label: t('resources.jpStudy') })
@@ -237,6 +240,17 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
       </dl>
     </section>
 
+    <section v-if="recog" class="pp-section pp-recog" aria-labelledby="pp-recog-h">
+      <h2 id="pp-recog-h">{{ t('resources.jpRecog') }}</h2>
+      <dl class="pp-kvs">
+        <div v-if="recog.grants.length"><dt>{{ t('resources.jpRecogGrants') }}</dt><dd><ul class="pp-recog-list"><li v-for="(g, index) in recog.grants" :key="index">{{ g.name }}<span v-if="g.code" class="pp-recog-code">{{ g.code }}</span></li></ul></dd></div>
+        <div v-if="recog.meetings.length"><dt>{{ t('resources.jpRecogMeetings') }}</dt><dd>{{ recog.meetings.join(sep) }}</dd></div>
+        <div v-if="recog.places.length"><dt>{{ t('resources.jpRecogPlaces') }}</dt><dd><template v-if="placesOpen || recog.places.length <= 6">{{ recog.places.join(sep) }}</template><template v-else>{{ recog.places.slice(0, 6).join(sep) }}{{ t('resources.jpRecogMore', { n: recog.places.length }) }}<button type="button" class="pp-recog-more" @click="placesOpen = true">{{ t('resources.jpRecogShowAll') }}</button></template></dd></div>
+        <div v-if="recog.awards.length"><dt>{{ t('resources.jpRecogAwards') }}</dt><dd>{{ recog.awards.join(sep) }}</dd></div>
+      </dl>
+      <p class="pp-gen">{{ t('resources.jpRecogNote') }}</p>
+    </section>
+
     <template v-if="study">
       <section class="pp-section pp-study" aria-labelledby="pp-study-h">
         <h2 id="pp-study-h">{{ t('resources.jpStudy') }}</h2>
@@ -339,6 +353,11 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
 
 <style scoped src="../papers/paperPage.css"></style>
 <style scoped>
+.pp-recog-list { margin: 0; padding: 0; list-style: none; }
+.pp-recog-list li { margin: 0; }
+.pp-recog-code { margin-inline-start: 8px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pp-recog-more { margin-inline-start: 8px; padding: 0; border: 0; background: none; color: var(--vp-c-brand-1); font: inherit; cursor: pointer; }
+.pp-recog-more:hover { text-decoration: underline; }
 /* The yellow dot of the radar's paper page (its "core" mark), here for papers that use or study AI. */
 .pp-core { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
 .pp-core::before { content: ''; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }

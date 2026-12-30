@@ -1,0 +1,78 @@
+# Who funds a paper, as recognition.py names it on the paper page. `match` is tried in order on the
+# name as the paper prints it (case ignored); the first hit wins. `programs` turns the type of grant
+# printed after the funder's name into its level (only for the funders whose grants have levels).
+# A funder not listed here is shown as the paper prints it.
+- id: nsfc
+  zh: 国家自然科学基金
+  en: National Natural Science Foundation of China
+  match: ['国家自然科学基金', 'National Natural Science Foundation of China', '\bNSFC\b', 'Natural Science Foundation of China']
+  programs: &levels
+    - [重大研究计划, 重大研究计划, Major Research Plan]
+    - [重大, 重大项目, Major Program]
+    - [重点, 重点项目, Key Program]
+    - [杰出青年|杰青, 杰出青年科学基金, Distinguished Young Scholars]
+    - [优秀青年|优青, 优秀青年科学基金, Excellent Young Scientists]
+    - [青年, 青年项目, Young Scientists]
+    - [面上, 面上项目, General Program]
+    - [一般, 一般项目, General Program]
+    - [后期资助, 后期资助项目, Post-funded Program]
+    - [专项, 专项项目, Special Program]
+    - ['国际.{0,4}合作|合作交流', 国际合作项目, International Cooperation]
+- id: nssfc
+  zh: 国家社会科学基金
+  en: National Social Science Fund of China
+  match: ['国家社会科学基金', '国家社科基金', 'National Social Science Fund', 'National Social Science Foundation of China']
+  programs: *levels
+- id: moe
+  zh: 教育部人文社会科学研究项目
+  en: Ministry of Education Humanities and Social Sciences Fund
+  match: ['教育部人文社会?科学?', '教育部人文社科', 'Ministry of Education.{0,40}Humanities']
+  programs: *levels
+- id: postdoc
+  zh: 中国博士后科学基金
+  en: China Postdoctoral Science Foundation
+  match: ['中国博士后科学基金', 'China Postdoctoral Science Foundation']
+- id: central-univ
+  zh: 中央高校基本科研业务费
+  en: Fundamental Research Funds for the Central Universities
+  match: ['中央高校基本科研业务费', 'Fundamental Research Funds for the Central Universities']
+- id: nsf
+  zh: 美国国家科学基金会（NSF）
+  en: National Science Foundation (US)
+  match: ['^(the )?(U\.?S\.? )?National Science Foundation\b(?! of China)', '\bNSF\b(?!C)']
+- id: erc
+  zh: 欧洲研究理事会（ERC）
+  en: European Research Council
+  match: ['European Research Council', '\bERC\b']
+- id: snsf
+  zh: 瑞士国家科学基金会
+  en: Swiss National Science Foundation
+  match: ['Swiss National Science Foundation', '\bSNSF\b']
+- id: dfg
+  zh: 德国研究基金会（DFG）
+  en: German Research Foundation (DFG)
+  match: ['Deutsche Forschungsgemeinschaft', 'German Research Foundation', '\bDFG\b']
+- id: anr
+  zh: 法国国家科研署（ANR）
+  en: French National Research Agency (ANR)
+  match: ['French National Research Agency', 'Agence Nationale de la Recherche', '\bANR\b']
+- id: arc
+  zh: 澳大利亚研究理事会（ARC）
+  en: Australian Research Council
+  match: ['Australian Research Council']
+- id: sshrc
+  zh: 加拿大社会科学与人文研究理事会（SSHRC）
+  en: Social Sciences and Humanities Research Council of Canada
+  match: ['Social Sciences and Humanities Research Council', '\bSSHRC\b']
+- id: esrc
+  zh: 英国经济与社会研究理事会（ESRC）
+  en: Economic and Social Research Council (UK)
+  match: ['Economic and Social Research Council', '\bESRC\b']
+- id: rgc
+  zh: 香港研究资助局
+  en: Research Grants Council of Hong Kong
+  match: ['Research Grants Council', '\bRGC\b', '香港研究资助局']
+- id: sloan
+  zh: 斯隆基金会
+  en: Alfred P. Sloan Foundation
+  match: ['Sloan Foundation']

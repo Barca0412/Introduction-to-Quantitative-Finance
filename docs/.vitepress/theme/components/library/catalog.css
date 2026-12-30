@@ -30,6 +30,7 @@
 .content-view .rc-fold summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 8px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; list-style: none; transition: background-color 100ms ease-out; }
 .content-view .rc-fold summary::-webkit-details-marker { display: none; }
 .content-view .rc-fold summary:hover { background: var(--surface); }
+.content-view .rc-fold summary > span:first-child { flex: none; white-space: nowrap; }
 .content-view .rc-fold-v { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
 .content-view .rc-fold-v::after { content: "＋"; margin-inline-start: 8px; }
 .content-view .rc-fold[open] .rc-fold-v::after { content: "－"; }

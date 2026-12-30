@@ -1,0 +1,28 @@
+# Conferences a paper was presented at, as recognition.py names them. `match` is tried on the name the
+# paper's acknowledgements print (case ignored); the first hit wins. `zh` is the name on the Chinese
+# pages, written as on the conference pages: the short name, then what it is in brackets.
+# A meeting not listed here is shown as the paper prints it; seminars at a university are not matched.
+- {id: nber-si, zh: NBER（美国国家经济研究局）夏季研讨会, en: NBER Summer Institute, match: ['NBER\s+Summer\s+Institute', '\bNBER\s+SI\b']}
+- {id: nber, zh: NBER（美国国家经济研究局）会议, en: NBER meetings, match: ['\bNBER\b', 'National Bureau of Economic Research']}
+- {id: afa, zh: AFA（美国金融学会年会）, en: AFA Annual Meeting, match: ['\bAFA\b', 'American Finance Association']}
+- {id: wfa, zh: WFA（西部金融学会年会）, en: WFA Annual Meeting, match: ['\bWFA\b', 'Western Finance Association']}
+- {id: efa, zh: EFA（欧洲金融学会年会）, en: EFA Annual Meeting, match: ['\bEFA\b', 'European Finance Association']}
+- {id: sfs, zh: SFS Cavalcade（金融研究学会年会）, en: SFS Cavalcade, match: ['SFS\s+Cavalcade', 'Society for Financial Studies']}
+- {id: firs, zh: FIRS（金融中介研究学会会议）, en: FIRS Conference, match: ['\bFIRS\b', 'Financial Intermediation Research Society']}
+- {id: mfa, zh: MFA（中西部金融学会年会）, en: MFA Annual Meeting, match: ['\bMFA\b', 'Midwest Finance Association']}
+- {id: fma, zh: FMA（金融管理学会年会）, en: FMA Annual Meeting, match: ['\bFMA\b', 'Financial Management Association']}
+- {id: abfer, zh: ABFER（亚洲商业金融研究局年会）, en: ABFER Annual Conference, match: ['\bABFER\b', 'Asian Bureau of Finance and Economic Research']}
+- {id: cicf, zh: CICF（中国国际金融年会）, en: China International Conference in Finance, match: ['\bCICF\b', 'China International Conference in Finance']}
+- {id: cfrc, zh: CFRC（中国金融研究会议）, en: China Financial Research Conference, match: ['\bCFRC\b', 'China Financial Research Conference']}
+- {id: cfam, zh: 中国金融学年会, en: China Finance Annual Meeting, match: ['中国金融学年会', 'China Finance Annual Meeting']}
+- {id: assa, zh: ASSA（美国社会科学联合年会）, en: ASSA Annual Meeting, match: ['\bASSA\b', 'Allied Social Science']}
+- {id: aea, zh: AEA（美国经济学会年会）, en: AEA Annual Meeting, match: ['\bAEA\b', 'American Economic Association']}
+- {id: es, zh: 计量经济学会会议, en: Econometric Society meetings, match: ['Econometric Society', '\bESAM\b', '\bAMES\b', '\bNASM\b', '\bESEM\b']}
+- {id: eea, zh: EEA（欧洲经济学会年会）, en: EEA Annual Congress, match: ['\bEEA\b', 'European Economic Association']}
+- {id: site, zh: SITE（斯坦福经济理论研究所夏季会议）, en: Stanford SITE, match: ['\bSITE\b']}
+- {id: sed, zh: SED（经济动态学会年会）, en: SED Annual Meeting, match: ['\bSED\b', 'Society for Economic Dynamics']}
+- {id: sofie, zh: SoFiE（金融计量学会会议）, en: SoFiE Conference, match: ['\bSoFiE\b', 'Society (for|of) Financial Econometrics']}
+- {id: iaae, zh: IAAE（国际应用计量经济学会年会）, en: IAAE Annual Conference, match: ['\bIAAE\b', 'International Association (for|of) Applied Econometrics']}
+- {id: informs, zh: INFORMS（运筹与管理科学学会年会）, en: INFORMS Annual Meeting, match: ['\bINFORMS\b']}
+- {id: cepr, zh: CEPR（经济政策研究中心）会议, en: CEPR conferences, match: ['\bCEPR\b']}
+- {id: macro-fin, zh: Macro Finance Society（宏观金融学会）会议, en: Macro Finance Society, match: ['Macro\s*Finance Society']}

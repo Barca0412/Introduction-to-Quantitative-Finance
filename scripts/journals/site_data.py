@@ -35,7 +35,7 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from . import attachments, authors, collect, tag
+from . import attachments, authors, collect, recognition, tag
 
 SITE_FILE = collect.DATA_DIR / "site.json"
 DETAIL_FILE = collect.DATA_DIR / "detail.json"
@@ -137,7 +137,8 @@ def file_mark(files: List[Dict[str, Any]]) -> int:
     return 0 if not good else 1 if any(f.get("has") or f["kind"] == "replication" for f in good) else 2
 
 
-def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
+def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+            recog: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """slug -> what only the paper's own page shows, for the papers on the page: the abstract (ab,
     abz, abe), the data read from the full text, without the quoted sentence and the page it is on, and
     what the paper studies, its theory and its methods (study)."""
@@ -158,6 +159,8 @@ def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[
             entry["study"] = study(item)
         if (files or {}).get(item["id"]):
             entry["files"] = files[item["id"]]
+        if (recog or {}).get(item["id"]) and recognition.page_fields(recog[item["id"]]):
+            entry["rc"] = recognition.page_fields(recog[item["id"]])  # who funded it, where it was presented
         if entry:
             out[key] = entry
     return out
@@ -183,7 +186,7 @@ def tag_names(items: List[Dict[str, Any]], vocabulary: Dict[str, Any]) -> Dict[s
 
 
 def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, everything: bool = False,
-          files: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
+          files: Optional[Dict[str, List[Dict[str, Any]]]] = None, recog: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     # Every stored paper is shown, however old: no rolling window (12-25). The window in collect.py
     # only says how far back to look for new papers.
     # A conference program is out before the meeting: its papers carry the opening day, up to 60 days ahead.
@@ -204,14 +207,15 @@ def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, ev
               **({"lk": it["link"]} if it.get("link") and not it.get("offline") else {}), **({"dm": 1} if it.get("month_only") else {}),
               **({"fl": file_mark(files[it["id"]])} if file_mark((files or {}).get(it["id"], [])) else {}),
               **tag_fields(it, vocabulary["version"]),
-              **({"df": full_brief(full_data(it))} if full_data(it) else {})} for it in shown]
+              **({"df": full_brief(full_data(it))} if full_data(it) else {}),
+              **({"rk": recognition.filter_keys(recog[it["id"]])} if (recog or {}).get(it["id"]) and recognition.filter_keys(recog[it["id"]]) else {})} for it in shown]
     sources = []
     for j in journals:
         mine = [it for it in items if it["s"] == j["id"]]
         sources.append({"id": j["id"], "name": j["name"], "name_en": j["name_en"], "group": j["group"],
                         "home": j.get("home", ""), "count": len(mine), "latest": mine[0]["d"] if mine else ""})
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "sources": sources, "tags": tag_names(items, vocabulary), "items": items}
+            "sources": sources, "tags": tag_names(items, vocabulary), "recognition": recognition.filter_names(items), "items": items}
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -220,8 +224,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     store, journals = collect.load_store(), collect.load_sources()
     files = load_files()
-    data = build(store, journals, datetime.now(timezone.utc).date(), args.all, files)
-    detail = details(store, data["items"], files)
+    recog = recognition.load_store()["papers"]
+    data = build(store, journals, datetime.now(timezone.utc).date(), args.all, files, recog)
+    detail = details(store, data["items"], files, recog)
     SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
     DETAIL_FILE.write_text(json.dumps(detail, ensure_ascii=False) + "\n", encoding="utf-8")
