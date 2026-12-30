@@ -94,7 +94,8 @@ export function paperCatalog(list = reproList()) {
  * sample, period and source, in Chinese / English); `tags`
  * lists the names and counts of the ids in use, or is null while no paper is tagged.
  * Every paper has p, the slug of its own page (/library/paper/<p>/, scripts/site/journal_pages.mjs),
- * and al, all its authors, when `a` shows only the first four. A paper whose data was read from
+ * and al, all its authors, when `a` shows only the first four; ae has them in English when the paper's
+ * names are Chinese, and `orgs` the English of the Chinese institution lines (names_en.py). A paper whose data was read from
  * its full text (scripts/journals/fulltext.py) carries df: the sample, the period, the sources'
  * names and how many variables and controls its page lists.
  */
@@ -107,7 +108,7 @@ export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')
  const authorsFile = join(file, '..', 'authors.json')
  const people = existsSync(authorsFile) ? JSON.parse(readFileSync(authorsFile, 'utf8')).people || [] : []
  // Grants and conferences read from what the papers print (scripts/journals/recognition.py): the filter's options; each paper's rk.
- return { ...out, items: attachAuthorPages(out.items, people), tags: tags && tags.tagged ? tags : null, recognition: site.recognition || [] }
+ return { ...out, items: attachAuthorPages(out.items, people), tags: tags && tags.tagged ? tags : null, recognition: site.recognition || [], orgs: site.orgs || {} }
 }
 
 /**

@@ -182,7 +182,7 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
     <h1 class="pp-title" :lang="zhText(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <SaveReading :title="paper.title" />
     <p v-if="paper.original" class="pp-title-zh" :lang="zhText(paper.original) ? 'zh' : 'en'"><span class="pp-vh">{{ t('resources.jpOriginalTitle') }}: </span>{{ paper.original }}</p>
-    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="person.name"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ orgLabel(person.org, isZh) }}</small></li></ul>
+    <ul v-if="paper.people.length" class="pp-people" :aria-label="t('resources.jpAuthors')"><li v-for="(person, index) in paper.people" :key="index"><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.org">{{ orgLabel(person.org, isZh) }}</small></li></ul>
     <p v-else-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('resources.jpAuthors') }}: </span><template v-for="(name, index) in paper.authors" :key="index"><template v-if="index">{{ sep }}</template><a v-if="authorHref(index)" :href="authorHref(index)" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template></p>
 
     <section class="pp-summary" aria-labelledby="pp-summary-h">
@@ -380,9 +380,10 @@ onBeforeUnmount(() => { window.removeEventListener('scroll', onScroll); window.r
 .pp-abs-part.is-long p { columns: 2; column-gap: 40px; }
 @media (max-width: 860px) { .pp-abs.is-two { grid-template-columns: minmax(0, 1fr); } .pp-abs-part.is-long p { columns: 1; } }
 /* Authors with their institutions: one author to a cell, the institution after the name. */
-.pp-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 28px; margin-block-start: 14px !important; }
-.pp-people li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; font-size: 15px; line-height: 24px; }
+.pp-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 28px; margin-block-start: 14px !important; }
+.pp-people li { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; column-gap: 8px; font-size: 15px; line-height: 24px; }
 .pp-people small { color: var(--muted); font-size: 13.5px; line-height: 22px; }
+.pp-people small:lang(en) { flex-basis: 100%; }
 /* The files published with the paper: a line to a file, its download at the end of the line. */
 .pp-files ul { border-block-start: 1px solid var(--rule); }
 .pp-files li { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; padding-block: 9px; border-block-end: 1px solid var(--rule); }

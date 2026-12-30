@@ -65,7 +65,7 @@ const groups = computed(() => {
         </section>
         <section v-if="partners.length" class="pp-section" aria-labelledby="ja-partners-h">
           <h2 id="ja-partners-h">{{ t('resources.jaPartners') }}<span class="ja-n">{{ partners.length }}</span></h2>
-          <ul class="ja-people"><li v-for="person in partners" :key="person.name"><a v-if="person.page" :href="authorHref(person.page)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.n > 1" class="num">{{ t('resources.jaCount', { n: person.n }) }}</small></li></ul>
+          <ul class="ja-people"><li v-for="(person, index) in partners" :key="index"><a v-if="person.page" :href="authorHref(person.page)" :title="t('resources.jaLink', { name: person.name })">{{ person.name }}</a><span v-else>{{ person.name }}</span><small v-if="person.n > 1" class="num">{{ t('resources.jaCount', { n: person.n }) }}</small></li></ul>
         </section>
       </div>
 

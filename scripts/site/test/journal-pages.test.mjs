@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DETAIL_FILE, JOURNALS_FILE, journalIndex, journalPageContents, journalPaths, journalRoutes, loadJournals, tex } from '../journal_pages.mjs'
 import { packTags, unpackTags } from '../../../docs/.vitepress/theme/components/library/mathTags.mjs'
-import { abstractOf, authorsOf, fileSize, filesOf, fullData, lineOf, journalSitePath, journalSlugOfPath, journalView, relatedPapers, richBlocks, studyOf } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { abstractOf, authorLine, authorsOf, fileSize, filesOf, fullData, lineOf, journalSitePath, journalSlugOfPath, journalView, labelInEnglish, relatedPapers, richBlocks, studyOf } from '../../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 const SOURCES = [{ id: 'jf', name: 'Journal of Finance', name_en: 'Journal of Finance', group: 'overseas', count: 3 }, { id: 'jryj', name: '金融研究', name_en: 'Journal of Financial Research', group: 'domestic', count: 2 }]
@@ -243,6 +243,8 @@ test('what a paper studies, its theory and its methods: read from the full text,
   assert.deepEqual(zh.steps.map((g) => [g.step, g.items.map((m) => m.name)]), [['baseline', ['多期双重差分']], ['robustness', ['安慰剂检验']], ['other', ['文本分析']]], 'in the order an analysis runs, an unknown step last')
   const en = studyOf({ study }, 'en')
   assert.deepEqual([en.question, en.theories[1].coined, en.hypotheses[0].text, en.contributions[0]], ['Do green bonds lower operating risk?', false, 'Issuing green bonds lowers operating risk', 'Extends work on the consequences of green bonds'])
+  const labelled = { study: { ...study, hypotheses: [{ label: '假设 1A', zh: '甲', en: 'A' }] } }
+  assert.deepEqual([studyOf(labelled, 'zh').hypotheses[0].label, studyOf(labelled, 'en').hypotheses[0].label], ['假设 1A', 'Hypothesis 1A'], 'the label follows the language of the page')
   assert.deepEqual([en.steps[0].items[0].name, en.steps[0].items[0].how], ['Staggered DID', [{ html: 'Firm and year fixed effects' }]])
   assert.deepEqual([zh.version, zh.differs], [null, ''])
   // An overseas paper: which version was read, and the names as the paper writes them beside their translations.
@@ -355,4 +357,35 @@ test('a page carries its typeset equations packed, and gets back the very same H
   const plain = existsSync(DETAIL_FILE) ? journalRoutes('zh') : []
   const paths = plain.length ? journalPaths('zh') : []
   plain.forEach(({ params }, i) => { if (params.journalPaper.study) assert.deepEqual(texts(paths[i].params.journalPaper.study).map(unpackTags), texts(params.journalPaper.study)) })
+})
+
+test('labels of hypotheses in English', () => {
+  const same = { 'H1': 'H1', '假设1': 'Hypothesis 1', '假说 H1a': 'Hypothesis H1a', '假说 3.1': 'Hypothesis 3.1', '假设 2(a)': 'Hypothesis 2(a)', '研究假说 2': 'Hypothesis 2', '假说二': 'Hypothesis 2', '假说': 'Hypothesis',
+    '命题 2a': 'Proposition 2a', '命题': 'Proposition', '推论 1': 'Corollary 1', '实证假说 1': 'Empirical Hypothesis 1', '基准假设': 'Baseline Hypothesis', '核心研究假说': 'Core Hypothesis',
+    '假说 2a（信号渠道）': 'Hypothesis 2a (Signaling Channel)', '机制假设 1(促进信息获取)': 'Mechanism Hypothesis 1 (Easier Access to Information)', 'H1(主假说)': 'H1 (Main Hypothesis)' }
+  for (const [label, english] of Object.entries(same)) assert.equal(labelInEnglish(label), english)
+  assert.deepEqual([labelInEnglish('假设 4（没见过的说明）'), labelInEnglish('猜想 2')], ['Hypothesis 4', 'Hypothesis 2'], 'Chinese it does not know is left out')
+})
+
+test('the English page of a Chinese paper has its authors and their institutions in English, never in Chinese', () => {
+  const line = '浙江工商大学会计学院'
+  const item = { p: 'jryj-36141734', d: '2025-09-25', s: 'jryj', t: '题目', te: 'Title', u: 'https://x/1', a: '曾爱民, 欧阳芳芳, 魏志华, 曾慧宇 等',
+    al: ['曾爱民', '欧阳芳芳', '魏志华', '曾慧宇', '无此名'], ae: ['Aimin Zeng', 'Fangfang Ouyang', 'Zhihua Wei', 'Huiyu Zeng', ''], ao: [line, line, '厦门大学经济学院', '', '没有对照的单位'], z: '概括', e: 'Summary' }
+  const data = { sources: SOURCES, items: [item], tags: null, orgs: { [line]: 'School of Accounting, Zhejiang Gongshang University', 厦门大学经济学院: 'School of Economics, Xiamen University' } }
+  const en = journalView(item, data, 'en')
+  assert.deepEqual(en.people.slice(0, 4), [{ name: 'Aimin Zeng', org: 'School of Accounting, Zhejiang Gongshang University' }, { name: 'Fangfang Ouyang', org: 'School of Accounting, Zhejiang Gongshang University' },
+    { name: 'Zhihua Wei', org: 'School of Economics, Xiamen University' }, { name: 'Huiyu Zeng', org: '' }])
+  assert.deepEqual(en.people[4], { name: '无此名', org: '' }, 'a name that cannot be spelled stays as printed; an unknown institution is left out')
+  const zh = journalView(item, data, 'zh')
+  assert.deepEqual(zh.people[0], { name: '曾爱民', org: line })
+  assert.deepEqual(authorLine(item, 'en'), { names: ['Aimin Zeng', 'Fangfang Ouyang', 'Zhihua Wei', 'Huiyu Zeng'], more: ' et al.' })
+  assert.deepEqual(authorLine(item, 'zh'), { names: ['曾爱民', '欧阳芳芳', '魏志华', '曾慧宇'], more: ' 等' })
+  assert.deepEqual(authorLine(ITEMS[0], 'en').more, ' et al.')
+})
+
+test('the journal papers data: no author or institution is in Chinese on an English page', { skip: !existsSync(JOURNALS_FILE) || !JSON.parse(readFileSync(JOURNALS_FILE, 'utf8')).orgs }, () => {
+  const data = loadJournals()
+  // A new paper may have a character the tables lack (site_data.py warns of it): that alone must not stop a deployment.
+  const left = data.items.flatMap((item) => { const v = journalView(item, data, 'en'); return v.people.some((p) => /[㐀-鿿]/.test(p.org)) || v.authors.some((s, i) => !s || (/[㐀-鿿]/.test(s) && item.ae?.[i] !== '')) ? [item.p] : [] })
+  assert.deepEqual(left, [])
 })

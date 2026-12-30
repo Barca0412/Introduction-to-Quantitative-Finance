@@ -50,7 +50,7 @@ const cache = new Map()
 export function loadJournals(file = JOURNALS_FILE) {
   if (cache.has(file)) return cache.get(file)
   const data = existsSync(file) ? readJson(file) : {}
-  const out = { sources: data.sources || [], items: attachAuthorPages((data.items || []).filter((it) => it.p), loadAuthors(authorsFileOf(file)).people), tags: data.tags?.tagged ? data.tags : null }
+  const out = { sources: data.sources || [], items: attachAuthorPages((data.items || []).filter((it) => it.p), loadAuthors(authorsFileOf(file)).people), tags: data.tags?.tagged ? data.tags : null, orgs: data.orgs || {} }
   cache.set(file, out)
   return out
 }
