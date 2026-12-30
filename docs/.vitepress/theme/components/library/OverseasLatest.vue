@@ -48,19 +48,23 @@ const year = ref(0)
 const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
 // Scholar tags: key on each paper -> the word in the address.
 const tagData = journals && !conferences ? props.research.tags : null
-const FACETS = tagData ? [['f', 'field'], ['m', 'method'], ['dt', 'data'], ['r', 'region']].map(([key, param]) => ({ key, param, options: tagData[key] || [] })).filter((x) => x.options.length) : []
-const picked = reactive({ f: '', m: '', dt: '', r: '' })
-const open = reactive({ f: false, m: false, dt: false, r: false })
-const tagName = (key, id) => { const o = (tagData?.[key] || []).find((x) => x.id === id); return o ? (isZh.value ? o.zh : o.en) : id }
+// Who funded a paper and where it was presented (rk, read from what the paper prints: scripts/journals/recognition.py).
+const recogData = tagData ? props.research.recognition || [] : []
+const FACETS = tagData ? [['f', 'field'], ['m', 'method'], ['dt', 'data'], ['r', 'region'], ['rk', 'recog']].map(([key, param]) => ({ key, param, options: key === 'rk' ? recogData : tagData[key] || [] })).filter((x) => x.options.length) : []
+const picked = reactive({ f: '', m: '', dt: '', r: '', rk: '' })
+const open = reactive({ f: false, m: false, dt: false, r: false, rk: false })
+const tagName = (key, id) => { const o = (key === 'rk' ? recogData : tagData?.[key] || []).find((x) => x.id === id); return o ? (isZh.value ? o.zh : o.en) : id }
 // Fields come in two blocks (finance, economics); the other groups are one list.
 const blocks = (facet) => (facet.key === 'f'
   ? ['finance', 'economics'].map((g) => ({ g, list: facet.options.filter((o) => o.g === g) })).filter((b) => b.list.length)
-  : [{ g: '', list: facet.options }])
+  : facet.key === 'rk'
+    ? ['f', 'c', 'w'].map((g) => ({ g, sub: `jlRecogGroup_${g}`, list: facet.options.filter((o) => o.g === g) })).filter((b) => b.list.length)
+    : [{ g: '', list: facet.options }])
 // "Not stated" says nothing on a row; it stays in the filter.
 const QUIET = { dt: ['unstated'], r: ['none'] }
-const chips = (it) => FACETS.flatMap(({ key }) => (it[key] || []).filter((id) => !(QUIET[key] || []).includes(id)).map((id) => ({ key, id })))
+const chips = (it) => FACETS.filter(({ key }) => key !== 'rk').flatMap(({ key }) => (it[key] || []).filter((id) => !(QUIET[key] || []).includes(id)).map((id) => ({ key, id })))
 const theory = (it) => (isZh.value ? it.th : it.the) || ''
-const tagWords = (it) => (tagData && it.f ? `${FACETS.flatMap(({ key }) => (it[key] || []).map((id) => tagName(key, id))).join(' ')} ${it.th || ''} ${it.the || ''} ${(it.ds || []).join(' ')} ${it.dz || ''} ${it.de || ''}` : '')
+const tagWords = (it) => (tagData && it.f ? `${FACETS.filter(({ key }) => key !== 'rk').flatMap(({ key }) => (it[key] || []).map((id) => tagName(key, id))).join(' ')} ${it.th || ''} ${it.the || ''} ${(it.ds || []).join(' ')} ${it.dz || ''} ${it.de || ''}` : '')
 // 12-28 用户定：筛选和搜索要登录
 const gateReason = journals ? 'journalFilter' : conferences ? 'conferences' : 'overseas'
 const gate = (action) => requireLogin(gateReason, action)
@@ -167,7 +171,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
         <details v-for="facet in FACETS" :key="facet.key" class="rc-fold" :open="open[facet.key]" @toggle="open[facet.key] = $event.target.open">
           <summary><span>{{ t(`resources.jlTag_${facet.key}`) }}</span><span class="rc-fold-v">{{ picked[facet.key] ? tagName(facet.key, picked[facet.key]) : t('resources.rcAll') }}</span></summary>
           <template v-for="b in blocks(facet)" :key="b.g">
-            <p v-if="b.g" class="rc-rail-sub">{{ t(`resources.jlFieldGroup_${b.g}`) }}</p>
+            <p v-if="b.g" class="rc-rail-sub">{{ t(b.sub ? `resources.${b.sub}` : `resources.jlFieldGroup_${b.g}`) }}</p>
             <ul class="rc-opts">
               <li v-for="o in b.list" :key="o.id">
                 <button type="button" :aria-pressed="picked[facet.key] === o.id" @click="pick(facet.key, o.id)"><span>{{ isZh ? o.zh : o.en }}</span><span class="num">{{ o.n }}</span></button>

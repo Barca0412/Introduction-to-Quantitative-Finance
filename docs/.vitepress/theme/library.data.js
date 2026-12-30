@@ -100,12 +100,14 @@ export function paperCatalog(list = reproList()) {
  */
 export function journalPapers(file = join(ROOT, 'data', 'journals', 'site.json')) {
  const out = overseasResearch(file)
- const tags = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).tags : null
+ const site = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+ const tags = site.tags || null
  // Authors with a page of their own (data/journals/authors.json, beside site.json): their papers carry
  // ap, the ids of the authors' pages in the authors' order. Without the file names stay plain text.
  const authorsFile = join(file, '..', 'authors.json')
  const people = existsSync(authorsFile) ? JSON.parse(readFileSync(authorsFile, 'utf8')).people || [] : []
- return { ...out, items: attachAuthorPages(out.items, people), tags: tags && tags.tagged ? tags : null }
+ // Grants and conferences read from what the papers print (scripts/journals/recognition.py): the filter's options; each paper's rk.
+ return { ...out, items: attachAuthorPages(out.items, people), tags: tags && tags.tagged ? tags : null, recognition: site.recognition || [] }
 }
 
 /**

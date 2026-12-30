@@ -78,6 +78,24 @@ export function fileSize(bytes) {
  * 'code' when there is data or code among them, 'appendix' when there are only appendices, else
  * 'files'. A file that is damaged at the journal has no url. null without files.
  */
+export function recognitionOf(detail, code = 'zh') {
+  const rc = detail?.rc
+  if (!rc) return null
+  const lang = zh(code) ? 'zh' : 'en'
+  const out = {
+    grants: (rc.f || []).map((g) => ({ name: g[lang] || g.zh, code: g.c || '' })),
+    meetings: (rc.c || []).map((m) => (m[lang] || m.zh) + (m.y ? ` ${m.y}` : '')),
+    places: rc.s || [],
+    awards: (rc.w || []).map((a) => a.n + (a.y ? ` ${a.y}` : '')),
+  }
+  return out.grants.length || out.meetings.length || out.places.length || out.awards.length ? out : null
+}
+
+/**
+ * Who funded a paper and where it was presented (`rc` of one entry of detail.json, read from what the
+ * paper prints: scripts/journals/recognition.py), in the page's language: grants (name, number), named
+ * conferences with the year, the universities and institutions of its seminars, prizes. See recognitionOf above.
+ */
 export function filesOf(detail) {
   const files = detail?.files || []
   if (!files.length) return null
