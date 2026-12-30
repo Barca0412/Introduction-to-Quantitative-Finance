@@ -63,6 +63,9 @@ DEFAULTS = {
     "ACCOUNT_READERS_URL": "https://account.hfthnu.com/account/api/admin/readers",
     # A file holding only the key (mode 600), the same key as FPR_ACCOUNT_DASHBOARD_KEY on the account service.
     "DASHBOARD_KEY_FILE": str(HOME / "admin-dash" / "dashboard.key"),
+    # Each account's downloads and reads of the sell-side reports and reproduction code today (12-31),
+    # from the MCP service on this server (agent/file-quota.mjs); nginx does not forward this address.
+    "FILES_QUOTA_URL": "http://127.0.0.1:8732/files-quota/today",
 }
 
 
@@ -98,7 +101,37 @@ def dashboard_key(cfg: Dict[str, str]) -> str:
         return ""
 
 
+def fetch_files_today(cfg: Dict[str, str]) -> Optional[dict]:
+    """{"day", "accounts": {id: {"downloads", "reads"}}} from the MCP service, or None (older service, not running)."""
+    url = cfg.get("FILES_QUOTA_URL", "")
+    if not url:
+        return None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "iqf-admin"}), timeout=3) as r:
+            data = json.loads(r.read(4 * 1024 * 1024))
+        return data if isinstance(data, dict) and isinstance(data.get("accounts"), dict) else None
+    except (OSError, ValueError):
+        return None
+
+
 def fetch_readers(cfg: Dict[str, str]) -> Tuple[int, bytes]:
+    """The account service's reader summary, with today's downloads and reads of each account added
+    as "files_today" when the MCP service on this server answers. (status, JSON body)."""
+    status, body = fetch_account_readers(cfg)
+    if status != 200:
+        return status, body
+    files = fetch_files_today(cfg)
+    if files is None:
+        return status, body
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return status, body
+    data["files_today"] = files
+    return status, json.dumps(data, ensure_ascii=False).encode()
+
+
+def fetch_account_readers(cfg: Dict[str, str]) -> Tuple[int, bytes]:
     """The account service's reader summary, as it answered. (status, JSON body)."""
     key = dashboard_key(cfg)
     if len(key) < 32:

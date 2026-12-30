@@ -34,7 +34,7 @@
 .rd-scroll { position: absolute; inset: 0; overflow: auto; outline: none; }
 .pdf-reader .pdfViewer { padding-block: 24px 48px; }
 .pdf-reader .pdfViewer .page { margin: 0 auto 20px; border: 0; border-radius: var(--fig-radius); overflow: hidden; background-color: #fff; }
-.rd-msg { position: absolute; inset: 40% 0 auto; margin: 0; text-align: center; color: var(--muted); font-size: 0.9375rem; }
+.rd-msg { position: absolute; inset: 40% 0 auto; margin: 0; padding-inline: 24px; text-align: center; color: var(--muted); font-size: 0.9375rem; }
 .rd-msg a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .rd-note { margin: 0; padding: 7px 24px; background: var(--bg); border-block-start: 1px solid var(--rule); color: var(--muted); font-size: 0.75rem; text-align: center; }
 @media (max-width: 760px) {
