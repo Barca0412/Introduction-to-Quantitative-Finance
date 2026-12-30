@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { libraryPaperDataset } from '../public_sections.mjs'
 import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, meetingAuthors, slugFor } from '../paper_library.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
@@ -73,6 +74,18 @@ test('a Chinese title and session name are English on the English page, with the
   assert.deepEqual([zh.title, zh.titleOriginal, zh.session, zh.similar[0].title], [paper.t, '', '公司金融2', '绿色信贷'])
   const bare = libraryView(paper, 'en')
   assert.deepEqual([bare.title, bare.titleOriginal, bare.session], [paper.t, '', '公司金融2'], 'without the list the printed title shows')
+})
+
+test('a meeting paper takes its session from the conference list, on its page and in the Agent data', () => {
+  const paper = { s: 'afa-2019-x', k: 'm:x', src: 'meeting', v: 'afa', vn: 'AFA', y: 2019, t: 'Emerging Risks', a: ['Kathleen Hanley', 'Gerard Hoberg', 'Tyler Muir 等'], se: '点评人：某某 某大学', sp: '/library/session?m=afa-2019&s=2' }
+  const missing = { ...paper, s: 'afa-2019-y', t: 'Not in the list', se: 'Banking' }
+  const now = meetingAuthors([{ s: 'afa', y: 2019, t: 'Emerging Risks', a: 'Kathleen Hanley, Gerard Hoberg', si: '2', se: 'Financial Stability' },
+    { s: 'afa', y: 2019, t: 'Emerging Risks', a: 'Kathleen Hanley, Gerard Hoberg', si: '9', se: 'Poster Session' }])
+  assert.equal(libraryView(paper, 'zh', null, '', undefined, now).session, 'Financial Stability')
+  assert.equal(libraryView(missing, 'zh', null, '', undefined, now).session, 'Banking')
+  // The authors only: papers.json kept the discussants of 27 AFA papers among them.
+  const { records } = libraryPaperDataset({ built: '2026-12-23', papers: [paper, missing] }, new Set(), undefined, now)
+  assert.deepEqual(records.map((r) => [r.authors, r.session]), [[['Kathleen Hanley', 'Gerard Hoberg'], 'Financial Stability'], [paper.a, 'Banking']])
 })
 
 test('every message of the paper pages exists in both languages', () => {

@@ -500,7 +500,9 @@ def cfam_program(text: str, src: str, year: int, url: str, default_day: str) -> 
             session = (head.group(2) or prev).strip(" *")
             paper, field = None, ""
             continue
-        if not sid:
+        # 2024: a session's subject stands on the line before its bare "分会场 N". From eight characters
+        # on ("风险管理与保险1") it would pass for one more title of the session above.
+        if not sid or re.fullmatch(r"分会场\s*\d+", next_line(n)):
             prev = line
             continue
         # The session's time and chair: "时间：10月25日 8:30-10:00  主持人：张三 南京大学" or lines of their own.
@@ -904,6 +906,9 @@ def years_of(conf: Dict[str, Any]) -> List[int]:
     return sorted(set(conf.get("years") or []) | {e["year"] for e in conf.get("editions") or []})
 
 
+_MISREAD_SESSION = re.compile(r"点评人\s*[：:]|时间\s*\d{1,2}月\d{1,2}日")
+
+
 def collect(conf: Dict[str, Any], store: Dict[str, Any], years: List[int], refresh: bool = False,
             http: Callable = _get, this_year: Optional[int] = None) -> List[Dict[str, Any]]:
     """Read the given years; finished meetings already stored are skipped unless refresh."""
@@ -912,8 +917,9 @@ def collect(conf: Dict[str, Any], store: Dict[str, Any], years: List[int], refre
     for year in years:
         stored = [it for it in store["items"] if it["src"] == conf["id"] and it["year"] == year]
         log = {"conference": conf["id"], "year": year, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "new": 0}
-        # Read once more when the stored papers predate a field added later (discussants, chair: 12-13).
-        complete = all("discussants" in it and "chair" in it for it in stored)
+        # Read once more when the stored papers predate a field added later (discussants, chair: 12-13)
+        # or a session was named after the program line above its subject (中国金融学年会 2024, 12-30).
+        complete = all("discussants" in it and "chair" in it and not _MISREAD_SESSION.match(it.get("session") or "") for it in stored)
         if stored and year < this_year and not refresh and complete:
             log["skipped"] = len(stored)
             logs.append(log)

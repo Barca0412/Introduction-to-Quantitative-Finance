@@ -91,8 +91,12 @@ export function journalDataset(site, detail = {}, origin = SITE) {
 
 // ---- 论文库: the AI × finance papers with a page of their own (/paper/<slug>/) -----------------
 
-/** data/papers/papers.json. `radarIds` are the radar papers in this export, for the links to them. */
-export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE) {
+/**
+ * data/papers/papers.json. `radarIds` are the radar papers in this export, for the links to them.
+ * `authorsNow` (meetingAuthors in paper_library.mjs) gives a finance meeting's paper the authors and
+ * session its page shows: papers.json keeps those of the day it was built, some with the discussants.
+ */
+export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE, authorsNow = () => null) {
   const slugs = new Set(library.papers.map(p => p.s))
   const similar = id => {
     if (id.startsWith('r:')) return radarIds.has(id.slice(2)) ? { dataset: 'papers', id: id.slice(2), title: library.radar?.[id.slice(2)]?.[0] || null } : null
@@ -100,10 +104,10 @@ export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE
   }
   return {
     generated_at: library.built, source: origin + '/atlas/',
-    records: library.papers.map(p => ({
+    records: library.papers.map(p => [p, authorsNow(p)]).map(([p, now]) => ({
       id: 'library:' + p.s, title: p.t, title_zh: p.tz || null, date: null, year: p.y, meeting_year: p.my || null,
       venue: { id: p.v, name: p.vn }, kind: p.src === 'meeting' ? 'finance-meeting' : 'venue', workshop: p.tr === 'workshop',
-      authors: p.a || [], session: p.se || null, summary: pair(p.zh, p.en),
+      authors: now?.a ? now.a.split(', ') : p.a || [], session: now?.se || p.se || null, summary: pair(p.zh, p.en),
       business_stage: p.st || null, business_segment: p.sg || null, assets: p.as || [],
       citations: p.c ?? null, citations_from: library.cites_from || null,
       doi: p.doi || null, arxiv: p.ax || null,
