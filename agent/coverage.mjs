@@ -73,6 +73,7 @@ const NEXT = {
   studied: 'The site has read the full text. Use get_paper with this id for its notes and full breakdown.',
   studied_cs: 'The site has read the full text. Use get_record with this dataset and id: it gives the markets, asset pools and code read from it; discover_papers with the title adds the experiment.',
   listed: 'The site lists this paper. Use get_paper (dataset papers) or get_record (other datasets) with this dataset and id for what the site has.',
+  meeting: 'A talk on a finance meeting program the site keeps: get_record with dataset meetings and this id gives its session, date, authors and the program link. A talk may not be published yet.',
   scholar: 'Listed among the works of a scholar the site follows. It was not screened for AI x finance and the site has no notes on it beyond the listing.',
   screened: 'The site went through this paper and judged it not AI x finance, so it has no page or notes on it. For its content, search elsewhere.',
   missing: 'Not in the index. If the paper belongs to a conference, journal or arXiv category in `scope` and its years, the site does not have it: say so. Otherwise it is outside what the site went through. Either way, search elsewhere; if it is an AI x finance paper, report it with report_gap so the site can add it.',
@@ -88,7 +89,7 @@ export function answer(index, query) {
     title: paper.t, source: paper.s || null, year: paper.y || null,
     ...(paper.d && { doi: paper.d }), ...(paper.a && { arxiv_id: paper.a }), ...(paper.u && { url: paper.u }),
     ...(paper.ds && { dataset: paper.ds, id: paper.id }),
-    next: status === 'listed' && paper.ds === 'scholar_papers' ? NEXT.scholar
+    next: status === 'listed' && paper.ds === 'meetings' ? NEXT.meeting : status === 'listed' && paper.ds === 'scholar_papers' ? NEXT.scholar
       : status === 'studied' && paper.ds !== 'papers' ? NEXT.studied_cs : NEXT[status],
   }
 }

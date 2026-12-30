@@ -40,7 +40,7 @@ SCREENED_VENUES = {
 }
 RANK = {"screened": 0, "listed": 1, "studied": 2}
 # Which listed record a merged entry points to, best first: the one whose page says most.
-DATASET_ORDER = ["papers", "cs_conference_papers", "library_papers", "journal_papers", "scholar_papers"]
+DATASET_ORDER = ["papers", "cs_conference_papers", "library_papers", "journal_papers", "scholar_papers", "meetings"]
 ARXIV = re.compile(r"(?:arxiv\.org/(?:abs|pdf)/|arxiv:)?(\d{4}\.\d{4,5})(?:v\d+)?", re.I)
 DOI = re.compile(r"10\.\d{4,9}/\S+", re.I)
 
@@ -159,6 +159,16 @@ def build(snapshot: Path, venues_dir: Path, radar_file: Optional[Path]) -> Dict[
                   doi=clean_doi(r.get("doi") or r.get("url")), arxiv=arxiv_of(r.get("url"), r["id"].removeprefix("scholar-paper:")),
                   url=r.get("url", ""), dataset="scholar_papers", record_id=r["id"])
 
+    # Finance meeting programs: every talk of the programs the site keeps (a talk is not yet a published paper).
+    meetings: Dict[str, set] = {}
+    for r in _parts(snapshot, "meetings"):
+        name = r.get("name") or str(r.get("conference") or "").upper()
+        year = _year(r.get("meeting_date"))
+        if year:
+            meetings.setdefault(name, set()).add(year)
+        index.add(title=r.get("title", ""), source=name, year=year, status="listed", url=r.get("url", ""),
+                  dataset="meetings", record_id=r["id"])
+
     # What the site went through and did not list.
     conferences: Dict[str, set] = {}
     import pyarrow.parquet as pq
@@ -195,6 +205,9 @@ def build(snapshot: Path, venues_dir: Path, radar_file: Optional[Path]) -> Dict[
         "journals": {j["name"]: f"{min(j['years'])}-{max(j['years'])}" for j in sorted(journals.values(), key=lambda j: j["name"])
                      if j["years"]},
         "journal_note": "Every paper these journals published in these years.",
+        "meetings": {name: f"{min(y)}-{max(y)}" for name, y in sorted(meetings.items())},
+        "meeting_note": "Every talk on these finance meetings' programs in these years, as the programs list them. A talk found here "
+                        "is on the program; it may not be published yet.",
         "outside": "Anything else (other conferences and journals, SSRN, other arXiv categories, earlier years) the site has "
                    "not gone through: a paper missing from the index there says nothing about it. Search elsewhere.",
     }

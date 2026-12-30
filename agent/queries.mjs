@@ -459,7 +459,7 @@ export const tools = {
   },
   check_papers: {
     description: 'Check whether the site has given papers, by title, DOI or arXiv id (up to 20 at once). The site keeps an index of every paper it went through: '
-      + 'all papers of the conferences it screens in full, every paper its arXiv radar fetched, and every paper of the journals it holds. '
+      + 'all papers of the conferences it screens in full, every paper its arXiv radar fetched, every paper of the journals it holds, and every talk on the finance meeting programs it keeps. '
       + 'Each answer says studied (full text read: get_paper or get_record for the notes), listed (on the site), screened (seen and judged not AI x finance), '
       + 'or not_in_index; `scope` says which conferences, journals, arXiv categories and years the index covers, so you can tell a gap in the site from a paper outside it. '
       + 'Use it before saying the site does or does not have a paper, and for papers you found elsewhere. Pass the user\'s question too: papers the site lacks show it what to add.',
@@ -707,7 +707,7 @@ export const tools = {
     },
   },
   get_paper_code: {
-    description: 'Code, model and dataset links of up to 10 papers. Only links the authors themselves wrote in the abstract or arXiv comment; nobody has checked that the code runs, and community reproductions are not tracked. For a paper without a link, lists the closest papers that have one.',
+    description: 'Code, model and dataset links of up to 10 papers: the links the authors wrote in the abstract or arXiv comment (`links`) and, for papers the site has read in full, the links found in the full text (`full_text`: the authors\' code, data, and code by others the paper uses, kept apart). Nobody has checked that the code runs, and community reproductions are not tracked. For a paper with no authors\' link in either place, lists the closest papers that have one.',
     inputSchema: z.strictObject({ ids: z.array(recordId).min(1).max(10), ...trace }),
     async run(get, args) {
       const data = await get('papers')
@@ -715,18 +715,23 @@ export const tools = {
       const withCode = data.records.filter(p => p.code_urls?.length)
       return {
         ...metadata('papers', data),
-        papers: [...new Set(args.ids)].map(id => {
+        papers: await Promise.all([...new Set(args.ids)].map(async id => {
           const paper = data.records.find(p => p.id === id)
           if (!paper) return { id, found: false }
           const links = (paper.code_urls || []).map(codeLink)
+          // The abstract often has no link where the paper's body does (12-29: LEXICON, 2612.23417).
+          const study = get.study ? await get.study(paper.id).catch(() => null) : null
+          const full = codeOf(study)
+          const found = links.length || full?.links?.length
           return {
             id, found: true, title: paper.title, url: paper.url, links,
-            says_code_is_released: paper.code_stated,
-            ...(!links.length && { closest_papers_with_code: neighbours(paper, withCode, table, 3).map(({ paper: other, similarity }) => ({
+            ...(full && { full_text: full }),
+            says_code_is_released: Boolean(paper.code_stated || full?.links?.length),
+            ...(!found && { closest_papers_with_code: neighbours(paper, withCode, table, 3).map(({ paper: other, similarity }) => ({
               id: other.id, title: other.title, similarity: round(similarity), has_code: true })),
               closest_note: 'Pass their ids to get_paper_code for their links.' }),
           }
-        }),
+        })),
         community_reproductions: 'not tracked',
       }
     },

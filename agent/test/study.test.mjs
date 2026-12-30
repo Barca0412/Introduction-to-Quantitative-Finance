@@ -74,3 +74,18 @@ test('publicStudies keys breakdowns by the published papers\' IDs, DOI papers in
   assert.equal(publicStudies(papers, new Map()), null)
   assert.equal(publicStudies(null, studies), null)
 })
+
+test('get_paper_code also gives the links the site found in the full text, kept apart from the abstract', async () => {
+  const read = { ...study('Factors with anchors'), code: { links: ['https://github.com/example/lexicon'], data_links: ['https://example.org/data'], third_party: ['https://github.com/other/tool'] } }
+  const { get } = fixture({ studies: { [P.genetic.id]: read } })
+  const { papers } = await query(get, 'get_paper_code', { ids: [P.genetic.id, P.options.id] })
+  const [withStudy, plain] = papers
+  assert.deepEqual(withStudy.full_text.links, ['https://github.com/example/lexicon'])
+  assert.deepEqual(withStudy.full_text.data_links, ['https://example.org/data'])
+  assert.deepEqual(withStudy.full_text.third_party, ['https://github.com/other/tool'])
+  assert.equal(withStudy.says_code_is_released, true)
+  // A link in the full text is enough: no "closest papers with code" for it.
+  assert.ok(!('closest_papers_with_code' in withStudy))
+  // A paper the site has not read in full comes back as before.
+  assert.ok(!('full_text' in plain))
+})

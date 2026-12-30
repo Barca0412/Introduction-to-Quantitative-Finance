@@ -20,6 +20,8 @@ def snapshot(directory: Path) -> None:
         "journal_papers": [{"id": "journal:jf-a", "title": "Bond Risk Premia", "date": "2026-03-01", "doi": "10.2/jf.1",
                             "journal": {"id": "jf", "name": "JF", "name_en": "Journal of Finance"}, "url": "https://doi.org/10.2/jf.1"}],
         "scholar_papers": [{"id": "scholar-paper:nber:w1", "title": "Minimum Wages", "date": "2020-01", "url": "https://www.nber.org/papers/w1"}],
+        "meetings": [{"id": "meeting:1", "conference": "afa", "name": "AFA Annual Meeting", "meeting_date": "2027-01-05",
+                      "title": "Are Firms Sacrificing Flexibility for Diversity?", "url": "https://www.aeaweb.org/conference/2027/preliminary/1724"}],
     }
     datasets = {}
     for name, rows in parts.items():
@@ -66,11 +68,13 @@ class CoverageTest(unittest.TestCase):
             self.assertEqual(index["scope"]["conferences"], {"KDD": "2025-2025"})
             self.assertEqual(index["scope"]["journals"], {"Journal of Finance": "2026-2026"})
             self.assertEqual(index["scope"]["arxiv"]["papers"], 2)
-            self.assertEqual(index["counts"], {"papers": 7, "screened": 2, "listed": 3, "studied": 2})
+            self.assertEqual((by["Are Firms Sacrificing Flexibility for Diversity?"]["ds"], by["Are Firms Sacrificing Flexibility for Diversity?"]["st"]), ("meetings", "listed"))
+            self.assertEqual(index["scope"]["meetings"], {"AFA Annual Meeting": "2027-2027"})
+            self.assertEqual(index["counts"], {"papers": 8, "screened": 2, "listed": 4, "studied": 2})
 
             out = root / "index.json.gz"
             coverage.write(index, out)
-            self.assertEqual(json.loads(gzip.decompress(out.read_bytes()))["counts"]["papers"], 7)
+            self.assertEqual(json.loads(gzip.decompress(out.read_bytes()))["counts"]["papers"], 8)
 
     def test_keys(self):
         self.assertEqual(coverage.norm("Ünïcode: A Test!"), "unicodeatest")
