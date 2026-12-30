@@ -20,6 +20,7 @@ import { z } from 'zod'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createServer, message, VERSION, INSTRUCTIONS } from './mcp.mjs'
 import { createPoints, pointsConfig, costOf, COSTS, PointsError } from './points.mjs'
+import { pointsFor } from './queries.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
 import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from './usage.mjs'
 import { createAuth, authConfig, AuthError, challenge, signInNote, protectedResource, SITE } from './auth.mjs'
@@ -208,10 +209,17 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     const paying = points && account ? account.account : null
     let result, error, charged
     try {
-      if (paying) await points.require(paying, costOf(name))
-      result = await query(get, name, args)
+      if (paying) {
+        // Points the platform granted on an application are added before anything is checked.
+        const granted = await get.applications?.pointsToAdd(paying)
+        if (granted) await points.add(paying, granted)
+        await points.require(paying, costOf(name))
+      }
+      // The account goes to the tools for its daily limits and its applications (request_quota).
+      result = await query(get, name, args, { account: account?.account ?? null, usage: paying ? { points: await points.balance(paying) } : null })
     } catch (e) { error = e }
-    if (paying && !error) charged = await points.charge(paying, name)
+    // A whole-conference list is priced by the rows it returns (pointsFor); everything else by COSTS.
+    if (paying && !error) charged = await points.charge(paying, name, pointsFor(result, costOf(name)))
     usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
       error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account, points: charged })
     if (account && !isPrivate) auth.remember(account)

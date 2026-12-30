@@ -259,6 +259,29 @@ class ValidateTest(unittest.TestCase):
         self.rejects(lambda a: a.update(backtest=False), "only when backtest is true")
         self.rejects(lambda a: a["backtest_notes"].pop("costs"), "must answer exactly")
 
+    def test_a_hand_correction_survives_importing_the_same_answer_again(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "html").mkdir()
+            (d / "html" / "2601.00001.html").write_text(HTML, encoding="utf-8")
+            fulltext.parse_all(d)
+            (d / "answer_r1_001.json").write_text(json.dumps({"answers": [ANSWER]}), encoding="utf-8")
+            meta = {"2601.00001": META}
+            study.import_answers(meta, d, "test")
+            store = json.loads((d / "study.json").read_text())
+            store["2601.00001"].update(setup_en="corrected by hand", edited="2026-12-29")
+            (d / "study.json").write_text(json.dumps(store), encoding="utf-8")
+            study.import_answers(meta, d, "test")
+            self.assertEqual(json.loads((d / "study.json").read_text())["2601.00001"]["setup_en"], "corrected by hand")
+
+    def test_someone_elses_code_is_kept_apart_and_says_nothing_of_the_authors(self):
+        kept = self.check(lambda a: a.update(code={"public": None, "links": [], "third_party": ["https://github.com/example/alphanet"]}))
+        self.assertEqual(kept["code"], {"public": None, "links": [], "third_party": ["https://github.com/example/alphanet"]})
+        kept = self.check(lambda a: a.update(code={"public": False, "links": [], "on_request": True}))
+        self.assertEqual(kept["code"], {"public": None, "links": [], "on_request": True})
+
     def test_code_link_must_be_printed(self):
         self.rejects(lambda a: a["code"].update(links=["https://github.com/other/repo"]), "not a link the paper prints")
 
@@ -391,3 +414,19 @@ class EvenTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProcessRemarkTest(unittest.TestCase):
+    def test_remarks_on_the_reading_are_caught_and_the_papers_own_words_are_not(self):
+        from scripts.arxiv_radar.study import PROCESS_REMARK
+        for text in ("The details are in Appendix B, which is not in the provided text.",
+                     "The text file provided contains no appendix.",
+                     "the formula is missing from the extracted text, so it is described in words",
+                     "附录 A 不在提供的文本中。", "本文本未收录附录。", "表 1–4 的数字在提取文本中不可见。",
+                     "The provided file contains the body only.", "The code link is in the code field.", "Table A2 appears in the text only as a caption."):
+            self.assertTrue(PROCESS_REMARK.search(text), text)
+        for text in ("The estimator uses only parsed text features.", "The paper excludes plain-text files.",
+                     "It updates two private text files: PLANS.txt and INSIGHTS.txt.", "This review asks which data are synthetic.",
+                     "本文本身不处理任何市场数据。", "同一数字的多个版本文本", "PDF text was extracted with pypdf.",
+                     "The exact values are in Figure 9, not in the text.", "Each task comes with input files and reference outputs.", "程序提取文本中的所有数字。"):
+            self.assertFalse(PROCESS_REMARK.search(text), text)

@@ -63,6 +63,23 @@ a股|a-share|a share|china a|chinese stock
 生成式|扩散模型|generative|diffusion|gan
 市场模拟|仿真|market simulation|simulator|simulation
 开源|代码|open-source|open source|code
+中国工业企业数据库|工业企业数据库|工企数据库|annual survey of industrial firms|annual survey of industrial enterprises|chinese industrial enterprises database|china industrial enterprise database|china industrial enterprises database|chinese industrial enterprise database|industrial enterprise database|industrial enterprises database|china's industrial enterprise database
+国泰安|csmar
+万得|wind数据库|wind 数据库|wind database
+中国研究数据服务平台|cnrds
+中国家庭金融调查|chfs
+中国家庭追踪调查|cfps
+海关数据库|海关进出口数据|customs data
+双重差分|倍差法|difference-in-differences|difference in differences|diff-in-diff
+工具变量|instrumental variable|instrumental variables|两阶段最小二乘|2sls
+断点回归|regression discontinuity
+倾向得分匹配|propensity score matching|psm
+合成控制|synthetic control
+事件研究|event study
+全要素生产率|total factor productivity|tfp
+融资约束|financing constraint|financing constraints|financial constraint|financial constraints
+信息不对称|information asymmetry|asymmetric information
+有限注意|limited attention
 `
 export const fold = value => String(value || '').normalize('NFKC').toLowerCase()
 const CJK = /[㐀-鿿]/

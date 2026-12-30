@@ -112,9 +112,37 @@ export function newsDataset(news, origin = SITE) {
 // content-addressed JSON each, verified by readers like a dataset part.
 export const EXTRAS = ['taxonomy', 'topics', 'vectors', 'experiments']
 
-export function writeSnapshot(dir, datasets, extras = {}) {
+// `studies` are what the site read from radar papers' full text ({ paper id: breakdown }, see
+// publicStudies): too large for one file and read one paper at a time, so they go in parts of at
+// most STUDY_PART_BYTES with an index of paper id -> part in the catalog.
+export const STUDY_PART_BYTES = 4 * 1024 * 1024
+
+export function writeSnapshot(dir, datasets, extras = {}, studies = null) {
   mkdirSync(dir, { recursive: true })
   const catalog = { version: VERSION, datasets: {} }
+  const ids = studies ? Object.keys(studies).sort() : []
+  if (ids.length) {
+    const parts = [], index = {}
+    let chunk = {}, size = 2
+    const flush = () => {
+      const data = JSON.stringify(chunk)
+      const hash = sha256(data)
+      const file = 'studies-' + hash + '.json'
+      writeFileSync(join(dir, file), data)
+      parts.push({ file, sha256: hash, count: Object.keys(chunk).length, bytes: Buffer.byteLength(data) })
+      chunk = {}
+      size = 2
+    }
+    for (const id of ids) {
+      const bytes = Buffer.byteLength(JSON.stringify(id) + ':' + JSON.stringify(studies[id])) + 1
+      if (size + bytes > STUDY_PART_BYTES && size > 2) flush()
+      chunk[id] = studies[id]
+      size += bytes
+      index[id] = parts.length
+    }
+    flush()
+    catalog.studies = { count: ids.length, parts, index }
+  }
   for (const name of EXTRAS) {
     if (extras[name] == null) continue
     catalog.extras ||= {}

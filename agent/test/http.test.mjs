@@ -8,7 +8,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createApp, queryOf, decodeText } from '../http.mjs'
 import { createUsageLog } from '../usage.mjs'
-import { query } from '../queries.mjs'
+import { query, tools as TOOLS } from '../queries.mjs'
 import { P, fixture } from './fixture.mjs'
 
 /** The app on a free local port, with a usage log in a fresh directory. */
@@ -69,14 +69,14 @@ test('wrong input gets a sentence a model can act on, not a stack trace', async 
 test('the index and the OpenAPI description list every tool and say what is recorded', async t => {
   const { json } = await start(t)
   const index = (await json('/api/v1/')).body
-  assert.equal(index.tools.length, 13)
+  assert.equal(index.tools.length, Object.keys(TOOLS).length)
   assert.equal(index.mcp.url, 'https://quant.hfthnu.com/mcp')
   assert.match(index.privacy, /180 days/)
   assert.match(index.privacy, /name and account are not kept/i)
   assert.ok(!/your address/i.test(index.privacy))
   const api = (await json('/api/v1/openapi.json')).body
   assert.equal(api.openapi, '3.1.0')
-  assert.equal(Object.keys(api.paths).length, 13)
+  assert.equal(Object.keys(api.paths).length, Object.keys(TOOLS).length)
   const discover = api.paths['/api/v1/discover_papers']
   assert.deepEqual(discover.get.parameters.find(p => p.name === 'question').required, true)
   assert.deepEqual(discover.get.parameters.find(p => p.name === 'keywords').explode, false)
@@ -160,8 +160,8 @@ test('a real MCP client connects without signing in, and the private path leaves
   const client = await open('/mcp')
   assert.match(client.getInstructions(), /keeps the question, keywords and filters/)
   const { tools } = await client.listTools()
-  assert.equal(tools.length, 13)
-  assert.ok(tools.every(tool => tool.annotations.readOnlyHint && !tool.annotations.destructiveHint))
+  assert.equal(tools.length, Object.keys(TOOLS).length)
+  assert.ok(tools.every(tool => (tool.name === 'request_quota' ? !tool.annotations.readOnlyHint : tool.annotations.readOnlyHint) && !tool.annotations.destructiveHint))
   const found = await client.callTool({ name: 'discover_papers', arguments: { question: '强化学习做交易执行，考虑交易成本', keywords: ['强化学习', '交易成本'] } })
   assert.equal(found.structuredContent.items[0].id, P.execution.id)
   const missing = await client.callTool({ name: 'get_paper', arguments: { id: 'nope', task_id: found.structuredContent.task_id } })

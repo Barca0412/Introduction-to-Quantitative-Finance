@@ -10,7 +10,7 @@ import { FALLBACK_CODE, LOCALES, ROOT_LOCALE, localeByCode, localizePath, locali
 // Static paper pages (docs/<lang>/arxiv/paper/[id]/), one per paper the radar shows.
 import { paperIndex, radarSnapshot, weekSummaries, feedXml, pageContents, archiveSummaries } from '../../scripts/site/paper_pages.mjs'
 import { writeSnapshot } from '../../scripts/site/public_data.mjs'
-import { publicDatasets, publicExtras } from '../../scripts/site/agent_data.mjs'
+import { publicDatasets, publicExtras, publicStudies } from '../../scripts/site/agent_data.mjs'
 import { topicPageContents, topicSeo, writeTopicFiles } from '../../scripts/site/topic_pages.mjs'
 // When each generated page last changed (sitemap <lastmod>), carried over between deployments.
 import { libraryPageContents } from '../../scripts/site/library_pages.mjs'
@@ -543,7 +543,9 @@ export default defineConfig({
   // redirect also works once cleanUrls is turned on.
   buildEnd({ outDir }) {
     // Reuse the exact records that have public pages, including archived months.
-    writeSnapshot(join(outDir, 'data/v1'), publicDatasets(BUILT_AT, ORIGIN), publicExtras())
+    // With them, the full-text breakdowns of radar papers, which get_paper returns one paper at a time.
+    const datasets = publicDatasets(BUILT_AT, ORIGIN)
+    writeSnapshot(join(outDir, 'data/v1'), datasets, publicExtras(), publicStudies(datasets.papers))
     // Each direction and question page again as Markdown and JSON, next to the page.
     writeTopicFiles(outDir, LOCALE_CODES, ORIGIN)
     writeSeoFiles(outDir, BASE, ORIGIN, { facts: FACTS })

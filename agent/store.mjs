@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SITE, VERSION, EXTRAS, sha256, sortRecords, paperDataset, meetingDataset } from '../scripts/site/public_data.mjs'
-import { datasets, recordDate } from '../docs/.vitepress/theme/components/agent/research.mjs'
+import { datasets, recordDate, mayBeUndated } from '../docs/.vitepress/theme/components/agent/research.mjs'
 
 const MAX_FILE = 10 * 1024 * 1024
 const MAX_TOTAL = 96 * 1024 * 1024
@@ -116,7 +116,7 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
   }
   async function load(name, catalog) {
     const data = catalog ? await fromCatalog(name, catalog, read) : await legacy(name, fetchFile)
-    check(data.generated_at && data.records.every(r => r.id && r.title && (recordDate(name, r) || (name === 'reports' && r.date === null)))
+    check(data.generated_at && data.records.every(r => r.id && r.title && (recordDate(name, r) || (mayBeUndated.has(name) && r.date === null)))
       && new Set(data.records.map(r => r.id)).size === data.records.length, 'Missing or duplicate records')
     sortRecords(name, data.records)
     return data
@@ -126,7 +126,7 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
     const { catalog: promise, cache } = snapshot()
     const catalog = await promise
     if (catalog) check(catalog.datasets[name], 'Dataset unavailable in this snapshot: ' + name)
-    else check(['papers', 'meetings'].includes(name), 'Site has not deployed ' + name + ' yet. Use --data-dir with a four-dataset snapshot.')
+    else check(['papers', 'meetings'].includes(name), 'Site has not deployed ' + name + ' yet. Use --data-dir with a v1 snapshot.')
     if (!cache.has(name)) {
       cache.set(name, load(name, catalog).catch(error => {
         if (current?.cache === cache) current = null
@@ -153,6 +153,35 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
       })().catch(error => { cache.delete(key); throw error }))
     }
     return cache.get(key)
+  }
+  // One paper's full-text breakdown (the catalog's `studies`, see writeSnapshot): only the part that
+  // holds it is read. null when the paper has none or the snapshot carries no breakdowns.
+  async function studyPart(studies, at, cache) {
+    const part = studies.parts?.[at]
+    check(part && /^[a-f0-9]{64}$/.test(part.sha256) && part.file === 'studies-' + part.sha256 + '.json'
+      && Number.isSafeInteger(part.bytes) && part.bytes > 0 && part.bytes <= MAX_FILE, 'Invalid study file')
+    const key = 'study:' + part.file
+    if (!cache.has(key)) {
+      cache.set(key, (async () => {
+        const bytes = await read(part.file)
+        check(bytes.length === part.bytes && sha256(bytes) === part.sha256, 'Snapshot integrity check failed')
+        return JSON.parse(bytes)
+      })().catch(error => { cache.delete(key); throw error }))
+    }
+    return cache.get(key)
+  }
+  dataset.study = async id => {
+    const { catalog: promise, cache } = snapshot()
+    const studies = (await promise)?.studies
+    if (!studies?.index || !Object.hasOwn(studies.index, id)) return null
+    return (await studyPart(studies, studies.index[id], cache))[id] ?? null
+  }
+  // Every breakdown, for `snapshot` (an offline copy of the whole catalog). null without any.
+  dataset.studies = async () => {
+    const { catalog: promise, cache } = snapshot()
+    const studies = (await promise)?.studies
+    if (!studies?.parts?.length) return null
+    return Object.assign({}, ...await Promise.all(studies.parts.map((_, at) => studyPart(studies, at, cache))))
   }
   dataset.names = async () => {
     const catalog = await snapshot().catalog

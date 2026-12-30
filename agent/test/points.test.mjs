@@ -43,9 +43,10 @@ async function start(t, { grant = GRANT, mode = 'optional' } = {}) {
   return { call, rpc, logged, ledger, points, stateDir }
 }
 
-test('every tool has a price between 1 and 3, and nothing else is priced', () => {
+test('every tool has a price between 1 and 3, and nothing else is priced; reporting a gap and applying for more are free', () => {
   assert.deepEqual(Object.keys(COSTS).sort(), Object.keys(tools).sort())
-  for (const [name, cost] of Object.entries(COSTS)) assert.ok(Number.isInteger(cost) && cost >= 1 && cost <= 3, name)
+  const free = new Set(['report_gap', 'request_quota'])
+  for (const [name, cost] of Object.entries(COSTS)) assert.ok(Number.isInteger(cost) && (free.has(name) ? cost === 0 : cost >= 1 && cost <= 3), name)
   assert.equal(costOf('a tool added later'), 1)
 })
 
@@ -108,7 +109,7 @@ test('over MCP: a signed-in client sees get_points, is charged per call and is t
   const token = await sign('user_a')
   const names = list => list.body.result.tools.map(tool => tool.name)
   assert.ok(!names(await rpc('tools/list')).includes('get_points'))
-  assert.equal(names(await rpc('tools/list')).length, 13)
+  assert.equal(names(await rpc('tools/list')).length, Object.keys(tools).length)
   assert.ok(names(await rpc('tools/list', null, token)).includes('get_points'))
   const before = await rpc('tools/call', { name: 'get_points', arguments: {} }, token)
   assert.equal(before.body.result.structuredContent.points.balance, 2)
@@ -129,7 +130,7 @@ test('the balance needs a sign-in, and the index says what calls cost', async t 
   const index = (await call('/api/v1/')).body
   assert.equal(index.points.new_account, 1000)
   assert.deepEqual(index.points.costs, COSTS)
-  assert.equal(index.tools.length, 13)
+  assert.equal(index.tools.length, Object.keys(tools).length)
 })
 
 test('without points switched on nothing is charged and there is no account page', async t => {

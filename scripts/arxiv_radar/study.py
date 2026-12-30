@@ -15,7 +15,8 @@ trading strategy how the backtest is set up. fulltext.py downloads and parses th
             the path of its text, for another model to answer, e.g. agents in a Claude Code session. The
             answer goes to DIR/answer_<tag>NNN.json as {"answers": [{...}]}. A paper whose answer was
             rejected is exported again with the reason and its previous answer.
-  --import  checks every answer against the paper (validate) and keeps the good ones in DIR/study.json;
+  --import  checks every answer against the paper (validate) and keeps the good ones in DIR/study.json
+            (an entry corrected by hand carries "edited" and is left alone until a newer answer comes);
             what was rejected and why goes to DIR/rejected.json.
   --sheet   writes a CSV for checking by hand (WPS or Excel open it).
 
@@ -294,6 +295,10 @@ def equation_known(tex: str, paper: Paper) -> bool:
 # Checks on the parts of an answer
 # --------------------------------------------------------------------------
 
+# The kinds of link under `code`: the authors' code, the authors' data, and other people's work.
+CODE_KINDS = ("links", "data_links", "third_party")
+
+
 def _text(raw: Dict[str, Any], key: str) -> str:
     value = raw.get(key)
     if value is None:
@@ -308,6 +313,21 @@ def _numbers_ok(text: str, paper: Paper, where: str) -> None:
     missing = [t for t in _tokens(plain) if len(t) >= 2 and not (_forms(t) & paper.numbers)]
     if missing:
         raise StudyError(f"{where}: numbers not written in the paper: {', '.join(dict.fromkeys(missing))}")
+
+
+# Remarks about the reading itself ("the text file has no appendix"): readers see the breakdown, not the file it was read from.
+PROCESS_REMARK = re.compile(
+    r"(?:not|n't)\s+(?:be\s+)?(?:in|included in|present in|part of|available in|found in)\s+the\s+(?:provided|supplied|local)\s+text"
+    r"|\bthe\s+(?:provided|supplied|local)\s+text(?:\s+file)?\b|\btext\s+files?\s+(?:provided|supplied|used for)|\b(?:provided|supplied)\s+text\s+file"
+    r"|\bin\s+the\s+text\s+(?:provided|supplied|used here)\b|\bfrom\s+the\s+(?:supplied|provided)\s+text|for\s+this\s+reading\b|text\s+this\s+answer\s+is\s+based\s+on"
+    r"|\bcontains\s+no\s+appendix|text\s+file\s+(?:contains|ends|has)|(?:missing\s+from|not\s+legible\s+in|garbled\s+in)\s+the\s+(?:extracted|PDF)\s+text"
+    r"|\b(?:provided|input)\s+file\b(?!s)|only\s+as\s+a\s+caption|\bthe\s+code\s+field\b|提供的文本|代码字段|在文本中只有标题|(?<![版基])本文本(?!身)|文本文件(?:中|里)?(?:没有|不包含|未包含)|不在文本文件|本次提供|本地文本|在提取(?:的)?文本中|PDF ?文本中.{0,12}(?:乱|不完整|打散)", re.I)
+
+
+def _no_process_remark(text: str, where: str) -> None:
+    if PROCESS_REMARK.search(text):
+        raise StudyError(f"{where}: says what the text you were given lacks; readers see only the paper. Write what the paper says, "
+                         "e.g. \"the paper gives this in Appendix A\", or leave it out")
 
 
 def _pair(raw: Dict[str, Any], key: str, where: str, paper: Paper, required: bool = False, rich: bool = False) -> Tuple[str, str]:
@@ -325,6 +345,7 @@ def _pair(raw: Dict[str, Any], key: str, where: str, paper: Paper, required: boo
         raise StudyError(f"{where}{key} is too long")
     for name, text in ((f"{key}_zh", zh), (f"{key}_en", en)):
         _numbers_ok(text, paper, f"{where}{name}")
+        _no_process_remark(text, f"{where}{name}")
         if "$" in MATH.sub("", text):
             raise StudyError(f"{where}{name}: a $ without its partner: an equation stands between $$ and $$, a symbol between $ and $; write an amount of money as USD 2, not $2")
         for match in MATH.finditer(text):
@@ -761,12 +782,18 @@ def validate(raw: Any, meta: Dict[str, Any], doc: Dict[str, Any]) -> Dict[str, A
     def code_part():
         code = raw.get("code") or {}
         if not isinstance(code, dict) or code.get("public") not in (True, False, None):
-            raise StudyError("code must be {\"public\": true/false/null, \"links\": [...]}")
-        links = [l for l in (code.get("links") or []) if isinstance(l, str) and l.strip()]
-        for link in links:
-            if not paper.has(re.sub(r"^https?://(www\.)?", "", link.strip()).rstrip("/")):
-                raise StudyError(f"code.links: not a link the paper prints: {link}")
-        out["code"] = {"public": True if links else code.get("public"), "links": links}
+            raise StudyError("code must be {\"public\": true/false/null, \"links\": [...], \"data_links\": [...], \"third_party\": [...]}")
+        kept = {}
+        for key in CODE_KINDS:
+            links = [l.strip() for l in (code.get(key) or []) if isinstance(l, str) and l.strip()]
+            for link in links:
+                if not paper.has(re.sub(r"^https?://(www\.)?", "", link).rstrip("/")):
+                    raise StudyError(f"code.{key}: not a link the paper prints: {link}")
+            kept[key] = links
+        # `public` is about the authors' own code: someone else's repository says nothing about it.
+        out["code"] = {"public": True if kept["links"] else code.get("public"), **{k: v for k, v in kept.items() if v or k == "links"}}
+        if code.get("on_request") is True and not kept["links"]:
+            out["code"].update(public=None, on_request=True)  # neither released nor refused
     soft(code_part)
 
     def llm_part():
@@ -903,7 +930,11 @@ Return one JSON object:
   "setup_zh": "hyper-parameters, hardware, training time and other details needed to reproduce, \\"\\" if not given", "setup_en": "...",
   "contributions": [{{"zh": "one contribution the paper claims, a full sentence", "en": "..."}}],
   "limitations": [{{"zh": "a limitation the paper itself states", "en": "..."}}],
-  "code": {{"public": true / false / null, "links": ["the code links the paper prints"]}},
+  "code": {{"public": true / false / null (is the authors' own code released?),
+           "links": ["links where the authors release their own code"],
+           "data_links": ["links where the authors release their own data, benchmark or model weights"],
+           "third_party": ["links to code, packages or data by others that the paper uses or compares with"],
+           "on_request": true only when the paper says its code is available on request}},
   "llm": null, or when the paper uses a large language model: {{"base_models": ["as named in the paper"], "adaptation": one of {", ".join(f'"{a}"' for a in ADAPTATIONS)}, "eval_sets": ["evaluation data sets, as named"]}},
   "backtest": true when the paper backtests or simulates trading (a strategy, a portfolio, order execution, market making)
               and reports its returns or costs, else false,
@@ -995,6 +1026,11 @@ def import_answers(meta: Dict[str, Dict[str, Any]], directory: Path, by: str) ->
             continue
         for raw in answers:
             arxiv_id = str((raw or {}).get("id") or "").strip() if isinstance(raw, dict) else ""
+            # A breakdown corrected by hand (`edited`) keeps the correction until a new answer replaces it.
+            if store.get(arxiv_id, {}).get("edited") and store[arxiv_id].get("from") == path.name:
+                rejected.pop(arxiv_id, None)
+                counts["kept"] += 1
+                continue
             doc = fulltext.load(directory, arxiv_id) if arxiv_id in meta else None
             if doc is None:
                 counts["unknown"] += 1

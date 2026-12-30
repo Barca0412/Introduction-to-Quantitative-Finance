@@ -70,6 +70,7 @@ DEFAULTS: Dict[str, str] = {
     "SITE_STATS_JSON": "/var/lib/site-stats/site-stats.json",
     "SYNC_LOG": str(HOME / "iqf-library-sync" / "sync.log"),
     "AGENT_REPORT": "",  # e.g. /var/lib/finpaperradar/report/30d.json, exported by the admin (README)
+    "AGENT_GAPS": "",  # e.g. /var/lib/finpaperradar/report/gaps.json, from agent/gaps.mjs (README); optional
     "AGENT_HEALTH": "http://127.0.0.1:8732/healthz",
     # the account service (agent/account.mjs, on the login server in Singapore) answers how many accounts
     # there are, publicly, through the site's nginx; it caches the number for 10 minutes itself
@@ -1840,6 +1841,12 @@ def collect_agent(cfg: Dict[str, str], now: datetime) -> Dict[str, Any]:
     p = Path(path)
     data = json.loads(p.read_text(encoding="utf-8"))
     data["file_age_minutes"] = round((now.timestamp() - p.stat().st_mtime) / 60)
+    # Papers researchers wanted that the site lacks (agent/gaps.mjs). Optional: the report stands without it.
+    gaps = cfg.get("AGENT_GAPS", "").strip()
+    if gaps and Path(gaps).exists():
+        g = json.loads(Path(gaps).read_text(encoding="utf-8"))
+        data["paper_gaps"] = {"total": g.get("total", 0), "checks": g.get("checks", 0), "reports": g.get("reports", 0),
+                              "index_loaded": g.get("index_loaded", False), "period": g.get("period"), "rows": g.get("gaps", [])[:100]}
     # signed-in accounts (newer Agent): name the institution behind each e-mail domain, the same
     # way the subscription page does; an affiliation the user typed in wins over the guess
     for org in data.get("orgs") or []:

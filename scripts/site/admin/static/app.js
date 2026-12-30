@@ -715,6 +715,7 @@ function pageAiAgent() {
   grid2.append(card('从哪个客户端来', {}, bars((ag.connected_programs || []).map((r) => [r.client, r.n]))))
   grid2.append(card('站里缺的关键词', { note: '读者问到、站里没有的词。' }, bars((ag.missing_keywords || []).map((r) => [r.keyword, r.n]))))
   grid2.append(card('没搜到的问题', { full: true, note: '最值得看：这就是站里缺的内容。' }, questions(ag.zero_result_questions)))
+  grid2.append(card('站里缺的论文', { full: true, note: paperGapNote(ag.paper_gaps) }, paperGaps(ag.paper_gaps)))
   grid2.append(card('最近的问题', { full: true }, questions(ag.recent_questions)))
   out.push(grid2)
   out.push(...agentPageClicks())
@@ -843,6 +844,19 @@ function agentPageClicks() {
     }
   }
   return [h('h2', { text: '接入页上的操作' }), grid]
+}
+// Papers AIs looked up with check_papers or reported with report_gap that the paper index still lacks.
+function paperGapNote(g) {
+  if (!g) return 'AI 查了本站没有的论文、或在别处找到后报上来的，都列在这里；已经补进本站的会自动消失。'
+  return `近 ${g.period ? g.period.days : ''} 天：AI 核对论文 ${num(g.checks)} 次、报来缺口 ${num(g.reports)} 次，还缺 ${num(g.total)} 篇。报上来的排在前面，其次按被问到的次数。` + (g.index_loaded ? '' : ' 论文总目录没加载，下面没有去掉本站已有的。')
+}
+function paperGaps(g) {
+  if (!g) return h('p', { class: 'empty', text: '还没接入：在 config.env 里填 AGENT_GAPS' })
+  if (!g.rows.length) return h('p', { class: 'empty', text: '没有' })
+  const at = (v) => (v ? bj(v) : '')
+  return table([{ t: '论文', f: (r) => r.title }, { t: '出处', f: (r) => [r.venue, r.year].filter(Boolean).join(' ') },
+    { t: '次数', n: true, f: (r) => r.times }, { t: 'AI 报来', n: true, f: (r) => r.reported }, { t: '最近', nw: true, f: (r) => at(r.last) },
+    { t: '为什么相关', f: (r) => r.why || '' }, { t: '问题', f: (r) => (r.questions || [])[0] || '' }, { t: '链接', f: (r) => (r.urls || [])[0] || '' }], g.rows)
 }
 function questions(rows) {
   if (!rows || !rows.length) return h('p', { class: 'empty', text: '没有' })

@@ -68,13 +68,14 @@ export function datasets() {
     meetings: meetingDataset({ generated: stamp, sources: [{ id: 'afa', name: 'AFA' }],
       items: [{ t: 'Do LLMs price options?', a: 'Jane Doe', d: '2027-01-05', u: 'https://example.org/talk', s: 'afa', se: 'AI' }] }),
     reports: reportDataset({ groups: [{ name: 'Factor reports' }],
-      items: [{ p: 'reports/llm-factor.pdf', t: '基于大语言模型的因子挖掘', d: '2026-12-01', b: '某某证券', g: 0, u: 'https://example.org/report.pdf', c: [] }] }, stamp),
+      items: [{ p: 'reports/llm-factor.pdf', t: '基于大语言模型的因子挖掘', d: '2026-12-01', b: '某某证券', g: 0, u: 'https://example.org/report.pdf', c: [] },
+        { p: 'reports/momentum.pdf', t: '动量择时复现', d: '2025-06-01', b: '某某证券', g: 0, u: 'https://example.org/momentum.pdf', c: ['https://example.org/code/momentum'] }] }, stamp),
   }
 }
 
 /** A snapshot directory and a store that must not touch the network. */
-export function fixture({ extras = EXTRAS, storeOptions = {} } = {}) {
+export function fixture({ extras = EXTRAS, storeOptions = {}, studies = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'radar-tools-'))
-  const catalog = writeSnapshot(dir, datasets(), extras)
+  const catalog = writeSnapshot(dir, datasets(), extras, studies)
   return { dir, catalog, get: createStore({ dir, fetchFile: () => assert.fail('network access'), ...storeOptions }) }
 }

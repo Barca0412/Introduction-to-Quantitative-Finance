@@ -7,7 +7,8 @@ import { loadNews } from '../news_pages.mjs'
 import { newsDataset, reportDataset, sortRecords, writeSnapshot } from '../public_data.mjs'
 import { reach } from '../agent_data.mjs'
 import { translate } from '../../../docs/.vitepress/theme/i18n/core.mjs'
-import { HOSTED, browserSearch, clients, connectors, cursorLink, instructions } from '../../../docs/.vitepress/theme/components/agent/access.mjs'
+import { HOSTED, browserSearch, clients, connectors, cursorLink, instructions, otherPages } from '../../../docs/.vitepress/theme/components/agent/access.mjs'
+import { datasets, pageDatasets } from '../../../docs/.vitepress/theme/components/agent/research.mjs'
 
 const stamp = '2026-12-14T00:00:00Z'
 const row = { t: 'ETF 研究', p: '资料/卖方金工研报/测试/ETF #1.pdf', g: 0, c: ['资料/研报复现代码/ETF/'] }
@@ -94,6 +95,12 @@ test('every AI tool on the page has its steps in both languages and carries the 
     }
     assert.ok(t('agent.clientMessage', { mcp }).includes(mcp))
     for (const key of ['papers', 'reports', 'meetings', 'news', 'people']) assert.notEqual(t('agent.stat.' + key), 'agent.stat.' + key)
+    // The page's list of what else the MCP server searches: every collection beyond the trial's four.
+    assert.deepEqual(Object.keys(otherPages), datasets.filter(name => !pageDatasets.includes(name)))
+    for (const name of datasets.filter(name => !pageDatasets.includes(name))) {
+      assert.notEqual(t('agent.ds.' + name), 'agent.ds.' + name, name)
+      assert.notEqual(t('agent.ds.' + name + 'Info'), 'agent.ds.' + name + 'Info', name)
+    }
   }
   for (const c of connectors) {
     const logo = new URL(`../../../docs/public/agent-logos/${c.id}.svg`, import.meta.url)

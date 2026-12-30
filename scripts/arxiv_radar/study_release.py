@@ -26,7 +26,8 @@ DATA_DIR = ROOT / "data" / "arxiv_study"
 TAG = os.environ.get("ARXIV_STUDY_RELEASE_TAG", "arxiv-study-data")
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quantitative-Finance")
 # local file -> release asset name (gzipped: the readings are about 45 MB of JSON)
-ASSETS = {"study.json": "arxiv-study.json.gz", "study_doi.json": "arxiv-study-doi.json.gz"}
+# study_cs.json: conference papers the site lists without radar notes (cs_conference_papers), keyed cs_<studyKey>.
+ASSETS = {"study.json": "arxiv-study.json.gz", "study_doi.json": "arxiv-study-doi.json.gz", "study_cs.json": "arxiv-study-cs.json.gz"}
 
 
 def fetch(url: str):

@@ -135,7 +135,7 @@ const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.
     </dl>
   </section>
 
-  <section v-if="s.contributions.length || s.limitations.length || s.code.length || s.llm" class="rs" aria-labelledby="rs-more-h">
+  <section v-if="s.contributions.length || s.limitations.length || s.code.length || s.codeOnRequest || s.dataLinks?.length || s.thirdParty?.length || s.llm" class="rs" aria-labelledby="rs-more-h">
     <h2 id="rs-more-h">{{ t('paperStudy.moreTitle') }}</h2>
     <dl class="rs-kvs">
       <div v-if="s.contributions.length"><dt>{{ t('paperStudy.contributions') }}</dt><dd><ol class="rs-list"><li v-for="(c, index) in s.contributions" :key="index" v-html="c" /></ol></dd></div>
@@ -143,7 +143,8 @@ const hasExperiments = s.findings.length || s.scoreTables.length || s.baselines.
       <div v-if="s.llm"><dt>{{ t('paperStudy.llm') }}</dt><dd>
         <template v-if="s.llm.base_models.length">{{ t('paperStudy.baseModels') }}{{ isZh ? '：' : ': ' }}<span lang="en">{{ s.llm.base_models.join(', ') }}</span>{{ isZh ? '；' : '; ' }}</template>{{ t('paperStudy.adaptation') }}{{ isZh ? '：' : ': ' }}{{ label('adapt', s.llm.adaptation) }}<template v-if="s.llm.eval_sets.length">{{ isZh ? '；' : '; ' }}{{ t('paperStudy.evalSets') }}{{ isZh ? '：' : ': ' }}<span lang="en">{{ s.llm.eval_sets.join(', ') }}</span></template>
       </dd></div>
-      <div v-if="s.code.length"><dt>{{ t('paperStudy.code') }}</dt><dd class="rs-wrap"><template v-for="(link, index) in s.code" :key="link"><template v-if="index"> · </template><a :href="link" target="_blank" rel="noopener">{{ link }}</a></template></dd></div>
+      <div v-if="s.codeOnRequest"><dt>{{ t('paperStudy.code') }}</dt><dd>{{ t('paperStudy.codeOnRequest') }}</dd></div>
+      <div v-for="row in [['code', s.code], ['dataLinks', s.dataLinks], ['thirdParty', s.thirdParty]].filter((r) => r[1]?.length)" :key="row[0]"><dt>{{ t('paperStudy.' + row[0]) }}</dt><dd class="rs-wrap"><template v-for="(link, index) in row[1]" :key="link"><template v-if="index"><br></template><a :href="link" target="_blank" rel="noopener">{{ link }}</a></template></dd></div>
     </dl>
     <p class="rs-note">{{ t('paperStudy.note') }} {{ s.fromPdf ? t('paperStudy.notePdf') : t('paperStudy.noteHtml') }}</p>
   </section>
