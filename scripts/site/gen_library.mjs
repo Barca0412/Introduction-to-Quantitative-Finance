@@ -30,6 +30,7 @@ import { isExternal, libraryPdfs } from './library_index.mjs'
 import { readerQuery } from './library_files.mjs'
 import { scholarPapers } from './scholar_papers.mjs'
 import { PAPERS_FILE, libraryPageFinder } from './paper_library.mjs'
+import { enrichConferenceItems, enrichCsRows, loadCsPapers } from './cs_papers.mjs'
 
 // A file's link: its GitHub page, or for files kept outside Git (library_index.mjs) the main
 // site's reader. On the server build config.ts turns both into links to its own reader.
@@ -163,7 +164,9 @@ if (isMain) {
   const confList = join(ROOT, 'data', 'conferences', 'site.json')
   const confOut = join(ROOT, 'docs', 'public', 'library-data')
   mkdirSync(confOut, { recursive: true })
-  if (existsSync(confList)) copyFileSync(confList, join(confOut, 'conferences.json'))
+  const csExtra = loadCsPapers()
+  // Finance conference papers that won an award carry `aw` (scripts/cs_papers/site.py).
+  if (existsSync(confList)) writeFileSync(join(confOut, 'conferences.json'), JSON.stringify(enrichConferenceItems(JSON.parse(readFileSync(confList, 'utf8')), csExtra)))
   else writeFileSync(join(confOut, 'conferences.json'), '{"sources":[],"items":[]}\n')
   const sessionsFile = join(ROOT, 'data', 'conferences', 'sessions.json')
   const sessionsOut = join(confOut, 'sessions')
@@ -184,10 +187,11 @@ if (isMain) {
   }
   // A conference paper with a page of its own here (/paper/<slug>/) carries the slug as `p`, so
   // the list opens that page. A paper on the radar already carries `radar`.
+  // Each row also carries its Chinese title, summary, tags, institutions and awards (cs_papers.mjs).
   const csFile = join(confOut, 'cs-conferences.json')
-  if (existsSync(csFile) && existsSync(PAPERS_FILE)) {
-    const cs = JSON.parse(readFileSync(csFile, 'utf8'))
-    const pageOf = libraryPageFinder(JSON.parse(readFileSync(PAPERS_FILE, 'utf8')).papers || [])
+  if (existsSync(csFile)) {
+    const cs = enrichCsRows(JSON.parse(readFileSync(csFile, 'utf8')), csExtra)
+    const pageOf = existsSync(PAPERS_FILE) ? libraryPageFinder(JSON.parse(readFileSync(PAPERS_FILE, 'utf8')).papers || []) : () => ''
     for (const row of cs.rows || []) {
       const slug = row.radar ? '' : pageOf(row)
       if (slug) row.p = slug

@@ -112,3 +112,5 @@ data/research/manifest.json
 
 # Full-text readings of radar papers (scripts/arxiv_radar/study.py); not in Git, like the radar data.
 data/arxiv_study/
+# 计算机会议论文的摘要、中文和获奖：存在 GitHub Release cs-papers-data，不进仓库（scripts/cs_papers/）
+data/cs_papers/

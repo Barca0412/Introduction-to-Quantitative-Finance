@@ -694,6 +694,12 @@ export default defineConfig({
       pageData.description = pageData.params!.description
       return
     }
+    // One computer-science conference (/library/cs/<venue>/, scripts/site/cs_venue_pages.mjs).
+    if (pageData.params?.csVenue) {
+      pageData.title = pageData.params.title
+      pageData.description = pageData.params.description
+      return
+    }
     if (pageData.params?.journalAuthor) {
       pageData.title = pageData.params.title
       pageData.description = pageData.params.description

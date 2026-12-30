@@ -116,6 +116,7 @@ export default {
     // 读到一处要登录（LoginCut，12-27 定）
     cutConfTitle: '登录后继续看会议论文',
     cutConfLead: '后面还有完整的看板和论文列表，每篇有中文标题、场次和概括。免费，用邮箱就能登录。',
+    cutCsLead: '后面还有每一届的全部论文，每篇有中文标题、一句话概括和获奖信息，可按题目筛选。免费，用邮箱就能登录。',
     cutSessionTitle: '登录后看这一场的全部论文',
     cutSessionLead: '每篇有中文标题和概括，能点开去议程或论文页。免费，用邮箱就能登录。',
     cutCapitalTitle: '登录后查看交易列表',
@@ -321,6 +322,7 @@ export default {
     cutScholarsLead: 'Browse researchers, institutions and papers. Explore research interests, coauthors and original papers.',
     cutConfTitle: 'Sign in to keep reading conference papers',
     cutConfLead: 'The full dashboard and paper list follow, each paper with its session and a short summary. Free with just your email.',
+    cutCsLead: 'Every edition\'s full paper list follows, with awards and oral presentations marked, filterable by topic. Free with just your email.',
     cutSessionTitle: 'Sign in to see every paper in this session',
     cutSessionLead: 'Each paper has a short summary and a link to the programme or the paper. Free with just your email.',
     cutCapitalTitle: 'Sign in to see the deal list',
