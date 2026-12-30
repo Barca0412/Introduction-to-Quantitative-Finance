@@ -188,7 +188,11 @@ export function whoOf(req) {
 export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }), points = null } = {}) {
   // Whatever goes wrong while reading the data is the service's fault (503), not the caller's (400).
   const ours = read => async (...args) => { try { return await read(...args) } catch (error) { error.unavailable = true; throw error } }
-  const get = Object.assign(ours(source), { extra: ours(source.extra), names: ours(source.names) })
+  // Whatever else the data source carries (study, studies, coverage, applications) goes to the tools
+  // as it is: a tool that answers from the command line must answer here too. Before 12-30 only
+  // extra and names were passed on, so get_paper came back without the breakdown, check_papers
+  // said the index was not loaded and applications were kept in memory instead of their file.
+  const get = Object.assign(ours(source), source, { extra: ours(source.extra), names: ours(source.names) })
   const hosts = allowedHosts?.length ? new Set(allowedHosts.map(h => h.toLowerCase())) : null
   // Requests per caller in the current minute. Memory only, emptied every minute.
   let windowStart = now()
