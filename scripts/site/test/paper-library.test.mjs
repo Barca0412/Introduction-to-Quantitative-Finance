@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, slugFor } from '../paper_library.mjs'
+import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, meetingAuthors, slugFor } from '../paper_library.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 test('a paper page address is readable, short and never given twice', () => {
@@ -46,6 +46,18 @@ test('a conference list row finds its page by DOI, else by the same title at the
   assert.equal(pageOf({ id: 'x:2', u: 'https://example.org/p', venue: 'icaif', t: 'Market making - a survey' }), 'icaif-2024-y', 'case and punctuation apart')
   assert.equal(pageOf({ id: 'x:3', u: '', venue: 'kdd', t: 'Market Making: A Survey' }), '', 'the same title at another venue is another paper')
   assert.equal(pageOf({ id: 'doi:10.1/none', u: '', venue: 'aaai', t: 'Unknown' }), '')
+})
+
+test('a meeting paper takes its authors from the conference list, in English on the English page', () => {
+  const paper = { s: 'cfam-2026-x', k: 'm:x', src: 'meeting', v: 'cfam', vn: 'CFAM', y: 2026, t: '数字金融——与创新', a: ['邓国营', '李欣媛', '徐畅', '王某 等'] }
+  const now = meetingAuthors([{ s: 'cfam', y: 2026, t: '数字金融与创新', a: '邓国营, 李欣媛, 徐畅, 欧阳红兵 等', ae: ['Guoying Deng', 'Xinyuan Li', 'Chang Xu', 'Hongbing Ouyang'] }])
+  const en = libraryView(paper, 'en', null, '', undefined, now)
+  assert.deepEqual([en.authors, en.moreAuthors], [['Guoying Deng', 'Xinyuan Li', 'Chang Xu', 'Hongbing Ouyang'], ' et al.'])
+  const zh = libraryView(paper, 'zh', null, '', undefined, now)
+  assert.deepEqual([zh.authors, zh.moreAuthors], [['邓国营', '李欣媛', '徐畅', '欧阳红兵'], ' 等'])
+  const other = libraryView({ ...paper, t: 'Not in the list', a: ['XI DONG', 'Ann Lee 等'] }, 'en', null, '', undefined, now)
+  assert.deepEqual([other.authors, other.moreAuthors], [['Xi Dong', 'Ann Lee'], ' et al.'], 'a paper the list lacks keeps its own names')
+  assert.equal(now({ ...paper, src: 'venue' }), null)
 })
 
 test('every message of the paper pages exists in both languages', () => {

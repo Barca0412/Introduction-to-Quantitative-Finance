@@ -13,3 +13,40 @@ names:
   岳崴: Wei Yue                   # YUE Wei
   盖子琪: Ziqi Gai                # GAI Ziqi
   吕纤: Qian Lyu                  # LV Qian
+  许年行: Nianhang Xu             # 中国人民大学商学院英文主页
+  王重阳: Chongyang Wang          # 重阳读 chongyang
+# 拼音表（pinyin.txt）里没有的字。那张表不能随便加字：作者页的网址按它生成，加了字网址会变。
+chars:
+  乂: yi
+  亢: kang
+  劼: jie
+  媜: zhen
+  宮: gong
+  崚: ling
+  巍: wei
+  彧: yu
+  徳: de
+  旲: tai
+  昇: sheng
+  曌: zhao
+  朏: fei
+  汯: hong
+  洢: yi
+  浥: yi
+  淏: hao
+  炘: xin
+  烜: xuan
+  焜: kun
+  玚: yang
+  珽: ting
+  禛: zhen
+  芃: peng
+  萩: qiu
+  蕗: lu
+  藺: lin
+  譞: xuan
+  鋆: yun                         # 会议英文名单里 许鋆 = Yun Xu，李桂鋆 = Guiyun Li
+  镕: rong
+  韡: wei
+  頔: di                          # 朱彦頔 = Yandi Zhu
+  飏: yang
