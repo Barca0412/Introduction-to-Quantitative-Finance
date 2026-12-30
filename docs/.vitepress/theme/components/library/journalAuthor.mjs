@@ -3,10 +3,10 @@
 // name links to the page) and at build time (scripts/site/author_pages.mjs), so it must stay free
 // of vitepress and node imports.
 // The data is data/journals/authors.json (scripts/journals/authors.py): people carry id, name, en
-// (the name in Latin letters), orgs ([{ n, o, e, a, b }]: the university, the institution line of
-// the latest paper there, its English name, the first and the last paper's date), papers and abroad
-// ([[slug, the author's place among the paper's authors]], newest first) and co ([[name, papers
-// together, id of that co-author's page or '']]).
+// (the name in Latin letters), orgs ([{ n, o, oe, e, a, b }]: the university, the institution line of
+// the latest paper there and that line in English, the university's English name, the first and the last
+// paper's date), papers and abroad ([[slug, the author's place among the paper's authors]], newest first)
+// and co ([[name, papers together, id of that co-author's page or '', the name in English]]).
 import { localizePath } from '../../../locales.mjs'
 import { authorsOf, FACET_KEYS, shownTags, titleIn, dateOf } from './journalPaper.mjs'
 
@@ -53,7 +53,7 @@ export function authorView(person, data, code = 'zh') {
     if (!item) return null
     const title = titleIn(item, code)
     return { slug, title, original: title !== item.t ? item.t : '', journalId: item.s, journal: journal.get(item.s) || item.s, date: dateOf(item),
-      with: authorsOf(item).filter((_, i) => i !== place), item }
+      with: authorsOf(item, code).filter((_, i) => i !== place), item }
   }
   const home = (person.papers || []).map(row).filter(Boolean)
   const abroad = (person.abroad || []).map(row).filter(Boolean)
@@ -72,14 +72,14 @@ export function authorView(person, data, code = 'zh') {
   return {
     id: person.id, name: zh(code) ? person.name : latin || person.name, other: zh(code) ? latin : latin ? person.name : '',
     nameZh: person.name, nameEn: latin,
-    orgs: (person.orgs || []).map((o) => ({ name: zh(code) ? o.o || o.n : o.e || o.o || o.n, university: o.n, universityEn: o.e || '', from: year(o.a), to: year(o.b) })),
+    orgs: (person.orgs || []).map((o) => ({ name: zh(code) ? o.o || o.n : o.oe || o.e || o.o || o.n, university: o.n, universityEn: o.e || '', from: year(o.a), to: year(o.b) })),
     papers: home.map(clean), abroad: abroad.map(clean),
     journals: count(all.map((p) => p.journalId), journal),
     // The journals of the papers that make the page (the Chinese ones), for the sentence under the name.
     homeJournals: count(home.map((p) => p.journalId), journal).map((j) => j.name),
     facets,
-    // Co-authors are named as the papers name them, in both languages: the lines under the papers do the same.
-    partners: (person.co || []).map(([name, n, page]) => ({ name, n, page: page || '' })),
+    // Co-authors are named in the page's language, as in the lines under the papers.
+    partners: (person.co || []).map(([name, n, page, en]) => ({ name: zh(code) ? name : en || name, n, page: page || '' })),
     from: year(all.map((p) => p.date).sort()[0]), to: year(all.map((p) => p.date).sort().at(-1)),
   }
 }

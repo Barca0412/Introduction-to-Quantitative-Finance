@@ -1,0 +1,15 @@
+# 英文页面上作者姓名的写法，只列拼音写不对的：有固定英文名的作者，以及读音特殊的字。
+# 其余中文姓名由 names_en.py 按拼音写成“名 姓”（曾爱民 = Aimin Zeng）；带“·”的姓名按印的顺序逐段拼音。
+# 写法以期刊官网英文页印的、或本人发表时用的为准。
+names:
+  黄健峤: Jianqiao Huang          # 金融研究英文页 HUANG Jianqiao
+  苏育洲: Yukchow So              # 管理科学学报 / 金融研究英文页 SO Yukchow
+  刘晓蕾: Laura Xiaolei Liu       # 英文页 LIU Xiao-lei (Laura)，北京大学光华管理学院
+  哈斯木其尔: Muqier Hasi         # 金融研究英文页 HASI Muqier
+  雷吉斯·马罗唐: Régis Marodon    # 法国开发署，afd.fr
+  朱茜俣: Xiyu Zhu                # 以下六位的多音字，按金融研究英文页：ZHU Xiyu
+  李露茜: Luxi Li                 # LI Luxi
+  李雅茜: Yaxi Li                 # LI Yaxi
+  岳崴: Wei Yue                   # YUE Wei
+  盖子琪: Ziqi Gai                # GAI Ziqi
+  吕纤: Qian Lyu                  # LV Qian

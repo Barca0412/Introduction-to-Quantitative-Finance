@@ -37,6 +37,7 @@ const sideTag = (inChina) => (abroad.value ? !inChina : inChina)
 const sessionHref = (s) => `${link('/library/session')}?m=${d.value.conf}-${year.value}${s ? `&s=${encodeURIComponent(s.i)}` : ''}`
 const school = (name, zh) => (isZh.value && zh ? zh : orgLabel(name, isZh.value))
 const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
+const authorsText = (line) => (isZh.value ? line : String(line || '').replace(/ 等$/, ' et al.'))
 const sign = (v) => (v > 0 ? `+${v}` : `${v}`)
 
 // 1 every meeting at a glance
@@ -183,7 +184,7 @@ watch([conf, year], ([c, y]) => {
         <ul class="cd-papers">
           <li v-for="p in cur.aiList" :key="p.t">
             <a v-if="p.u" class="rc-title" :href="p.u" target="_blank" rel="noopener">{{ title(p) }}</a><span v-else class="rc-title">{{ title(p) }}</span>
-            <span class="ol-orig">{{ p.a }}</span>
+            <span class="ol-orig">{{ authorsText(p.a) }}</span>
           </li>
         </ul>
       </details>
@@ -307,7 +308,7 @@ watch([conf, year], ([c, y]) => {
             <ul class="cd-papers">
               <li v-for="p in g.p" :key="p.t">
                 <a v-if="p.u" class="rc-title" :href="p.u" target="_blank" rel="noopener">{{ title(p) }}</a><span v-else class="rc-title">{{ title(p) }}</span>
-                <span class="ol-orig">{{ p.a }}<span v-if="p.ai" class="ol-ai">AI</span></span>
+                <span class="ol-orig">{{ authorsText(p.a) }}<span v-if="p.ai" class="ol-ai">AI</span></span>
               </li>
             </ul>
             <p v-if="g.n > g.p.length" class="cd-foot">{{ t('resources.cdGroupMore', { n: g.n - g.p.length }) }}</p>

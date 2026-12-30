@@ -353,6 +353,7 @@ def build(papers: Sequence[Dict[str, Any]], journals: Sequence[Dict[str, Any]], 
           names: Optional[Dict[str, List[str]]] = None, least: int = MIN_PAPERS) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """(authors.json, authors-report.json) for the papers on the site. `papers` are items of
     items.json, each with `p`, the slug of its page; `journals` is sources.yaml."""
+    from . import names_en   # it reads this module's pinyin
     notes = load_notes() if notes is None else notes
     names = load_institutions() if names is None else names
     domestic = {j["id"] for j in journals if j.get("group") == "domestic"}
@@ -393,7 +394,8 @@ def build(papers: Sequence[Dict[str, Any]], journals: Sequence[Dict[str, Any]], 
         for m in person:
             if m["insts"]:
                 place = places.setdefault(m["insts"][0], {"n": m["insts"][0], "a": m["date"], **({"e": names[m["insts"][0]][0]} if names.get(m["insts"][0]) else {})})
-                place.update(o=m["org"].rstrip("。."), b=m["date"])
+                line = m["org"].rstrip("。.")
+                place.update(o=line, b=m["date"], **({"oe": names_en.org_en(line)} if names_en.org_en(line) else {}))
         partners: Dict[str, int] = {}
         for m in person:
             for other in m["co"]:
@@ -411,15 +413,18 @@ def build(papers: Sequence[Dict[str, Any]], journals: Sequence[Dict[str, Any]], 
         linked.sort(key=lambda m: (m["date"], m["p"]), reverse=True)
         if spelled:
             maybe.append({"name": name, "page": pid, "at": sorted(mine), "papers": [{"p": m["p"], "name": m["name"], "org": m["org"]} for m in spelled]})
-        family, given = pinyin_name(name)
-        latin = _display_latin(linked[0]["name"]) if linked else f"{given.capitalize()} {family.capitalize()}" if family else ""
+        latin = _display_latin(linked[0]["name"]) if linked else names_en.name_en(name)
         out.append({
             "id": pid, "name": name, **({"en": latin} if latin else {}),
             "orgs": sorted(places.values(), key=lambda x: (x["b"], x["a"]), reverse=True),
             "papers": [[m["p"], m["pos"]] for m in sorted(person, key=lambda m: (m["date"], m["paper"]), reverse=True)],
-            "co": [[other, n, partner_page(other)] for other, n in sorted(partners.items(), key=lambda x: (-x[1], x[0]))],
+            "co": [[other, n, partner_page(other), names_en.name_en(other)] for other, n in sorted(partners.items(), key=lambda x: (-x[1], x[0]))],
             **({"abroad": [[m["p"], m["pos"]] for m in linked]} if linked else {}),
         })
+    # A co-author who has a page is written there and here the same way.
+    latin_of = {p["id"]: p.get("en", "") for p in out}
+    for p in out:
+        p["co"] = [[other, n, page, latin_of.get(page) or en] for other, n, page, en in p["co"]]
     out.sort(key=lambda p: (-len(p["papers"]), p["id"]))
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     report = {"generated": generated, "least": least, "pages": len(out),
