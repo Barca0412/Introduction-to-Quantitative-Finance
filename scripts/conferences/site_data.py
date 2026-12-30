@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from . import collect, people
+from . import collect, people, titles
 from .schools import display_zh, school
 
 SITE_FILE = collect.DATA_DIR / "site.json"
@@ -71,6 +71,18 @@ def _authors(item: Dict[str, Any]) -> Dict[str, Any]:
     return {"a": authors_line(item), **({"ae": en} if en else {})}
 
 
+def _title(item: Dict[str, Any]) -> Dict[str, Any]:
+    """The title `t`, its Chinese `tz` and, for a Chinese title, its English `te`."""
+    en = titles.title_en(item)
+    return {"t": item["title"], "tz": item.get("title_zh", ""), **({"te": en} if en else {})}
+
+
+def _session_en(key: str, name: str, item: Dict[str, Any]) -> Dict[str, str]:
+    """{key: the session's name in English} for a Chinese one."""
+    en = titles.session_en(name, item)
+    return {key: en} if en else {}
+
+
 def _english(value: Any) -> Dict[str, str]:
     """{Chinese name or institution: its English} for the names in lists of [name, institution]."""
     rows = list(value)
@@ -86,7 +98,7 @@ _SHARED: set = set()  # links that are a whole program (中国金融学年会's 
 
 
 def _brief(it: Dict[str, Any]) -> Dict[str, Any]:
-    return {"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in _SHARED else {"u": it["url"]}),
+    return {**_title(it), **({} if it["url"] in _SHARED else {"u": it["url"]}),
             **_authors(it), **({"ai": 1} if it.get("ai") else {})}
 
 
@@ -94,9 +106,9 @@ def build_list(store: Dict[str, Any], confs: List[Dict[str, Any]], everything: b
     ids = {c["id"] for c in confs}
     shown = [it for it in store["items"] if it["src"] in ids and (it.get("keep") is True or everything)]
     shown.sort(key=lambda it: (it["date"], it["id"]), reverse=True)
-    items = [{"d": it["date"], "s": it["src"], "y": it["year"], "t": it["title"], "tz": it.get("title_zh", ""),
+    items = [{"d": it["date"], "s": it["src"], "y": it["year"], **_title(it),
               "u": it["url"], **_authors(it), "z": it.get("zh", ""), "e": it.get("en", ""),
-              "se": it.get("session", ""), "si": it.get("session_id", ""), **({"ai": 1} if it.get("ai") else {})} for it in shown]
+              "se": it.get("session", ""), **_session_en("see", it.get("session", ""), it), "si": it.get("session_id", ""), **({"ai": 1} if it.get("ai") else {})} for it in shown]
     sources = []
     for c in confs:
         mine = [it for it in items if it["s"] == c["id"]]
@@ -225,7 +237,7 @@ def build_dashboard(store: Dict[str, Any], conf: Dict[str, Any], domain_list: Li
         session_list = []
         for key, rows in sessions.items():
             area = Counter(d for it in rows for d in (it.get("domains") or [])[:1]).most_common(1)
-            session_list.append({"n": shown_names[key], "i": rows[0].get("session_id", ""), "c": len(rows), "d": area[0][0] if area else "",
+            session_list.append({"n": shown_names[key], **_session_en("ne", shown_names[key], rows[0]), "i": rows[0].get("session_id", ""), "c": len(rows), "d": area[0][0] if area else "",
                                  "ai": sum(1 for it in rows if it.get("ai"))})
         session_list.sort(key=lambda s: (-s["ai"], -s["c"], s["n"]))
         side_groups = sorted(side_by.items(), key=lambda x: (-len(x[1]), x[0]))
@@ -307,10 +319,10 @@ def build_sessions(store: Dict[str, Any], confs: List[Dict[str, Any]]) -> Dict[s
                 level = first.get("discussant_level")
                 area = Counter(d for it in rows for d in (it.get("domains") or [])[:1]).most_common(1)
                 sessions.append({
-                    "id": sid, "n": first.get("session", ""), "d": first["date"], "tm": first.get("time", ""),
+                    "id": sid, "n": first.get("session", ""), **_session_en("ne", first.get("session", ""), first), "d": first["date"], "tm": first.get("time", ""),
                     "ch": _people(first.get("chair")), "ds": _people(first.get("discussants")) if level == "session" else [],
                     "dm": area[0][0] if area else "", **({"su": own} if own else {}),
-                    "p": [{"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in shared or own else {"u": it["url"]}),
+                    "p": [{**_title(it), **({} if it["url"] in shared or own else {"u": it["url"]}),
                            "a": _people(it.get("authors")), **({"pr": _people([it["presenter"]])[0]} if _people([it.get("presenter")]) else {}),
                            **({"ds": _people(it.get("discussants"))} if level != "session" and it.get("discussants") else {}),
                            "z": it.get("zh", ""), **({"ai": 1} if it.get("ai") else {})} for it in rows],
@@ -325,7 +337,7 @@ def build_sessions(store: Dict[str, Any], confs: List[Dict[str, Any]]) -> Dict[s
 def build_dashboards(store: Dict[str, Any], confs: List[Dict[str, Any]], domain_list: List[Dict[str, str]]) -> Dict[str, Any]:
     boards = [build_dashboard(store, c, domain_list) for c in confs if c.get("dashboard")]
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "domains": [{"id": d["id"], "zh": d["zh"], "en": d.get("en", d["id"])} for d in domain_list],
+            "domains": [{"id": d["id"], "zh": d["zh"], "en": d.get("label") or d.get("en", d["id"])} for d in domain_list],
             "keywords": [{"id": k, "zh": zh, "en": en} for k, zh, en, _ in KEYWORDS],
             "confs": [b for b in boards if b["years"]]}
 
@@ -340,6 +352,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     lacking = people.missing(store["items"])
     if lacking["names"] or lacking["orgs"]:
         print(f"::warning::conferences: names to check {lacking['names'][:30]} (people.yaml), institutions without English {lacking['orgs'][:30]} (journals/orgs_en.yaml)")
+    untranslated = titles.missing(it for it in store["items"] if it.get("keep") is not False)
+    if untranslated["titles"] or untranslated["sessions"]:
+        print(f"::warning::conferences: titles without English {untranslated['titles'][:30]}, sessions without English {untranslated['sessions'][:30]} (conferences/titles_en.json)")
     data = build_list(store, confs, args.all)
     SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")

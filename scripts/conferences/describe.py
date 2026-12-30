@@ -11,7 +11,8 @@ session; each answer goes to DIR/answer_NNN*.json as {"answers": [{"id": …, "t
 
 The model reads the conference, the session, the title and the abstract, and returns a professional
 Chinese title, one or two Chinese sentences on what the paper finds, one English sentence, and the
-tags the dashboard counts:
+tags the dashboard counts (for a paper with a Chinese title also the title and the session's name in
+English, title_en and session_en, for the English pages: titles.py):
   domains  one or two finance areas, from the paper radar's taxonomy (vocab/taxonomy.yaml finance_domains),
            so the radar and the conferences are counted the same way;
   methods  how the paper works: empirical, theory, structural, ml, text, experiment, survey;
@@ -32,12 +33,14 @@ from typing import Any, Dict, List, Optional
 from scripts.news.enrich import numbers, source_number_set
 from scripts.overseas.describe import GLOSSARY, DescribeError, parse_answer
 
-from . import collect
+from ..journals.names_en import is_chinese
+from . import collect, titles
 
 CONCURRENCY = 8
 TITLE_MAX = 50
 ZH_MAX = 110
 EN_MAX = 260
+TITLE_EN_MAX = 260
 METHODS = ("empirical", "theory", "structural", "ml", "text", "experiment", "survey")
 
 SYSTEM = """You are a professional translator of finance research and you index the papers presented at
@@ -46,9 +49,10 @@ else."""
 
 
 def domains() -> List[Dict[str, str]]:
-    """The paper radar's finance areas (scripts/arxiv_radar/vocab/taxonomy.yaml)."""
+    """The paper radar's finance areas (scripts/arxiv_radar/vocab/taxonomy.yaml): `en` tells the model what
+    belongs in the area, `label` is its name on the English pages."""
     from scripts.arxiv_radar.enrich import taxonomy
-    return [{"id": d["id"], "zh": d.get("zh", d["id"]), "en": d.get("en", d["id"])} for d in taxonomy()["finance_domains"]]
+    return [{"id": d["id"], "zh": d.get("zh", d["id"]), "en": d.get("en", d["id"]), "label": d.get("label_en", d["id"])} for d in taxonomy()["finance_domains"]]
 
 
 def prompt(item: Dict[str, Any], conf_name: str, domain_list: List[Dict[str, str]]) -> str:
@@ -63,6 +67,8 @@ Return:
   "title_zh": "the title in Chinese, at most {TITLE_MAX} characters",
   "zh": "one or two Chinese sentences, at most {ZH_MAX} characters: what the paper studies and finds",
   "en": "one English sentence, at most 35 words: what the paper studies and finds",
+  "title_en": "a Chinese title in English; an empty string when the title is in English",
+  "session_en": "a Chinese session name in English; an empty string when it is in English",
   "domains": ["one or two area ids"],
   "methods": ["one to three method ids"],
   "ai": true or false
@@ -71,6 +77,10 @@ Return:
 title_zh: when the title is already in Chinese, the title as it is; otherwise a professional Chinese translation, as a Chinese finance journal would title it: accurate,
 natural, no word-for-word calques; keep names of models, indexes and datasets in English; a question
 stays a question.
+title_en: as an English finance journal would title it, in Title Case, no Chinese characters: accurate and
+natural, adding no finding, direction or claim the title does not state; 企业 firms, 上市公司 listed firms,
+"——来自…的证据" is ": Evidence from …"; a question stays a question; keep every number.
+session_en: short, in Title Case, with the session's number when it has one ("公司金融14组" is "Corporate Finance 14").
 zh: the paper's question and main finding in plain Chinese (先说研究什么，再说发现什么). No 本文/该文/作者,
 no slogans, do not copy the abstract sentence by sentence. With no abstract (some programs list titles
 only), one sentence on what the title says the paper studies, adding no finding the title does not state.
@@ -82,6 +92,22 @@ ai: true when the paper uses or studies AI (machine learning, deep learning, LLM
 NLP) or the economics of AI; false otherwise.
 Use these terms: {GLOSSARY}
 Use only numbers that appear in the title or the abstract."""
+
+
+def english(raw: Dict[str, Any], item: Dict[str, Any]) -> Dict[str, str]:
+    """title_en and session_en for a paper of a Chinese program, unless titles_en.json has them."""
+    out = {}
+    for key, source, known in (("title_en", item["title"], titles.title_en(item)), ("session_en", item.get("session") or "", titles.session_en(item.get("session") or "", item))):
+        if not is_chinese(source) or known:
+            continue
+        text = re.sub(r"\s+", " ", str(raw.get(key) or "")).strip().rstrip(".")
+        if not text or is_chinese(text) or len(text) > TITLE_EN_MAX:
+            raise DescribeError(f"{key} must be the English of 「{source}」, without Chinese characters, at most {TITLE_EN_MAX} characters")
+        extra = sorted(set(numbers(text)) - source_number_set(source))
+        if extra and not re.search(r"[二三四五六七八九十百千]", source):   # 十八大 is the 18th
+            raise DescribeError(f"{key} has numbers that are not in the Chinese: {', '.join(extra)}")
+        out[key] = text
+    return out
 
 
 def validate(raw: Any, item: Dict[str, Any], domain_ids: set) -> Dict[str, Any]:
@@ -104,7 +130,7 @@ def validate(raw: Any, item: Dict[str, Any], domain_ids: set) -> Dict[str, Any]:
     extra = sorted({n for n in numbers(title_zh) + numbers(zh) + numbers(en) if n not in allowed})
     if extra:
         raise DescribeError(f"numbers not in the title or abstract: {', '.join(extra)}")
-    return {"keep": True, "title_zh": title_zh, "zh": zh, "en": en, "domains": picked, "methods": methods, "ai": raw["ai"]}
+    return {**english(raw, item), "keep": True, "title_zh": title_zh, "zh": zh, "en": en, "domains": picked, "methods": methods, "ai": raw["ai"]}
 
 
 def needs_describe(item: Dict[str, Any]) -> bool:

@@ -41,7 +41,8 @@ const sessionHref = (s) => `${link('/library/session')}?m=${d.value.conf}-${year
 const school = (name, zh) => (isZh.value ? zh || orgLabel(name, true) : d.value.en?.[name] || name)
 const topAuthors = computed(() => (!isZh.value && d.value.authorsEn) || d.value.authorsAll)
 const topDiscussants = computed(() => (!isZh.value && d.value.discussantsEn) || d.value.discussantsAll)
-const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
+const title = (p) => (isZh.value ? p.tz || p.t : p.te || p.t)
+const sessionName = (s) => (isZh.value ? s.n : s.ne || s.n)
 const authorsText = (p) => { const x = authorLine(p, code.value); return x.names.join(', ') + x.more }
 const sign = (v) => (v > 0 ? `+${v}` : `${v}`)
 
@@ -364,7 +365,7 @@ watch([conf, year], ([c, y]) => {
       <p class="cd-lead">{{ t('resources.cdSessionsLead') }}</p>
       <ul class="cd-sessions">
         <li v-for="s in cur.sessionList.slice(0, 12)" :key="s.i || s.n">
-          <a v-if="s.i" class="cd-s-n" :href="sessionHref(s)">{{ s.n }}</a><span v-else class="cd-s-n">{{ s.n }}</span>
+          <a v-if="s.i" class="cd-s-n" :href="sessionHref(s)">{{ sessionName(s) }}</a><span v-else class="cd-s-n">{{ sessionName(s) }}</span>
           <span class="ol-tags"><span v-if="s.d">{{ domainName(s.d) }}</span><span v-if="s.ai" class="ol-ai">AI {{ s.ai }}</span></span>
           <span class="cd-v num">{{ t('resources.cdSessionPapers', { n: s.c }) }}</span>
         </li>

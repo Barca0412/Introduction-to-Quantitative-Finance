@@ -93,6 +93,7 @@ const line = (it) => (isZh.value ? it.z || it.e : it.e || it.z)
 // translation (tz), Chinese papers an English one (te).
 const title = (it) => (isZh.value ? it.tz || it.t : it.te || it.t)
 const original = (it) => (title(it) !== it.t ? it.t : '')
+const sessionName = (it) => (isZh.value ? it.se : it.see || it.se)
 const zhText = (text) => /[㐀-鿿]/.test(text)
 const filtered = computed(() => inst.value || kind.value || aiOnly.value || year.value || query.value.trim() || FACETS.some(({ key }) => picked[key]))
 function clear() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; query.value = ''; for (const { key } of FACETS) picked[key] = '' }
@@ -236,7 +237,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
               <span v-if="it.a && it.ap" class="ol-orig ol-authors"><template v-for="(name, index) in rowAuthors(it).names" :key="index"><template v-if="index">, </template><a v-if="it.ap[index]" class="ol-author" :href="authorHref(it.ap[index])" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template>{{ rowAuthors(it).more }}</span>
               <span v-else-if="it.a" class="ol-orig ol-authors">{{ rowAuthors(it).names.join(', ') }}{{ rowAuthors(it).more }}</span>
-              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ it.se }}</a><template v-else>{{ it.se }}</template></span>
+              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ sessionName(it) }}</a><template v-else>{{ sessionName(it) }}</template></span>
               <span v-if="line(it)" class="rc-note" :lang="isZh && it.z ? undefined : 'en'">{{ line(it) }}</span>
               <span v-if="tagData && it.f" class="ol-facets">
                 <button v-for="c in chips(it)" :key="c.key + c.id" type="button" :class="`ol-facet ol-facet-${c.key}`" :aria-pressed="picked[c.key] === c.id" :title="t(`resources.jlTag_${c.key}`)" @click="pick(c.key, c.id)">{{ tagName(c.key, c.id) }}</button>

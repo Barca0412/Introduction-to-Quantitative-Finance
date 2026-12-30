@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from scripts.conferences import collect, describe, people, site_data
+from scripts.conferences import collect, describe, people, site_data, titles
 from scripts.conferences.schools import display_zh, school
 
 LIST_OLD = ('<article class="session-item" id="2033"> <span class="association-name">American Finance Association</span></article>'
@@ -229,6 +229,21 @@ class Describe(unittest.TestCase):
             describe.validate({"title_zh": "x", "zh": "增长 9%", "en": "z", "domains": ["general"], "methods": ["ml"], "ai": False}, self.ITEM, self.IDS)
 
 
+    def test_a_chinese_title_needs_its_english(self):
+        item = {"title": "一个表里没有的题目：来自 3 个城市的证据", "session": "从未见过的场次2组"}
+        raw = {"title_zh": "一个表里没有的题目：来自 3 个城市的证据", "zh": "研究 3 个城市。", "en": "Studies 3 cities.",
+               "title_en": "A Title Not in the Table: Evidence from 3 Cities.", "session_en": "New Session 2",
+               "domains": ["general"], "methods": ["empirical"], "ai": False}
+        ok = describe.validate(raw, item, self.IDS)
+        self.assertEqual((ok["title_en"], ok["session_en"]), ("A Title Not in the Table: Evidence from 3 Cities", "New Session 2"))
+        for wrong in ({"title_en": ""}, {"title_en": "证据"}, {"title_en": "Evidence from 4 Cities"}, {"session_en": ""}):
+            with self.assertRaises(describe.DescribeError):
+                describe.validate({**raw, **wrong}, item, self.IDS)
+        # A numeral written out in the Chinese may be a figure in English; an English title asks for nothing.
+        self.assertEqual(describe.english({"title_en": "Firms since the 18th Congress"}, {"title": "十八大以来的企业"}), {"title_en": "Firms since the 18th Congress"})
+        self.assertNotIn("title_en", describe.validate({**raw, "zh": "流量。", "en": "Flows.", "title_zh": "流量"}, self.ITEM, self.IDS))
+
+
 class ApiFailures(unittest.TestCase):
     def test_api_errors_do_not_use_up_tries(self):
         items = [{"id": "a", "tries": 2, "error": "FatalLLMError: API error 400: Arrearage"},
@@ -408,6 +423,52 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(dash["authorsEn"][0][:2], ["Xiong Xiong", 3])
         self.assertEqual([r[1] for r in dash["authorsEn"] if r[0] == "Yang Liu"], [1, 1, 1])
         self.assertEqual(dash["authorsAll"][0][:2], ["熊熊", 2])
+
+
+    def test_titles_and_sessions_in_english(self):
+        zh, own = "第一印象偏差", "一个表里没有的题目"
+        def paper(i, title, session, sid, **more):
+            return {"id": i, "src": "x", "year": 2026, "date": "2026-01-05", "title": title, "url": "u" + i, "session": session, "session_id": sid,
+                    "authors": [], "keep": True, "ai": True, **more}
+        items = [paper("a", zh, "公司金融14组", "9"), paper("b", own, "公司治理", "10", title_en="A Title of Its Own"),
+                 paper("c", "Banks", "公司治理", "11"), paper("d", "Loans", "Credit", "12")]
+        conf = {"id": "x", "name": "X", "name_en": "X", "home": "h"}
+        rows = {it["t"]: it for it in site_data.build_list({"items": items}, [conf])["items"]}
+        self.assertEqual((rows[zh]["te"], rows[zh]["see"]), (titles.title_en({"title": zh}), "Corporate Finance 14"))
+        self.assertEqual(rows[own]["te"], "A Title of Its Own")
+        self.assertFalse({"te", "see"} & set(rows["Loans"]))
+        sessions = {s["id"]: s for s in site_data.build_sessions({"items": items}, [conf])["meetings"]["x-2026"]["sessions"]}
+        self.assertEqual((sessions["9"]["ne"], sessions["9"]["p"][0]["te"]), ("Corporate Finance 14", rows[zh]["te"]))
+        year = site_data.build_dashboard({"items": items}, conf, [])["byYear"]["2026"]
+        self.assertEqual({s["n"]: s.get("ne") for s in year["sessionList"]},
+                         {"公司金融14组": "Corporate Finance 14", "公司治理（分会场 10）": "Corporate Governance (Session 10)",
+                          "公司治理（分会场 11）": "Corporate Governance (Session 11)", "Credit": None})
+        self.assertEqual(next(p for p in year["aiList"] if p["t"] == own)["te"], "A Title of Its Own")
+
+
+    def test_areas_go_by_their_names(self):
+        # The taxonomy's `en` is written for the model ("ONLY when …"); the page shows the name.
+        areas = {d["id"]: d["en"] for d in site_data.build_dashboards({"items": []}, [], describe.domains())["domains"]}
+        self.assertEqual((areas["asset-pricing"], areas["fin-nlp"]), ("Asset Pricing & Factors", "Financial Text & Sentiment"))
+        self.assertIn("ONLY when", describe.prompt({"title": "x", "year": 2026}, "X", describe.domains()))
+
+
+class Titles(unittest.TestCase):
+    def test_numbers_spaces_and_what_is_missing(self):
+        for name, en in [("公司金融 14 组", "Corporate Finance 14"), ("公司金融", "Corporate Finance"), ("分会场 46   公司金融与治理", "Corporate Finance and Governance"),
+                         ("Asset Pricing 2", ""), ("从未见过的场次", "")]:
+            self.assertEqual(titles.session_en(name), en)
+        known = next(iter(titles._tables()["titles"]))
+        self.assertTrue(titles.title_en({"title": " — ".join([known[:3], known[3:]])}))
+        self.assertEqual(titles.missing([{"title": "没有英文的题目", "session": "从未见过的场次"}, {"title": "Banks", "session": "S"}]),
+                         {"titles": ["没有英文的题目"], "sessions": ["从未见过的场次"]})
+
+    def test_the_table_is_clean(self):
+        raw = json.loads(titles.FILE.read_text(encoding="utf-8"))
+        for part in ("titles", "sessions"):
+            for zh, en in raw[part].items():
+                self.assertTrue(people.is_chinese(zh), zh)
+                self.assertTrue(en and not people.is_chinese(en) and en == " ".join(en.split()) and not en.endswith("."), en)
 
 
 class People(unittest.TestCase):
