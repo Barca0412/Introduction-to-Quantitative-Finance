@@ -42,6 +42,14 @@ class Match(unittest.TestCase):
         got = attachments.match(self.index(papers, [entry("kjyj:2", "kjyj/x.rar", label="附件：数智技术赋能舞弊识别")]), self.ITEMS)
         self.assertEqual(list(got["files"]), ["doi:2"])
 
+    def test_a_file_on_the_wrong_papers_page_goes_to_its_own_paper(self):
+        path, right = next(iter(attachments.MISFILED.items()))
+        items = [{"id": "url:wrong", "src": "jryj", "url": "https://j/wrong", "title": "证券化"}, {"id": "url:right", "src": "jryj", "url": right, "title": "量化私募"}]
+        papers = {"jryj:1": {"journal": "jryj", "year": 2025, "issue": 8, "title": "证券化", "url": "https://j/wrong"}}
+        index = self.index(papers, [entry("jryj:1", path, "appendix")])
+        self.assertEqual(list(attachments.match(index, items)["files"]), ["url:right"])
+        self.assertEqual(attachments.match(index, items[:1])["files"], {}, "never shown on the wrong page")
+
 
 class Mark(unittest.TestCase):
     def test_what_the_list_says(self):
