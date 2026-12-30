@@ -1077,10 +1077,11 @@ async function loadReaders(force) {
   if (LIVE.state === 'loading' || (!force && LIVE.state !== 'idle' && Date.now() - LIVE.at < 60_000)) return
   LIVE.state = 'loading'
   try {
-    const r = await fetch('/account/api/admin/readers', { credentials: 'same-origin', cache: 'no-store' })
+    // asked through the dashboard's own server, which holds the key for the account service (12-30)
+    const r = await fetch('api/readers', { credentials: 'same-origin', cache: 'no-store' })
     const body = await r.json().catch(() => ({}))
     LIVE.data = r.ok ? body : null
-    LIVE.error = r.ok ? null : r.status === 401 ? 'signed_out' : body.error || `HTTP ${r.status}`
+    LIVE.error = r.ok ? null : r.status === 401 ? 'login' : body.error || `HTTP ${r.status}`
   } catch { LIVE.data = null; LIVE.error = 'unreachable' }
   LIVE.state = 'done'
   LIVE.at = Date.now()
@@ -1097,16 +1098,16 @@ function trailCell(id) {
 function readersLive() {
   const out = [h('h2', { text: '每位读者的回答和需求' })]
   if (LIVE.state !== 'done') { loadReaders(); out.push(h('p', { class: 'empty', text: '正在向账号服务要数据…' })); return out }
-  const site = 'https://quant.hfthnu.com/'
   if (LIVE.error) {
     const text = {
-      signed_out: '要在这个浏览器里用平台的邮箱登录网站，才能看到这部分。登录后回到这一页点「重新取」。',
-      not_admin: '这个浏览器里登录网站的账号不在平台名单里，换平台的邮箱登录网站后再看。',
-      no_admins: '账号服务还没设平台的邮箱（新加坡那台 account.env 里的 FPR_ACCOUNT_ADMINS），设好以前谁都看不到这部分。',
-      unreachable: '账号服务连不上，稍后再试。',
+      login: '看板的登录过期了，刷新页面重新输入看板密码。',
+      no_key: '看板服务器上还没放取读者资料的钥匙（~/admin-dash/dashboard.key），放好以前这部分是空的。',
+      bad_key: '看板服务器的钥匙和新加坡账号服务的对不上，两边要换成同一把（README「每位读者的回答和需求」）。',
+      unreachable: '新加坡的账号服务连不上，稍后再试。',
+      unavailable: '账号服务暂时问不到 Logto，稍后再试。',
     }[LIVE.error] || `账号服务没给数据（${LIVE.error}）`
-    out.push(h('p', { class: 'empty' }, text, ' ', LIVE.error === 'signed_out' || LIVE.error === 'not_admin' ? h('a', { href: site, target: '_blank', rel: 'noopener', text: '去网站登录' }) : null,
-      ' ', h('button', { class: 'link', text: '重新取', onclick: () => { LIVE.state = 'idle'; loadReaders(true); render() } })))
+    out.push(h('p', { class: 'empty' }, text, ' ',
+      h('button', { class: 'link', text: '重新取', onclick: () => { LIVE.state = 'idle'; loadReaders(true); render() } })))
     return out
   }
   const d = LIVE.data
