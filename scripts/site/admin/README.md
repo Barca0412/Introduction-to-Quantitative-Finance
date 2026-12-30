@@ -12,7 +12,7 @@
 | 访客 | 访客数、各栏目（中英文站分开）、热门页面、研报、代码、论文、来源、UTM、地区、设备、屏幕、系统、浏览器、语言、自定义事件和属性、读到哪、回访 | Umami 数据库，扣掉 Exa 机器人 |
 | 停留与轨迹 | 一次看几页、访问时长、入口页、离开页、常见路径、漏斗、最近 50 次访问的完整时间线 | Umami 数据库 |
 | AI 与 Agent | 每天（选「今天」时每小时）的 AI 读取，各家 AI，搜索引擎抓取；Agent / MCP 调用、问题原文、没搜到的问题 | nginx 日志；管理员导出的 Agent 调用报告 |
-| 运维 | 研报库同步、首页统计、磁盘、证书、订阅服务和 Agent 服务、GitHub Actions、各数据源最近一次成功的时间 | 各日志和本机检查、GitHub 公开接口 |
+| 运维 | 服务器负载（广州、新加坡）、验证码发送、研报库同步、首页统计、磁盘、证书、订阅服务和 Agent 服务、GitHub Actions、各数据源最近一次成功的时间 | /proc、nginx 日志、新加坡账号服务、各日志和本机检查、GitHub 公开接口 |
 
 拿不到的数据会写明原因，不会显示成 0。
 
@@ -89,6 +89,15 @@ python3 -m unittest scripts/site/admin/test_collect.py scripts/site/admin/test_a
 - **今天**（访客、停留与轨迹、阅读、AI 与 Agent 四页的时段开关，和概览）：北京时间今天 0 点到现在。图改成每小时一个点，虚线是昨天同一小时。一位访客在几个小时都来过，每小时各算一次，所以各小时加起来比全天访客多。「比昨天同一时间」拿今天到现在和昨天 0 点到同一时刻比，不和昨天全天比；AI 读取按小时计数，当前这一小时按已过去的分钟折算。
   - AI 读取的小时计数存在 `state.json` 的 `ai_hours`，只留今天和昨天。新版第一次运行时用还留着的日志把今天和昨天补上，日志最早一行之前的小时显示「没有数据」，不当成 0。
 - **注册账号**（概览、运维，12-30 起）：每 10 分钟问一次账号服务的总数（`ACCOUNT_COUNT`，默认 `https://quant.hfthnu.com/account/api/count`，不用配置）。账号存在新加坡的 Logto 里，测试站注册的账号也算。新注册数 = 现在的总数减去时段开始前一天最后记下的总数，所以从看板开始记的那天起才有；删掉的账号会让新注册数偏少。每天的总数存在 `state.json` 的 `accounts_days`。
+- **服务器负载**（运维，12-30 起）：
+  - 广州每分钟读一次 `/proc/loadavg`、`/proc/meminfo`；数 `/proc/net/tcp`、`tcp6` 里 80、443 端口已建立的连接，作为连接数。这是近似值：只数网站和读者之间的连接，nginx 连去新加坡的那一段不算，所以比 nginx 自己算的略少。
+  - 上限 = `/etc/nginx/nginx.conf` 的 `worker_processes`（auto 即核数）×`worker_connections`。
+  - nginx 错误日志（`NGINX_ERROR_LOG`，qgh 在 adm 组里能读）只数「worker_connections are not enough」；访问日志另数 5xx、504、499。都按分钟存在 `state.json` 的 `load_minutes`，留 24 小时，页面上每 5 分钟一个点。
+  - 新加坡的负载、内存由账号服务的 `/account/api/admin/stats` 报，带看板钥匙（`DASHBOARD_KEY_FILE`）去取，地址是 `ACCOUNT_STATS_URL`。
+- **验证码发送**（运维，12-30 起）：同一个接口给出今天已发给几个不同邮箱、上限、最近 48 小时每小时的发出、被挡（分原因）、验证、注册次数。
+  - 「一天」按飞书发信邮箱的算法，UTC 0 点（北京 8 点）清零。
+  - 「今天的发信量」那盏灯把订阅确认信和验证码的收件人加在一起，比飞书上限 `MAIL_DAILY_RECIPIENTS`（默认 200），因为两者用的是同一个飞书邮箱。
+- **提醒**（12-30 起）：广州连接数过上限七成、近 5 分钟出现「连接数不够」、5 分钟 5xx 超过 30 次、1 分钟负载超过核数两倍时，collect.py 把提醒交给账号服务（`ACCOUNT_ALERT_URL`），由它发到意见群。同一类一小时最多一条，`ALERTS=0` 关掉。验证码那边的提醒由账号服务自己发。
 - **网站登录和注册**（读者页，12-30 起）：网站的登录组件发 Umami 事件，只记走到哪一步，不记邮箱、验证码或输入的内容。`login-shown`（登录框弹出，`why` 是从哪里弹出）、`login-wall`（登录墙挡住内容，`page` 是哪一页，每页只记第一次）、`login-code`（验证码发出）、`login-verified`（验证码通过，`who` 分新老读者）、`signup-done`（建好账号）、`onboarding-done`（第一次填完两页引导）、`login-password`（密码登录）、`login-close`（没登录就关掉）、`login-error`（`step` 哪一步、`error` 什么错）。注册转化按访客先后做到哪一步算，只算新读者。网站带着这些事件上线以前，这部分是空的。
 - **功能使用、搜索词和出错**（12-30 起，网站 `analytics.js` 发）：
   - `file-download {file, ext}`：本站 `/files/` 下不是 PDF 的文件和带 download 的链接（数据、代码、.ics）；

@@ -66,7 +66,9 @@ DEFAULTS: Dict[str, str] = {
     "WEEKLY_DIR": "/var/www/quant/weekly-mail",
     "SUBSCRIBE_HEALTH": "http://127.0.0.1:8731/api/subscribe/health",
     "SUBSCRIBE_UNIT": "iqf-subscribe",
-    "MAIL_DAILY_RECIPIENTS": "50",  # Feishu's lowest tier: 50 outside recipients a day per mailbox
+    # Outside recipients a day the Feishu mailbox may send to: 200 at the tier the platform assumes (12-30; 50 when
+    # the organisation is not verified). The digest's confirmations and the sign-in codes share it.
+    "MAIL_DAILY_RECIPIENTS": "200",
     "SITE_STATS_JSON": "/var/lib/site-stats/site-stats.json",
     "SYNC_LOG": str(HOME / "iqf-library-sync" / "sync.log"),
     "AGENT_REPORT": "",  # e.g. /var/lib/finpaperradar/report/30d.json, exported by the admin (README)
@@ -80,6 +82,17 @@ DEFAULTS: Dict[str, str] = {
     "GITHUB_EVERY_MINUTES": "30",
     "CERT_HOSTS": "quant.hfthnu.com,analysis.hfthnu.com",
     "DISK_PATH": "/",
+    # The server's load (12-30): read from /proc, the nginx settings and its error log, all readable by the
+    # dashboard's user (the error log through the adm group).
+    "PROC_DIR": "/proc",
+    "NGINX_CONF": "/etc/nginx/nginx.conf",
+    "NGINX_ERROR_LOG": "/var/log/nginx/error.log",
+    # The account service's sign-in numbers and its server's load, and where alerts go to be passed on to the
+    # Feishu group: asked with the dashboard key (the same file the dashboard's server reads).
+    "ACCOUNT_STATS_URL": "https://account.hfthnu.com/account/api/admin/stats",
+    "ACCOUNT_ALERT_URL": "https://account.hfthnu.com/account/api/admin/alert",
+    "DASHBOARD_KEY_FILE": str(HOME / "admin-dash" / "dashboard.key"),
+    "ALERTS": "1",  # 0: the operations page only, no Feishu alerts
     "KEEP_DAYS": "180",
 }
 
@@ -1487,6 +1500,7 @@ def update_crawlers(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str
             count_log_lines(state, old_lines, keep, today, days=False, seen=seen)
     lines, state["log_cursor"] = ss.read_new_lines(log, state.get("log_cursor", {}))
     count_log_lines(state, lines, keep, today, seen=seen)
+    count_status_minutes(state, lines, now)
     if first_run:
         days_seen = list(state.get("ai_days", {})) + list(state.get("search_days", {}))
         state["log_backfilled_from"] = min(days_seen) if days_seen else today.isoformat()
@@ -1970,6 +1984,10 @@ def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
     attempt("confirm_failures_24h", lambda: confirm_failures(cfg))
     attempt("agent_service", agent_health)
     attempt("accounts", lambda: update_accounts(cfg, state, now))
+    attempt("load", lambda: update_load(cfg, state, now))
+    attempt("singapore", lambda: account_call(cfg, cfg["ACCOUNT_STATS_URL"]))
+    if ops.get("load"):
+        attempt("alerts", lambda: send_alerts(cfg, state, ops["load"], now))
 
     gh_at = parse_time(state.get("github_at"))
     if not gh_at or now - gh_at >= timedelta(minutes=int(cfg["GITHUB_EVERY_MINUTES"])) or "github" not in state:
@@ -1986,6 +2004,203 @@ def collect_ops(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
         errors["github"] = state["github_error"]
     ops["errors"] = errors
     return ops
+
+
+# ---------------------------------------------------------------- server load (12-30)
+
+LOAD_KEEP_MINUTES = 24 * 60
+NOT_ENOUGH = "worker_connections are not enough"
+WEB_PORTS = (80, 443)
+ERROR_LOG_TIME = re.compile(r"^(\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}) ")
+
+
+def minute_key(dt: datetime) -> str:
+    """'2026-12-30T05:18Z': the UTC minute, the key of state["load_minutes"]."""
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+
+def _minute(state: Dict, key: str) -> Dict[str, Any]:
+    return state.setdefault("load_minutes", {}).setdefault(key, {})
+
+
+def count_status_minutes(state: Dict, lines: Iterable[str], now: datetime) -> None:
+    """Every request of the new access-log lines, by the minute: all, 5xx, 504 (an upstream too slow) and 499
+    (the reader gave up waiting). Only the last 24 hours are kept."""
+    oldest = minute_key(now - timedelta(minutes=LOAD_KEEP_MINUTES))
+    for line in lines:
+        m = ss.LOG_RE.match(line)
+        if not m:
+            continue
+        try:
+            when = datetime.strptime(m.group(2), "%d/%b/%Y:%H:%M:%S %z")
+        except ValueError:
+            continue
+        key = minute_key(when)
+        if key < oldest:
+            continue
+        row, status = _minute(state, key), int(m.group(4))
+        row["requests"] = row.get("requests", 0) + 1
+        for name, hit in (("s5xx", status >= 500), ("s504", status == 504), ("s499", status == 499)):
+            if hit:
+                row[name] = row.get(name, 0) + 1
+
+
+def read_loadavg(proc: Path) -> List[float]:
+    return [float(x) for x in (proc / "loadavg").read_text().split()[:3]]
+
+
+def read_meminfo(proc: Path) -> Dict[str, int]:
+    values = {}
+    for line in (proc / "meminfo").read_text().splitlines():
+        name, _, rest = line.partition(":")
+        if name in ("MemTotal", "MemAvailable"):
+            values[name] = int(rest.split()[0]) // 1024
+    return {"total_mb": values.get("MemTotal", 0), "available_mb": values.get("MemAvailable", 0)}
+
+
+def count_web_connections(proc: Path) -> int:
+    """Open connections on the site's ports (80, 443), from /proc/net/tcp and tcp6: the readers' side of what
+    nginx holds. Its connections on to other servers are not counted, so nginx's own count is somewhat higher."""
+    n = 0
+    for name in ("tcp", "tcp6"):
+        try:
+            rows = (proc / "net" / name).read_text().splitlines()[1:]
+        except FileNotFoundError:
+            continue
+        for row in rows:
+            f = row.split()
+            if len(f) > 3 and f[3] == "01" and int(f[1].rsplit(":", 1)[1], 16) in WEB_PORTS:
+                n += 1
+    return n
+
+
+def nginx_capacity(conf: Path, cpus: int) -> Optional[Dict[str, int]]:
+    """worker_processes x worker_connections from nginx.conf; None when it cannot be read."""
+    try:
+        text = re.sub(r"#.*", "", conf.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return None
+    wc = re.search(r"\bworker_connections\s+(\d+)\s*;", text)
+    wp = re.search(r"\bworker_processes\s+(\w+)\s*;", text)
+    per = int(wc.group(1)) if wc else 512  # nginx's own default
+    workers = cpus if not wp or wp.group(1) == "auto" else int(wp.group(1)) if wp.group(1).isdigit() else 1
+    return {"worker_connections": per, "workers": workers, "limit": per * workers}
+
+
+def count_error_log(state: Dict, cfg: Dict[str, str], now: datetime) -> None:
+    """The "worker_connections are not enough" alerts of the new error-log lines, by the minute. The log's times
+    are the server's local time."""
+    path = Path(cfg["NGINX_ERROR_LOG"])
+    lines, state["error_log_cursor"] = ss.read_new_lines(path, state.get("error_log_cursor", {}))
+    if not path.exists():
+        raise FileNotFoundError(str(path))
+    oldest = minute_key(now - timedelta(minutes=LOAD_KEEP_MINUTES))
+    for line in lines:
+        if NOT_ENOUGH not in line:
+            continue
+        m = ERROR_LOG_TIME.match(line)
+        if not m:
+            continue
+        key = minute_key(datetime.strptime(m.group(1), "%Y/%m/%d %H:%M:%S").astimezone())
+        if key >= oldest:
+            row = _minute(state, key)
+            row["not_enough"] = row.get("not_enough", 0) + 1
+
+
+def update_load(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, Any]:
+    """This server's load now, and its last 24 hours in five-minute steps."""
+    proc = Path(cfg["PROC_DIR"])
+    cpus = os.cpu_count() or 1
+    load, mem, conn = read_loadavg(proc), read_meminfo(proc), count_web_connections(proc)
+    row = _minute(state, minute_key(now))
+    row.update(conn=conn, load1=load[0])
+    errors: Dict[str, str] = {}
+    try:
+        count_error_log(state, cfg, now)
+    except Exception as exc:
+        errors["error_log"] = f"{type(exc).__name__}: {exc}"[:200]
+    minutes = state.get("load_minutes", {})
+    oldest = minute_key(now - timedelta(minutes=LOAD_KEEP_MINUTES))
+    for k in [k for k in minutes if k < oldest]:
+        del minutes[k]
+
+    def total(since: timedelta, name: str) -> int:
+        start = minute_key(now - since)
+        return sum(v.get(name, 0) for k, v in minutes.items() if k > start)
+
+    series = []
+    end = now.astimezone(timezone.utc).replace(second=0, microsecond=0)
+    for i in range(LOAD_KEEP_MINUTES // 5 - 1, -1, -1):
+        stop = end - timedelta(minutes=5 * i)
+        keys = [minute_key(stop - timedelta(minutes=j)) for j in range(5)]
+        rows = [minutes[k] for k in keys if k in minutes]
+        conns = [r["conn"] for r in rows if "conn" in r]
+        series.append({"at": iso(stop), "conn": max(conns) if conns else None,
+                       "load": max((r["load1"] for r in rows if "load1" in r), default=None),
+                       **{name: sum(r.get(name, 0) for r in rows) for name in ("requests", "s5xx", "s504", "s499", "not_enough")}})
+    out = {"cpus": cpus, "load": load, "mem": mem, "connections": conn, "capacity": nginx_capacity(Path(cfg["NGINX_CONF"]), cpus),
+           "last5": {name: total(timedelta(minutes=5), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough")},
+           "last60": {name: total(timedelta(minutes=60), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough")},
+           "series": series}
+    if errors:
+        out["errors"] = errors
+    return out
+
+
+def dashboard_key(cfg: Dict[str, str]) -> str:
+    try:
+        return Path(cfg.get("DASHBOARD_KEY_FILE", "")).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def account_call(cfg: Dict[str, str], url: str, body: Optional[Dict] = None, timeout: int = 10) -> Dict[str, Any]:
+    """A call to the account service with the dashboard key; LookupError without one."""
+    key = dashboard_key(cfg)
+    if len(key) < 32:
+        raise LookupError("没有看板钥匙（" + cfg.get("DASHBOARD_KEY_FILE", "") + "）")
+    headers = {"X-Dashboard-Key": key, "Accept": "application/json", "User-Agent": "iqf-admin"}
+    data = None
+    if body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST" if data else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read(2 * 1024 * 1024) or b"{}")
+
+
+# Each kind is told at most once an hour (the account service checks too).
+GZ_ALERTS_EVERY = timedelta(hours=1)
+
+
+def gz_alerts(load: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What is wrong enough with this server to tell the Feishu group."""
+    out = []
+    cap = (load.get("capacity") or {}).get("limit")
+    if cap and load["connections"] >= 0.7 * cap:
+        out.append({"kind": "gz_connections", "value": load["connections"], "limit": cap})
+    if load["last5"]["not_enough"]:
+        out.append({"kind": "gz_not_enough", "value": load["last5"]["not_enough"], "window": 5})
+    if load["last5"]["s5xx"] > 30:
+        out.append({"kind": "gz_5xx", "value": load["last5"]["s5xx"], "window": 5})
+    if load["load"][0] > 2 * load["cpus"]:
+        out.append({"kind": "gz_load", "value": load["load"][0], "limit": load["cpus"]})
+    return out
+
+
+def send_alerts(cfg: Dict[str, str], state: Dict, load: Dict[str, Any], now: datetime) -> List[str]:
+    """Passes this server's alerts to the account service, which tells the group. The kinds sent."""
+    if cfg.get("ALERTS", "1") == "0" or len(dashboard_key(cfg)) < 32:
+        return []
+    sent_at = state.setdefault("alerts_at", {})
+    out = []
+    for alert in gz_alerts(load):
+        last = parse_time(sent_at.get(alert["kind"]))
+        if last and now - last < GZ_ALERTS_EVERY:
+            continue
+        account_call(cfg, cfg["ACCOUNT_ALERT_URL"], alert)
+        sent_at[alert["kind"]] = iso(now)
+        out.append(alert["kind"])
+    return out
 
 
 # ---------------------------------------------------------------- accounts
@@ -2093,10 +2308,51 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
         level = "bad" if disk["used_pct"] >= 95 else "warn" if disk["used_pct"] >= 85 else "ok"
         add("disk", "磁盘", level, f"剩 {disk['free_gb']} GB（已用 {disk['used_pct']}%）")
 
+    sg = ops.get("singapore")
+    codes = (sg or {}).get("mail")
     mail = (snap.get("subscribe") or {}).get("mail_today")
     if mail:
-        level = "bad" if mail["recipients"] >= mail["limit"] else "warn" if mail["recipients"] >= 0.8 * mail["limit"] else "ok"
-        add("mail", "今天的发信量", level, f"已发给 {mail['recipients']} 个收件人，飞书每天上限 {mail['limit']} 个外部收件人")
+        # one Feishu mailbox sends the digest's confirmations and the sign-in codes: their recipients add up
+        both = mail["recipients"] + (codes["recipients"] if codes else 0)
+        level = "bad" if both >= mail["limit"] else "warn" if both >= 0.8 * mail["limit"] else "ok"
+        parts = f"订阅确认信 {mail['recipients']} 个" + (f"、验证码 {codes['recipients']} 个" if codes else "（验证码的查不到）")
+        add("mail", "今天的发信量", level, f"已发给 {both} 个收件人（{parts}），飞书每天上限 {mail['limit']} 个外部收件人")
+
+    if codes is None:
+        add("codes", "验证码额度", "unknown", "查不到：" + errs.get("singapore", ""))
+    else:
+        hours = codes.get("hours") or []
+        limited = sum(sum((h.get("limited") or {}).values()) for h in hours[-1:])
+        resets = parse_time(codes.get("resets_at"))
+        when = f"，北京时间 {resets.astimezone(BEIJING):%H:%M} 清零" if resets else ""
+        text = f"今天已发给 {codes['recipients']} 个邮箱，上限 {codes['limit']}{when}"
+        if codes.get("mailer", {}).get("suspect"):
+            add("codes", "验证码额度", "bad", "验证码邮件疑似发不出去（接连几个邮箱都没发成）；" + text)
+        elif codes["recipients"] >= codes["limit"]:
+            add("codes", "验证码额度", "bad", "今天发满了，新读者要等清零后才能注册；" + text)
+        elif codes["recipients"] >= 0.8 * codes["limit"] or limited >= 50:
+            add("codes", "验证码额度", "warn", text + (f"；这一小时 {limited} 次被限额挡住" if limited else ""))
+        else:
+            add("codes", "验证码额度", "ok", text + (f"；这一小时 {limited} 次被限额挡住" if limited else ""))
+
+    load = ops.get("load")
+    if load is None:
+        add("load", "服务器负载", "unknown", "查不到：" + errs.get("load", ""))
+    else:
+        cap = (load.get("capacity") or {}).get("limit")
+        share = load["connections"] / cap if cap else 0
+        cpus = load["cpus"]
+        bad = load["last5"]["not_enough"] or share >= 0.9 or load["last5"]["s5xx"] > 30
+        warn = share >= 0.7 or load["load"][0] > 2 * cpus or load["last60"]["not_enough"] or load["last5"]["s5xx"] > 5
+        text = f"广州：连接 {load['connections']}" + (f"/{cap}" if cap else "") + f"，负载 {load['load'][0]:g}（{cpus} 核）"
+        if load["last60"]["not_enough"]:
+            text += f"，近 1 小时「连接数不够」{load['last60']['not_enough']} 次"
+        if load["last5"]["s5xx"]:
+            text += f"，近 5 分钟服务器错误 {load['last5']['s5xx']} 次"
+        server = (sg or {}).get("server")
+        if server:
+            text += f"；新加坡：负载 {server['load'][0]:g}（{server['cpus']} 核）"
+        add("load", "服务器负载", "bad" if bad else "warn" if warn else "ok", text)
 
     src = snap.get("sources", {})
     um = src.get("umami", {})

@@ -76,6 +76,8 @@ h3 { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
 .tile .d .up { color: var(--ok); font-weight: 500; }
 .tile .d .down { color: var(--bad); font-weight: 500; }
 .tile.na .v { color: var(--muted); font-size: 15px; font-weight: 400; letter-spacing: 0; }
+.tile.warn .v { color: var(--warn); }
+.tile.bad .v { color: var(--bad); }
 .card .tiles { margin-bottom: 12px; }
 .card .tile { background: var(--bg); border-color: var(--line); }
 
