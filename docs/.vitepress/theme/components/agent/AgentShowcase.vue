@@ -7,7 +7,7 @@
 // countdown follows the header, and nothing here asks the reader to sign in or choose skills.
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
-import { hasAccount, openAccount, requireLogin, signedIn } from '../../auth.js'
+import { hasAccount, openAccount, requireLogin, sendWish, signedIn } from '../../auth.js'
 import { packs } from '../../../../../agent/reader-skills.mjs'
 import { track } from '../../analytics.js'
 import SkillLab from './SkillLab.vue'
@@ -45,6 +45,7 @@ function toggle(id) {
 function vote() {
   if (!picks.value.length) return
   track('agent-vote', { picks: [...picks.value].sort().join(','), signed: hasAccount.value ? 'yes' : 'no' })
+  sendWish({ area: 'agent-vote', items: [...picks.value] })
   try { localStorage.setItem(KEY, JSON.stringify(picks.value)) } catch { /* private mode */ }
   voted.value = true
 }

@@ -518,24 +518,6 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(self.call(), (200, {"ok": True, "weekly": "none", "subscribed": False, "lang": None, "topics": [],
                                              "launch_notify": False}))
 
-    def people(self, body, headers=None):
-        req = urllib.request.Request(self.base + "/api/subscribe/people", method="POST", data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json", **(headers or {})})
-        try:
-            with OPENER.open(req) as r:
-                return r.status, json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read() or b"{}")
-
-    def test_people_counts_an_address_once_and_only_answers_this_machine(self):
-        self.post("/api/subscribe", {"email": "old@example.com", "domains": ["d:trading"]})
-        self.call({"subscribed": True, "page": "zh"}, who="reader@example.com")
-        code, answer = self.people({"emails": ["Reader@example.com", "only-account@example.com"], "email": "reader@example.com"})
-        self.assertEqual((code, answer["people"], answer["subscribers"]), (200, 3, 2))
-        self.assertEqual(answer["weekly"], {"status": "subscribed", "lang": "zh"})
-        self.assertEqual(self.people({"emails": []}, {"X-Real-IP": "203.0.113.5"})[0], 404)   # forwarded by nginx
-        self.assertEqual(self.people({"emails": "x"})[0], 400)
-
     def test_subscribing_in_the_onboarding_is_not_told_twice(self):
         before = len(self.feishu.texts(0))
         self.call({"subscribed": True, "page": "zh", "onboarding": True})
@@ -583,7 +565,8 @@ class AccountTest(unittest.TestCase):
     def test_launch_notify_is_asked_for_cancelled_and_mailed_once(self):
         code, state = self.call({"launch_notify": True, "page": "en", "path": "/en/agent/"})
         self.assertEqual((code, state["launch_notify"], state["weekly"]), (200, True, "none"))
-        self.assertIn("上线提醒登记：reader@example.com（/en/agent/）｜现有 1 人", self.feishu.texts(2)[-1])
+        time.sleep(0.3)
+        self.assertFalse(any("上线提醒" in t for t in self.feishu.texts(0)))  # the account service tells the feedback group
         notes = len(self.feishu.texts(0))
         self.assertTrue(self.call({"launch_notify": True})[1]["launch_notify"])  # twice is once
         self.assertEqual(len(self.feishu.texts(0)), notes)

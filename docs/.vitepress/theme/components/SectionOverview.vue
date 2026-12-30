@@ -20,7 +20,7 @@ import { data as lectures } from '../tutorials.data.js'
 import { connectors } from './agent/access.mjs'
 import { WISHES, WISH_KEY, keptWishes } from './openWishes.mjs'
 import { track } from '../analytics.js'
-import { hasAccount, openRequests } from '../auth.js'
+import { hasAccount, openRequests, sendWish } from '../auth.js'
 
 const props = defineProps({ section: { type: String, required: true } })
 const { t, link, code, fmt } = useI18n()
@@ -98,6 +98,7 @@ function toggleWish(key) {
   const on = !wished.value.includes(key)
   wished.value = on ? [...wished.value, key] : wished.value.filter((x) => x !== key)
   track('open-wish', { item: key, on: on ? 'yes' : 'no', signed: hasAccount.value ? 'yes' : 'no' })
+  sendWish({ area: 'open-wish', items: [key], on })
   try { localStorage.setItem(WISH_KEY, JSON.stringify(wished.value)) } catch { /* private mode */ }
 }
 // 开源与数据页没有分组标题，块标题用 h2；研究页（学术、业界下面）和首页（「站内有什么」下面）用 h3

@@ -22,7 +22,6 @@ function fakeUsers() {
     async sendCode(email) { if (this.limited) return 'limited'; mailed.set(email, String(100000 + mailed.size)); return 'sent' },
     async checkCode(email, code) { return mailed.get(email) === code ? 'ok' : code === '000000' ? 'expired' : 'wrong' },
     async count() { return accounts.size },
-    async emails() { return [...accounts.values()].map(u => u.primaryEmail) },
     async all() { return [...accounts.values()] },
     async findByEmail(email) { return [...accounts.values()].find(u => u.primaryEmail === email) || null },
     async get(id) { return accounts.get(id) || null },
@@ -42,11 +41,11 @@ function fakeUsers() {
   }
 }
 
-async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, notifySignup, people, signupWait } = {}) {
+async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, notifySignup, signupWait, wishes } = {}) {
   const config = accountConfig({ ...ENV, ...env })
   const key = await sessionKey('')
   const events = []
-  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), people: people || (async () => null), ...(signupWait && { signupWait }) }))
+  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), ...(signupWait && { signupWait }), ...(wishes && { wishes }) }))
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
   const base = 'http://127.0.0.1:' + server.address().port + '/account/api'
@@ -717,32 +716,31 @@ test('with a bot address of its own, a new account goes to that group and a requ
 
 test('a new account is told once after the onboarding, with its answers, or after a while as not finished', async t => {
   const said = [], wait = ms => new Promise(done => setTimeout(done, ms))
-  const people = async email => ({ people: 251, subscribers: 247, weekly: { status: email === 'a@example.com' ? 'subscribed' : 'none', lang: 'zh' } })
-  const { call, users } = await start(t, { env: { FPR_ACCOUNT_ORIGINS: 'https://quant.example.test' }, people,
+  const { call, users } = await start(t, { env: { FPR_ACCOUNT_ORIGINS: 'https://quant.example.test' },
     signupWait: { unfinished: 150, settle: 10 }, notify: async text => { said.push(text) } })
-  const join = async email => {
+  const join = async (email, page) => {
     await call('/code', { email })
     const ticket = (await call('/verify', { email, code: users.mailed.get(email) })).body.signup
-    await call('/signup', { ticket, accept: true }, { origin: 'https://quant.example.test' })
+    await call('/signup', { ticket, accept: true, ...(page && { page }) }, { origin: 'https://quant.example.test' })
     return ticket
   }
-  const ticket = await join('a@example.com')
+  const ticket = await join('a@example.com', 'zh')
   await call('/signup', { ticket, accept: true }, { origin: 'https://quant.example.test' })   // the same ticket again: one account, one message
   await call('/profile', { role: 'student', affiliation: '湖南大学' })
   await call('/settings', { purposes: ['empirical', 'quant'], purpose_detail: { empirical: { field: ['finance', 'other'], field_other: '金融科技' }, quant: { asset: ['a-share'] } }, purpose_note: '写毕业论文' })
   await wait(60)
   assert.equal(said.length, 1)
-  assert.equal(said[0], ['新注册｜引导已填完', '邮箱：a@example.com', '身份：学生', '单位：湖南大学', '用途：学术研究、业界量化投研',
-    '　学术研究：学科方向 金融学、金融科技', '　业界量化投研：资产 A 股', '补充：写毕业论文', '周报：已订阅（中文）', '测试站：quant.example.test',
+  assert.equal(said[0], ['新注册｜引导已填完', '邮箱：a@example.com', '身份：学生', '单位：湖南大学', '注册页面：中文站', '用途：学术研究、业界量化投研',
+    '　学术研究：学科方向 金融学、金融科技', '　业界量化投研：资产 A 股', '补充：写毕业论文', '测试站：quant.example.test',
     '注册合计 43 人'].join('\n'))
   await call('/settings', { purposes: ['learning'] })   // changed later on the personal page: not told again
   await wait(30)
   assert.equal(said.length, 1)
   await call('/logout', {})
-  await join('b@example.com')
+  await join('b@example.com', 'en')
   await wait(250)
   assert.equal(said.length, 2)
-  assert.match(said[1], /^新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：b@example.com\n身份：未填\n单位：未填\n周报：未订阅\n测试站：quant.example.test\n注册合计 44 人$/)
+  assert.match(said[1], /^新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：b@example.com\n身份：未填\n单位：未填\n注册页面：英文站\n测试站：quant.example.test\n注册合计 44 人$/)
   assert.equal(signupNotice({ email: 'c@example.com', finished: false }), '新注册｜引导未填完（注册 30 分钟后还没填完两页）\n邮箱：c@example.com\n身份：未填\n单位：未填')
   // The live site is not named; a test site is.
   assert.ok(!signupNotice({ email: 'c@example.com', finished: false, site: 'quant.hfthnu.com' }).includes('quant.hfthnu.com'))
@@ -750,6 +748,53 @@ test('a new account is told once after the onboarding, with its answers, or afte
   assert.match(signupNotice({ email: 'c@example.com', finished: false, accounts: 7, base: 42 }), /\n注册合计 49 人$/)
   // With its own bot address, a new account goes to that group and a reader's request stays in the other.
   assert.deepEqual(accountConfig({ ...ENV, FPR_ACCOUNT_SIGNUP_FEISHU_WEBHOOK: ' https://example.com/signup ' }).signupFeishu, { url: 'https://example.com/signup', secret: '' })
+})
+
+test('wishes: each click is told with who and the running count of its place; a reader is counted once', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-wishes-'))
+  const said = [], wait = () => new Promise(done => setTimeout(done, 20))
+  const { call, signIn, users, forget } = await start(t, { env: { FPR_ACCOUNT_STATE_DIR: dir }, notify: async text => { said.push(text) } })
+  // Not signed in: a vote is taken, voting again replaces the first one.
+  assert.deepEqual((await call('/wish', { area: 'agent-vote', items: ['factor-library', 'hosted-backtest'] })).body, { ok: true })
+  await call('/wish', { area: 'agent-vote', items: ['factor-library'] })
+  await wait()
+  assert.match(said[1], /^许愿｜Agent 接入页投票\n来自：未登录访客\n选了：公开因子库\n本区累计：卖方研报复现代码库 0｜公开因子库 1｜清洗好的 A 股行情和财务数据 0｜在服务器上跑回测 0｜/)
+  // Another browser is another person.
+  await call('/wish', { area: 'agent-vote', items: ['factor-library'] }, { ip: '198.51.100.7' })
+  await wait()
+  assert.match(said[2], /公开因子库 2｜/)
+  // Signed in: who it was; the open-and-data dots, on and off.
+  users.add('reader@example.com', { customData: { role: 'student', affiliation: '湖南大学' } })
+  await signIn('reader@example.com')
+  await call('/wish', { area: 'open-wish', items: ['repro-price'], on: true })
+  await call('/wish', { area: 'open-wish', items: ['data-ashare'], on: true })
+  await wait()
+  assert.equal(said[4], '许愿｜开源与数据页\n来自：reader@example.com｜学生｜湖南大学\n许愿：A 股行情与财务\n本区累计：\n　复现：量价因子 1\n　数据：A 股行情与财务 1')
+  await call('/wish', { area: 'open-wish', items: ['repro-price'], on: false })
+  await wait()
+  assert.equal(said[5], '许愿｜开源与数据页\n来自：reader@example.com｜学生｜湖南大学\n取消许愿：量价因子\n本区累计：\n　数据：A 股行情与财务 1')
+  await call('/wish', { area: 'launch', on: true, path: '/agent/' })
+  await wait()
+  assert.equal(said[6], '许愿｜正式开通后邮件通知我\n来自：reader@example.com｜学生｜湖南大学\n页面：/agent/\n本区累计 1 人')
+  // Refused: an unknown item, three picks, the launch button without signing in.
+  assert.equal((await call('/wish', { area: 'agent-vote', items: ['made-up'] })).status, 400)
+  assert.equal((await call('/wish', { area: 'agent-vote', items: ['factor-library', 'ashare-data', 'other'] })).status, 400)
+  assert.equal((await call('/wish', { area: 'open-wish', items: ['repro-price'] })).status, 400)
+  forget()
+  assert.equal((await call('/wish', { area: 'launch', on: true })).status, 401)
+  // The counts outlive the process: a new service reads them back.
+  const again = await start(t, { env: { FPR_ACCOUNT_STATE_DIR: dir }, notify: async text => { said.push(text) } })
+  await again.call('/wish', { area: 'agent-vote', items: ['other'] }, { ip: '192.0.2.9' })
+  await wait()
+  assert.match(said.at(-1), /公开因子库 2｜.*其他 1$/)
+})
+
+test('wishes: a reader is answered at once when Feishu cannot be reached, and clicking too fast is refused', async t => {
+  const { call } = await start(t, { notify: feishuNotifier({ url: 'http://127.0.0.1:9/hook' }) })
+  assert.deepEqual((await call('/wish', { area: 'agent-vote', items: ['other'] })).body, { ok: true })
+  let last
+  for (let i = 0; i < 21; i++) last = await call('/wish', { area: 'agent-vote', items: ['other'] })
+  assert.equal(last.status, 429)
 })
 
 test('Feishu: nothing is sent without an address; a signed message carries the bot\'s signature; a failure never throws', async () => {

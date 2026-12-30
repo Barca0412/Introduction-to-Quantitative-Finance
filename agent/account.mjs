@@ -23,6 +23,8 @@
 //                                 purposes, purpose_detail, purpose_note, overview, setup_nudge }   any of them
 //   GET  /account/api/requests                            what the signed-in reader asked us to build, newest first
 //   POST /account/api/requests  { text, kind, ref }       a new request
+//   POST /account/api/wish  { area, items, on?, path? }   public: a click on a wish button, told to the feedback
+//                                                         group with the place's running count (12-30)
 //   POST /account/api/requests/update    { id, text, kind, ref }   only while it is still 'received'
 //   POST /account/api/requests/withdraw  { id }           only while it is still 'received'; the record is deleted
 //   GET  /account/api/count                               public: { accounts }, how many accounts there are; the
@@ -74,6 +76,8 @@ import { isEntry } from './entry.mjs'
 import { packs as PACKS, skills as SKILLS } from './reader-skills.mjs'
 import { pointsConfig } from './points.mjs'
 import { PURPOSES as PURPOSE_TEXT } from '../docs/.vitepress/theme/components/auth/purposes.mjs'
+import { SHOWCASE, VOTE_IDS } from '../docs/.vitepress/theme/components/agent/showcase.mjs'
+import { WISHES, WISH_IDS } from '../docs/.vitepress/theme/components/openWishes.mjs'
 
 const MAX_BODY = 8 * 1024
 const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
@@ -108,6 +112,7 @@ export function accountConfig(env = process.env) {
       ? { id: env.FPR_LOGTO_M2M_ID, secret: env.FPR_LOGTO_M2M_SECRET, resource: env.FPR_LOGTO_M2M_RESOURCE || 'https://default.logto.app/api' } : null,
     stateDir: env.FPR_ACCOUNT_STATE_DIR || '',
     pointsDir: env.FPR_ACCOUNT_POINTS_DIR || '', pointsUrl: env.FPR_ACCOUNT_POINTS_URL || '', pointsGrant: pointsConfig(env).grant,
+    wishesFile: env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'wishes.json') : '',
     requestsFile: env.FPR_ACCOUNT_REQUESTS_FILE || (env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'requests.json') : ''),
     origins: new Set([new URL(url).origin, ...list(env.FPR_ACCOUNT_ORIGINS)]),
     cookieDomain: env.FPR_ACCOUNT_COOKIE_DOMAIN || '',
@@ -122,9 +127,6 @@ export function accountConfig(env = process.env) {
     // that existed then include our own test ones).
     signupBase: Number.isSafeInteger(Number(env.FPR_ACCOUNT_SIGNUP_BASE ?? 42)) ? Math.max(0, Number(env.FPR_ACCOUNT_SIGNUP_BASE ?? 42)) : 42,
     signupFeishu: { url: String(env.FPR_ACCOUNT_SIGNUP_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_SIGNUP_FEISHU_SECRET || '').trim() },
-    // The subscription service on this machine: with it the sign-up message says whether the reader takes the
-    // digest, and how many people the digest and the accounts reach together. Empty: neither is said.
-    subscribeUrl: String(env.FPR_ACCOUNT_SUBSCRIBE_URL ?? 'http://127.0.0.1:8731').trim().replace(/\/$/, ''),
     sessionDays: number('FPR_ACCOUNT_SESSION_DAYS', 30),
     mailsPerDay: number('FPR_ACCOUNT_MAILS_PER_DAY', 300),
   }
@@ -368,18 +370,6 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       }
       return users.get(id)
     },
-    /** Every account's address, a hundred a page: for the count that takes each person once. */
-    async emails() {
-      const out = []
-      for (let page = 1; page <= 1000; page++) {
-        const response = await api('/users?' + new URLSearchParams({ page: String(page), page_size: '100' }))
-        if (!response.ok) throw await failed('user list', response)
-        const batch = await response.json()
-        out.push(...batch.map(u => u.primaryEmail).filter(Boolean))
-        if (batch.length < 100) break
-      }
-      return out
-    },
     /** Every account, a hundred a page: for the reader summary on the admin dashboard. */
     async all() {
       const out = []
@@ -468,7 +458,6 @@ export function requestNotice(what, request, reader) {
 }
 // A new account (12-30): one message once the reader has been through the two onboarding pages, or, when they
 // have not after UNFINISHED_AFTER, one that says so. The test sites share the login service, hence the site.
-const WEEKLY_NAMES = { subscribed: '已订阅', pending: '待确认', unsubscribed: '已退订', none: '未订阅' }
 const PURPOSE_BY_ID = new Map(PURPOSE_TEXT.map(p => [p.id, p]))
 function purposeLines(settings) {
   const picked = Array.isArray(settings.purposes) ? settings.purposes : []
@@ -484,17 +473,17 @@ function purposeLines(settings) {
   }
   return lines
 }
-/** What the group reads about a new account. `weekly`: { status, lang } from the subscription service, or null. */
-export function signupNotice({ email, site, user, finished, weekly, accounts, base = 0 }) {
+/** What the group reads about a new account. `page`: 'zh' | 'en', the site the reader signed up on. */
+export function signupNotice({ email, site, page, user, finished, accounts, base = 0 }) {
   const data = user?.customData || {}, settings = (data.site && typeof data.site === 'object') ? data.site : {}
   return [
     '新注册｜引导' + (finished ? '已填完' : '未填完（注册 30 分钟后还没填完两页）'),
     '邮箱：' + email,
     '身份：' + (ROLE_NAMES[data.role] || '未填'),
     '单位：' + (data.affiliation || '未填'),
+    page && '注册页面：' + (page === 'en' ? '英文站' : '中文站'),
     ...(finished ? purposeLines(settings) : []),
     finished && settings.purpose_note && '补充：' + settings.purpose_note,
-    weekly && '周报：' + (WEEKLY_NAMES[weekly.status] || weekly.status) + (weekly.status === 'subscribed' || weekly.status === 'pending' ? (weekly.lang === 'en' ? '（英文）' : '（中文）') : ''),
     site && site !== LIVE_SITE && '测试站：' + site,
     // The readers who subscribed before sign-in opened (a fixed number, FPR_ACCOUNT_SIGNUP_BASE) plus every
     // account, counted by the login service itself (12-30).
@@ -528,16 +517,88 @@ export function readerSummary(accounts, requests, at) {
       status: r.status, email: r.email, reply: r.reply || null })),
   }
 }
-/** Asks the subscription service; null when it cannot be reached, so the message just leaves those lines out. */
-export function peopleAsker({ subscribeUrl } = {}, users, { fetch: post = fetch } = {}) {
-  return async email => {
-    if (!subscribeUrl || !users?.emails) return null
-    try {
-      const response = await post(subscribeUrl + '/api/subscribe/people', { method: 'POST', signal: AbortSignal.timeout(10_000),
-        headers: { 'content-type': 'application/json' }, body: JSON.stringify({ emails: await users.emails(), email }) })
-      return response.ok ? await response.json() : null
-    } catch { return null }
+// ---- Wishes (12-30) ----
+// The three places a reader says what they want next: the "mail me when it opens" button (launch), the vote on the
+// agent page (agent-vote, at most VOTE_MAX picks) and the dots on the open-and-data page (open-wish, one at a time).
+// Each click is told to the feedback group with who clicked and the running count of the place. A count is the
+// number of people whose latest choice includes the item: a signed-in reader by account, anyone else by a salted
+// hash of their address and browser, so voting again or taking a wish back never counts twice.
+export const WISH_AREAS = {
+  launch: { name: '正式开通后邮件通知我', items: ['launch'] },
+  'agent-vote': { name: 'Agent 接入页投票', items: VOTE_IDS },
+  'open-wish': { name: '开源与数据页许愿', items: WISH_IDS },
+}
+const WISH_NAMES = new Map([
+  ...VOTE_IDS.map(id => [id, SHOWCASE.zh?.vote?.options?.[id]?.[0] || id]),
+  ...Object.values(WISHES).flat().map(([id, zh]) => [id, zh]),
+])
+const WISH_GROUPS = { repro: '复现', data: '数据', factors: '因子' }
+const wishName = id => WISH_NAMES.get(id) || id
+/** Checks what a page sent: the place, the items picked there, and for one item whether it was turned on or off. */
+export function cleanWish(body) {
+  const area = WISH_AREAS[body?.area] ? body.area : null
+  if (!area) throw new AccountError(400, 'wish_invalid', { field: 'area' })
+  const allowed = WISH_AREAS[area].items
+  const items = area === 'launch' ? ['launch'] : body.items
+  if (!Array.isArray(items) || !items.every(id => allowed.includes(id))) throw new AccountError(400, 'wish_invalid', { field: 'items' })
+  const picked = [...new Set(items)]
+  if (area === 'agent-vote' && (!picked.length || picked.length > 2)) throw new AccountError(400, 'wish_invalid', { field: 'items' })
+  if (area !== 'agent-vote' && (picked.length !== 1 || typeof body.on !== 'boolean')) throw new AccountError(400, 'wish_invalid', { field: 'on' })
+  const path = typeof body.path === 'string' && body.path.startsWith('/') ? body.path.slice(0, 120) : null
+  return { area, items: picked, on: area === 'agent-vote' ? true : body.on, path }
+}
+export function wishStore(file) {
+  let queue = Promise.resolve(), memory = null
+  async function load() {
+    const data = file ? await readFile(file, 'utf8').then(JSON.parse, error => { if (error.code === 'ENOENT') return null; throw error }) : memory
+    return { salt: typeof data?.salt === 'string' ? data.salt : randomBytes(16).toString('hex'), picks: data?.picks && typeof data.picks === 'object' ? data.picks : {} }
   }
+  async function save(data) {
+    if (!file) { memory = data; return }
+    await mkdir(dirname(file), { recursive: true, mode: 0o700 })
+    const temporary = file + '.' + process.pid + '.tmp'
+    await writeFile(temporary, JSON.stringify(data) + '\n', { mode: 0o600 })
+    await rename(temporary, file)
+  }
+  const counts = (data, area) => {
+    const out = Object.fromEntries(WISH_AREAS[area].items.map(id => [id, 0]))
+    for (const items of Object.values(data.picks[area] || {})) for (const id of items) if (id in out) out[id]++
+    return out
+  }
+  return {
+    /** Records one click; `who` is { account } or { anonymous: 'address|browser' }. Returns the place's counts. */
+    record(who, { area, items, on }) {
+      const job = queue.then(async () => {
+        const data = await load()
+        const key = who.account ? 'a:' + who.account : 'v:' + createHmac('sha256', data.salt).update(who.anonymous || '').digest('hex').slice(0, 24)
+        const place = data.picks[area] || (data.picks[area] = {})
+        const had = place[key] || []
+        const now = area === 'agent-vote' ? items : on ? [...new Set([...had, ...items])] : had.filter(id => !items.includes(id))
+        if (now.length) place[key] = now; else delete place[key]
+        await save(data)
+        return counts(data, area)
+      })
+      queue = job.catch(() => {})
+      return job
+    },
+  }
+}
+/** What the feedback group reads about one click. */
+export function wishNotice({ area, items, on, path }, reader, counts) {
+  const who = reader ? [reader.email, ROLE_NAMES[reader.role], reader.affiliation].filter(Boolean).join('｜') : '未登录访客'
+  const names = items.map(wishName).join('、')
+  if (area === 'launch') {
+    return [(on ? '许愿｜正式开通后邮件通知我' : '取消开通提醒'), '来自：' + who, path && '页面：' + path, '本区累计 ' + counts.launch + ' 人'].filter(Boolean).join('\n')
+  }
+  if (area === 'agent-vote') {
+    return ['许愿｜Agent 接入页投票', '来自：' + who, '选了：' + names,
+      '本区累计：' + VOTE_IDS.map(id => wishName(id) + ' ' + counts[id]).join('｜')].join('\n')
+  }
+  const lines = Object.entries(WISHES).map(([group, list]) => {
+    const some = list.filter(([id]) => counts[id] > 0).map(([id]) => wishName(id) + ' ' + counts[id])
+    return some.length ? '　' + (WISH_GROUPS[group] || group) + '：' + some.join('｜') : ''
+  }).filter(Boolean)
+  return ['许愿｜开源与数据页', '来自：' + who, (on ? '许愿：' : '取消许愿：') + names, '本区累计：' + (lines.length ? '' : '暂无'), ...lines].join('\n')
 }
 export function feishuNotifier({ url, secret } = {}, { fetch: post = fetch, now = () => Date.now() } = {}) {
   return async text => {
@@ -648,7 +709,7 @@ export async function sessionKey(stateDir) {
 }
 
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
-export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), notifySignup = config.signupFeishu?.url ? feishuNotifier(config.signupFeishu) : notify, log = line => console.log(JSON.stringify(line)), people = peopleAsker(config, users), signupWait = { unfinished: 30 * 60_000, settle: 15_000 } } = {}) {
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), notifySignup = config.signupFeishu?.url ? feishuNotifier(config.signupFeishu) : notify, log = line => console.log(JSON.stringify(line)), wishes = wishStore(config.wishesFile), signupWait = { unfinished: 30 * 60_000, settle: 15_000 } } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
@@ -675,7 +736,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
     }
   }
   const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), mailsToday = counter(86400_000), tries = counter(900_000)
-  const passwordTries = counter(900_000), passwordCallers = counter(900_000)
+  const passwordTries = counter(900_000), passwordCallers = counter(900_000), wishCallers = counter(60_000)
   const lastCode = new Map()   // email -> when a code was last mailed
   const hostOf = req => { try { return new URL(String(req.headers.origin || '')).host } catch { return '' } }
   // New accounts not yet told to the group, by account id. Kept in memory: a restart in those 30 minutes loses the message.
@@ -687,9 +748,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
     clearTimeout(one.timer)
     try {
       const user = await users.get(id)
-      const answer = await people(one.email)
       const accounts = await users.count().catch(() => null)
-      await notifySignup(signupNotice({ email: one.email, site: one.site, user, finished, weekly: answer?.weekly || null, accounts, base: config.signupBase }))
+      await notifySignup(signupNotice({ email: one.email, site: one.site, page: one.page, user, finished, accounts, base: config.signupBase }))
     } catch (error) { console.error('sign-up notice failed: ' + (error?.message || error)) }
   }
   const callerOf = req => String(req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown').slice(0, 64)
@@ -791,7 +851,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (!existed && !newcomers.has(user.id)) {
         const timer = setTimeout(() => tellSignup(user.id, false), signupWait.unfinished)
         timer.unref?.()
-        newcomers.set(user.id, { email: ticket.sub, site: hostOf(req), timer })
+        newcomers.set(user.id, { email: ticket.sub, site: hostOf(req), page: body.page === 'en' || body.page === 'zh' ? body.page : null, timer })
       }
       send(req, res, 200, { user: viewOf(user), new: true }, { 'Set-Cookie': await sessionCookie(user) })
     },
@@ -904,6 +964,18 @@ export function createAccountApp(config, { key, users = config.management ? logt
       // Why it could not be read stays in the log; the page says so instead of showing a number that may be wrong.
       try { found = await points(reader.id, cookieOf(req)) } catch (error) { console.error('points could not be read: ' + (error?.message || error)); throw new AccountError(503, 'points_unavailable') }
       send(req, res, 200, { points: found })
+    },
+    async 'POST /wish'(req, res) {
+      const wish = cleanWish(await readJson(req))
+      const caller = callerOf(req)
+      const attempt = wishCallers(caller)
+      if (attempt.n > 20) throw tooMany(attempt.wait)
+      const reader = await requester(req).catch(() => null)   // a reader who is not signed in may wish too
+      if (wish.area === 'launch' && !reader) throw new AccountError(401, 'signed_out')
+      const counts = await wishes.record(reader ? { account: reader.id } : { anonymous: caller + '|' + String(req.headers['user-agent'] || '').slice(0, 200) }, wish)
+      event(req, 'wish', { area: wish.area, items: wish.items, on: wish.on, ...(reader && { account: reader.id }) })
+      notify(wishNotice(wish, reader, counts))   // not awaited: the reader does not wait for Feishu
+      send(req, res, 200, { ok: true })
     },
     async 'GET /requests'(req, res) {
       const reader = await requester(req)
