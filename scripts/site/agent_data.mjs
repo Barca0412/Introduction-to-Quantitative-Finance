@@ -10,7 +10,7 @@ import { loadRadar, DATA_DIR } from './paper_pages.mjs'
 import { loadExperiments } from './experiments.mjs'
 import { loadNews } from './news_pages.mjs'
 import { ROOT } from './lib.mjs'
-import { libraryPageFinder } from './paper_library.mjs'
+import { currentAuthors, libraryPageFinder } from './paper_library.mjs'
 import { reproList } from './library_repro.mjs'
 import { loadCapital } from './capital.mjs'
 import { loadRegulation } from './regulation.mjs'
@@ -81,7 +81,7 @@ export const DATASET_BUILDERS = {
   },
   library_papers: ({ origin }, done) => {
     const library = json('papers', 'papers.json')
-    return library && libraryPaperDataset(library, new Set((done.papers?.records || []).map(p => p.id)), origin)
+    return library && libraryPaperDataset(library, new Set((done.papers?.records || []).map(p => p.id)), origin, currentAuthors())
   },
   cs_conference_papers: ({ origin }) => {
     const cs = json('research', 'cs-conferences.json')

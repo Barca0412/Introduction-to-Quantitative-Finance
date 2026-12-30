@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from unittest import mock
 
 from scripts.conferences import collect, describe, people, site_data, titles
 from scripts.conferences.schools import display_zh, school
@@ -107,6 +108,19 @@ class Program(unittest.TestCase):
         self.assertEqual(papers[0]["chair"], [{"name": "Xiaoyan Zhang", "org": "Purdue University"}])
         self.assertEqual(papers[2]["chair"], [{"name": "李焰", "org": "中国人民大学"}])
 
+    def test_a_finished_meeting_with_misread_sessions_is_read_again(self):
+        stored = lambda session: {"id": "cfam:2024:2-1", "src": "cfam", "year": 2024, "session": session, "session_id": "2", "title": "t",
+                                  "authors": [], "discussants": [], "chair": [], "zh": "本站的概括"}
+        fetched = {k: v for k, v in stored("风险管理与保险1").items() if k != "zh"}
+        conf = {"id": "cfam", "kind": "cfam_pdf", "editions": [{"year": 2024, "url": "u"}]}
+        with mock.patch.dict(collect.FETCHERS, {"cfam_pdf": lambda *a: [dict(fetched)]}):
+            for wrong in ("点评人：余俊彪 深圳北理莫斯科大学", "时间 11月9日（周六）下午"):
+                store = {"items": [stored(wrong)]}
+                self.assertEqual(collect.collect(conf, store, [2024], this_year=2026)[0]["found"], 1)
+                self.assertEqual([(x["session"], x["zh"]) for x in store["items"]], [("风险管理与保险1", "本站的概括")])
+            [log] = collect.collect(conf, store, [2024], this_year=2026)
+        self.assertEqual(log["skipped"], 1)
+
     def test_cfam_books(self):
         y2025 = ("分会场日程\n分会场 1：实证资产定价\n时间：11 月 1 日下午 13:30-15:15\n地点：紫金厅\n"
                  "1、 Forecast by Parts: Improving Mean-Variance Portfolio Optimization\nand Sparse Covariance Estimation\n"
@@ -130,6 +144,19 @@ class Program(unittest.TestCase):
         self.assertEqual(a["discussants"], [{"name": "王雅斐", "org": "上海交通大学"}])
         self.assertEqual(b["chair"], [{"name": "刘红忠", "org": "复旦大学"}])
         self.assertEqual((b["title"], b["presenter"]["org"]), ("夜班工作的信息价值：来自中国的证据", "深圳北理莫斯科大学"))
+        # A subject of eight characters or more is not a title of the session above, mid-page or after
+        # a page's own time line; a short one and the papers around them read as before.
+        paper = "题 目：{}\n作 者：陈 蓉，胡 震\n报告人：胡 震 厦门大学\n点评人：余俊彪 深圳北理莫斯科大学\n"
+        y2024 = ("金融市场与系统性风险\n分会场1\n主持人：刘红忠 复旦大学\n" + paper.format("城投债担保网络与违约风险传染")
+                 + "        风险管理与保险1\n 分会场2\n        主持人：潘 敏 武汉大学\n" + paper.format("碳价格风险是否被股票市场定价？")
+                 + "\n                 中国·广州 / 13 /\n     华南理工大学经济学科建设40周年\n\n  时间         11月10日（周日）上午\n\n"
+                 + "        锐思数据与行为金融专场\n 分会场3\n        主持人：冯 玲 福州大学\n" + paper.format("监管评级对中小银行风险防控的有效性研究")
+                 + "        公司金融1\n 分会场4\n        主持人：汪冬华 华东理工大学\n" + paper.format("独董的独立性能提升企业ESG表现吗？"))
+        got = collect.cfam_program(y2024, "cfam", 2024, "u", "2024-11-09")
+        self.assertEqual([(x["id"], x["session"], x["date"], x["chair"][0]["name"]) for x in got],
+                         [("cfam:2024:1-1", "金融市场与系统性风险", "2024-11-09", "刘红忠"), ("cfam:2024:2-1", "风险管理与保险1", "2024-11-09", "潘敏"),
+                          ("cfam:2024:3-1", "锐思数据与行为金融专场", "2024-11-10", "冯玲"), ("cfam:2024:4-1", "公司金融1", "2024-11-10", "汪冬华")])
+        self.assertEqual({(x["discussants"][0]["name"], len(x["discussants"])) for x in got}, {("余俊彪", 1)})
         y2026 = ("分会场 1： 高管薪酬与在职消费\n时间： 10 月 24 日 13:30—15:15 地点： 金融学院 105 主持人： 王 垒 中国海洋大学\n"
                  "Finfluencers and Stock Market Quality: Evidence from TikTok\n作者： J. Anthony Cookson; Qingfu Liu\n"
                  "报告人： 刘庆富 复旦大学\n点评人： 王可第 北京理工大学经济学院\n")
