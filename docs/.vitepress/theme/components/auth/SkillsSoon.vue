@@ -6,7 +6,7 @@
 // 开通那天由站长批准后用 subscribe_server.py send-launch 发信。两处倒计时共用这一份，在一处登记，另一处也显示已登记。
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from '../../i18n/index.js'
-import { accountEnabled, auth, hasAccount, requireLogin, updateReader } from '../../auth.js'
+import { accountEnabled, auth, hasAccount, requireLogin, sendWish, updateReader } from '../../auth.js'
 import { skillsLiveAt, countdownParts } from './skillsSoon.mjs'
 defineProps({ heading: { type: String, default: 'h2' }, title: String, text: String })
 const { pick } = useI18n()
@@ -36,6 +36,7 @@ async function set(on) {
   busy.value = true
   failed.value = false
   failed.value = !(await updateReader({ launchNotify: on }))
+  if (!failed.value) sendWish({ area: 'launch', on })
   busy.value = false
 }
 const ask = () => requireLogin('launch', () => set(true))

@@ -63,6 +63,13 @@ export async function api(path, body, base = API) {
   return { status: response.status, ...data }
 }
 
+// A click on a wish button (the vote, the dots on the open-and-data page, the launch mail): the account service
+// tells the feedback group with the running count (12-30). Never awaited by the page; a failure changes nothing.
+export function sendWish(body) {
+  if (!accountEnabled || previewEnabled || typeof window === 'undefined') return
+  api('/wish', { ...body, path: location.pathname }).catch(() => {})
+}
+
 // ---- demo mode: this tab only ----
 const memory = new Map()
 const prefix = 'iqf-local-ui:'
@@ -170,7 +177,7 @@ export async function verifyCode(email, code) {
 // Role and affiliation are asked after sign-in, on the onboarding's second page.
 export async function register(ticket) {
   try {
-    const answer = await api('/signup', { ticket, accept: true })
+    const answer = await api('/signup', { ticket, accept: true, page: location.pathname.startsWith('/en/') ? 'en' : 'zh' })
     if (answer.status === 200 && answer.user) track('signup-done', why())
     return stepFailed('signup', answer.status === 200 && answer.user ? { ok: true, user: await fullUser(answer.user) } : failed(answer))
   } catch { return stepFailed('signup', { ok: false, error: 'serviceDown' }) }
