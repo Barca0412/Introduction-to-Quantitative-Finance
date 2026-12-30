@@ -172,3 +172,6 @@
   .content-view .rc-field { display: flex; }
   .content-view .rc-field button { flex: 1; padding-inline: 8px; }
 }
+/* 获奖论文（12-30）：奖项名加年份，黄点加细边框，点开是会议或期刊公布名单的网页 */
+.content-view .ol-tags .ol-award { display: inline-flex; align-items: center; gap: 6px; block-size: 22px; padding-inline: 8px; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); font-weight: 600; line-height: 1; text-decoration: none; }
+.content-view .ol-tags .ol-award::before { content: ''; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--ink); }

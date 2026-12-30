@@ -36,11 +36,13 @@ const props = defineProps({ kind: { type: String, required: true }, section: Obj
 const { t, link, isZh, code } = useI18n()
 // 登录墙样稿（用户 12-27 定）：会议论文往下 1.5 屏要登录，切在看板的一块或论文列表的一行前面
 const root = ref(null)
-// 计算机会议那页顶上的「收录的会议」整块露在墙外（用户 12-28 定）：切点至少在它下面
+// 计算机会议那页顶上的会议名单整块露在墙外（用户 12-28 定）。12-30 改版后名单换成「会议 × 年份」方格，
+// 方格下面默认展开的那一届再露三篇，读者先看到每篇长什么样（中文标题、概括、获奖），墙切在第三篇下面
 const confCut = () => {
   const at = screensFromTop(root.value, 1.5, '.cd-block, h2, h3, li, tr')
-  const venues = root.value?.querySelector('.cc-venues')
-  return venues && at !== null ? Math.max(at, afterElement(root.value, venues, 24)) : at
+  const rows = root.value?.querySelectorAll('.cc-open .cc-row')
+  const shown = rows?.length ? rows[Math.min(2, rows.length - 1)] : root.value?.querySelector('.cc-matrix')
+  return shown && at !== null ? Math.max(at, afterElement(root.value, shown, 8)) : at
 }
 const { frontmatter } = useData()
 
@@ -281,7 +283,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
 
 <template>
   <div ref="root" class="content-view">
-    <LoginCut v-if="isConf" :target="root" :cut="confCut" :title="t('auth.cutConfTitle')" :lead="t('auth.cutConfLead')" />
+    <LoginCut v-if="isConf" :target="root" :cut="confCut" :title="t('auth.cutConfTitle')" :lead="t(isCs ? 'auth.cutCsLead' : 'auth.cutConfLead')" />
     <main class="page rc-page" id="main">
       <header class="rc-head">
         <h1>{{ t(`site.${titleKey}`) }}</h1>

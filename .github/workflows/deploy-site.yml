@@ -114,6 +114,11 @@ jobs:
         # data/research/*.json from the research-data release (checked against its manifest). Without it
         # 资料库 → 学者名录 and 会议论文 → 计算机会议 say the data is missing.
         run: python3 -m scripts.research.release restore --site-only || echo "::warning title=Research::scholar and CS conference data not restored; those pages will say the data is missing"
+      - name: Restore CS conference enrichment
+        # data/cs_papers/site.json from the cs-papers-data release (scripts/cs_papers/): Chinese titles, summaries,
+        # tags, institutions and awards of the CS conference papers, and awards of finance conference papers.
+        # Without it those pages show the papers in English only, with no awards.
+        run: python3 -m scripts.cs_papers.release restore --site-only || echo "::warning title=CS papers::CS conference enrichment not restored; those pages will show English titles only"
       - name: Restore radar full-text readings
         # data/arxiv_study/ from the arxiv-study-data release (scripts/arxiv_radar/study_release.py). Without it the
         # paper pages show the abstract's points instead of what was read from the full text.

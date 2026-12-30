@@ -12,6 +12,7 @@
 // its title opens that paper in a panel on the right (JournalPaperDrawer.vue) instead of leaving
 // for the journal, and the address carries #paper=<slug>. Rows without `p` (data written before
 // papers had pages, and the other two kinds) keep the link to the original.
+import { awardLabel } from './csPaper.mjs'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
@@ -226,7 +227,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
           <li v-for="it in g.rows" :key="it.p || it.u" class="rc-row ol-row">
             <span class="rc-date num">{{ it.dm ? '' : day(it.d) }}</span>
             <div class="rc-body">
-              <span class="ol-tags"><b>{{ sname(it.s) }}</b><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
+              <span class="ol-tags"><b>{{ sname(it.s) }}</b><a v-for="(x, i) in it.aw || []" :key="`aw${i}`" class="ol-award" :href="x.u || undefined" target="_blank" rel="noopener" :title="x.n">{{ awardLabel(x, it.y, isZh) }}</a><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
               <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)">{{ title(it) }}</a>
               <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
