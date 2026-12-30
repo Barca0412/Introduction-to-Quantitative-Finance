@@ -588,6 +588,29 @@ class AccountTest(unittest.TestCase):
         self.assertEqual(len(self.outbox_mails()), mails + 1)
 
 
+    def test_invite_goes_once_to_pending_readers_only(self):
+        self.store.subscribe("pending-zh@example.com", [], send=False)
+        self.store.subscribe("pending-en@example.com", [], send=False, lang="en")
+        self.store.subscribe("done@example.com", [], send=False)
+        self.store.db.execute("UPDATE subscribers SET status='subscribed' WHERE email='done@example.com'")
+        mailer, feishu = ss.Mailer(self.cfg), ss.Feishu({})
+        mails = len(self.outbox_mails())
+        self.assertEqual(ss.send_invite(self.store, mailer, self.cfg, feishu), 0)  # listing sends nothing
+        self.assertEqual(len(self.outbox_mails()), mails)
+        self.assertEqual(ss.send_invite(self.store, mailer, self.cfg, feishu, send=True), 0)
+        sent = {m["To"]: m for m in self.outbox_mails()[mails:]}
+        self.assertEqual(set(sent), {"pending-zh@example.com", "pending-en@example.com"})
+        self.assertEqual(sent["pending-zh@example.com"]["Subject"], "AI+金融开放平台新版上线，欢迎您登录使用")
+        self.assertIn("https://site.test （登录按钮", sent["pending-zh@example.com"].get_body(("plain",)).get_content())
+        self.assertIn("https://site.test/en/", sent["pending-en@example.com"].get_body(("plain",)).get_content())
+        self.assertTrue(sent["pending-en@example.com"]["Subject"].startswith("The new AI + Finance Open Platform"))
+        ss.send_invite(self.store, mailer, self.cfg, feishu, send=True)  # nobody twice
+        self.assertEqual(len(self.outbox_mails()), mails + 2)
+        for words in (ss.invite_words("zh", "https://site.test"), ss.invite_words("en", "https://site.test")):
+            self.assertNotIn("你", words["text"])
+            self.assertNotIn("/account/", words["text"])
+
+
 class FilePageTest(unittest.TestCase):
     def test_a_guarded_file_leads_to_its_page_on_the_site(self):
         q = urllib.request.quote

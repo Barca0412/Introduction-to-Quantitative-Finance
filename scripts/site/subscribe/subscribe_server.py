@@ -52,7 +52,7 @@ Commands besides `serve`:
   count                      how many addresses per status
   send-confirms [--dry-run]  mail a confirm link to everyone who signed up before there was a mail service
   send-confirms --remind     one reminder to those who got a confirm mail 3+ days ago and did not click
-  send-test --to ADDRESS     one sample confirm mail (--kind confirm | queued | remind); its link confirms nobody
+  send-test --to ADDRESS     one sample confirm mail (--kind confirm | queued | remind | invite); its link confirms nobody
   send-test --to ADDRESS --week 2026-w50 [--picks …]   one sample weekly mail
   send-test … --lang en      the same in English (readers choose Chinese or English when signing up)
   preview-weekly --week 2026-w50 --out DIR   write the week's mails as files, one per set of interests; sends nothing
@@ -63,6 +63,8 @@ Commands besides `serve`:
   send-launch [--send]                       the one mail "the new Agent connection is open" to every reader who
                                              asked for it on the countdown; without --send it only lists them.
                                              Nobody gets it twice, a cancelled request gets nothing
+  send-invite [--send]                       the one mail "the new site is open, sign in to confirm" to every reader
+                                             still pending; without --send it only lists them. Nobody gets it twice
 
 Feishu: if FEISHU_WEBHOOK (a custom group bot) is set, each new subscription and each
 unsubscription is posted to that internal group. FEISHU_SECRET is needed only when the bot has
@@ -160,7 +162,8 @@ CREATE TABLE IF NOT EXISTS subscribers (
   lang           TEXT NOT NULL DEFAULT 'zh',  -- the language of the reader's mails: zh | en (chosen when signing up)
   page_lang      TEXT,                        -- the language of the page the reader signed up on; NULL before 2026-12-22
   source_page    TEXT,                        -- the path of the page whose subscribe box took the sign-up; NULL before 2026-12-23
-  source         TEXT                         -- which button opened the box (header, menu, auto, weekly, …)
+  source         TEXT,                        -- which button opened the box (header, menu, auto, weekly, …)
+  invited_at     TEXT                         -- when the one "the new site is open, sign in" mail went out (send-invite)
 );
 -- one row per weekly mail and reader, so that no issue reaches anybody twice
 CREATE TABLE IF NOT EXISTS sends (
@@ -296,7 +299,7 @@ class Store:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN lang TEXT NOT NULL DEFAULT 'zh'")
         if "page_lang" not in columns:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN page_lang TEXT")
-        for column in ("source_page", "source"):  # databases made before the sign-up's page was noted
+        for column in ("source_page", "source", "invited_at"):  # databases made before these were noted
             if column not in columns:
                 self.db.execute(f"ALTER TABLE subscribers ADD COLUMN {column} TEXT")
         self.lock = threading.Lock()
@@ -478,6 +481,16 @@ class Store:
     def launch_mark(self, email: str) -> None:
         with self.lock:
             self.db.execute("UPDATE launch_notify SET notified_at=? WHERE email=?", (now_iso(), email))
+
+    def invite_todo(self) -> List[Dict]:
+        """Addresses still pending (never confirmed) that have not had the sign-in invitation."""
+        rows = self.db.execute("SELECT email, lang FROM subscribers WHERE status='pending' AND invited_at IS NULL"
+                               " ORDER BY created_at").fetchall()
+        return [{"email": r[0], "lang": r[1] if r[1] in LANGS else "zh"} for r in rows]
+
+    def invite_mark(self, email: str) -> None:
+        with self.lock:
+            self.db.execute("UPDATE subscribers SET invited_at=? WHERE email=?", (now_iso(), email))
 
     def account_subscribe(self, email: str, lang: str, topics: List[str], page_lang: Optional[str]) -> Optional[str]:
         """Subscribed now, without a confirm mail. Returns what the row was before ('new', 'pending', 'unsubscribed'),
@@ -1459,6 +1472,101 @@ def send_launch(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
     return 0 if failed == 0 else 2
 
 
+def invite_words(lang: str, site: str) -> Dict[str, str]:
+    """The one mail to readers who signed up for the weekly mail but never confirmed: the new site with
+    accounts is open, and signing in with the same address confirms the subscription (AccountHome.vue)."""
+    if lang == "en":
+        return {"subject": "The new AI + Finance Open Platform is live: you're welcome to sign in",
+                "text": "Hello,\n\n"
+                        "Thank you for your interest in AI + Finance Open Platform (quant.hfthnu.com). You left this address "
+                        "to receive our weekly digest, but the confirmation email may not have reached you or was not clicked, "
+                        "so the digest has not been coming to you. We are sorry about that.\n\n"
+                        "The new version of the platform now has accounts, and confirming is simpler: sign in with this "
+                        "address (the button is at the top right of the site), then choose Subscribe on your account page. "
+                        "The next issue will reach you on time.\n\n"
+                        "Once signed in, you can use all of the new version:\n\n"
+                        "1. AI x Finance Paper Radar: 1,963 AI x finance papers from arXiv, NBER working papers and the "
+                        "accepted papers of top conferences such as KDD, ACL, EMNLP, AAAI, WWW, NeurIPS, ICLR and ICML, "
+                        "searchable by finance domain, task and method.\n"
+                        "2. News: daily AI x finance news and a weekly digest, covering regulators and central banks, "
+                        "financial institutions, AI companies, and funding and capital markets; 54 financial AI regulatory "
+                        "documents from 10 jurisdictions and international bodies; and 1,365 funding, M&A and listing deals "
+                        "of 1,142 AI x finance companies.\n"
+                        "3. Atlas: how five research lines in AI x finance developed, where AI research sits across the "
+                        "functions of finance, a map of papers and landmark work since 2020, and engineering attention "
+                        "against academic impact.\n"
+                        "4. Finance and economics journals: 2,583 new papers from 24 finance and economics journals, more "
+                        "than 1,000 of them read in full: research question, theory and hypotheses, method, data and "
+                        "variables, and the paper's funding, the conferences it was presented at and its awards. The data "
+                        "and code the journals publish can be downloaded.\n"
+                        "5. Sell-side research and research from international institutions: 946 financial engineering and "
+                        "quantitative reports from 52 brokers in full, 68 of them with replication code; 657 quantitative "
+                        "studies from 9 institutions such as AQR and Man Group.\n"
+                        "6. Conferences and scholars: 8,186 papers from finance conferences such as AFA and CICF since 2016, "
+                        "a directory of 497 scholars, and the submission deadlines of finance and computer science "
+                        "conferences.\n\n"
+                        "Coming next: the new Agent connection, to use the platform's papers, reports, news and data directly "
+                        "in AI tools such as Claude, ChatGPT and Cursor, with skills for common research tasks; and more "
+                        "data ready for research.\n\n"
+                        f"The platform: {site}/en/ (Sign in is at the top right of the page)\n\n"
+                        "We look forward to your visit. If you have any thoughts or need anything, just reply to this email.\n\n"
+                        "AI + Finance Open Platform\n"}
+    return {"subject": "AI+金融开放平台新版上线，欢迎您登录使用",
+            "text": "您好！\n\n"
+                    "感谢您关注 AI+金融开放平台（quant.hfthnu.com）。您之前留下邮箱订阅周报，当时的确认信可能没有收到或没来得及点，"
+                    "所以周报一直没能发到您这里，很抱歉。\n\n"
+                    "平台新版已经上线账号登录，确认订阅也简单了：在网站右上角用这个邮箱登录，进入个人主页点「确认订阅」，"
+                    "下一期周报就会准时发给您。\n\n"
+                    "新版里有很多新内容，登录后都可以完整使用：\n\n"
+                    "1. AI × 金融论文雷达：1,963 篇 AI × 金融论文，涵盖 arXiv、NBER 工作论文，以及 KDD、ACL、EMNLP、AAAI、WWW、"
+                    "NeurIPS、ICLR、ICML 等顶会的录用论文，可按金融领域、任务和方法查找。\n"
+                    "2. 资讯：AI × 金融的每日新闻和每周周报，涉及监管与央行、金融机构、AI 公司、融资与资本市场；另有 10 个司法辖区"
+                    "及国际组织的 54 份金融业 AI 监管文件，以及 1,142 家 AI × 金融公司的 1,365 笔融资、并购和上市交易。\n"
+                    "3. 全景图：AI × 金融五条研究路线的演进、AI 在金融各业务环节的研究分布、2020 年以来论文与代表性工作的研究关系图，"
+                    "以及工程关注度与学术影响力。\n"
+                    "4. 金融经济期刊：24 本金融学与经济学期刊的 2,583 篇新论文，其中 1,000 余篇有全文精读，包括研究问题、理论与假设、"
+                    "研究方法、数据与变量，以及论文的基金资助、报告过的学术会议和获奖情况；期刊公开的数据与代码附件可以下载。\n"
+                    "5. 卖方投研报告与海外机构研究：52 家券商的 946 份金融工程与量化报告全文，其中 68 份附复现代码；AQR、Man Group "
+                    "等 9 家海外机构的 657 篇量化研究。\n"
+                    "6. 学术会议与学者：AFA、CICF 等金融学会议 2016 年以来的 8,186 篇论文，497 位学者的名录，以及金融学和计算机"
+                    "方向会议的截稿日程。\n\n"
+                    "接下来还会上线：新版 Agent 接入，在 Claude、ChatGPT、Cursor 等 AI 工具里直接使用平台的论文、报告、资讯和数据，"
+                    "并提供常用研究任务的技能；以及更多可直接用于研究的数据。\n\n"
+                    f"平台网址：{site} （登录按钮在网页右上角）\n\n"
+                    "期待您来看看。使用中有任何想法或需要的内容，欢迎直接回复这封邮件告诉我们。\n\n"
+                    "AI+金融开放平台\n"}
+
+
+def send_invite(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feishu, send: bool = False) -> int:
+    """The sign-in invitation to every pending reader who has not had it. Without send it only lists them."""
+    todo = store.invite_todo()
+    site = cfg["SITE_URL"].rstrip("/")
+    if not send:
+        for row in todo:
+            print(f"{row['email']}  {row['lang']}")
+        print(f"{len(todo)} invitation mails would be sent (add --send to send them)")
+        return 0
+    if not mailer.sends_now:
+        print("No mail service configured (set SMTP_* in config.env first).", file=sys.stderr)
+        return 1
+    pause = float(cfg.get("SEND_PAUSE") or 0)
+    sent = failed = 0
+    for i, row in enumerate(todo):
+        if i and pause:
+            time.sleep(pause)
+        words = invite_words(row["lang"], site)
+        try:
+            mailer.send(row["email"], words["subject"], words["text"], lang=row["lang"])
+            store.invite_mark(row["email"])
+            sent += 1
+        except Exception as exc:
+            failed += 1
+            sys.stderr.write(f"{now_iso()} invitation mail failed: {type(exc).__name__}\n")
+    print(f"sent {sent}, failed {failed}")
+    feishu.notify(f"已发登录邀请信 {sent} 封，失败 {failed} 封", wait=True)
+    return 0 if failed == 0 else 2
+
+
 def load_week(cfg: Dict[str, str], week: str, source: Optional[str] = None) -> Dict:
     """One issue's data (scripts/site/weekly_mail.mjs). `source`: a file, a folder or a URL; by default the
     folder WEEKLY_DATA on this machine, or the site itself when the file is not there."""
@@ -1747,6 +1855,9 @@ def send_test(mailer: Mailer, cfg: Dict[str, str], to: str, kind: str = "confirm
             mailer.send(to, ("[Test] " if lang == "en" else "[测试] ") + mail["subject"], mail["text"], html=mail["html"],
                         headers=weekly_headers(cfg, links["unsub"]), images=mail["images"], lang=lang)
             kind = f"weekly {week}"
+        elif kind == "invite":
+            words = invite_words(lang, cfg["SITE_URL"].rstrip("/"))
+            mailer.send(to, ("[Test] " if lang == "en" else "[测试] ") + words["subject"], words["text"], lang=lang)
         else:
             send_confirm(mailer, cfg, to, token, picks or [], queued_since=now_iso() if kind == "queued" else None,
                          reminder=kind == "remind", subject_prefix="[Test] " if lang == "en" else "[测试] ", lang=lang)
@@ -1761,11 +1872,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Weekly digest subscription service")
     p.add_argument("--config", default=str(Path.home() / "subscribe" / "config.env"))
     p.add_argument("command", nargs="?", default="serve",
-                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks", "send-launch"])
+                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks", "send-launch", "send-invite"])
     p.add_argument("--dry-run", action="store_true", help="send-confirms: only say how many mails would go out")
     p.add_argument("--remind", action="store_true", help="send-confirms: one reminder to those who have not clicked after 3 days")
     p.add_argument("--to", help="send-test: the address that gets the sample mail")
-    p.add_argument("--kind", default="confirm", choices=["confirm", "queued", "remind"], help="send-test: which confirm mail")
+    p.add_argument("--kind", default="confirm", choices=["confirm", "queued", "remind", "invite"], help="send-test: which confirm mail")
     p.add_argument("--picks", default="", help="send-test: sample interests, comma-separated, e.g. 'd:trading|t:forecasting,d:derivatives'")
     p.add_argument("--week", help="weekly mail: the issue, e.g. 2026-w50")
     p.add_argument("--lang", default="zh", choices=list(LANGS), help="send-test: the language of the sample mail")
@@ -1774,7 +1885,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--retry-failed", action="store_true", help="send-weekly: also send again to readers the mail server refused")
     p.add_argument("--force", action="store_true", help="send-weekly: send although the week is not over")
     p.add_argument("--due", action="store_true", help="clicks: every issue sent 3+ days ago whose clicks were not posted yet")
-    p.add_argument("--send", action="store_true", help="send-launch: really send (without it the readers are only listed)")
+    p.add_argument("--send", action="store_true", help="send-launch, send-invite: really send (without it the readers are only listed)")
     p.add_argument("--notify", action="store_true", help="clicks: also post the short form to the Feishu group")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
@@ -1795,6 +1906,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.command == "clicks":
         return clicks_command(store, cfg, Feishu(cfg), args.week, due=args.due, notify=args.notify, source=args.data)
+    if args.command == "send-invite":
+        return send_invite(store, Mailer(cfg), cfg, Feishu(cfg), send=args.send)
     if args.command == "send-launch":
         return send_launch(store, Mailer(cfg), cfg, Feishu(cfg), send=args.send)
     if args.command == "send-confirms":
