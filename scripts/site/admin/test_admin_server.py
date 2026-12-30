@@ -122,6 +122,62 @@ class Server(unittest.TestCase):
         r, _ = self.req("POST", "/admin/api/login", {"password": PASSWORD}, {"Origin": "https://quant.hfthnu.com", "Host": "quant.hfthnu.com"})
         self.assertEqual(r.status, 200)
 
+    def test_readers_need_login_and_come_from_the_account_service_with_the_key(self):
+        r, _ = self.req("GET", "/admin/api/readers")
+        self.assertEqual(r.status, 401)
+        token = self.login()[0].getheader("Set-Cookie").split(";")[0]
+        # no key file yet: says so, asks nobody
+        with mock.patch.object(a.urllib.request, "urlopen") as opened:
+            r, body = self.req("GET", "/admin/api/readers", headers={"Cookie": token})
+            self.assertEqual(r.status, 503)
+            self.assertEqual(json.loads(body)["error"], "no_key")
+            opened.assert_not_called()
+        key = Path(self.dir.name, "dashboard.key")
+        key.write_text("k" * 40 + "\n")
+        self.cfg["DASHBOARD_KEY_FILE"] = str(key)
+        sent = {}
+
+        class Answer:
+            status = 200
+
+            def __init__(self, req):
+                sent["key"] = req.get_header("X-dashboard-key")
+                sent["url"] = req.full_url
+
+            def read(self, n=-1):
+                return json.dumps({"accounts": 3, "readers": []}).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        with mock.patch.object(a.urllib.request, "urlopen", lambda req, timeout: Answer(req)):
+            r, body = self.req("GET", "/admin/api/readers", headers={"Cookie": token})
+        self.assertEqual(r.status, 200)
+        self.assertEqual(json.loads(body)["accounts"], 3)
+        self.assertEqual(sent["key"], "k" * 40)
+        self.assertEqual(sent["url"], a.DEFAULTS["ACCOUNT_READERS_URL"])
+        self.assertEqual(r.getheader("Cache-Control"), "no-store")
+        # nothing about readers is written next to the snapshot
+        self.assertEqual(sorted(p.name for p in Path(self.dir.name).iterdir()), ["dashboard.key", "snapshot.json"])
+
+    def test_readers_when_the_account_service_refuses_or_is_down(self):
+        token = self.login()[0].getheader("Set-Cookie").split(";")[0]
+        key = Path(self.dir.name, "dashboard.key")
+        key.write_text("k" * 40)
+        self.cfg["DASHBOARD_KEY_FILE"] = str(key)
+        import io
+        refused = a.urllib.error.HTTPError("u", 403, "Forbidden", {}, io.BytesIO(b'{"error":"bad_key"}'))
+        for fail, error in ((refused, "bad_key"), (OSError("timed out"), "unreachable")):
+            def boom(req, timeout, fail=fail):
+                raise fail
+            with mock.patch.object(a.urllib.request, "urlopen", boom):
+                r, body = self.req("GET", "/admin/api/readers", headers={"Cookie": token})
+            self.assertEqual(r.status, 502)
+            self.assertEqual(json.loads(body)["error"], error)
+
     def test_missing_snapshot(self):
         Path(self.dir.name, "snapshot.json").unlink()
         token = self.login()[0].getheader("Set-Cookie").split(";")[0]

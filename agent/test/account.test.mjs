@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createPoints } from '../points.mjs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { AccountError, createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { AccountError, createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, sameKey, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -50,8 +50,8 @@ async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.par
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
   const base = 'http://127.0.0.1:' + server.address().port + '/account/api'
   let jar = ''
-  const call = async (path, body, { origin, ip = '203.0.113.5', cookie = jar, method = body ? 'POST' : 'GET', type = 'application/json' } = {}) => {
-    const r = await fetch(base + path, { method, headers: { 'x-real-ip': ip, ...(cookie && { cookie }), ...(origin && { origin }), ...(body && { 'content-type': type }) }, ...(body && { body: typeof body === 'string' ? body : JSON.stringify(body) }) })
+  const call = async (path, body, { origin, ip = '203.0.113.5', cookie = jar, method = body ? 'POST' : 'GET', type = 'application/json', headers = {} } = {}) => {
+    const r = await fetch(base + path, { method, headers: { ...headers, 'x-real-ip': ip, ...(cookie && { cookie }), ...(origin && { origin }), ...(body && { 'content-type': type }) }, ...(body && { body: typeof body === 'string' ? body : JSON.stringify(body) }) })
     const set = r.headers.get('set-cookie')
     if (set) jar = set.startsWith(COOKIE + '=;') ? '' : set.split(';')[0]
     return { status: r.status, headers: r.headers, set, body: r.status === 204 ? null : await r.json() }
@@ -853,6 +853,37 @@ test('the reader summary is for the platform\'s own addresses only, and says eac
   assert.equal(r.body.requests.length, 1)
   assert.equal(r.body.requests[0].kind, '数据')
   assert.equal(r.body.requests[0].email, 'a@uni.edu')
+})
+
+test('the dashboard\'s server reads the reader summary with its key, without anyone signing in', async t => {
+  const KEY = 'k'.repeat(40)
+  const { call, signIn, users, events } = await start(t, { env: { FPR_ACCOUNT_DASHBOARD_KEY: KEY } })
+  users.add('a@uni.edu')
+  const r = await call('/admin/readers', null, { headers: { 'x-dashboard-key': KEY } })
+  assert.equal(r.status, 200)
+  assert.equal(r.body.accounts, 1)
+  assert.ok(events.some(e => e.event === 'admin_readers' && e.account === 'dashboard'))
+  const wrong = await call('/admin/readers', null, { headers: { 'x-dashboard-key': 'x'.repeat(40) } })
+  assert.equal(wrong.status, 403)
+  assert.equal(wrong.body.error, 'bad_key')
+  // a wrong key is refused even with a platform address signed in: the key, when sent, decides
+  await signIn('a@uni.edu')
+  assert.equal((await call('/admin/readers', null, { headers: { 'x-dashboard-key': 'nope' } })).status, 403)
+  assert.equal((await call('/admin/readers')).status, 403, 'a reader signed in is still refused')
+})
+
+test('a dashboard key that is not set, or too short, lets nobody in', async t => {
+  for (const env of [{}, { FPR_ACCOUNT_DASHBOARD_KEY: 'short' }]) {
+    const { call, users } = await start(t, { env })
+    users.add('a@uni.edu')
+    for (const key of ['short', '', ' ']) {
+      const r = await call('/admin/readers', null, { headers: key ? { 'x-dashboard-key': key } : {} })
+      assert.ok(r.status === 401 || r.status === 403, `refused with ${JSON.stringify(key)}`)
+    }
+  }
+  assert.equal(sameKey('', ''), false)
+  assert.equal(sameKey('a', ''), false)
+  assert.equal(sameKey('abc', 'abc'), true)
 })
 
 test('without admin addresses the reader summary says it is not set up', async t => {

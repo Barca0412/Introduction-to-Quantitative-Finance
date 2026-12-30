@@ -68,7 +68,7 @@
 // Logto's own password check has no rate limit of its own, so this service counts tries.
 import http from 'node:http'
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwkThumbprint } from 'jose'
@@ -119,6 +119,9 @@ export function accountConfig(env = process.env) {
     // Who may read the reader summary on the admin dashboard (GET /admin/readers, 12-30): the platform's own
     // addresses, signed in on the site like any reader. Empty: nobody, the dashboard says it is not set up.
     admins: new Set(list(env.FPR_ACCOUNT_ADMINS).map(email => email.toLowerCase())),
+    // The key the dashboard's own server sends (header X-Dashboard-Key) to read the same summary, so the platform
+    // sees it as soon as the dashboard is open, without signing in on the site (12-30). Shorter than 32: not used.
+    dashboardKey: String(env.FPR_ACCOUNT_DASHBOARD_KEY || '').trim().length >= 32 ? String(env.FPR_ACCOUNT_DASHBOARD_KEY).trim() : '',
     feishu: { url: String(env.FPR_ACCOUNT_FEISHU_WEBHOOK || '').trim(), secret: String(env.FPR_ACCOUNT_FEISHU_SECRET || '').trim() },
     // New accounts go to their own group when it is set (the one that already hears of new subscriptions);
     // without it they go where readers' requests go.
@@ -490,6 +493,13 @@ export function signupNotice({ email, site, page, user, finished, accounts, base
     Number.isSafeInteger(accounts) && accounts > 0 && '注册合计 ' + (base + accounts) + ' 人',
   ].filter(Boolean).join('\n')
 }
+/** Whether the key sent matches the one set, in the same time whatever it is; never when none is set. */
+export function sameKey(sent, set) {
+  if (!set) return false
+  const a = createHash('sha256').update(String(sent)).digest(), b = createHash('sha256').update(String(set)).digest()
+  return timingSafeEqual(a, b)
+}
+
 /** The reader summary on the admin dashboard (12-30): each account's answers and every request, in words. */
 const when = value => { const t = typeof value === 'number' ? value : Date.parse(value); return Number.isFinite(t) ? new Date(t).toISOString() : null }
 export function readerSummary(accounts, requests, at) {
@@ -1012,14 +1022,22 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (!counted || now() - counted.at > 600_000) counted = { at: now(), accounts: await users.count() }
       send(req, res, 200, { accounts: counted.accounts }, { 'Cache-Control': 'public, max-age=300' })
     },
-    // The reader summary for the admin dashboard (12-30). Read by the dashboard page in the platform's own browser,
-    // with the platform's own sign-in, so nothing about readers is copied to the dashboard's server.
+    // The reader summary for the admin dashboard (12-30). The dashboard's server asks for it with the dashboard key
+    // and passes it on to the page without keeping it; a platform address signed in on the site may read it too.
     async 'GET /admin/readers'(req, res) {
       need()
-      const reader = await requester(req)
-      if (!reader.email || !config.admins.has(reader.email.toLowerCase())) throw new AccountError(403, config.admins.size ? 'not_admin' : 'no_admins')
+      const sent = String(req.headers['x-dashboard-key'] || '')
+      let who
+      if (sent) {
+        if (!sameKey(sent, config.dashboardKey)) throw new AccountError(403, 'bad_key')
+        who = 'dashboard'
+      } else {
+        const reader = await requester(req)
+        if (!reader.email || !config.admins.has(reader.email.toLowerCase())) throw new AccountError(403, config.admins.size ? 'not_admin' : 'no_admins')
+        who = reader.id
+      }
       if (!summarized || now() - summarized.at > 60_000) summarized = { at: now(), body: readerSummary(await users.all(), await requests.all(), now()) }
-      event(req, 'admin_readers', { account: reader.id })
+      event(req, 'admin_readers', { account: who })
       send(req, res, 200, summarized.body)
     },
     async 'GET /requests/live'(req, res) { send(req, res, 200, { items: await requests.live() }, { 'Cache-Control': 'public, max-age=300' }) },

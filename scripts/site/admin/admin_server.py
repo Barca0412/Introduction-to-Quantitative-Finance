@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The private admin dashboard of quant.hfthnu.com: one password, behind nginx at /admin/.
 
-Serves the page (static/), and, after login, the snapshot that collect.py writes. It reads nothing
-else: no database, no log, no docker. Listens on 127.0.0.1 only; nginx forwards
+Serves the page (static/), and, after login, the snapshot that collect.py writes, and the readers'
+answers from the account service in Singapore (passed on, not kept). It reads nothing else: no
+database, no log, no docker. Listens on 127.0.0.1 only; nginx forwards
 https://quant.hfthnu.com/admin/ to it (README.md).
 
     admin_server.py set-password        # asks for the password twice, stores a salted PBKDF2 hash
@@ -29,6 +30,7 @@ import secrets
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -56,6 +58,11 @@ DEFAULTS = {
     "SECURE_COOKIE": "1",  # 0 only for a local preview over plain http
     # Lockout notices go to the subscription service's Feishu group: only these two keys are read.
     "FEISHU_FROM": str(HOME / "subscribe" / "config.env"),
+    # The readers' answers and requests (the lower half of the 读者 tab) come from the account service in
+    # Singapore, asked with the dashboard key on every look and passed on to the page; never written to disk here.
+    "ACCOUNT_READERS_URL": "https://account.hfthnu.com/account/api/admin/readers",
+    # A file holding only the key (mode 600), the same key as FPR_ACCOUNT_DASHBOARD_KEY on the account service.
+    "DASHBOARD_KEY_FILE": str(HOME / "admin-dash" / "dashboard.key"),
 }
 
 
@@ -79,6 +86,36 @@ def load_config(path: str) -> Dict[str, str]:
     cfg = dict(DEFAULTS)
     cfg.update(read_env(Path(path)))
     return cfg
+
+
+# ---------------------------------------------------------------- readers
+
+
+def dashboard_key(cfg: Dict[str, str]) -> str:
+    try:
+        return Path(cfg.get("DASHBOARD_KEY_FILE", "")).read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def fetch_readers(cfg: Dict[str, str]) -> Tuple[int, bytes]:
+    """The account service's reader summary, as it answered. (status, JSON body)."""
+    key = dashboard_key(cfg)
+    if len(key) < 32:
+        return 503, json.dumps({"error": "no_key"}).encode()
+    req = urllib.request.Request(cfg["ACCOUNT_READERS_URL"], headers={"X-Dashboard-Key": key, "Accept": "application/json",
+                                                                       "User-Agent": "iqf-admin"})
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status, r.read(8 * 1024 * 1024)
+    except urllib.error.HTTPError as e:
+        try:
+            error = json.loads(e.read(4096) or b"{}").get("error") or f"http_{e.code}"
+        except ValueError:
+            error = f"http_{e.code}"
+        return 502, json.dumps({"error": error}).encode()
+    except (OSError, ValueError):
+        return 502, json.dumps({"error": "unreachable"}).encode()
 
 
 # ---------------------------------------------------------------- password
@@ -291,6 +328,11 @@ def make_handler(cfg: Dict[str, str], sessions: Sessions, lockout: Lockout):
                     return self._json(503, {"error": "no-snapshot",
                                             "message": "还没有数据：收集程序 collect.py 还没跑过，或者写不进 " + str(data_dir)})
                 return self._send(200, body, "application/json; charset=utf-8")
+            if path == PREFIX + "/api/readers":
+                if not self._authed():
+                    return self._json(401, {"error": "login"})
+                status, body = fetch_readers(cfg)
+                return self._send(status, body, "application/json; charset=utf-8")
             return self._json(404, {"error": "not-found"})
 
         def _static(self, name: str) -> None:
