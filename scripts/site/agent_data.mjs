@@ -108,15 +108,23 @@ export const DATASET_BUILDERS = {
   atlas_milestones: ({ origin }) => { const atlas = loadAtlas(); return atlas && milestoneDataset(atlas, origin) },
 }
 
-export function publicDatasets(builtAt, origin = SITE) {
+export function publicDatasets(builtAt, origin = SITE, { only = null } = {}) {
   const context = { builtAt, origin, reports: reportCatalog() }
   const done = {}
-  for (const [name, build] of Object.entries(DATASET_BUILDERS)) {
-    const data = build(context, done)
-    if (!data) continue
-    // A list with no date of its own (the replication list, the open-source list) is as new as this build.
-    data.generated_at ||= builtAt
-    done[name] = data
+  try {
+    for (const [name, build] of Object.entries(DATASET_BUILDERS)) {
+      // `only`: a page that needs a few collections builds just those (topic pages: papers, reports, talks).
+      if (only && !only.includes(name)) continue
+      const data = build(context, done)
+      if (!data) continue
+      // A list with no date of its own (the replication list, the open-source list) is as new as this build.
+      data.generated_at ||= builtAt
+      done[name] = data
+    }
+  } finally {
+    // The breakdowns are read once per call, not kept: several parts of the site build call this and
+    // each holds its own copy of this module, so a kept copy each pushed the build past its memory (12-30, #199).
+    studyMemo = null
   }
   return done
 }

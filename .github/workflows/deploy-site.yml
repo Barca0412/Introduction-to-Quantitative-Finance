@@ -169,8 +169,10 @@ jobs:
           VITE_SKILLS_LIVE_AT: ${{ vars.SKILLS_LIVE_AT }}
           # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
           GITHUB_TOKEN: ${{ github.token }}
-          # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存，给 8 GB（12-25 实测一次构建峰值约 5.4 GB）
-          NODE_OPTIONS: --max-old-space-size=8192
+          # Node 默认堆上限约 2 GB，12 月起构建时有时内存溢出（#138 和一次手动部署）；GitHub 的机器有 16 GB 内存。
+          # 12-25 实测峰值约 5.4 GB，给 8 GB；12-30 #199 后涨到约 8.7 GB 溢出，修法见 scripts/site/agent_data.mjs（拆解用完即放、
+          # 主题页只建三份数据），修后仍贴近 8 GB，所以提到 12 GB 当缓冲。再接近 12 GB 要先查是哪份数据常驻内存，不要再往上调。
+          NODE_OPTIONS: --max-old-space-size=12288
         run: npm run docs:build:dual -- build
       - name: "Site 3/5: check the built files"
         run: npm run docs:build:dual -- check
