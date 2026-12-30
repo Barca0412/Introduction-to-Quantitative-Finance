@@ -59,7 +59,11 @@
 //                               confirmations, so 50 are left for those. Raise it with the mail service's own limit
 //   FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR   codes asked from one network address in an hour; default 300 (a room of readers
 //                               on one Wi-Fi shares one address)
-//   FPR_ACCOUNT_REQUESTS_PER_MINUTE      calls from one network address in a minute, all of them; default 600
+//   FPR_ACCOUNT_REQUESTS_PER_MINUTE      calls from one network address in a minute, all of them; default 3000 (each page a
+//                               reader opens makes two: a room of a few hundred refreshing at once stays under it)
+//   FPR_ACCOUNT_PASSWORD_PER_ADDRESS     password sign-ins tried from one network address in 15 minutes; default 300
+//   FPR_ACCOUNT_SEND_CONCURRENCY         code mails going out at once; default 4. The rest wait their turn, 10 seconds at
+//                               most, then are told to try again (mail_busy) without it counting against them
 //   FPR_ACCOUNT_POINTS_DIR      the MCP service's state directory (where points.mjs keeps points.json), when it is on
 //                               this machine: this service only reads the file and needs read access to it
 //   FPR_ACCOUNT_POINTS_URL      otherwise the MCP service's own balance address, e.g. http://127.0.0.1:8732/api/v1/account:
@@ -81,7 +85,7 @@ import { SignJWT, jwtVerify, generateKeyPair, exportJWK, importJWK, calculateJwk
 import { isEntry } from './entry.mjs'
 import { packs as PACKS, skills as SKILLS } from './reader-skills.mjs'
 import { pointsConfig } from './points.mjs'
-import { signupStats, alerter, ALERT_KINDS, LIMIT_REASONS, MAILER_WINDOW } from './account-stats.mjs'
+import { signupStats, alerter, sendQueue, pacedNotifier, ALERT_KINDS, LIMIT_REASONS, MAILER_WINDOW } from './account-stats.mjs'
 import os from 'node:os'
 import { PURPOSES as PURPOSE_TEXT } from '../docs/.vitepress/theme/components/auth/purposes.mjs'
 import { SHOWCASE, VOTE_IDS } from '../docs/.vitepress/theme/components/agent/showcase.mjs'
@@ -144,7 +148,9 @@ export function accountConfig(env = process.env) {
     sessionDays: number('FPR_ACCOUNT_SESSION_DAYS', 30),
     mailsPerDay: number('FPR_ACCOUNT_MAILS_PER_DAY', 150),
     codesPerAddressHour: number('FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR', 300),
-    requestsPerMinute: number('FPR_ACCOUNT_REQUESTS_PER_MINUTE', 600),
+    requestsPerMinute: number('FPR_ACCOUNT_REQUESTS_PER_MINUTE', 3000),
+    passwordPerAddress: number('FPR_ACCOUNT_PASSWORD_PER_ADDRESS', 300),
+    sendConcurrency: number('FPR_ACCOUNT_SEND_CONCURRENCY', 4),
     statsFile: env.FPR_ACCOUNT_STATE_DIR ? join(env.FPR_ACCOUNT_STATE_DIR, 'signup-stats.json') : '',
   }
 }
@@ -283,6 +289,9 @@ const viewOf = user => ({
   affiliation: typeof user.customData?.affiliation === 'string' ? user.customData.affiliation : null,
 })
 
+// What Logto writes in its log each time its own sign-in page mails a code (seen in its log table, 12-31).
+export const LOGTO_CODE_KEYS = ['SignIn', 'Register', 'ForgotPassword'].map(event => 'Interaction.' + event + '.Verification.EmailVerificationCode.Create')
+
 /**
  * The one place that knows the login service is Logto: codes and accounts through its
  * management API. Replacing the login service means replacing this function.
@@ -317,7 +326,8 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
       const text = await response.text().catch(() => '')
       if (MAILBOX_FULL.test(text)) throw new AccountError(429, 'mail_full', { mailbox: true })
       if (response.status === 400 && REFUSED_ADDRESS.test(text)) throw new AccountError(400, 'email_rejected')
-      throw new Error('login service refused to send a code: HTTP ' + response.status + ' ' + text.slice(0, 300))
+      // An answer, so nothing went out: the reader may ask again at once (a timeout may have sent it, and is not marked).
+      throw Object.assign(new Error('login service refused to send a code: HTTP ' + response.status + ' ' + text.slice(0, 300)), { answered: true })
     },
     /** 'ok', 'expired' or 'wrong'. */
     async checkCode(email, code) {
@@ -396,6 +406,24 @@ export function logtoUsers(config, { fetch: get = fetch, now = () => Date.now() 
         if (batch.length < 100) break
       }
       return out
+    },
+    /**
+     * How many codes Logto's own sign-in page mailed since `since` (ms): its log, newest first, for the three ways
+     * the page sends one (12-31). The site's codes go through the management API and are not in these keys.
+     */
+    async pageCodesSince(since) {
+      let n = 0
+      for (const key of LOGTO_CODE_KEYS) {
+        for (let page = 1; page <= 20; page++) {
+          const response = await api('/logs?logKey=' + encodeURIComponent(key) + '&page=' + page + '&page_size=100')
+          if (!response.ok) throw await failed('log', response)
+          const rows = await response.json()
+          if (!Array.isArray(rows)) throw new Error('login service log: not a list')
+          for (const row of rows) if (Number(row.createdAt) >= since && row.payload?.result === 'Success') n++
+          if (rows.length < 100 || rows.some(row => Number(row.createdAt) < since)) break
+        }
+      }
+      return n
     },
     /** How many accounts there are. Logto reports the total of a list in a header. */
     async count() {
@@ -731,12 +759,13 @@ export async function sessionKey(stateDir) {
 }
 
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
-export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = feishuNotifier(config.feishu), notifySignup = config.signupFeishu?.url ? feishuNotifier(config.signupFeishu) : notify, log = line => console.log(JSON.stringify(line)), wishes = wishStore(config.wishesFile), signupWait = { unfinished: 30 * 60_000, settle: 15_000 }, alertNotify = notify } = {}) {
+export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = pacedNotifier(feishuNotifier(config.feishu)), notifySignup = config.signupFeishu?.url ? pacedNotifier(feishuNotifier(config.signupFeishu)) : notify, log = line => console.log(JSON.stringify(line)), wishes = wishStore(config.wishesFile), signupWait = { unfinished: 30 * 60_000, settle: 15_000 }, alertNotify = notify, sendWait = 10_000 } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
   let counted = null, summarized = null
   const stats = signupStats({ file: config.statsFile, now, limit: config.mailsPerDay })
+  const sending = sendQueue(config.sendConcurrency || 4, sendWait)
   const alert = alerter(alertNotify, { now })
   const started = now()
 
@@ -755,7 +784,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
     let start = now(), seen = new Map()
     return (who, add = 1) => {
       if (now() - start >= length) { start = now(); seen = new Map() }
-      const n = (seen.get(who) || 0) + add
+      const n = Math.max(0, (seen.get(who) || 0) + add)
       if (add) seen.set(who, n)
       return { n, wait: Math.ceil((start + length - now()) / 1000) }
     }
@@ -855,14 +884,26 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (!stats.room(email)) throw refuse(req, email, 'day_full', mailFull())
       codesPerEmail(email); codesPerAddress(caller)
       if (lastCode.size > 20000) lastCode.clear()
+      const before = lastCode.get(email)
       lastCode.set(email, now())
+      // Nothing went out: this one does not count against the reader, who may ask again at once. The network's
+      // count stays, so a flood of refused addresses still meets that limit.
+      const giveBack = () => { codesPerEmail(email, -1); if (before === undefined) lastCode.delete(email); else lastCode.set(email, before) }
       const domain = email.split('@')[1]
       let outcome
-      try { outcome = await users.sendCode(email) } catch (error) {
+      try { outcome = await sending.run(() => users.sendCode(email)) } catch (error) {
+        if (error.busy) {
+          giveBack()
+          refuse(req, email, 'mail_busy', null)
+          const busy = stats.hourCount('mail_busy')
+          if (busy >= 20) alert('mail_busy', { value: busy, window: Math.round(sendWait / 1000) })
+          throw new AccountError(503, 'mail_busy', { retry_in: 30 })
+        }
         // Not delivered. Several different addresses in a row is the mail service, not the readers: say so, and tell us.
         const full = error instanceof AccountError && error.error === 'mail_full'
         const rejected = error instanceof AccountError && error.error === 'email_rejected'
         if (full) stats.mailerFull()
+        if (full || rejected || error.answered) giveBack()
         const suspect = stats.undelivered(email, rejected ? 'rejected' : 'failed') || full
         event(req, 'code', { domain, outcome: full ? 'mailbox_full' : rejected ? 'rejected' : 'failed', ...(suspect && { mailer: 'suspect' }) })
         if (suspect) alert('mailer', { value: stats.failing(), window: MAILER_WINDOW / 60_000, full })
@@ -872,11 +913,11 @@ export function createAccountApp(config, { key, users = config.management ? logt
       }
       event(req, 'code', { domain, outcome })
       if (outcome === 'limited') throw refuse(req, email, 'login_service', tooMany(60))
-      const before = stats.today()
+      const used = stats.today()
       stats.sent(email)
       const after = stats.today(), mark = Math.ceil(config.mailsPerDay * 0.8)
-      if (before < mark && after >= mark) alert('quota_80', { value: after, limit: config.mailsPerDay })
-      if (before < config.mailsPerDay && after >= config.mailsPerDay) alert('quota_full', { limit: config.mailsPerDay })
+      if (used < mark && after >= mark) alert('quota_80', { value: after, limit: config.mailsPerDay })
+      if (used < config.mailsPerDay && after >= config.mailsPerDay) alert('quota_full', { limit: config.mailsPerDay })
       // The same answer whether or not the address has an account.
       send(req, res, 200, { ok: true, resend_in: 60 })
     },
@@ -928,10 +969,10 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const body = await readJson(req)
       const email = cleanEmail(body.email)
       const password = typeof body.password === 'string' ? body.password : ''
-      // Eight tries an address and thirty a network in fifteen minutes; then wait, or sign in with a code.
+      // Eight tries an address and FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network in fifteen minutes; then wait, or sign in with a code.
       const forEmail = passwordTries(email), fromCaller = passwordCallers(callerOf(req))
       if (forEmail.n > 8) throw tooMany(forEmail.wait)
-      if (fromCaller.n > 30) throw tooMany(fromCaller.wait)
+      if (fromCaller.n > config.passwordPerAddress) throw tooMany(fromCaller.wait)
       if (!password || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_wrong')
       const user = await users.findByEmail(email)
       const outcome = user ? await users.checkPassword(user.id, password) : 'wrong'
@@ -1095,7 +1136,9 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const memory = process.memoryUsage()
       send(req, res, 200, {
         at: new Date(now()).toISOString(), mail: stats.view(),
-        limits: { per_email_minute: 1, per_email_hour: 5, per_address_hour: config.codesPerAddressHour, requests_per_minute: config.requestsPerMinute, mails_per_day: config.mailsPerDay },
+        limits: { per_email_minute: 1, per_email_hour: 5, per_address_hour: config.codesPerAddressHour, requests_per_minute: config.requestsPerMinute, mails_per_day: config.mailsPerDay,
+          password_per_address: config.passwordPerAddress, send_concurrency: sending.size, send_wait: Math.round(sendWait / 1000) },
+        sending: { running: sending.running, waiting: sending.waiting },
         reasons: LIMIT_REASONS,
         server: { load: os.loadavg().map(n => Math.round(n * 100) / 100), cpus: os.availableParallelism?.() || os.cpus().length,
           mem_total: os.totalmem(), mem_free: os.freemem(), rss: memory.rss, uptime: Math.round((now() - started) / 1000), host_uptime: Math.round(os.uptime()) },
@@ -1151,6 +1194,16 @@ export function createAccountApp(config, { key, users = config.management ? logt
     }
   }
   handle.flush = () => stats.flush()   // the day's count written before a stop
+  // Reads what Logto's own sign-in page mailed today into the day's count; listen() calls it every few minutes.
+  handle.readLogtoPage = async () => {
+    if (!users?.pageCodesSince) return null
+    const at = now(), d = new Date(at)
+    try { const n = await users.pageCodesSince(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); stats.logtoPage(n); return n } catch (error) {
+      stats.logtoPage(null)
+      console.error('login service log could not be read: ' + (error?.message || error))
+      return null
+    }
+  }
   return handle
 }
 
@@ -1166,6 +1219,8 @@ export async function listen({ port = '8734', host = '127.0.0.1' } = {}, env = p
   server.headersTimeout = 15_000
   await new Promise((ok, fail) => server.once('error', fail).listen(Number(port), host, ok))
   console.error('site sign-in: http://' + host + ':' + server.address().port + '  (public address ' + config.url + ', sign-in ' + (config.management ? 'on' : 'off: no management app set') + ')')
+  app.readLogtoPage()
+  setInterval(() => app.readLogtoPage(), 5 * 60_000).unref()
   const stop = () => { server.close(() => app.flush().finally(() => process.exit(0))); server.closeIdleConnections?.() }
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)

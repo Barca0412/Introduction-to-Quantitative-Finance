@@ -87,6 +87,11 @@ DEFAULTS: Dict[str, str] = {
     "PROC_DIR": "/proc",
     "NGINX_CONF": "/etc/nginx/nginx.conf",
     "NGINX_ERROR_LOG": "/var/log/nginx/error.log",
+    # Outgoing bandwidth (12-31), from /proc/net/dev: the interface of the default route unless NET_IFACE names one.
+    # BANDWIDTH_MBPS: the server's peak bandwidth as the cloud console shows it; empty, the page shows the numbers
+    # without judging them and nothing is told to the group.
+    "NET_IFACE": "",
+    "BANDWIDTH_MBPS": "",
     # The account service's sign-in numbers and its server's load, and where alerts go to be passed on to the
     # Feishu group: asked with the dashboard key (the same file the dashboard's server reads).
     "ACCOUNT_STATS_URL": "https://account.hfthnu.com/account/api/admin/stats",
@@ -2074,6 +2079,59 @@ def count_web_connections(proc: Path) -> int:
     return n
 
 
+def default_iface(proc: Path) -> Optional[str]:
+    """The interface of the default route (destination 00000000 in /proc/net/route)."""
+    try:
+        for row in (proc / "net" / "route").read_text().splitlines()[1:]:
+            f = row.split()
+            if len(f) > 1 and f[1] == "00000000":
+                return f[0]
+    except OSError:
+        return None
+    return None
+
+
+def read_tx_bytes(proc: Path, iface: str) -> Optional[int]:
+    """Bytes sent so far on the interface, from /proc/net/dev; None when it is not there."""
+    for row in (proc / "net" / "dev").read_text().splitlines()[2:]:
+        name, _, rest = row.partition(":")
+        if name.strip() == iface:
+            f = rest.split()
+            return int(f[8]) if len(f) > 8 else None
+    return None
+
+
+def bandwidth_limit(cfg: Dict[str, str]) -> Optional[float]:
+    try:
+        n = float(str(cfg.get("BANDWIDTH_MBPS") or "").strip())
+    except ValueError:
+        return None
+    return n if n > 0 else None
+
+
+def sample_bandwidth(cfg: Dict[str, str], state: Dict, now: datetime) -> Optional[float]:
+    """Outgoing Mbit/s since the last run (a minute ago), written into this minute's row; None for the first
+    run, after a gap of more than 5 minutes, or when the counter went back (a restart)."""
+    proc = Path(cfg["PROC_DIR"])
+    iface = cfg.get("NET_IFACE") or default_iface(proc)
+    if not iface:
+        raise LookupError("找不到默认网卡")
+    tx = read_tx_bytes(proc, iface)
+    if tx is None:
+        raise LookupError("/proc/net/dev 里没有 " + iface)
+    last = state.get("net_last") or {}
+    state["net_last"] = {"at": iso(now), "tx": tx, "iface": iface}
+    then = parse_time(last.get("at"))
+    if not then or last.get("iface") != iface or tx < last.get("tx", 0):
+        return None
+    seconds = (now - then).total_seconds()
+    if seconds <= 0 or seconds > 300:
+        return None
+    mbps = round((tx - last["tx"]) * 8 / seconds / 1e6, 2)
+    _minute(state, minute_key(now))["mbps"] = mbps
+    return mbps
+
+
 def nginx_capacity(conf: Path, cpus: int) -> Optional[Dict[str, int]]:
     """worker_processes x worker_connections from nginx.conf; None when it cannot be read."""
     try:
@@ -2119,6 +2177,11 @@ def update_load(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
         count_error_log(state, cfg, now)
     except Exception as exc:
         errors["error_log"] = f"{type(exc).__name__}: {exc}"[:200]
+    mbps = None
+    try:
+        mbps = sample_bandwidth(cfg, state, now)
+    except Exception as exc:
+        errors["bandwidth"] = f"{type(exc).__name__}: {exc}"[:200]
     minutes = state.get("load_minutes", {})
     oldest = minute_key(now - timedelta(minutes=LOAD_KEEP_MINUTES))
     for k in [k for k in minutes if k < oldest]:
@@ -2137,11 +2200,14 @@ def update_load(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
         conns = [r["conn"] for r in rows if "conn" in r]
         series.append({"at": iso(stop), "conn": max(conns) if conns else None,
                        "load": max((r["load1"] for r in rows if "load1" in r), default=None),
+                       "mbps": max((r["mbps"] for r in rows if "mbps" in r), default=None),
                        **{name: sum(r.get(name, 0) for r in rows) for name in ("requests", "s5xx", "s504", "s499", "not_enough")}})
     out = {"cpus": cpus, "load": load, "mem": mem, "connections": conn, "capacity": nginx_capacity(Path(cfg["NGINX_CONF"]), cpus),
            "last5": {name: total(timedelta(minutes=5), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough")},
            "last60": {name: total(timedelta(minutes=60), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough")},
-           "series": series}
+           "series": series,
+           "bandwidth": {"iface": (state.get("net_last") or {}).get("iface"), "mbps": mbps, "limit": bandwidth_limit(cfg),
+                         "peak60": max((v["mbps"] for k, v in minutes.items() if "mbps" in v and k > minute_key(now - timedelta(minutes=60))), default=None)}}
     if errors:
         out["errors"] = errors
     return out
@@ -2184,6 +2250,9 @@ def gz_alerts(load: Dict[str, Any]) -> List[Dict[str, Any]]:
         out.append({"kind": "gz_5xx", "value": load["last5"]["s5xx"], "window": 5})
     if load["load"][0] > 2 * load["cpus"]:
         out.append({"kind": "gz_load", "value": load["load"][0], "limit": load["cpus"]})
+    bw = load.get("bandwidth") or {}
+    if bw.get("limit") and bw.get("mbps") is not None and bw["mbps"] >= 0.9 * bw["limit"]:
+        out.append({"kind": "gz_bandwidth", "value": bw["mbps"], "limit": bw["limit"]})
     return out
 
 
@@ -2322,10 +2391,11 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
         add("codes", "验证码额度", "unknown", "查不到：" + errs.get("singapore", ""))
     else:
         hours = codes.get("hours") or []
-        limited = sum(sum((h.get("limited") or {}).values()) for h in hours[-1:])
+        limited = sum(n for h in hours[-1:] for k, n in (h.get("limited") or {}).items() if k != "mail_busy")
         resets = parse_time(codes.get("resets_at"))
         when = f"，北京时间 {resets.astimezone(BEIJING):%H:%M} 清零" if resets else ""
-        text = f"今天已发给 {codes['recipients']} 个邮箱，上限 {codes['limit']}{when}"
+        page = (codes.get("logto_page") or {}).get("n") or 0
+        text = f"今天已发给 {codes['recipients']} 个邮箱" + (f"（其中 Logto 登录页 {page} 个）" if page else "") + f"，上限 {codes['limit']}{when}"
         if codes.get("mailer", {}).get("suspect"):
             add("codes", "验证码额度", "bad", "验证码邮件疑似发不出去（接连几个邮箱都没发成）；" + text)
         elif codes["recipients"] >= codes["limit"]:
@@ -2342,9 +2412,13 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
         cap = (load.get("capacity") or {}).get("limit")
         share = load["connections"] / cap if cap else 0
         cpus = load["cpus"]
-        bad = load["last5"]["not_enough"] or share >= 0.9 or load["last5"]["s5xx"] > 30
-        warn = share >= 0.7 or load["load"][0] > 2 * cpus or load["last60"]["not_enough"] or load["last5"]["s5xx"] > 5
+        bw = load.get("bandwidth") or {}
+        bw_share = bw["mbps"] / bw["limit"] if bw.get("limit") and bw.get("mbps") is not None else 0
+        bad = load["last5"]["not_enough"] or share >= 0.9 or load["last5"]["s5xx"] > 30 or bw_share >= 0.9
+        warn = share >= 0.7 or load["load"][0] > 2 * cpus or load["last60"]["not_enough"] or load["last5"]["s5xx"] > 5 or bw_share >= 0.7
         text = f"广州：连接 {load['connections']}" + (f"/{cap}" if cap else "") + f"，负载 {load['load'][0]:g}（{cpus} 核）"
+        if bw.get("mbps") is not None:
+            text += f"，出网 {bw['mbps']:g} Mbit/s" + (f"/{bw['limit']:g}" if bw.get("limit") else "")
         if load["last60"]["not_enough"]:
             text += f"，近 1 小时「连接数不够」{load['last60']['not_enough']} 次"
         if load["last5"]["s5xx"]:
