@@ -71,3 +71,15 @@ def test_grant_notes_with_numbers_after_a_word_titles_in_quotes_and_a_second_gra
 
 def test_thanks_that_are_not_grants_are_left_out():
     assert r.parse_grants("*本文感谢牛霖琳以及2022年金融风险国际研讨会参会人提供的有益评论与建议。") == []
+
+
+def test_a_note_that_starts_with_the_authors_thanks_and_has_spaced_characters():
+    note = r.grant_note("电子信箱:a@b.cn。\n作 者 感 谢 国 家 自 然 科 学 基 金 青 年 项 目(72302224)、山东省自然科学基金青年项目\n\n(ZR2024QG094)的资助,感谢匿名评审专家的宝贵意见。" + "正文" * 400)
+    assert [(g["name"], g["code"]) for g in r.parse_grants(note)] == [("国家自然科学基金青年项目", "72302224"), ("山东省自然科学基金青年项目", "ZR2024QG094")]
+
+
+def test_crossref_grants_one_per_award_and_named_funders():
+    g = r.crossref_entry({"funder": [{"name": "National Natural Science Foundation of China", "award": ["72373001", "72373001", "72173002"]}, {"name": "Swiss National Science Foundation", "award": []}, {"name": " "}, {"name": "Community Foundation of Randolph County", "award": ["EFT 2022"]}]})
+    assert [(x["name"], x["code"], x.get("funder")) for x in g] == [
+        ("National Natural Science Foundation of China", "72373001", "nsfc"), ("National Natural Science Foundation of China", "72173002", "nsfc"), ("Swiss National Science Foundation", "", "snsf")]
+    assert g[0]["quote"] == "Crossref: National Natural Science Foundation of China (72373001)"

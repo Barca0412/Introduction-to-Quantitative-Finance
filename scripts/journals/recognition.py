@@ -77,16 +77,17 @@ def venue_of(name: str) -> Dict[str, str]:
 
 # ---- Chinese papers: the grant note ----
 NOTE = re.compile(r"(?:基金项目|基金资助)\s*[:：]\s*(.+?)(?=作者简介|收稿日期|通讯作者|通信作者|作者单位|\n\s*\n|$)", re.S)
-THANKS = re.compile(r"[*＊]?\s*本文(?:感谢|受到?|系|是|为|得到)(.{4,600}?)(?:的?(?:资助|支持|阶段性成果|研究成果|成果)[。.;；]|$)", re.S)
+THANKS = re.compile(r"[*＊]?\s*(?:本文|作者)(?:感谢|受到?|系|是|为|得到)(.{4,600}?)(?:的?(?:资助|支持|阶段性成果|研究成果|成果)[。.;；,，]|$)", re.S)
 CODE = re.compile(r"[（(]\s*(?:项目编号|项目批准号|批准号|编号|批准文号|No\.?)?\s*[:：]?\s*((?:[A-Za-z0-9&＆_\-—/ ]{4,30}(?:[、,，;；\s]|和|与|及)*)+)[）)]")
 GRANT_WORD = re.compile(r"基金|项目|计划|经费|资金|课题|专项|基地|工程|资助|人才")
 PROGRAM_ONLY = re.compile(r"^(?:资助)?(?:重大|重点|面上|青年|一般|专项|后期资助|优秀青年|杰出青年)(?:科学基金)?(?:资助)?项目$")
-SPLIT = re.compile(r"[；;]|(?<=[0-9A-Za-z)）])[,，](?=[\u4e00-\u9fff])|、(?=[^（()）]*(?:[（(]|$))|和(?=[\u4e00-\u9fff]{2,}(?:基金|项目|计划|经费|资金))|及(?=[\u4e00-\u9fff]{2,}(?:基金|项目|计划))")
+SPLIT = re.compile(r"[；;]|(?<=[0-9A-Za-z)）])[,，](?=[\u4e00-\u9fff])|、(?=[^（()）]*(?:[（(]|$))|和(?=[\u4e00-\u9fff]{2,}(?:基金|项目|计划|经费|资金))|(?:以及|及|与)(?=[\u4e00-\u9fff]{2,}?(?:基金|项目|计划|经费|资金))")
 
 
 def grant_note(text: str) -> Optional[str]:
     """The sentence of a Chinese paper's first pages that names its grants, as printed (lines joined)."""
     head = "\f".join(text.split("\f")[:3]) if "\f" in text else text[:12000]
+    head = re.sub(r"(?<=[\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])", "", head)  # "作 者 感 谢" as some PDFs set it
     for pattern in (NOTE, THANKS):
         m = pattern.search(head)
         if m and ("基金" in m.group(0) or "项目" in m.group(0) or "资助" in m.group(0)):
@@ -98,7 +99,7 @@ def grant_note(text: str) -> Optional[str]:
 
 def parse_grants(note: str) -> List[Dict[str, str]]:
     """One entry per grant number (or per funder named without a number) in a grant note."""
-    body = re.sub(r"^.*?(?:基金项目|基金资助)\s*[:：]\s*|^[*＊]?\s*本文(?:感谢|受到?|系|是|为|得到)", "", note)
+    body = re.sub(r"^.*?(?:基金项目|基金资助)\s*[:：]\s*|^[*＊]?\s*(?:本文|作者)(?:感谢|受到?|系|是|为|得到)", "", note)
     body = re.sub(r"(?:的?(?:资助|支持|阶段性成果|研究成果|成果))?[。.;；\s]*(?:感谢.*)?$", "", body)
     out: List[Dict[str, str]] = []
     for part in SPLIT.split(body):
@@ -209,6 +210,21 @@ def grants_entry(note: str, origin: str, by: str) -> Optional[Dict[str, Any]]:
     return {"funding": grants, "talks": [], "awards": [], "from": origin, "by": by}
 
 
+def crossref_entry(record: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Grants the publisher registered with Crossref ({"funder": [{"name", "award": [...]}]}): one per award number,
+    or one per funder without a number. The quote says where it comes from, since there is no sentence to quote."""
+    out = []
+    for f in record.get("funder") or []:
+        name = re.sub(r"\s+", " ", f.get("name") or "").strip()
+        if not name or re.search(r"Community Foundation", name, re.I):
+            continue  # US community foundations show up where the publisher's lookup matched the wrong funder
+        awards = [a.strip() for a in f.get("award") or [] if a and a.strip()] or [""]
+        for code in dict.fromkeys(awards):
+            out.append({"name": name, "code": code, **funder_of(name),
+                        "quote": f"Crossref: {name}" + (f" ({code})" if code else "")})
+    return out
+
+
 def passage(source: str, key: str, quote: str, reach: int = 1500) -> str:
     """The text around `key` in the paper, when it is within `reach` letters of the quoted sentence."""
     flat = re.sub(r"\s+", " ", source)
@@ -272,18 +288,36 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--import", dest="import_dir")
     ap.add_argument("--by", default="")
     ap.add_argument("--sheet")
+    ap.add_argument("--crossref", help="grants registered with Crossref: {id: {doi, funder: [...]}}; only for papers without funding")
     a = ap.parse_args(argv)
     store = load_store()
     papers = store["papers"]
     if a.pages:
         got = 0
         for pid, page in json.loads(Path(a.pages).read_text(encoding="utf-8")).items():
-            entry = grants_entry(page.get("fund") or "", "page", "rule") if page.get("fund") else None
+            fund = page.get("fund") or ""
+            entry = grants_entry(fund, "page", "rule") if fund else None
+            prizes = [x.strip() for x in re.split(r"[；;]", fund) if re.search(r"奖$", x.strip()) and "奖学金" not in x]
+            if prizes:  # a journal page now and then lists a prize with the grants: "第三届李占祥管理哲学青年论文奖"
+                entry = entry or {"funding": [], "talks": [], "awards": [], "from": "page", "by": "rule"}
+                entry["awards"] = [{"name": x, "quote": fund} for x in prizes]
             if entry:
                 papers[pid] = {**papers.get(pid, {}), **entry}
                 got += 1
         save_store(store)
         print(f"{got} papers with grants from the article pages", file=sys.stderr)
+    if a.crossref:
+        got = 0
+        for pid, record in json.loads(Path(a.crossref).read_text(encoding="utf-8")).items():
+            if (papers.get(pid) or {}).get("funding"):
+                continue  # what the paper prints wins
+            grants = crossref_entry(record)
+            if grants:
+                old = papers.get(pid) or {"talks": [], "awards": [], "from": "crossref", "by": "crossref"}
+                papers[pid] = {**old, "funding": grants, "funding_from": "crossref"}
+                got += 1
+        save_store(store)
+        print(f"{got} papers with grants registered with Crossref", file=sys.stderr)
     if a.texts:
         items = items_by_id(Path(a.items))
         found = texts(a.texts, items)
