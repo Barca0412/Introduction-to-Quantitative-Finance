@@ -5,7 +5,7 @@ pinyin, given name first ("Aimin Zeng"), as the pages of the authors do, and the
 their own English names ("School of Accounting, Zhejiang Gongshang University"). site_data.py writes
 both beside the Chinese ones on every run, so a new paper has them without a step by hand. A school
 that is not in orgs_en.yaml leaves the university alone, an unknown institution leaves the line
-empty, a name with a character pinyin.txt lacks stays in Chinese; missing() says what to add.
+empty, a name with a character neither pinyin.txt nor names_en.yaml (chars) has stays in Chinese; missing() says what to add.
 """
 
 from __future__ import annotations
@@ -40,7 +40,9 @@ def _tables() -> Dict[str, Dict[str, str]]:
     out = {key: {_brackets(re.sub(r"\s+", "", str(zh))): str(en) for zh, en in (raw.get(key) or {}).items()} for key in ("institutions", "units", "units_at", "whole")}
     known = {_brackets(zh): en[0] for zh, en in authors.load_institutions().items() if en}
     out["institutions"] = {**known, **out["institutions"]}
-    out["names"] = {str(zh): str(en) for zh, en in ((yaml.safe_load(NAMES_FILE.read_text(encoding="utf-8")) or {}).get("names") or {}).items()}
+    own = yaml.safe_load(NAMES_FILE.read_text(encoding="utf-8")) or {}
+    for key in ("names", "chars"):
+        out[key] = {str(zh): str(en) for zh, en in (own.get(key) or {}).items()}
     return out
 
 
@@ -54,6 +56,12 @@ def name_en(name: str) -> str:
     if known or not is_chinese(clean):
         return known or clean
     family, given = authors.pinyin_name(clean)
+    if not family and any(c in _tables()["chars"] for c in clean):   # 刘玚: a character pinyin.txt lacks
+        table = {**authors.pinyin_table(), **_tables()["chars"]}
+        parts = authors.split_name(clean)
+        if all(parts) and all(c in table for p in parts for c in p):
+            family = (authors.pinyin_name(parts[0] + "一")[0] or table[parts[0]]) if len(parts[0]) == 1 else "".join(table[c] for c in parts[0])
+            given = "".join(table[c] for c in parts[1])
     if family:
         return f"{given.capitalize()} {family.capitalize()}"
     # 简苏尔·居来提, 哈斯木其尔: not a family name and a given name; each part in the order printed.

@@ -7,12 +7,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
-import { orgLabel, orgZh } from '../../orgNames.mjs'
+import { orgZh } from '../../orgNames.mjs'
+import { orgIn } from './journalPaper.mjs'
 import './catalog.css'
 import LoginCut from '../auth/LoginCut.vue'
 import { afterElement, screensFromTop } from '../auth/cut.mjs'
 
-const { t, link, isZh } = useI18n()
+const { t, link, isZh, code } = useI18n()
 // 登录墙样稿（用户 12-27 定）：和会议论文一样，往下 1.5 屏要登录，切在一篇论文前面
 const root = ref(null)
 const sessionCut = () => screensFromTop(root.value, 1.5, '.cs-paper')
@@ -42,7 +43,11 @@ const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
 const original = (p) => (isZh.value && p.tz && p.tz !== p.t ? p.t : '')
 // 单位有中文名时写在单位后面，用逗号隔开，免得括号套括号（12-28）
 const person = (r) => (r[1] ? `${r[0]}（${r[1]}${orgZh(r[1]) ? `，${orgZh(r[1])}` : ''}）` : r[0])
-const personEn = (r) => (r[1] ? `${r[0]} (${r[1]})` : r[0])
+// 英文页：中文名单上的姓名、单位用英文（meeting.en，scripts/conferences/people.py）；没有英文写法的单位不写
+const personEn = (r) => {
+  const org = orgIn(r[1], meeting.value?.en, code.value)
+  return `${meeting.value?.en?.[r[0]] || r[0]}${org ? ` (${org})` : ''}`
+}
 const who = (r) => (isZh.value ? person(r) : personEn(r))
 const people = (rows) => rows.map(who).join(isZh.value ? '；' : '; ')
 const dayName = (d) => {

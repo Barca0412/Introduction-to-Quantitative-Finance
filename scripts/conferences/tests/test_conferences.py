@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from scripts.conferences import collect, describe, site_data
+from scripts.conferences import collect, describe, people, site_data
 from scripts.conferences.schools import display_zh, school
 
 LIST_OLD = ('<article class="session-item" id="2033"> <span class="association-name">American Finance Association</span></article>'
@@ -390,6 +390,54 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(dash["discussantsAll"], [["D", 1, "Yale University", ""]])
         # A program with author names only counts the presenter's school.
         self.assertEqual(dash["byYear"]["2026"]["top"], [["Nankai University", "南开大学", 1, True]])
+
+    def test_people_in_english(self):
+        def paper(i, names, **more):
+            return {"id": i, "src": "x", "year": 2026, "date": "2026-01-05", "title": i, "url": "u" + i, "session": "S", "session_id": "9",
+                    "authors": [{"name": n, "org": ""} for n in names], "keep": True, **more}
+        items = [paper("a", ["熊熊", "刘扬"], presenter={"name": "熊熊", "org": "天津大学"}, chair=[{"name": "谢明华", "org": "国立政治大学"}]),
+                 paper("b", ["Xiong Xiong", "Yang Liu"]), paper("c", ["刘玚", "熊熊", "冯绪", "张维", "李明"], discussants=[{"name": "吴有昌", "org": "俄勒冈大学"}])]
+        conf = {"id": "x", "name": "X", "name_en": "X", "home": "h", "in_china": True}
+        rows = {it["t"]: it for it in site_data.build_list({"items": items}, [conf])["items"]}
+        self.assertEqual((rows["c"]["a"], rows["c"]["ae"]), ("刘玚, 熊熊, 冯绪, 张维 等", ["Yang Liu", "Xiong Xiong", "Xu Feng", "Wei Zhang"]))
+        self.assertNotIn("ae", rows["b"])
+        en = site_data.build_sessions({"items": items}, [conf])["meetings"]["x-2026"]["en"]
+        self.assertEqual((en["谢明华"], en["国立政治大学"], en["天津大学"]), ("Ming-Hua Hsieh", "National Chengchi University", "Tianjin University"))
+        dash = site_data.build_dashboard({"items": items}, conf, [])
+        # One person printed both ways is one row in English; two people spelled alike stay two.
+        self.assertEqual(dash["authorsEn"][0][:2], ["Xiong Xiong", 3])
+        self.assertEqual([r[1] for r in dash["authorsEn"] if r[0] == "Yang Liu"], [1, 1, 1])
+        self.assertEqual(dash["authorsAll"][0][:2], ["熊熊", 2])
+
+
+class People(unittest.TestCase):
+    def test_names_run_together(self):
+        it = {"authors": [{"name": "李怡宗", "org": ""}, {"name": "刘", "org": ""}, {"name": "力", "org": ""}, {"name": "任小龙朱欢", "org": ""},
+                          {"name": "张云淼南京大学工程管理学院", "org": ""}, {"name": "颖越 程", "org": "CUFE"}],
+              "presenter": {"name": "李守伟/王靖源 东南大学", "org": ""}}
+        got = people.tidy(it)
+        self.assertEqual([p["name"] for p in got["authors"]], ["李怡宗", "刘力", "任小龙", "朱欢", "张云淼", "程颖越"])
+        self.assertEqual([p["org"] for p in got["authors"]][-2:], ["南京大学工程管理学院", "CUFE"])
+        self.assertEqual(got["presenter"], {"name": "李守伟、王靖源", "org": "东南大学"})
+        self.assertEqual(it["authors"][1]["name"], "刘")
+
+    def test_names_in_english(self):
+        for zh, en in [("许年行", "Nianhang Xu"), ("刘玚", "Yang Liu"), ("Yang Song（宋阳）", "Yang Song"), ("李守伟、王靖源", "Shouwei Li, Jingyuan Wang"),
+                       ("董澍奇", "Shuh-Chyi Doong"), ("欧阳红兵", "Hongbing Ouyang"), ("Wei Xiong", "Wei Xiong")]:
+            self.assertEqual(people.name_en(zh), en)
+
+    def test_what_to_check_is_listed(self):
+        got = people.missing([{"authors": [{"name": "王小明李小红", "org": "某某从未见过的机构"}, {"name": "阿卜杜凯尤木·赛麦提", "org": ""}], "presenter": {"name": "张三 南京大学", "org": ""}}])
+        self.assertEqual(got, {"names": ["王小明李小红", "张三 南京大学"], "orgs": ["某某从未见过的机构"]})
+
+    def test_the_table_leaves_no_chinese(self):
+        for zh in people._tables()["names"]:
+            self.assertFalse(people.is_chinese(people.name_en(zh)))
+        for entries in people._tables()["printed"].values():
+            for entry in entries:
+                name, _, org = (x.strip() for x in entry.partition("|"))
+                self.assertTrue(people.name_en(name) and not people.is_chinese(people.name_en(name)))
+                self.assertFalse(org and not people.english([], [org]))
 
 
 if __name__ == "__main__":

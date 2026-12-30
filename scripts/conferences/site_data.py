@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from . import collect
+from . import collect, people
 from .schools import display_zh, school
 
 SITE_FILE = collect.DATA_DIR / "site.json"
@@ -64,6 +64,19 @@ def authors_line(item: Dict[str, Any]) -> str:
     return ", ".join(names[:4]) + (" 等" if len(names) > 4 else "")
 
 
+def _authors(item: Dict[str, Any]) -> Dict[str, Any]:
+    """The author line `a` and, when it has Chinese names, `ae`: the same names for the English pages
+    (as data/journals/site.json has them, so journalPaper.mjs authorLine reads both)."""
+    en = people.authors_en([a["name"] for a in item.get("authors") or []][:4])
+    return {"a": authors_line(item), **({"ae": en} if en else {})}
+
+
+def _english(value: Any) -> Dict[str, str]:
+    """{Chinese name or institution: its English} for the names in lists of [name, institution]."""
+    rows = list(value)
+    return people.english([r[0] for r in rows], [r[1] for r in rows])
+
+
 def keywords_of(item: Dict[str, Any]) -> List[str]:
     text = f"{item.get('title', '')} {item.get('title_zh', '')}"
     return [k for k, rx in _KW if rx.search(text)]
@@ -74,7 +87,7 @@ _SHARED: set = set()  # links that are a whole program (中国金融学年会's 
 
 def _brief(it: Dict[str, Any]) -> Dict[str, Any]:
     return {"t": it["title"], "tz": it.get("title_zh", ""), **({} if it["url"] in _SHARED else {"u": it["url"]}),
-            "a": authors_line(it), **({"ai": 1} if it.get("ai") else {})}
+            **_authors(it), **({"ai": 1} if it.get("ai") else {})}
 
 
 def build_list(store: Dict[str, Any], confs: List[Dict[str, Any]], everything: bool = False) -> Dict[str, Any]:
@@ -82,7 +95,7 @@ def build_list(store: Dict[str, Any], confs: List[Dict[str, Any]], everything: b
     shown = [it for it in store["items"] if it["src"] in ids and (it.get("keep") is True or everything)]
     shown.sort(key=lambda it: (it["date"], it["id"]), reverse=True)
     items = [{"d": it["date"], "s": it["src"], "y": it["year"], "t": it["title"], "tz": it.get("title_zh", ""),
-              "u": it["url"], "a": authors_line(it), "z": it.get("zh", ""), "e": it.get("en", ""),
+              "u": it["url"], **_authors(it), "z": it.get("zh", ""), "e": it.get("en", ""),
               "se": it.get("session", ""), "si": it.get("session_id", ""), **({"ai": 1} if it.get("ai") else {})} for it in shown]
     sources = []
     for c in confs:
@@ -130,6 +143,27 @@ def _themes(mine: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         rows = sorted(t.pop("rows"), key=lambda it: (not it.get("ai"), not it.get("title_zh"), it["title"]))
         out.append({**t, "p": [_brief(it) for it in rows[:3]]})
     return out
+
+
+def _top_people(counts: Dict[str, Any]) -> List[tuple]:
+    total = lambda c: sum(c.values()) if isinstance(c, dict) else c
+    return sorted(((n, total(c)) for n, c in counts.items()), key=lambda x: (-x[1], x[0]))[:TOP_AUTHORS]
+
+
+def _people_en(counts: Dict[str, Any], schools: Dict[str, str]) -> List[List[Any]]:
+    """The same ranking for the English pages. Programs print one person in Chinese one year and in Latin
+    letters the next (熊熊, Xiong Xiong): in English the two are one row. When several Chinese names are
+    spelled alike (刘扬, 刘玚), each keeps its row and the Latin one stays apart."""
+    alike: Dict[str, List[str]] = defaultdict(list)
+    for n in counts:
+        if people.is_chinese(n):
+            alike[people.name_en(n)].append(n)
+    total: Counter = Counter()
+    for n, c in counts.items():
+        same = alike.get(n, [])
+        total[same[0] if len(same) == 1 else n] += sum(c.values()) if isinstance(c, dict) else c
+    rows = sorted(((people.name_en(n) or n, c, n) for n, c in total.items()), key=lambda x: (-x[1], x[0]))[:TOP_AUTHORS]
+    return [[en, c, schools.get(n) or schools.get(en, ""), ""] for en, c, n in rows]
 
 
 def build_dashboard(store: Dict[str, Any], conf: Dict[str, Any], domain_list: List[Dict[str, str]]) -> Dict[str, Any]:
@@ -209,17 +243,31 @@ def build_dashboard(store: Dict[str, Any], conf: Dict[str, Any], domain_list: Li
     def series(counter: Counter) -> List[int]:
         return [counter.get(y, 0) for y in years]
     top_all = sorted(all_schools.items(), key=lambda x: (-sum(x[1].values()), x[0]))
-    return {"conf": conf["id"], "name": conf["name"], "name_en": conf["name_en"], "years": years,
+    # In English, where the programs print Chinese: the schools the board names, and the two lists of people.
+    in_english: Dict[str, Any] = {}
+    if any(people.is_chinese(n) for n in [*authors, *discussants]):
+        in_english = {"authorsEn": _people_en(authors, author_school), "discussantsEn": _people_en(discussants, discussant_school)}
+    placed = [n for n, _ in top_all[:TOP_SCHOOLS]] + [n for n, _ in top_all if (n in china_names) != abroad][:15] \
+        + [g["s"] for b in by_year.values() for g in b["side"]] + [r[0] for b in by_year.values() for r in b["top"]] \
+        + [r[2] for rows in in_english.values() for r in rows]
+    en = people.english([], placed)
+    if en:
+        in_english["en"] = en
+    return {"conf": conf["id"], "name": conf["name"], "name_en": conf["name_en"], "years": years, **in_english,
             "sideKind": "abroad" if abroad else "china",
             "titlesOnly": bool(conf.get("titles_only")), "presenterOrgs": bool(conf.get("presenter_orgs")),
             "keywords": {k: v for k, v in kw.items()}, "areas": {d: v for d, v in areas.items() if any(v)},
             "topAll": [[n, display_zh(n), sum(c.values()), n in china_names, series(c)] for n, c in top_all[:TOP_SCHOOLS]],
             "sideAll": [[n, display_zh(n), sum(c.values()), series(c)] for n, c in top_all if (n in china_names) != abroad][:15],
-            "authorsAll": [[n, sum(c.values()), author_school.get(n, ""), display_zh(author_school.get(n, ""))]
-                           for n, c in sorted(authors.items(), key=lambda x: (-sum(x[1].values()), x[0]))[:TOP_AUTHORS]],
+            "authorsAll": [[n, c, author_school.get(n, ""), display_zh(author_school.get(n, ""))]
+                           for n, c in _top_people(authors)],
             "discussantsAll": [[n, c, discussant_school.get(n, ""), display_zh(discussant_school.get(n, ""))]
-                               for n, c in sorted(discussants.items(), key=lambda x: (-x[1], x[0]))[:TOP_AUTHORS]],
+                               for n, c in _top_people(discussants)],
             "byYear": by_year}
+
+
+def _session_people(s: Dict[str, Any]) -> List[List[str]]:
+    return [*s["ch"], *s["ds"], *(r for p in s["p"] for r in [*p["a"], *p.get("ds", []), *([p["pr"]] if p.get("pr") else [])])]
 
 
 def _minutes(time: str) -> int:
@@ -268,8 +316,9 @@ def build_sessions(store: Dict[str, Any], confs: List[Dict[str, Any]]) -> Dict[s
                            "z": it.get("zh", ""), **({"ai": 1} if it.get("ai") else {})} for it in rows],
                 })
             sessions.sort(key=lambda s: (s["d"], _minutes(s["tm"]), int(s["id"]) if str(s["id"]).isdigit() else 0, s["n"]))
+            en = _english(r for s in sessions for r in _session_people(s))
             meetings[f"{conf['id']}-{y}"] = {"conf": conf["id"], "name": conf["name"], "name_en": conf["name_en"], "year": y,
-                                            "shared": sorted(books), "sessions": sessions}
+                                            "shared": sorted(books), "sessions": sessions, **({"en": en} if en else {})}
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "meetings": meetings}
 
 
@@ -287,6 +336,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     from .describe import domains
     confs, store = collect.load_sources(), collect.load_store()
+    store = {**store, "items": [people.tidy(it) for it in store["items"]]}
+    lacking = people.missing(store["items"])
+    if lacking["names"] or lacking["orgs"]:
+        print(f"::warning::conferences: names to check {lacking['names'][:30]} (people.yaml), institutions without English {lacking['orgs'][:30]} (journals/orgs_en.yaml)")
     data = build_list(store, confs, args.all)
     SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
