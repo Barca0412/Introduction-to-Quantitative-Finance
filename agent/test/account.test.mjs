@@ -45,7 +45,8 @@ async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.par
   const config = accountConfig({ ...ENV, ...env })
   const key = await sessionKey('')
   const events = []
-  const server = http.createServer(createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), ...(signupWait && { signupWait }), ...(wishes && { wishes }) }))
+  const app = createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), ...(signupWait && { signupWait }), ...(wishes && { wishes }) })
+  const server = http.createServer(app)
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
   const base = 'http://127.0.0.1:' + server.address().port + '/account/api'
@@ -57,7 +58,7 @@ async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.par
     return { status: r.status, headers: r.headers, set, body: r.status === 204 ? null : await r.json() }
   }
   const signIn = async email => { await call('/code', { email }); return call('/verify', { email, code: users.mailed.get(email) }) }
-  return { call, signIn, users, key, config, events, clock, jar: () => jar, forget: () => { jar = '' } }
+  return { call, signIn, users, key, config, events, clock, app, jar: () => jar, forget: () => { jar = '' } }
 }
 
 test('a known account signs in with the code and stays signed in', async t => {
@@ -143,8 +144,8 @@ test('wrong, expired and malformed codes are told apart; nine tries in a quarter
   assert.ok(Number(stopped.headers.get('retry-after')) > 0)
 })
 
-test('codes are rationed: one a minute and five an hour for an address, twenty an hour from a network, a ceiling for the day', async t => {
-  const { call, users, clock } = await start(t, { env: { FPR_ACCOUNT_MAILS_PER_DAY: '24' } })
+test('codes are rationed: one a minute and five an hour for an address, a number an hour from a network, a ceiling for the day', async t => {
+  const { call, users, clock } = await start(t, { env: { FPR_ACCOUNT_MAILS_PER_DAY: '20', FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR: '20' } })
   assert.equal((await call('/code', { email: 'a@example.com' })).status, 200)
   const soon = await call('/code', { email: 'a@example.com' })
   assert.equal(soon.status, 429)
@@ -155,8 +156,9 @@ test('codes are rationed: one a minute and five an hour for an address, twenty a
   for (let i = 0; i < 15; i++) assert.equal((await call('/code', { email: 'b' + i + '@example.com' })).status, 200)
   assert.equal((await call('/code', { email: 'c@example.com' })).status, 429)    // the 21st from this network
   for (let i = 0; i < 4; i++) assert.equal((await call('/code', { email: 'd' + i + '@example.com' }, { ip: '198.51.100.' + i })).status, 200)
-  const full = await call('/code', { email: 'e@example.com' }, { ip: '198.51.100.99' })   // the 25th today
-  assert.deepEqual([full.status, full.body.error], [503, 'unavailable'])
+  const full = await call('/code', { email: 'e@example.com' }, { ip: '198.51.100.99' })   // the 21st address today
+  assert.deepEqual([full.status, full.body.error], [429, 'mail_full'])
+  assert.ok(Date.parse(full.body.resets_at) > clock.now)
   assert.equal(users.mailed.size, 20)
   users.limited = true
   clock.now += 25 * 3600_000
@@ -315,6 +317,7 @@ test('the login-service adapter sends what the management API expects and reads 
     'POST /oidc/token': () => Response.json({ access_token: 'tok', expires_in: 3600 }),
     'POST /api/verification-codes': body => body.email === 'refused@example.com'
       ? Response.json({ code: 'connector.general', data: { message: "Can't send mail - all recipients were rejected: 501 Bad address syntax" } }, { status: 400 })
+      : body.email === 'full@example.com' ? Response.json({ code: 'connector.general', data: { message: '550 5.4.6 Daily user sending quota exceeded' } }, { status: 400 })
       : body.email === 'odd@example.com' ? Response.json({ code: 'connector.general', data: { message: 'SMTP connection timed out' } }, { status: 400 })
         : new Response(null, { status: 204 }),
     'POST /api/verification-codes/verify': body => body.verificationCode === '123456' ? new Response(null, { status: 204 })
@@ -341,6 +344,8 @@ test('the login-service adapter sends what the management API expects and reads 
   assert.equal(await users.sendCode('reader@example.com'), 'sent')
   // the mail server would not take the address: the reader is told so, not that the service is down (12-30)
   await assert.rejects(users.sendCode('refused@example.com'), (e) => e.status === 400 && e.error === 'email_rejected')
+  // the mailbox saying it has sent too much is not the reader's address, although it reads "550 ... user" (12-30)
+  await assert.rejects(users.sendCode('full@example.com'), (e) => e.status === 429 && e.error === 'mail_full')
   // any other refusal stays a fault of ours, kept in the log
   await assert.rejects(users.sendCode('odd@example.com'), (e) => !e.status && /HTTP 400 .*timed out/.test(e.message))
   assert.equal(await users.checkCode('reader@example.com', '123456'), 'ok')
@@ -893,4 +898,123 @@ test('without admin addresses the reader summary says it is not set up', async t
   const r = await call('/admin/readers')
   assert.equal(r.status, 403)
   assert.equal(r.body.error, 'no_admins')
+})
+
+test('a room of readers on one network may all ask for codes: 300 an hour from one address and 150 different addresses a day by default', async t => {
+  const { call, events, config } = await start(t)
+  assert.deepEqual([config.codesPerAddressHour, config.requestsPerMinute, config.mailsPerDay], [300, 600, 150])
+  for (let i = 0; i < 150; i++) assert.equal((await call('/code', { email: 'r' + i + '@uni.edu' })).status, 200, 'reader ' + i)
+  const full = await call('/code', { email: 'late@uni.edu' })
+  assert.deepEqual([full.status, full.body.error], [429, 'mail_full'])
+  assert.ok(events.some(e => e.event === 'code' && e.outcome === 'limited' && e.reason === 'day_full' && e.domain === 'uni.edu' && !JSON.stringify(e).includes('late@')))
+})
+
+test('the address limit and the call limit can be set; each refusal is logged with why', async t => {
+  const { call, events, clock } = await start(t, { env: { FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR: '3', FPR_ACCOUNT_REQUESTS_PER_MINUTE: '6', FPR_ACCOUNT_MAILS_PER_DAY: '1000' } })
+  for (let i = 0; i < 3; i++) assert.equal((await call('/code', { email: 'n' + i + '@uni.edu' })).status, 200)
+  const room = await call('/code', { email: 'n9@uni.edu' })
+  assert.deepEqual([room.status, room.body.error], [429, 'too_many'])
+  assert.equal((await call('/code', { email: 'n0@uni.edu' }, { ip: '198.51.100.7' })).status, 429)   // the same address within the minute
+  for (let i = 0; i < 2; i++) await call('/count', null, { ip: '198.51.100.8' })
+  clock.now += 61_000
+  for (let i = 0; i < 6; i++) assert.equal((await call('/me', null, { ip: '198.51.100.9' })).status, 200)
+  assert.equal((await call('/me', null, { ip: '198.51.100.9' })).status, 429)
+  assert.equal((await call('/me', null, { ip: '198.51.100.9' })).status, 429)
+  const why = events.filter(e => e.outcome === 'limited' || e.event === 'limited').map(e => e.reason)
+  assert.deepEqual(why, ['address_hour', 'email_minute', 'requests_minute'], 'a flood of calls is logged once')
+})
+
+test('the day is the mailbox\'s day (from 0:00 UTC), an address mailed twice counts once, and a restart keeps the count', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'iqf-stats-'))
+  const clock = { now: Date.parse('2027-01-10T15:00:00Z') }
+  const env = { FPR_ACCOUNT_STATE_DIR: dir, FPR_ACCOUNT_MAILS_PER_DAY: '2' }
+  const first = await start(t, { env, clock })
+  assert.equal((await first.call('/code', { email: 'x@uni.edu' })).status, 200)
+  assert.equal((await first.call('/code', { email: 'y@uni.edu' })).status, 200)
+  clock.now += 61_000
+  assert.equal((await first.call('/code', { email: 'x@uni.edu' })).status, 200, 'a second code to the same address is no new recipient')
+  assert.equal((await first.call('/code', { email: 'z@uni.edu' })).body.error, 'mail_full')
+  await first.app.flush()
+  const saved = readFileSync(join(dir, 'signup-stats.json'), 'utf8')
+  assert.ok(!saved.includes('uni.edu'), 'addresses are kept only as hashes')
+  const again = await start(t, { env, clock })
+  assert.equal((await again.call('/code', { email: 'z@uni.edu' })).body.error, 'mail_full', 'the restart did not start the day again')
+  clock.now = Date.parse('2027-01-11T00:00:01Z')   // 8:00 Beijing time
+  assert.equal((await again.call('/code', { email: 'z@uni.edu' })).status, 200)
+})
+
+test('several different addresses refused in a row is the mail service: the page says so and the group is told once', async t => {
+  const said = []
+  const { call, users, clock, events } = await start(t, { notify: async text => { said.push(text) } })
+  const real = users.sendCode.bind(users)
+  users.sendCode = async () => { throw new AccountError(400, 'email_rejected') }
+  for (let i = 0; i < 4; i++) assert.equal((await call('/code', { email: 'p' + i + '@uni.edu' })).body.error, 'email_rejected')
+  const down = await call('/code', { email: 'p4@uni.edu' })
+  assert.deepEqual([down.status, down.body.error], [503, 'mail_down'])
+  assert.equal((await call('/code', { email: 'p5@uni.edu' })).body.error, 'mail_down')
+  assert.equal(said.filter(s => s.includes('疑似发不出去')).length, 1, 'told once an hour')
+  assert.ok(events.some(e => e.outcome === 'rejected' && e.mailer === 'suspect'))
+  // a delivery ends the suspicion; refusals spread over more than ten minutes are the readers' addresses
+  users.sendCode = real
+  assert.equal((await call('/code', { email: 'ok@uni.edu' })).status, 200)
+  users.sendCode = async () => { throw new AccountError(400, 'email_rejected') }
+  for (let i = 0; i < 6; i++) { clock.now += 3 * 60_000; assert.equal((await call('/code', { email: 'q' + i + '@uni.edu' })).body.error, 'email_rejected') }
+  // the mailbox saying it is full: the day's message at once
+  users.sendCode = async () => { throw new AccountError(429, 'mail_full', { mailbox: true }) }
+  clock.now += 3600_000
+  assert.equal((await call('/code', { email: 'w@uni.edu' })).body.error, 'mail_full')
+  assert.ok(said.some(s => s.includes('已到发信额度')))
+})
+
+test('the group is told when the day is eight tenths used and when it is full, and when many are refused in an hour', async t => {
+  const said = []
+  const { call } = await start(t, { env: { FPR_ACCOUNT_MAILS_PER_DAY: '5', FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR: '1000' }, notify: async text => { said.push(text) } })
+  for (let i = 0; i < 3; i++) await call('/code', { email: 'a' + i + '@uni.edu' })
+  assert.equal(said.length, 0)
+  await call('/code', { email: 'a3@uni.edu' })
+  assert.equal(said.length, 1)
+  assert.match(said[0], /4 个邮箱.*上限 5 的八成/)
+  await call('/code', { email: 'a4@uni.edu' })
+  assert.match(said[1], /已发满 5 个邮箱/)
+  for (let i = 0; i < 60; i++) await call('/code', { email: 'b' + i + '@uni.edu' })
+  assert.equal(said.filter(s => /被限额挡住/.test(s)).length, 1)
+})
+
+test('the dashboard reads the sign-in numbers and this server\'s load with its key', async t => {
+  const KEY = 'k'.repeat(40)
+  const { call, users } = await start(t, { env: { FPR_ACCOUNT_DASHBOARD_KEY: KEY } })
+  await call('/code', { email: 'a@uni.edu' })
+  await call('/verify', { email: 'a@uni.edu', code: users.mailed.get('a@uni.edu') })
+  await call('/signup', { ticket: (await call('/verify', { email: 'a@uni.edu', code: users.mailed.get('a@uni.edu') })).body.signup, accept: true })
+  await call('/code', { email: 'a@uni.edu' })   // refused: within the minute
+  assert.equal((await call('/admin/stats', null, { cookie: '' })).status, 401)
+  assert.equal((await call('/admin/stats', null, { headers: { 'x-dashboard-key': 'x'.repeat(40) } })).status, 403)
+  const r = await call('/admin/stats', null, { headers: { 'x-dashboard-key': KEY } })
+  assert.equal(r.status, 200)
+  assert.equal(r.body.mail.recipients, 1)
+  assert.equal(r.body.mail.limit, 150)
+  assert.equal(r.body.mail.hours.length, 48)
+  const now = r.body.mail.hours.at(-1)
+  assert.deepEqual([now.sent, now.verified, now.signup, now.limited.email_minute], [1, 2, 1, 1])
+  assert.equal(r.body.limits.per_address_hour, 300)
+  assert.equal(r.body.server.load.length, 3)
+  assert.ok(r.body.server.cpus >= 1 && r.body.server.mem_total > r.body.server.mem_free)
+  assert.ok(!JSON.stringify(r.body).includes('a@uni.edu'))
+})
+
+test('the dashboard\'s server passes on its own alerts: only its kinds, worded here, once an hour', async t => {
+  const KEY = 'k'.repeat(40), said = []
+  const { call, signIn, users } = await start(t, { env: { FPR_ACCOUNT_DASHBOARD_KEY: KEY, FPR_ACCOUNT_ADMINS: 'boss@uni.edu' }, notify: async text => { said.push(text) } })
+  const post = (body, headers = { 'x-dashboard-key': KEY }) => call('/admin/alert', body, { headers })
+  const r = await post({ kind: 'gz_connections', value: 1200, limit: 1536 })
+  assert.deepEqual([r.status, r.body.sent], [200, true])
+  assert.match(said[0], /连接数 1200.*1536 的 78%/)
+  assert.equal((await post({ kind: 'gz_connections', value: 1300, limit: 1536 })).body.sent, false)
+  for (const body of [{ kind: 'quota_full', value: 1 }, { kind: 'constructor', value: 1 }, { kind: 'gz_unknown', value: 1 }, { kind: 'gz_5xx', value: 'many' }])
+    assert.equal((await post(body)).status, 400, JSON.stringify(body))
+  assert.equal((await post({ kind: 'gz_5xx', value: 3 }, { 'x-dashboard-key': 'x'.repeat(40) })).status, 403)
+  users.add('boss@uni.edu')
+  await signIn('boss@uni.edu')
+  assert.equal((await post({ kind: 'gz_5xx', value: 3 }, {})).status, 403, 'only the dashboard\'s server, not a signed-in admin')
+  assert.equal(said.length, 1)
 })
