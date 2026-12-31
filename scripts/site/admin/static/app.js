@@ -1176,6 +1176,15 @@ function trailCell(id) {
   return h('details', { class: 'trail' }, h('summary', { text: `${num(tr.pageviews)} 页，${num(tr.days)} 天` }),
     h('ul', {}, ...tr.pages.map((p) => h('li', {}, h('span', { class: 'note', text: bj(p.t, true) + '　' }), p.title || p.path))))
 }
+// Today's downloads and reads of the sell-side reports and reproduction code (12-31, agent/file-quota.mjs):
+// from the MCP service on the dashboard's server. A tag when the account reached a daily most.
+function filesCell(id) {
+  const all = (LIVE.data || {}).files_today || {}
+  const e = all.accounts ? all.accounts[id] : null
+  if (!e) return null
+  const cap = e.downloads >= (all.download_per_day ?? 30) ? '下载到上限' : e.reads >= (all.read_per_day ?? 100) ? '阅读到上限' : ''
+  return h('span', {}, `${num(e.downloads)} / ${num(e.reads)}`, cap ? h('span', { class: 'tag pending', text: cap }) : null)
+}
 function readersLive() {
   const out = [h('h2', { text: '每位读者的回答和需求' })]
   if (LIVE.state !== 'done') { loadReaders(); out.push(h('p', { class: 'empty', text: '正在向账号服务要数据…' })); return out }
@@ -1219,6 +1228,7 @@ function readersLive() {
       { t: '补充', f: (r) => r.note },
       { t: '最近登录', nw: true, f: (r) => (r.last_sign_in_at ? ago(r.last_sign_in_at) : null) },
       { t: '看过的页面', f: (r) => trailCell(r.id) },
+      { t: '今天下载 / 阅读', nw: true, f: (r) => filesCell(r.id) },
     ], rows, { empty: '没有符合的读者' }))
   }
   draw()

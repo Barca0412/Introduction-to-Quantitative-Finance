@@ -556,6 +556,16 @@ class AccountTest(unittest.TestCase):
         self.assertEqual((status, location), (303, "https://site.test/library/read?f=" + urllib.request.quote("论文", safe="") + "/A%26B.pdf"))
         self.assertEqual(FlowTest.get(self, "/api/subscribe/files-login")[1], "https://site.test/library/")
 
+    def test_files_login_passes_on_why_a_file_was_not_handed_out_today(self):
+        report = "/files/" + urllib.request.quote("资料") + "/A.pdf?download=1&pay=1"
+        status, location = FlowTest.get(self, "/api/subscribe/files-login?limit=confirm&u=" + report)
+        self.assertEqual((status, location), (303, "https://site.test/library/read?f=" + urllib.request.quote("资料", safe="") + "/A.pdf&limit=confirm"))
+        code = "/files/" + "/".join(urllib.request.quote(x) for x in ["资料", "研报复现代码", "因子", "动量", "a.py"])
+        self.assertTrue(FlowTest.get(self, "/api/subscribe/files-login?limit=read_cap&u=" + code)[1].endswith("&limit=read_cap"))
+        # Only the known reasons; anything else is part of the address and ignored.
+        self.assertEqual(FlowTest.get(self, "/api/subscribe/files-login?limit=<x>&u=/files/a.pdf")[1], "https://site.test/library/")
+        self.assertEqual(FlowTest.get(self, "/api/subscribe/files-login?u=/x")[1], "https://site.test/library/")
+
     def test_changes_without_a_row_store_nothing_and_other_sites_are_refused(self):
         self.assertEqual(self.call({"topics": ["d:trading"]})[1]["weekly"], "none")
         self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM subscribers").fetchone()[0], 0)

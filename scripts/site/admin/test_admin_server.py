@@ -141,6 +141,8 @@ class Server(unittest.TestCase):
             status = 200
 
             def __init__(self, req):
+                if req.full_url == a.DEFAULTS["FILES_QUOTA_URL"]:
+                    raise OSError("connection refused")  # an MCP service without the counts: the page goes on without them
                 sent["key"] = req.get_header("X-dashboard-key")
                 sent["url"] = req.full_url
 
@@ -162,6 +164,37 @@ class Server(unittest.TestCase):
         self.assertEqual(r.getheader("Cache-Control"), "no-store")
         # nothing about readers is written next to the snapshot
         self.assertEqual(sorted(p.name for p in Path(self.dir.name).iterdir()), ["dashboard.key", "snapshot.json"])
+
+    def test_readers_get_todays_downloads_and_reads_from_the_mcp_service(self):
+        token = self.login()[0].getheader("Set-Cookie").split(";")[0]
+        key = Path(self.dir.name, "dashboard.key")
+        key.write_text("k" * 40)
+        self.cfg["DASHBOARD_KEY_FILE"] = str(key)
+        today = {"day": "2026-12-31", "download_per_day": 30, "read_per_day": 100, "accounts": {"u1": {"downloads": 30, "reads": 4}}}
+        asked = []
+
+        class Answer:
+            status = 200
+
+            def __init__(self, req):
+                asked.append((req.full_url, req.get_header("X-dashboard-key")))
+                self.body = today if req.full_url == a.DEFAULTS["FILES_QUOTA_URL"] else {"accounts": 1, "readers": [{"id": "u1"}]}
+
+            def read(self, n=-1):
+                return json.dumps(self.body).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        with mock.patch.object(a.urllib.request, "urlopen", lambda req, timeout: Answer(req)):
+            r, body = self.req("GET", "/admin/api/readers", headers={"Cookie": token})
+        self.assertEqual(r.status, 200)
+        self.assertEqual(json.loads(body)["files_today"], today)
+        # the key goes to the account service only, never to the local service
+        self.assertEqual(asked, [(a.DEFAULTS["ACCOUNT_READERS_URL"], "k" * 40), (a.DEFAULTS["FILES_QUOTA_URL"], None)])
 
     def test_readers_when_the_account_service_refuses_or_is_down(self):
         token = self.login()[0].getheader("Set-Cookie").split(";")[0]

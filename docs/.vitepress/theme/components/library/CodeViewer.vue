@@ -17,12 +17,17 @@ import './code.css'
 import { accountMode, openLogin, signedIn } from '../../auth.js'
 import LoginCover from '../auth/LoginCover.vue'
 import CommentsDrawer from '../auth/CommentsDrawer.vue'
+import FileDownload from './FileDownload.vue'
+import { askQuota, dropLimit, limitOf } from './fileQuota.mjs'
 
 const { t, link, isZh } = useI18n()
 const dir = ref('')
 const entry = computed(() => codeIndex.find((c) => c.dir === dir.value) || null)
 const file = ref('')
-const state = ref('idle') // idle | loading | ready | error | big
+const state = ref('idle') // idle | loading | ready | error | big | readcap
+// Sent back here by the server (?limit=…, file-quota.mjs); readCap: today's most of different reports opened.
+const limit = ref('')
+const readCap = ref(0)
 const view = shallowRef(null)
 const cut = computed(() => view.value?.cut)
 const lockForm = ref(null)
@@ -214,12 +219,20 @@ async function open(p, { push = true } = {}) {
   } catch (error) {
     if (request.signal.aborted) return
     source = null
+    // Not handed out because today's reading is at its most: say so.
+    if (signedIn.value) {
+      const quota = await askQuota(fileUrl(p))
+      if (request.signal.aborted) return
+      if (quota?.file?.read === 'read_cap') { readCap.value = quota.read_per_day; state.value = 'readcap'; return }
+    }
     console.error('Code page:', error)
     state.value = 'error'
   }
 }
 
 onMounted(() => {
+  limit.value = limitOf(location.search)
+  dropLimit()
   const q = new URLSearchParams(location.search)
   const d = (q.get('d') || '').replace(/\/$/, '')
   if (!lib.hosting) {
@@ -267,11 +280,12 @@ onMounted(() => {
               <span class="cv-acts">
                 <CommentsDrawer button-class="cv-comments" />
                 <button v-if="!signedIn" type="button" class="cv-dl" @click="promptDownload">{{ t('auth.downloadLocked') }}</button>
-                <a v-else class="cv-dl" :href="fileUrl(file)" :download="file.split('/').pop()">{{ t('resources.rdDownload') }}</a>
+                <FileDownload v-else :url="fileUrl(file)" :name="file.split('/').pop()" btn-class="cv-dl" :reason="limit" />
               </span>
             </header>
             <p v-if="state === 'loading'" class="cv-msg">{{ t('resources.rdLoading') }}</p>
             <p v-else-if="state === 'error'" class="cv-msg">{{ t('resources.cvError') }}</p>
+            <p v-else-if="state === 'readcap'" class="cv-msg"><span v-for="(s, i) in t('resources.fqReadCap', { n: readCap }).split(/(?<=。)|(?<=\.)\s+/)" :key="i" class="fq-line">{{ s }}</span> <a :href="link('/contact')">{{ t('resources.fqContact') }}</a></p>
             <p v-else-if="state === 'big'" class="cv-msg">{{ t('resources.cvBig') }}</p>
             <template v-else-if="state === 'ready'">
               <img v-if="kind === 'image'" class="cv-image" :src="fileUrl(file)" :alt="file" />

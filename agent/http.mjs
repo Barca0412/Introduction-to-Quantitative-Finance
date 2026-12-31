@@ -6,6 +6,8 @@
 //   GET  /api/v1/openapi.json  OpenAPI 3.1 description
 //   GET|POST /api/v1/<tool>    one tool; arguments as query string or JSON body
 //   GET  /healthz
+//   GET  /api/v1/files/quota[?f=<file address>]   the signed-in reader's downloads and reads of today (file-quota.mjs)
+//   GET  /files-quota/today    every account's counts of today, for the admin dashboard (asked on the server; nginx does not forward it)
 //   GET  /.well-known/oauth-protected-resource[/mcp]   where to sign in (when sign-in is on)
 //
 // Sign-in (auth.mjs) is off unless the administrator turns it on: optional keeps the
@@ -20,6 +22,7 @@ import { z } from 'zod'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createServer, message, VERSION, INSTRUCTIONS } from './mcp.mjs'
 import { createPoints, pointsConfig, costOf, COSTS, PointsError } from './points.mjs'
+import { createFileQuota, quotaConfig } from './file-quota.mjs'
 import { pointsFor } from './queries.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
 import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from './usage.mjs'
@@ -185,7 +188,7 @@ export function whoOf(req) {
 }
 
 /** The request handler. `usage` is a createUsageLog(); `allowedHosts` limits the Host header; `auth` is a createAuth(). */
-export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }), points = null } = {}) {
+export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }), points = null, files = null } = {}) {
   // Whatever goes wrong while reading the data is the service's fault (503), not the caller's (400).
   const ours = read => async (...args) => { try { return await read(...args) } catch (error) { error.unavailable = true; throw error } }
   const get = Object.assign(ours(source), { extra: ours(source.extra), names: ours(source.names) })
@@ -314,13 +317,33 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       // Asked by the web server before it hands out a file that needs a sign-in (nginx auth_request,
       // Caddy forward_auth): is the reader's website session good? 204 with the account in two
       // headers, or 401. Only the session cookie counts here, never an AI client's token.
+      // With X-Original-URI (the file asked for) the day's downloads and reads are counted too
+      // (file-quota.mjs): 403 with the reason in X-Files-Limit when this one is not to be had.
+      // nginx's auth_request treats any other answer as an error and hands the file out, so a
+      // fault here lets the reader through rather than locking everybody out.
       if (url.pathname === '/check') {
         const reader = await auth.session(req)
-        res.writeHead(reader ? 204 : 401, { 'Cache-Control': 'no-store', ...(reader && { 'X-Account-Id': reader.account, ...(reader.email && { 'X-Account-Email': reader.email }) }) })
+        const original = req.headers['x-original-uri']
+        let refused = null
+        if (reader && files && original) {
+          try { const answer = await files.decide(reader.account, String(original)); if (!answer.ok) refused = answer.reason } catch (error) { console.error('file quota: ' + (error?.stack || error)) }
+        }
+        res.writeHead(!reader ? 401 : refused ? 403 : 204, { 'Cache-Control': 'no-store', ...(reader && { 'X-Account-Id': reader.account, ...(reader.email && { 'X-Account-Email': reader.email }) }), ...(refused && { 'X-Files-Limit': refused }) })
         return res.end()
+      }
+      if (url.pathname === '/files-quota/today') {
+        if (!files) throw new HttpError(404, 'Not counted here')
+        return send(res, 200, await files.today())
       }
       if (hosts && !hosts.has(String(req.headers.host || '').toLowerCase())) throw new HttpError(421, 'This host name is not served here')
       if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end() }
+      // The site asks before a download button is pressed: free, or how many points, or why not.
+      if (url.pathname === '/api/v1/files/quota' || url.pathname === '/api/v1/files/quota/') {
+        if (!files) throw new HttpError(404, 'Downloads are not counted here')
+        const reader = await auth.session(req)
+        if (!reader) throw new HttpError(401, 'Sign in on the website first')
+        return send(res, 200, await files.view(reader.account, url.searchParams.get('f') || ''))
+      }
       if (url.pathname === '/.well-known/oauth-protected-resource' || url.pathname.startsWith('/.well-known/oauth-protected-resource/')) {
         if (auth.mode === 'off') throw new HttpError(404, 'Sign-in is not turned on here')
         return send(res, 200, protectedResource(auth.config, url.pathname), { 'Cache-Control': 'public, max-age=3600' })
@@ -374,7 +397,10 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
   const auth = createAuth(config)
   // Points go with sign-in: without accounts there is nobody to charge.
   const points = config.mode !== 'off' ? createPoints({ stateDir: config.stateDir, ...pointsConfig(process.env) }) : null
-  const server = http.createServer(createApp(get, { usage, allowedHosts, auth, points }))
+  // The day's downloads and reads of the guarded files. Kept in the state directory, or beside the
+  // usage log when sign-in is off (the site's sign-in still works then: /check reads its cookie).
+  const files = createFileQuota({ stateDir: config.stateDir || (logDir ? resolve(logDir) : ''), config: quotaConfig(process.env), points })
+  const server = http.createServer(createApp(get, { usage, allowedHosts, auth, points, files }))
   server.requestTimeout = 30_000
   server.headersTimeout = 15_000
   await new Promise((ok, fail) => server.once('error', fail).listen(Number(port), host, ok))
@@ -383,7 +409,7 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
   // still starts and picks the snapshot up when the site publishes one.
   get.names().then(names => Promise.all(names.map(name => get(name))))
     .catch(error => console.error('no data yet: ' + error.message))
-  const stop = () => { server.close(() => Promise.all([usage.flush(), auth.flush(), points?.flush()]).finally(() => process.exit(0))); server.closeIdleConnections?.() }
+  const stop = () => { server.close(() => Promise.all([usage.flush(), auth.flush(), points?.flush(), files.flush()]).finally(() => process.exit(0))); server.closeIdleConnections?.() }
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)
   return { listening: true, server, usage }
