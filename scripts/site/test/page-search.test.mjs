@@ -59,3 +59,43 @@ test('marking: the words and their other spellings, English only at word starts'
   assert.deepEqual(markParts('text', []), [{ text: 'text', hit: false }])
   assert.equal(markParts('ＡＩ　金融', markWords('ai')).map((p) => p.text).join(''), 'ＡＩ　金融')
 })
+
+const textSearch = pageSearch((r) => r.t)
+const has = (q, text) => textSearch.matcher(q)({ t: text })
+
+test('short English words are whole words: AI is not in chain, LOB not in global, RL not in world', () => {
+  assert.equal(has('AI', 'Supply chain finance, as said'), false)
+  assert.equal(has('AI', 'Generative AI in finance'), true)
+  assert.equal(has('AI', 'AIs that trade'), true)
+  assert.equal(has('LOB', 'Global markets'), false)
+  assert.equal(has('LOB', 'LOB data'), true)
+  assert.equal(has('RL', 'A world model'), false)
+  assert.equal(has('人工智能', 'Generative AI agents'), true)
+})
+
+test('plurals, -ies and hyphens', () => {
+  assert.equal(has('LLMs', 'Large language models for finance'), true)
+  assert.equal(has('LLM', 'Are LLMs good traders?'), true)
+  assert.equal(has('volatilities', 'Volatility forecasting'), true)
+  assert.equal(has('volatility', 'Implied volatilities'), true)
+  assert.equal(has('order-book', 'Limit order book dynamics'), true)
+  assert.equal(has('order book', 'A limit-order-book model'), true)
+  assert.equal(has('LOB', 'A limit-order-book model'), true)
+})
+
+test('small English words are left out; new glossary words work', () => {
+  assert.equal(has('pricing of options', 'Option pricing with neural networks'), true)
+  assert.equal(has('the', 'the market'), true)
+  assert.equal(has('ESG', 'Environmental, social and governance disclosure'), true)
+  assert.equal(has('量化投资', 'Quantitative investment with deep learning'), true)
+  assert.equal(has('文本 情绪', 'Textual sentiment and returns'), true)
+  assert.equal(has('IPO', 'Damir Filipovic on bonds'), false)
+})
+
+test('marking follows the same rules', () => {
+  const hits = (q, t) => markParts(t, markWords(q)).filter((p) => p.hit).map((p) => p.text)
+  assert.deepEqual(hits('AI', 'Supply-chain AI agents said'), ['AI'])
+  assert.deepEqual(hits('LLMs', 'LLM traders and LLMs'), ['LLM', 'LLMs'])
+  assert.deepEqual(hits('order-book', 'A Limit-Order-Book model'), ['Limit-Order-Book'])
+  assert.deepEqual(hits('volatility', 'Implied Volatilities'), ['Volatilities'])
+})

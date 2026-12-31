@@ -3,10 +3,11 @@
 //   - every word of the query must be there, in any order and not next to each other;
 //   - Chinese runs are cut into the known words they are made of (大模型因子挖掘 → 大模型, 因子挖掘);
 //   - a word also counts in its other language (因子挖掘 finds "alpha mining");
+//   - English words match as words: "ai" is not in "chain"; plurals and hyphens are allowed (LLMs, order-book);
 //   - case and full-width letters do not matter.
 // No partial fallback: a record that lacks a word is not shown.
 // Keep this module free of framework and Node imports.
-import { compile, fold, glossary } from './components/agent/research.mjs'
+import { compile, fold, glossary, wordRegExp } from './components/agent/research.mjs'
 
 const join = (value) => (Array.isArray(value) ? value.flat(Infinity) : [value]).filter(Boolean).join(' ')
 
@@ -58,7 +59,6 @@ export function pageSearch(textOf, titleOf = null) {
 // ---------------------------------------------------------------- marking the words in a title
 
 const ASCII = /^[\x00-\x7f]+$/
-const isWordChar = (ch) => /[a-z0-9]/.test(ch || '')
 
 /**
  * The spellings to mark for a query: its words and their other spellings, whole. A phrase the reader
@@ -76,8 +76,8 @@ export function markWords(q) {
 }
 
 /**
- * Cut a text into parts: [{ text, hit }]. English words match at a word start (and short ones,
- * three letters or fewer, at a word end too), so "rl" is not marked inside "world".
+ * Cut a text into parts: [{ text, hit }]. English words are found as the search finds them
+ * (wordRegExp): "rl" is not marked inside "world", "order book" is marked in "order-book".
  */
 export function markParts(value, words) {
   const text = String(value ?? '')
@@ -95,12 +95,13 @@ export function markParts(value, words) {
   from.push(text.length)
   const marked = new Array(low.length).fill(false)
   for (const word of words) {
-    const ascii = ASCII.test(word)
-    for (let at = low.indexOf(word); at >= 0; at = low.indexOf(word, at + 1)) {
-      const end = at + word.length
-      if (ascii && isWordChar(word[0]) && isWordChar(low[at - 1])) continue
-      if (ascii && word.length <= 3 && isWordChar(word.at(-1)) && isWordChar(low[end])) continue
-      for (let k = at; k < end; k++) marked[k] = true
+    if (!ASCII.test(word)) {
+      for (let at = low.indexOf(word); at >= 0; at = low.indexOf(word, at + 1)) marked.fill(true, at, at + word.length)
+      continue
+    }
+    for (const m of low.matchAll(wordRegExp(word, 'g'))) {
+      const at = m.index + m[1].length
+      marked.fill(true, at, at + m[2].length)
     }
   }
   const parts = []
