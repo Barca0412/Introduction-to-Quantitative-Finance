@@ -80,6 +80,20 @@ a股|a-share|a share|china a|chinese stock
 融资约束|financing constraint|financing constraints|financial constraint|financial constraints
 信息不对称|information asymmetry|asymmetric information
 有限注意|limited attention
+交易|trading
+风控|风险控制|risk control|risk management
+银行|bank|banking
+股票|stock|equity|equities
+信贷|贷款|credit|loan|lending
+资产定价|asset pricing
+文本分析|文本挖掘|textual analysis|text analysis|text mining
+预测|forecast|forecasting|prediction
+公司金融|公司财务|corporate finance
+投资者|investor|investors
+基金|mutual fund|fund manager|fund flow|fund flows
+监管|regulation|regulatory
+数字金融|金融科技|digital finance|fintech
+气候|气候风险|climate|climate risk
 `
 export const fold = value => String(value || '').normalize('NFKC').toLowerCase()
 const CJK = /[㐀-鿿]/

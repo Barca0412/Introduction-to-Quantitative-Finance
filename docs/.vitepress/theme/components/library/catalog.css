@@ -63,6 +63,7 @@
 .content-view .rc-status { margin-block-start: 14px; color: var(--muted); font-size: var(--step-small); }
 .content-view .rc-status button { margin-inline-start: 10px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .content-view .rc-empty { margin-block-start: 48px; color: var(--muted); }
+.content-view .rc-empty .rc-looser { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 一组：标题、份数、GitHub 目录 */
 .content-view .rc-group { margin-block-start: 44px; }

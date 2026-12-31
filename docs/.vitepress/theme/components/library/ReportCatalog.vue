@@ -13,6 +13,8 @@
 //                                               with two guides under the list; was /resources/
 // Left: filters. Right: search, the list. The full list is rendered at build time (grouped,
 // with the old #anchors), so search engines and readers without scripts see it all.
+import SearchMark from '../SearchMark.vue'
+import { pageSearch } from '../../pageSearch.mjs'
 import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 import { data as lib } from '../../library.data.js'
@@ -182,17 +184,22 @@ const codeOnly = ref(false)
 const view = ref('series')
 const query = ref('')
 
-const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
-const haystack = (it) => (isLinks ? `${it.n} ${it.ne} ${it.x} ${it.xe}` : `${it.t} ${it.b} ${it.sr || ''} ${groups[it.g].name}`)
+// Every word, in either language (pageSearch.mjs); records whose title has them first.
+const search = pageSearch((it) => (isLinks ? [it.n, it.ne, it.x, it.xe] : [it.t, it.b, it.sr, groups[it.g].name]),
+  (it) => (isLinks ? [it.n, it.ne] : it.t))
 const shown = computed(() => {
-  const q = norm(query.value)
-  return items.filter((it) =>
+  const has = search.matcher(query.value)
+  return search.titleFirst(items.filter((it) =>
     (series.value < 0 || it.g === series.value) &&
     (!broker.value || it.b === broker.value) &&
     (!codeOnly.value || it.c.length) &&
-    (!q || norm(haystack(it)).includes(q)))
+    has(it)), query.value)
 })
 const filtered = computed(() => series.value >= 0 || broker.value || codeOnly.value || query.value.trim())
+// Nothing found only because of the filters: how many the words alone find.
+const narrowed = computed(() => series.value >= 0 || broker.value || codeOnly.value)
+const looser = computed(() => (!shown.value.length && narrowed.value && query.value.trim() ? items.filter(search.matcher(query.value)).length : 0))
+function dropFilters() { series.value = -1; broker.value = ''; codeOnly.value = false }
 
 // "By series": the folders in order. "By date" (reports only): newest first, grouped by year.
 // The broker collection, read from each PDF (report_series.json): one block per broker and series,
@@ -375,7 +382,8 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
             <button v-if="filtered" type="button" @click="clear">{{ t('resources.rcClear') }}</button>
           </p>
 
-          <p v-if="!shown.length" class="rc-empty">{{ T('None') }}</p>
+          <p v-if="!shown.length && looser" class="rc-empty">{{ t('resources.searchLooser', { n: looser }) }} <button type="button" class="rc-looser" @click="dropFilters">{{ t('resources.searchLooserShow') }}</button></p>
+          <p v-else-if="!shown.length" class="rc-empty">{{ T('None') }}</p>
 
           <section v-for="s in sections" :key="s.key" :id="s.id" class="rc-group">
             <header class="rc-group-head">
@@ -398,7 +406,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
                 <ol class="rc-list">
                   <li v-for="it in x.rows" :key="it.p" class="rc-row">
                     <span class="rc-date num">{{ it.d || '—' }}</span>
-                    <div class="rc-body"><a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a></div>
+                    <div class="rc-body"><a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)"><SearchMark :text="it.t" :q="query" /></a></div>
                     <span class="rc-acts">
                       <a v-for="c in it.c" :key="c" class="rc-code" :href="codeHref(c)"><span class="rc-dot" aria-hidden="true"></span>{{ t('resources.libReproCode') }}</a>
                       <a class="rc-pdf" v-bind="open(it)" :aria-label="`PDF: ${it.t}`">PDF</a>
@@ -411,7 +419,7 @@ watch([series, broker, codeOnly, view, query, mode, confMode, sub], () => {
               <li v-for="it in s.rows" :key="it.p" class="rc-row" :class="{ 'rc-row-nodate': !isReports }">
                 <span v-if="isReports" class="rc-date num">{{ it.d || '—' }}</span>
                 <div class="rc-body">
-                  <a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)">{{ it.t }}</a>
+                  <a class="rc-title" v-bind="open(it)" :lang="zhLang(it.t)"><SearchMark :text="it.t" :q="query" /></a>
                   <span class="rc-meta">
                     <span v-if="it.b" lang="zh">{{ it.b }}</span>
                     <span v-if="it.sr" lang="zh">{{ it.sr }}</span>

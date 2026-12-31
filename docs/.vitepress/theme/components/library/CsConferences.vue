@@ -5,6 +5,8 @@
 // conference, year, track and the AI mark live in the address (?kind=cs&venue=&year=&track=&ai=&q=).
 // A title opens the paper's page on this site when it has one (`radar`, or `p` written by
 // gen_library.mjs), else the source.
+import SearchMark from '../SearchMark.vue'
+import { pageSearch } from '../../pageSearch.mjs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
@@ -51,14 +53,18 @@ const pickVenue = (id) => gate(() => { venue.value = venue.value === id ? '' : i
 // 「ACL（计算语言学协会年会）」；英文页用半角括号
 const fullName = (id) => { const f = t('resources.ccVenueFull', { id }); return f ? (isZh.value ? `（${f}）` : ` (${f})`) : '' }
 
-const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
+// Every word, in either language (pageSearch.mjs): title, authors, the conference and the year (KDD 2025).
+const search = pageSearch((r) => [r.t, r.a, venueName(r.venue), t('resources.ccVenueFull', { id: r.venue }), String(r.year)], (r) => r.t)
+const passesFilters = (r) => (!venue.value || r.venue === venue.value) && (!year.value || r.year === year.value) &&
+  (!track.value || r.track === track.value) && (!ai.value || r.ai === ai.value)
 const shown = computed(() => {
-  const q = norm(query.value)
-  return rows.value.filter((r) =>
-    (!venue.value || r.venue === venue.value) && (!year.value || r.year === year.value) &&
-    (!track.value || r.track === track.value) && (!ai.value || r.ai === ai.value) &&
-    (!q || norm(`${r.t} ${r.a.join(' ')}`).includes(q)))
+  const has = search.matcher(query.value)
+  return rows.value.filter((r) => passesFilters(r) && has(r))
 })
+// Nothing found only because of the filters: how many the words alone find.
+const narrowed = computed(() => venue.value || year.value || track.value || ai.value)
+const looser = computed(() => (!shown.value.length && narrowed.value && query.value.trim() ? rows.value.filter(search.matcher(query.value)).length : 0))
+function dropFilters() { venue.value = ''; year.value = 0; track.value = ''; ai.value = '' }
 const filtered = computed(() => venue.value || year.value || track.value || ai.value || query.value.trim())
 // 先按会议（篇数多的在前），再按年份（新的在前）分组（用户 12-28 定）。
 const order = computed(() => new Map(venues.value.map(([id], i) => [id, i])))
@@ -79,7 +85,8 @@ const byYear = (list) => {
     if (out.at(-1)?.year !== r.year) out.push({ year: r.year, rows: [] })
     out.at(-1).rows.push(r)
   }
-  return out
+  // Within a year, papers whose title has the words first.
+  return query.value.trim() ? out.map((y) => ({ ...y, rows: search.titleFirst(y.rows, query.value) })) : out
 }
 const more = ref({})
 const authors = (a) => (a.length > 4 ? `${a.slice(0, 4).join(', ')}${isZh.value ? ' 等' : ' et al.'}` : a.join(', '))
@@ -164,7 +171,8 @@ watch([venue, year, track, ai, query], () => {
         {{ t('resources.ccShowing', { n: shown.length, total: rows.length }) }}
         <button v-if="filtered" type="button" @click="clear">{{ t('resources.rcClear') }}</button>
       </p>
-      <p v-if="!shown.length" class="rc-empty">{{ t('resources.ccNone') }}</p>
+      <p v-if="!shown.length && looser" class="rc-empty">{{ t('resources.searchLooser', { n: looser }) }} <button type="button" class="rc-looser" @click="dropFilters">{{ t('resources.searchLooserShow') }}</button></p>
+      <p v-else-if="!shown.length" class="rc-empty">{{ t('resources.ccNone') }}</p>
 
       <section v-for="s in sections" :key="s.venue" class="rc-group">
         <header class="rc-group-head"><h2><span lang="en">{{ venueName(s.venue) }}</span><span class="cc-full">{{ fullName(s.venue) }}</span></h2><span class="rc-group-n num">{{ s.rows.length }}</span></header>
@@ -177,8 +185,8 @@ watch([venue, year, track, ai, query], () => {
                 <span :class="{ 'ol-ai': r.ai === 'yes' }">{{ t(`resources.ccAi_${r.ai}`) }}</span>
                 <span v-if="r.track !== 'main'">{{ t(`resources.ccTrack_${r.track}`) }}</span>
               </div>
-              <a v-if="pageHref(r)" class="rc-title" :href="pageHref(r)" lang="en">{{ r.t }}</a>
-              <a v-else class="rc-title" :href="r.u" target="_blank" rel="noopener" lang="en">{{ r.t }}</a>
+              <a v-if="pageHref(r)" class="rc-title" :href="pageHref(r)" lang="en"><SearchMark :text="r.t" :q="query" /></a>
+              <a v-else class="rc-title" :href="r.u" target="_blank" rel="noopener" lang="en"><SearchMark :text="r.t" :q="query" /></a>
               <p class="rc-meta"><span lang="en">{{ authors(r.a) }}</span><span v-if="r.checked">{{ t('resources.ccChecked', { d: r.checked }) }}</span></p>
             </div>
             <span class="rc-acts">

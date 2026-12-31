@@ -68,6 +68,9 @@ export const UI = {
   search: ['按名称、机构或关键词搜索', 'Name, organization or keyword'],
   clear: ['清空筛选', 'Clear filters'],
   none: ['没有符合条件的条目。', 'Nothing matches these filters.'],
+  // A search that finds nothing only because of the filters.
+  looser: ['去掉筛选后有 {n} 条。', '{n} without the filters.'],
+  looserShow: ['去掉筛选', 'Remove filters'],
   byTask: ['按业务看', 'By business'],
   byTaskLead: ['每类业务下有哪些应用、由哪些机构在做。', 'Applications and organizations in each line of business.'],
   apps: ['项应用', 'applications'],
