@@ -524,6 +524,9 @@ export default {
     rcCodeOnly: '只看有复现代码',
     rcShowing: ({ n, total }) => (Number(n) === Number(total) ? `共 ${total} 份` : `显示 ${n} 份，共 ${total} 份`),
     rcClear: '清除筛选',
+    // A search that finds nothing only because of the filters (pageSearch.mjs, the list pages).
+    searchLooser: ({ n }) => `去掉筛选后有 ${n} 条。`,
+    searchLooserShow: '去掉筛选',
     rcNone: '没有符合条件的研报。换个关键词，或者清除筛选。',
     rcNoDate: '文件名没写日期',
     rcOtherSeries: '其他',
@@ -1039,6 +1042,8 @@ export default {
     rcCodeOnly: 'With code only',
     rcShowing: ({ n, total }) => (Number(n) === Number(total) ? `${total} reports` : `${n} of ${total} reports`),
     rcClear: 'Clear filters',
+    searchLooser: ({ n }) => `${n} ${Number(n) === 1 ? 'match' : 'matches'} without the filters.`,
+    searchLooserShow: 'Remove filters',
     rcNone: 'No reports match. Try another word, or clear the filters.',
     rcNoDate: 'No date in the file name',
     rcOtherSeries: 'other reports',

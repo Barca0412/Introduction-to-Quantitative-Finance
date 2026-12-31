@@ -20,6 +20,8 @@ import { trackLoadError } from '../../analytics.js'
 import { orgLabel } from '../../orgNames.mjs'
 import ScholarWorks from './ScholarWorks.vue'
 import ScholarPapers from './ScholarPapers.vue'
+import SearchMark from '../SearchMark.vue'
+import { pageSearch } from '../../pageSearch.mjs'
 
 const props = defineProps({ kind: { type: String, default: 'finance' }, topic: { type: String, default: '' } })
 const emit = defineEmits(['update:topic'])
@@ -83,14 +85,19 @@ const tagsOf = (p) => {
 }
 const share = (p) => (p.n ? Math.round((100 * (isCs.value ? p.nx : p.nf)) / p.n) : 0)
 
-const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
+// Every word (pageSearch.mjs): the name in both languages, the institution in English and in Chinese (清华 finds Tsinghua).
+const search = pageSearch((p) => [p.name, p.zh, p.org, orgLabel(p.org, true)], (p) => [p.name, p.zh])
+const orgSearch = pageSearch((o) => [o.name, orgLabel(o.name, true), o.people.map((p) => [p.name, p.zh])], (o) => [o.name, orgLabel(o.name, true)])
+const passesFilters = (p) => (!prog.value || p.programs.includes(prog.value)) && (!org.value || p.org === org.value) &&
+  (!props.topic || (p.xt || []).includes(props.topic))
 const shown = computed(() => {
-  const q = norm(query.value)
-  return people.value.filter((p) =>
-    (!prog.value || p.programs.includes(prog.value)) && (!org.value || p.org === org.value) &&
-    (!props.topic || (p.xt || []).includes(props.topic)) &&
-    (!q || norm(`${p.name} ${p.zh} ${p.org}`).includes(q)))
+  const has = search.matcher(query.value)
+  return search.titleFirst(people.value.filter((p) => passesFilters(p) && has(p)), query.value)
 })
+// Nothing found only because of the filters: how many the words alone find.
+const narrowed = computed(() => prog.value || org.value || props.topic)
+const looser = computed(() => (!shown.value.length && narrowed.value && query.value.trim() ? people.value.filter(search.matcher(query.value)).length : 0))
+function dropFilters() { prog.value = ''; org.value = ''; emit('update:topic', '') }
 const filtered = computed(() => prog.value || org.value || props.topic || query.value.trim())
 // 按论文: the scholars the programme, institution and topic filters leave (the search is the list's own).
 const allowed = computed(() => (prog.value || org.value || props.topic
@@ -112,10 +119,7 @@ const orgs = computed(() => {
 })
 // A short list needs no filters beside it.
 const showRail = computed(() => view.value === 'paper' || programmes.value.length > 0 || orgs.value.length > 5)
-const orgRows = computed(() => {
-  const q = norm(query.value)
-  return orgs.value.filter((o) => !q || norm(o.name).includes(q) || o.people.some((p) => norm(p.name).includes(q)))
-})
+const orgRows = computed(() => orgSearch.titleFirst(orgs.value.filter(orgSearch.matcher(query.value)), query.value))
 
 // The opened scholar and the papers fetched so far. Finance (or AI × finance) papers first, then newest.
 const active = ref('')
@@ -263,7 +267,7 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
         <p class="rc-status" aria-live="polite">{{ t('resources.slOrgShowing', { n: orgRows.length }) }}</p>
         <ul class="sd-grid">
           <li v-for="(o, i) in orgRows" :inert="i >= previewCount || undefined" :key="o.name" class="sd-card sd-org">
-            <button type="button" class="sd-org-name" @click="showOrg(o.name)">{{ orgLabel(o.name, isZh) }}</button>
+            <button type="button" class="sd-org-name" @click="showOrg(o.name)"><SearchMark :text="orgLabel(o.name, isZh)" :q="query" /></button>
             <p class="sd-org-n">{{ t('resources.slOrgCount', { p: o.people.length }) }}</p>
             <p class="sd-chips">
               <button v-for="p in o.people.slice(0, 8)" :key="p.id" type="button" lang="en" @click="openFromOrg(o, p)">{{ p.name }}</button>
@@ -278,12 +282,13 @@ watch([prog, org, view, query, active, range, paperScope, () => props.kind, () =
           {{ t(isCs ? 'resources.slShowingCs' : 'resources.slShowing', { n: shown.length, total: people.length }) }}
           <button v-if="filtered" type="button" @click="clear">{{ t('resources.rcClear') }}</button>
         </p>
-        <p v-if="!shown.length" class="rc-empty">{{ t('resources.slNone') }}</p>
+        <p v-if="!shown.length && looser" class="rc-empty">{{ t('resources.searchLooser', { n: looser }) }} <button type="button" class="rc-looser" @click="dropFilters">{{ t('resources.searchLooserShow') }}</button></p>
+        <p v-else-if="!shown.length" class="rc-empty">{{ t('resources.slNone') }}</p>
         <ul class="sd-grid">
             <li v-for="(p, i) in visible" :inert="i >= previewCount || undefined" :key="p.id" class="sd-card" :class="{ 'is-active': active === p.id }">
               <button type="button" class="sd-open" :aria-expanded="active === p.id" aria-controls="sd-drawer" @click="openPerson(p, $event.currentTarget)">
-                <span class="sd-name"><span lang="en">{{ p.name }}</span><span v-if="p.zh" class="sd-zh">{{ p.zh }}</span></span>
-                <span class="sd-org-line">{{ orgLabel(p.org, isZh) }}</span>
+                <span class="sd-name"><span lang="en"><SearchMark :text="p.name" :q="query" /></span><span v-if="p.zh" class="sd-zh"><SearchMark :text="p.zh" :q="query" /></span></span>
+                <span class="sd-org-line"><SearchMark :text="orgLabel(p.org, isZh)" :q="query" /></span>
                 <span class="sd-tags">
                   <span v-for="x in tagsOf(p).shown" :key="x">{{ x }}</span>
                   <span v-if="tagsOf(p).more" class="sd-more-n">{{ t('resources.slMorePrograms', { n: tagsOf(p).more }) }}</span>

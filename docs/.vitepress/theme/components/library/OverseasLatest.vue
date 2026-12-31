@@ -12,6 +12,8 @@
 // its title opens that paper in a panel on the right (JournalPaperDrawer.vue) instead of leaving
 // for the journal, and the address carries #paper=<slug>. Rows without `p` (data written before
 // papers had pages, and the other two kinds) keep the link to the original.
+import SearchMark from '../SearchMark.vue'
+import { pageSearch } from '../../pageSearch.mjs'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
@@ -45,7 +47,6 @@ const aiOnly = ref(false)
 // Conference papers: filter by meeting year too.
 const yearList = conferences ? [...new Set(items.map((it) => it.y))].sort((a, b) => b - a) : []
 const year = ref(0)
-const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
 // Scholar tags: key on each paper -> the word in the address.
 const tagData = journals && !conferences ? props.research.tags : null
 // Who funded a paper and where it was presented (rk, read from what the paper prints: scripts/journals/recognition.py).
@@ -69,13 +70,19 @@ const tagWords = (it) => (tagData && it.f ? `${FACETS.filter(({ key }) => key !=
 const gateReason = journals ? 'journalFilter' : conferences ? 'conferences' : 'overseas'
 const gate = (action) => requireLogin(gateReason, action)
 function pick(key, id) { gate(() => { picked[key] = picked[key] === id ? '' : id }) }
+// Every word, in either language (pageSearch.mjs): titles, authors, summaries, the source, the session, the tags.
+const search = pageSearch((it) => [it.t, it.tz, it.te, it.a, it.ae, it.z, it.e, sname(it.s), it.se, it.see, tagWords(it)],
+  (it) => [it.t, it.tz, it.te])
+const passesFilters = (it) => (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) && (!year.value || it.y === year.value) &&
+  FACETS.every(({ key }) => !picked[key] || (it[key] || []).includes(picked[key]))
 const shown = computed(() => {
-  const q = norm(query.value)
-  return items.filter((it) =>
-    (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) && (!year.value || it.y === year.value) &&
-    FACETS.every(({ key }) => !picked[key] || (it[key] || []).includes(picked[key])) &&
-    (!q || norm(`${it.t} ${it.tz || ''} ${it.te || ''} ${it.a || ''} ${(it.ae || []).join(' ')} ${it.z} ${it.e} ${sname(it.s)} ${tagWords(it)}`).includes(q)))
+  const has = search.matcher(query.value)
+  return items.filter((it) => passesFilters(it) && has(it))
 })
+// Nothing found only because of the filters: how many the words alone find.
+const narrowed = computed(() => inst.value || kind.value || aiOnly.value || year.value || FACETS.some(({ key }) => picked[key]))
+const looser = computed(() => (!shown.value.length && narrowed.value && query.value.trim() ? items.filter(search.matcher(query.value)).length : 0))
+function dropFilters() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; for (const { key } of FACETS) picked[key] = '' }
 const months = computed(() => {
   const by = new Map()
   for (const it of shown.value) {
@@ -83,7 +90,8 @@ const months = computed(() => {
     if (!by.has(m)) by.set(m, [])
     by.get(m).push(it)
   }
-  return [...by.entries()].map(([m, rows]) => ({ m, rows }))
+  // Within a month, papers whose title has the words first.
+  return [...by.entries()].map(([m, rows]) => ({ m, rows: search.titleFirst(rows, query.value) }))
 })
 const monthName = (m) => (isZh.value ? `${m.slice(0, 4)} 年 ${Number(m.slice(5))} 月`
   : new Date(`${m}-15`).toLocaleDateString('en', { year: 'numeric', month: 'long' }))
@@ -223,7 +231,8 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
         {{ L('Showing', { n: shown.length, total: items.length }) }}
         <button v-if="filtered" type="button" @click="clear">{{ t('resources.rcClear') }}</button>
       </p>
-      <p v-if="!shown.length" class="rc-empty">{{ L('None') }}</p>
+      <p v-if="!shown.length && looser" class="rc-empty">{{ t('resources.searchLooser', { n: looser }) }} <button type="button" class="rc-looser" @click="dropFilters">{{ t('resources.searchLooserShow') }}</button></p>
+      <p v-else-if="!shown.length" class="rc-empty">{{ L('None') }}</p>
 
       <section v-for="g in months" :key="g.m" class="rc-group">
         <header class="rc-group-head"><h2>{{ monthName(g.m) }}</h2><span class="rc-group-n num">{{ g.rows.length }}</span></header>
@@ -232,8 +241,8 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
             <span class="rc-date num">{{ it.dm ? '' : day(it.d) }}</span>
             <div class="rc-body">
               <span class="ol-tags"><b>{{ sname(it.s) }}</b><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
-              <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)">{{ title(it) }}</a>
-              <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
+              <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)"><SearchMark :text="title(it)" :q="query" /></a>
+              <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'"><SearchMark :text="title(it)" :q="query" /></a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
               <span v-if="it.a && it.ap" class="ol-orig ol-authors"><template v-for="(name, index) in rowAuthors(it).names" :key="index"><template v-if="index">, </template><a v-if="it.ap[index]" class="ol-author" :href="authorHref(it.ap[index])" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template>{{ rowAuthors(it).more }}</span>
               <span v-else-if="it.a" class="ol-orig ol-authors">{{ rowAuthors(it).names.join(', ') }}{{ rowAuthors(it).more }}</span>

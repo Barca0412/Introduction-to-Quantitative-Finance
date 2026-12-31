@@ -1,4 +1,5 @@
 <script setup>
+import SearchMark from '../SearchMark.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { loadManifest, loadTaxonomy, loadGroupPapers, loadPapersByIds, loadPaperDetail, loadStudyBrief,
@@ -73,6 +74,12 @@ const span = computed(() => dateSpan(state.range, state.anchor, latest.value))
 const scores = computed(() => state.mode === 'sem' && state.query.trim() === semanticQuery.value ? semanticScores.value : null)
 const filtered = computed(() => orderPapers(papers.value.filter((paper) => matches(paper, state, span.value, { scores: scores.value, code: code.value })), state.sort, scores.value))
 const visible = computed(() => filtered.value.slice(0, shown.value))
+// A keyword search in a narrower range: how many papers of all dates match, once the history has loaded.
+const ALL_DATES = ['0000-01-01', '9999-12-31']
+const historyLoaded = ref(false)
+const searchingNarrow = computed(() => state.mode === 'kw' && Boolean(state.query.trim()) && state.range !== 'all')
+const allDatesCount = computed(() => (searchingNarrow.value && historyLoaded.value
+  ? papers.value.filter((paper) => matches(paper, state, ALL_DATES, { code: code.value })).length : 0))
 const coreCount = computed(() => filtered.value.filter((paper) => paper.relevance === 3).length)
 const activeCount = computed(() => Object.values(state.facets).reduce((total, ids) => total + ids.length, 0) + Number(state.core) + Number(state.code))
 const chips = computed(() => Object.entries(state.facets).flatMap(([group, ids]) => ids.map((id) => ({ group, id, label: label(group, id, true) }))))
@@ -243,6 +250,20 @@ async function runSemantic() {
   } finally { clearTimeout(deadline) }
 }
 function retrySemantic() { semanticError.value = ''; state.mode = 'sem' }
+// Load every month once, in the background, the first time a keyword search runs in a narrower range.
+let historyRequest = null
+function ensureHistory() {
+  if (historyLoaded.value || historyRequest || !manifest.value) return
+  const keys = ['recent', ...manifest.value.archive.map(({ month }) => `archive/${month}`)]
+  historyRequest = Promise.all(keys.map(async (key) => { if (!groups.has(key)) groups.set(key, await loadGroupPapers(key)) }))
+    .then(() => {
+      if (disposed) return
+      papers.value = [...new Map([...groups.values()].flat().map((paper) => [paper.id, paper])).values()]
+      historyLoaded.value = true
+    })
+    .catch(() => {})
+    .finally(() => { historyRequest = null })
+}
 function retryLoad() { if (manifest.value) ensureRange(); else window.location.reload() }
 function scheduleSearch() {
   ++searchRequest
@@ -354,6 +375,7 @@ watch(locked, (blocked) => {
 watch(state, () => { shown.value = 60; syncUrl() }, { deep: true })
 watch(() => [state.range, state.anchor], async () => { if (ready.value && !applyingLocation) { await ensureRange(); if (state.mode === 'sem' && state.query.trim()) runSemantic() } })
 watch(() => [state.query, state.mode], () => { if (ready.value) scheduleSearch() })
+watch(searchingNarrow, (narrow) => { if (narrow && ready.value) ensureHistory() })
 watch(() => Boolean(selected.value) || filtersOpen.value, (open) => {
   if (typeof document === 'undefined') return
   if (open) { savedOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden' }
@@ -371,6 +393,7 @@ onMounted(async () => {
     await fromLocation()
     ready.value = true
     if (state.mode === 'sem' && state.query.trim()) runSemantic()
+    if (searchingNarrow.value) ensureHistory()
   } catch { loadError.value = t('papers.loadError'); loading.value = false }
 })
 // The language can change while this component stays mounted; reload the names.
@@ -415,6 +438,7 @@ onBeforeUnmount(() => {
       <p v-if="!ready && snapshot" class="rp-count">{{ t('papers.count', { n: snapshot.total }) }}{{ t('papers.countCore', { n: snapshot.core }) }}</p>
       <p v-else class="rp-count" aria-live="polite">{{ t('papers.count', { n: filtered.length }) }}<span v-if="!state.core">{{ t('papers.countCore', { n: coreCount }) }}</span></p>
     </div>
+    <p v-if="searchingNarrow && allDatesCount > filtered.length" class="rp-search-status" role="status">{{ t('papers.searchWider', { range: rangeName, n: filtered.length, all: allDatesCount }) }} <button type="button" @click="setRange('all')">{{ t('papers.searchWiderShow') }}</button></p>
     <p v-if="semanticStatus === 'loading'" class="rp-search-status" role="status">{{ t('papers.semLoading') }}</p>
     <p v-else-if="semanticStatus === 'ready' && scores" class="rp-search-status" role="status">{{ t('papers.semReady') }}</p>
     <p v-if="semanticError" class="rp-search-status" role="status" :inert="locked || undefined">{{ semanticError }} <button type="button" @click="retrySemantic">{{ t('papers.semRetry') }}</button></p>
@@ -433,7 +457,7 @@ onBeforeUnmount(() => {
               <a class="rp-row-link" :href="paperHref(paper)">
                 <span class="rp-row-date">{{ shortDate(paper.published_date) }}</span>
                 <span class="rp-row-core"><span v-if="paper.relevance === 3" class="rp-core-mark">{{ t('papers.core') }}</span></span>
-                <span class="rp-row-main"><span class="rp-row-title" lang="en" :title="paper.title">{{ paper.title }}</span><span class="rp-row-tldr">{{ summary(paper) }}</span></span>
+                <span class="rp-row-main"><span class="rp-row-title" lang="en" :title="paper.title"><SearchMark :text="paper.title" :q="state.mode === 'kw' ? state.query : ''" /></span><span class="rp-row-tldr">{{ summary(paper) }}</span></span>
                 <span class="rp-row-meta"><span class="rp-row-what">{{ [rowLabels(paper, 'domain'), rowLabels(paper, 'task')].filter(Boolean).join(' · ') }}</span><span class="rp-row-how">{{ rowHow(paper) }}</span></span>
               </a>
             </li>
@@ -444,7 +468,7 @@ onBeforeUnmount(() => {
             <a class="rp-row-link vp-raw" :href="paperHref(paper)" :aria-current="selected?.id === paper.id ? 'true' : undefined" @click="onPaperClick($event, paper)">
               <span class="rp-row-date">{{ shortDate(paper.published_date) }}</span>
               <span class="rp-row-core"><span v-if="paper.relevance === 3" class="rp-core-mark">{{ t('papers.core') }}</span></span>
-              <span class="rp-row-main"><span class="rp-row-title" lang="en" :title="paper.title">{{ paper.title }}</span><span class="rp-row-tldr">{{ summary(paper) }}</span></span>
+              <span class="rp-row-main"><span class="rp-row-title" lang="en" :title="paper.title"><SearchMark :text="paper.title" :q="state.mode === 'kw' ? state.query : ''" /></span><span class="rp-row-tldr">{{ summary(paper) }}</span></span>
               <span class="rp-row-meta"><span class="rp-row-what">{{ [rowLabels(paper, 'domain'), rowLabels(paper, 'task')].filter(Boolean).join(' · ') }}</span><span class="rp-row-how">{{ rowHow(paper) }}</span></span>
             </a>
           </li>

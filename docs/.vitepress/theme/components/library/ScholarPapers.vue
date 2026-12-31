@@ -9,6 +9,8 @@
 // of paper are picked in the directory's left column, which shows the counts this list reports.
 //
 // Dates are as precise as the source: NBER gives a working paper's month, arXiv its day.
+import SearchMark from '../SearchMark.vue'
+import { pageSearch } from '../../pageSearch.mjs'
 import { computed, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
@@ -56,7 +58,8 @@ function sinceOf(range) {
   return `${Number(latest.value.slice(0, 4)) - years}${latest.value.slice(4, 10)}`
 }
 const since = computed(() => sinceOf(props.range))
-const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
+// Every word, in either language (pageSearch.mjs): title and authors; papers whose title has them first.
+const search = pageSearch((w) => [w.t, w.a], (w) => w.t)
 // Each half lists its own papers first: finance scholars their finance papers, AI × finance scholars
 // their AI × finance papers; the other kind and all papers are a click away.
 const own = computed(() => (cs.value ? 'ai' : 'fin'))
@@ -65,8 +68,8 @@ const inScope = (w, x) => (x === 'all' ? true : x === 'ai' ? w.x : w.f)
 const allowedPapers = computed(() => (papers.value || []).filter((w) => !props.allowed || w.p.some((id) => props.allowed.has(id))))
 const scoped = computed(() => allowedPapers.value.filter((w) => !since.value || (w.d && w.d >= since.value)))
 const shown = computed(() => {
-  const q = norm(props.query)
-  return scoped.value.filter((w) => inScope(w, current.value) && (!q || norm(`${w.t} ${w.a.join(' ')}`).includes(q)))
+  const has = search.matcher(props.query)
+  return search.titleFirst(scoped.value.filter((w) => inScope(w, current.value) && has(w)), props.query)
 })
 // For the left column: each time range within the kind of paper picked, each kind within the range.
 watch(() => {
@@ -111,7 +114,7 @@ const meetingName = (m) => m.replace(/-(\d{4})$/, ' $1').toUpperCase()
           <span class="sp-date">{{ w.d || t('resources.slNoDate') }}</span>
           <div class="sp-main">
             <button v-if="locked" type="button" class="sp-title" aria-haspopup="dialog" lang="en" :title="w.t" @click="requireLogin('scholar')">{{ w.t }}</button>
-            <a v-else class="sp-title" :href="w.u" target="_blank" rel="noopener" lang="en" :title="w.t">{{ w.t }}</a>
+            <a v-else class="sp-title" :href="w.u" target="_blank" rel="noopener" lang="en" :title="w.t"><SearchMark :text="w.t" :q="query" /></a>
             <p class="sp-authors" lang="en">
               <template v-for="(x, i) in authors(w)" :key="i"><span v-if="i">, </span><button v-if="x.person" type="button" class="sp-scholar" @click="emit('open-person', x.person, $event.currentTarget)">{{ x.name }}</button><span v-else>{{ x.name }}</span></template><span v-if="w.an > w.a.length">{{ isZh ? ' 等' : ' et al.' }}</span>
               <template v-for="p in unnamed(w)" :key="p.id"><span> · </span><button type="button" class="sp-scholar" @click="emit('open-person', p, $event.currentTarget)">{{ p.name }}</button></template>

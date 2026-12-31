@@ -1,4 +1,5 @@
 import { translate } from '../../i18n/core.mjs'
+import { pageSearch } from '../../pageSearch.mjs'
 
 // Pure helpers for the paper list (tested in node: no vitepress imports). Every helper
 // that shows text takes the page's language code ('zh' by default). Chinese pages use the
@@ -93,15 +94,15 @@ export function dateSpan(range, anchor, latest) {
   if (range === 'year') return [`${latest.slice(0, 4)}-01-01`, latest]
   return [`${anchor.slice(0, 7)}-01`, latest]
 }
-// Other languages also search the English summary and English keyword names.
+// The words are looked for in the title, the summaries, authors, institutions, keywords and the venue
+// (pageSearch.mjs: every word; a word also counts in its other language). Other languages also search
+// the English summary and English keyword names; the Chinese page does not (shown text only).
+const radarText = (english) => (paper) => [paper.title, paper.tldr_zh, paper.summary_zh,
+  paper.authors.map((a) => a.name), paper.affiliations, paper.keywords, (paper.keywords_std || []).map((k) => k.label),
+  paper.venue?.name, english ? [paper.tldr_en, (paper.keywords_std || []).map((k) => k.label_en)] : null]
+const radarSearch = { zh: pageSearch(radarText(false)), other: pageSearch(radarText(true)) }
 export function keywordMatch(paper, query, code = 'zh') {
-  const own = code === 'zh' ? [] : [paper.tldr_en || '', ...(paper.keywords_std || []).map((k) => k.label_en || '')]
-  const text = [paper.title, paper.tldr_zh, paper.summary_zh, ...paper.authors.map((a) => a.name),
-    ...(paper.affiliations || []), ...(paper.keywords || []), ...(paper.keywords_std || []).map((k) => k.label),
-    paper.venue?.name || '', ...own].join(' ').toLocaleLowerCase()
-  const clean = query.trim().toLocaleLowerCase()
-  if (!clean) return true
-  return text.includes(clean) || clean.split(/[\s,，;；]+/).filter(Boolean).some((word) => text.includes(word))
+  return radarSearch[code === 'zh' ? 'zh' : 'other'].matcher(query)(paper)
 }
 export function matches(paper, state, span, { skip = '', scores = null, code = 'zh' } = {}) {
   if (paper.published_date < span[0] || paper.published_date > span[1]) return false
