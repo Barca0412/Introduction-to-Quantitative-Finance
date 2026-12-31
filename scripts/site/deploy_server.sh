@@ -32,7 +32,16 @@ printf -v ssh_command 'ssh -i %q -p %q -o IdentitiesOnly=yes -o BatchMode=yes -o
 # not load for about 20 minutes during a large release). With --delete-delay the old files stay
 # until every new file is in place. Measured with GNU rsync 3.2 on 20,000 files: the old page had
 # its files missing in 77% of samples with --delete, in none with --delete-delay.
-rsync -az --checksum --delete-delay --delay-updates --exclude=/files/ --itemize-changes -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
+# The previous builds' scripts and styles stay for two days, for tabs opened before this release
+# (scripts/site/asset_history.py). The live list is read from the server itself, not through the
+# CDN, so it is never a cached copy. Without it the old files are removed at once, as before.
+site_host="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlsplit(sys.argv[1]).hostname)' "${SITE_URL:-https://quant.hfthnu.com}")"
+if ! curl -fsS --max-time 60 --connect-to "$site_host:443:$DEPLOY_HOST:443" "https://$site_host/asset-history.txt" -o "$secret_dir/asset-history.txt"; then
+  echo "::warning::No asset history on the live site: the previous build's scripts are removed at once"
+  : > "$secret_dir/asset-history.txt"
+fi
+python3 scripts/site/asset_history.py "$site_dir" "$secret_dir/asset-history.txt" "$secret_dir/keep-assets.rules"
+rsync -az --checksum --delete-delay --delay-updates --exclude=/files/ --filter="merge $secret_dir/keep-assets.rules" --itemize-changes -e "$ssh_command" "$site_dir/" "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_TARGET"
 if [[ -n "$files_dir" ]]; then
   # Only new and changed PDFs travel; a PDF removed from the repository is removed here too.
   # -L: the staged folder may hold links; the server gets plain files.

@@ -32,6 +32,7 @@ import SaveReading from './components/auth/SaveReading.vue'
 import { accountEnabled, auth, signedIn } from './auth.js'
 import PageComments from './components/auth/PageComments.vue'
 import { installLoginTimer } from './loginTimer.js'
+import { installStaleBuildReload } from './staleBuild.js'
 import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
@@ -100,6 +101,7 @@ export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).
  if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
  if(typeof window!=='undefined') {
+  installStaleBuildReload()
   installAnalytics(router)
   warmReaderOnIntent(loadPdfReader)
   installNavigation(router, siteData.value.base, loaders, loading => { pending.value = loading })
