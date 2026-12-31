@@ -59,17 +59,17 @@ function general(r) {
       (f.theories || []).map(t => [t.name_zh, t.name_en])]).join(' ')
 }
 
-/** Folded texts per record, once per snapshot. */
+/**
+ * The folded general text per record, once per snapshot. The structured parts are not kept with it:
+ * for 2,600 papers they were 62,000 folded pieces, some 55 MB of heap that stayed for as long as the
+ * snapshot did (12-31: with the other collections it took the hosted service to its heap limit). A
+ * search folds the parts it asks about, for the papers it searches, and lets them go.
+ */
 function indexOf(records) {
-  return once(records, 'journal-index', () => new Map(records.map(r => [r.id, {
-    general: fold(general(r)),
-    facets: Object.fromEntries(STRUCTURED.map(key => {
-      if (!FACETS[key].has(r)) return [key, null]
-      const parts = FACETS[key].parts(r).map(([label, text]) => [label, fold(text)])
-      return [key, { parts }]
-    })),
-  }])))
+  return once(records, 'journal-general', () => new Map(records.map(r => [r.id, fold(general(r))])))
 }
+const hasPart = (r, key) => Boolean(FACETS[key].has(r))
+const partsOf = (r, key) => FACETS[key].parts(r).map(([label, text]) => [label, fold(text)])
 
 const anyOf = (values, wanted) => !wanted?.length || values.some(v => wanted.includes(v))
 const tagIds = (r, key) => (r.tags?.[key] || []).map(t => t.id)
@@ -89,9 +89,9 @@ function passes(r, args) {
 }
 
 /** The labels of the parts that have at least one of the query's terms (what matched, for the answer). */
-function hits(facet, query) {
+function hits(parts, query) {
   const out = []
-  for (const [label, text] of facet.parts) {
+  for (const [label, text] of parts) {
     if (query.missing(text).length < query.terms.length && !out.includes(label)) out.push(label)
     if (out.length === 4) break
   }
@@ -122,12 +122,18 @@ export function searchJournals(records, args) {
   const asked = STRUCTURED.filter(key => args[key])
   const queries = Object.fromEntries(TEXTS.filter(key => args[key]).map(key => [key, compile(args[key])]))
   const total = records.length
-  const pool = records.filter(r => passes(r, args) && asked.every(key => index.get(r.id).facets[key]))
-  const has = key => records.filter(r => index.get(r.id).facets[key]).length
+  const pool = records.filter(r => passes(r, args) && asked.every(key => hasPart(r, key)))
+  const has = key => records.filter(r => hasPart(r, key)).length
+  // The parts folded for this search, kept until it answers: a paper's are read to score it and again to say what matched.
+  const folded = new Map()
+  const parts = (r, key) => {
+    const at = key + '\n' + r.id
+    if (!folded.has(at)) folded.set(at, partsOf(r, key))
+    return folded.get(at)
+  }
   const score = r => {
-    const i = index.get(r.id)
     let met = 0
-    for (const [key, query] of Object.entries(queries)) if (key === 'q' ? query.all(i.general) : inOnePart(query, i.facets[key].parts)) met += 1
+    for (const [key, query] of Object.entries(queries)) if (key === 'q' ? query.all(index.get(r.id)) : inOnePart(query, parts(r, key))) met += 1
     return met
   }
   const wanted = Object.keys(queries).length
@@ -143,8 +149,7 @@ export function searchJournals(records, args) {
     }
   }
   rows = rows.map(({ record }) => {
-    const i = index.get(record.id)
-    const matched = Object.fromEntries(asked.filter(key => queries[key]).map(key => [key, hits(i.facets[key], queries[key])]).filter(([, labels]) => labels.length))
+    const matched = Object.fromEntries(asked.filter(key => queries[key]).map(key => [key, hits(parts(record, key), queries[key])]).filter(([, labels]) => labels.length))
     return { record, matched }
   })
   return { rows, relaxed, scope: scopeOf(asked, pool, total, has) }

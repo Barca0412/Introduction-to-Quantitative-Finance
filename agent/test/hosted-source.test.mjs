@@ -30,11 +30,12 @@ const INDEX = { version: 1, counts: { papers: 2, screened: 1, listed: 1, studied
   papers: [{ t: 'LLM Alpha Mining Agents', s: 'arXiv radar', y: 2026, a: '2601.00001', st: 'listed', ds: 'papers', id: '2601.00001' },
     { t: 'Image Segmentation at Scale', s: 'KDD', y: 2025, d: '10.9999/kdd.8', st: 'screened' }] }
 
-async function start(t) {
+async function start(t, { index } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'radar-hosted-'))
   const { get } = fixture({ studies: { [P.mining.id]: study } })
   writeFileSync(join(dir, 'coverage-index.json.gz'), gzipSync(JSON.stringify(INDEX)))
-  get.coverage = createCoverage(join(dir, 'coverage-index.json.gz'))
+  writeFileSync(join(dir, 'broken.json.gz'), gzipSync('{"scope":{"a":1},"papers":[{"t":"x"},]}'))
+  get.coverage = createCoverage(join(dir, index || 'coverage-index.json.gz'), { log: () => {} })
   get.applications = createApplications({ file: join(dir, 'applications.json') })
   const auth = createAuth({ mode: 'optional', issuer: ISSUER, stateDir: dir }, { keySet })
   const server = http.createServer(createApp(get, { usage: createUsageLog(), auth, points: createPoints({ stateDir: dir }) }))
@@ -73,4 +74,20 @@ test('an application made over the hosted endpoint is kept in the applications f
   assert.equal(asked.body.received, true)
   const kept = readFileSync(join(dir, 'applications.json'), 'utf8')
   assert.ok(kept.includes(asked.body.application.id))
+})
+
+test('a paper index that is configured but cannot be loaded fails the call, and the call is not charged', async t => {
+  for (const index of ['not-there.json.gz', 'broken.json.gz']) {
+    const { dir, call } = await start(t, { index })
+    const token = await sign('user_a')
+    const checked = await call('check_papers', { papers: ['LLM Alpha Mining Agents'] }, token)
+    assert.equal(checked.status, 503, index)                       // the service's fault, not the caller's
+    const paid = await call('search_papers', { q: 'llm' }, token)
+    assert.equal(paid.status, 200)
+    // The ledger on disk: the gift less the one call that worked, and no call left open.
+    const ledger = JSON.parse(readFileSync(join(dir, 'points.json'), 'utf8'))
+    assert.equal(ledger.accounts.user_a.spent, 1)
+    assert.equal(ledger.accounts.user_a.calls, 1)
+    assert.equal(ledger.pending, undefined)
+  }
 })

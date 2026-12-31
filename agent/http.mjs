@@ -25,7 +25,7 @@ import { createPoints, pointsConfig, COSTS, PointsError } from './points.mjs'
 import { createFileQuota, quotaConfig } from './file-quota.mjs'
 import { pointsFor } from './queries.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
-import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from './usage.mjs'
+import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED, POINTS_BACK } from './usage.mjs'
 import { createAuth, authConfig, AuthError, challenge, signInNote, protectedResource, SITE } from './auth.mjs'
 
 const MAX_BODY = 64 * 1024
@@ -215,29 +215,30 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     // A signed-in account pays in points: taken before the tool runs, so calls arriving together
     // cannot all spend the same last points, and given back when the tool fails.
     const paying = points && account ? account.account : null
-    let result, error, charged
+    let result, error, hold, charged
     try {
       if (paying) {
         // Points the platform granted on an application are added before anything is taken.
         const granted = await get.applications?.pointsToAdd(paying)
         if (granted) await points.add(paying, granted)
-        charged = await points.charge(paying, name)
+        hold = await points.reserve(paying, name, { isPrivate })
       }
       // The account goes to the tools for its daily limits and its applications (request_quota).
       result = await query(get, name, args, { account: account?.account ?? null, usage: paying ? { points: await points.balance(paying) } : null })
-    } catch (e) { error = e }
-    if (charged && error) {
-      // A refund that cannot be written must not hide why the tool failed.
-      await points.refund(paying, charged.cost).catch(() => {})
-      charged = undefined
-    } else if (charged) {
-      // A whole-conference list is priced by the rows it returns (pointsFor), known only now:
-      // the difference from the tool's price is taken or given back.
-      const price = pointsFor(result, charged.cost)
-      if (price !== charged.cost) charged = await points.settle(paying, charged.cost, price)
-    }
+      // The call is settled before its answer is sent: a list priced by the rows it returns (pointsFor)
+      // has the difference from the tool's price taken or given back here. A call that cannot be settled
+      // is not answered, so it is either paid for and answered or neither.
+      if (hold) {
+        const settled = await points.commit(hold.id, pointsFor(result, hold.cost))
+        // The log says what the account had left once this call's price was taken, as it always has.
+        if (settled) charged = settled.cost === hold.cost ? { cost: hold.cost, balance: hold.balance } : settled
+      }
+    } catch (e) { error = e; result = undefined; charged = undefined }
+    // A price that cannot be given back now is given back when the service next starts (the call stays open in the ledger);
+    // that must not hide why the tool failed.
+    if (hold && error) await points.cancel(hold.id).catch(() => {})
     usage.record({ tool: name, via, client: clientName(req.headers['user-agent']), args: args && typeof args === 'object' ? args : {}, result,
-      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account, points: charged })
+      error: error && { message: message(error) }, ms: performance.now() - started, isPrivate, meta, who: whoOf(req), account, points: charged, request: hold?.id })
     if (account && !isPrivate) auth.remember(account)
     if (error) throw error
     return result
@@ -325,7 +326,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       if (url.pathname === '/healthz') {
         // No snapshot on disk (the site has not published one yet) is a state to report, not a crash.
         const names = await get.names().catch(() => [])
-        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode, points: Boolean(points) })
+        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode, points: Boolean(points), ...(points && { points_pending: await points.pending() }) })
       }
       // Asked by the web server before it hands out a file that needs a sign-in (nginx auth_request,
       // Caddy forward_auth): is the reader's website session good? 204 with the account in two
@@ -402,6 +403,18 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
 }
 
 /** `node server.mjs serve`: listens until the process is told to stop. */
+/**
+ * What is said when calls the service before did not finish are given back: the service's own log
+ * gets how many and how much; which account and which call go to the usage log only, and for a call
+ * made in private mode not there either.
+ */
+export function recoveryReport(usage, say = console.error) {
+  return { report(holds) {
+    say('points: gave back ' + holds.reduce((sum, h) => sum + h.cost, 0) + ' point(s) for ' + holds.length + ' call(s) the service before did not finish')
+    for (const h of holds) usage.record({ tool: POINTS_BACK, via: 'start', isPrivate: Boolean(h.private), reason: h.tool, points: { cost: h.cost }, request: h.id, account: { account: h.account } })
+  } }
+}
+
 export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir': logDir, 'allowed-host': allowedHosts } = {}) {
   const usage = createUsageLog({ dir: logDir && resolve(logDir) })
   // Sign-in settings come from the environment (the service's EnvironmentFile), secrets included.
@@ -413,6 +426,12 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
   // The day's downloads and reads of the guarded files. Kept in the state directory, or beside the
   // usage log when sign-in is off (the site's sign-in still works then: /check reads its cookie).
   const files = createFileQuota({ stateDir: config.stateDir || (logDir ? resolve(logDir) : ''), config: quotaConfig(process.env), points })
+  // Calls the service before this one did not live to finish get their points back, before any new call is taken.
+  // The service's own log says how many; who they were goes to the usage log only (and not at all for private calls).
+  if (points) {
+    const back = await points.recover(recoveryReport(usage))
+    if (!back.calls && !back.waiting) console.error('points: no unsettled calls at the start')
+  }
   const server = http.createServer(createApp(get, { usage, allowedHosts, auth, points, files }))
   server.requestTimeout = 30_000
   server.headersTimeout = 15_000
@@ -420,9 +439,13 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
   console.error('finpaperradar hosted endpoint: http://' + host + ':' + server.address().port + '  (usage log: ' + (logDir ? resolve(logDir) : 'off') + ', sign-in: ' + config.mode + ')')
   // Read the data now, so the first caller does not wait for it. Without data the service
   // still starts and picks the snapshot up when the site publishes one.
+  // The paper index after them, so what it takes to load shows at the start and not under a caller.
   get.names().then(names => Promise.all(names.map(name => get(name))))
     .catch(error => console.error('no data yet: ' + error.message))
-  const stop = () => { server.close(() => Promise.all([usage.flush(), auth.flush(), points?.flush(), files.flush()]).finally(() => process.exit(0))); server.closeIdleConnections?.() }
+    .then(() => get.coverage?.()).catch(() => {})
+  // At a stop the calls being answered are let finish; a call still open after that (there should be none) is given back.
+  const settle = async () => { if (points) console.error('points: unsettled calls at the stop: ' + await points.close().catch(error => 'not known (' + error.message + ')')) }
+  const stop = () => { server.close(() => settle().then(() => Promise.all([usage.flush(), auth.flush(), points?.flush(), files.flush()])).finally(() => process.exit(0))); server.closeIdleConnections?.() }
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)
   return { listening: true, server, usage }

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync, utimesSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync, utimesSync, chmodSync } from 'node:fs'
 import { SignJWT, generateKeyPair, createLocalJWKSet, exportJWK } from 'jose'
-import { createApp } from '../http.mjs'
+import { createApp, recoveryReport } from '../http.mjs'
 import { createUsageLog } from '../usage.mjs'
 import { createAuth, resourceOf, SESSION_COOKIE, SESSION_AUDIENCE } from '../auth.mjs'
 import * as accountNames from '../account.mjs'
@@ -151,7 +151,7 @@ test('without points switched on nothing is charged and there is no account page
 test('the ledger: calls arriving together are all counted, the file survives a restart, and a hand edit is picked up', async () => {
   const stateDir = mkdtempSync(join(tmpdir(), 'radar-points-ledger-'))
   const points = createPoints({ stateDir, grant: 100 })
-  await Promise.all(Array.from({ length: 20 }, () => points.charge('user_a', 'compare_papers')))   // 20 x 3
+  await Promise.all(Array.from({ length: 20 }, () => points.reserve('user_a', 'compare_papers').then(hold => points.commit(hold.id))))   // 20 x 3
   assert.deepEqual(await points.balance('user_a'), { balance: 40, granted: 100, spent: 60, calls: 20 })
   const again = createPoints({ stateDir, grant: 100 })
   assert.equal((await again.balance('user_a')).balance, 40)
@@ -229,37 +229,224 @@ test('the newer tools pay the same way: together on the last points, free ones w
 
 test('a price known only from the answer: the difference is taken as far as the balance goes, or given back', async () => {
   const points = createPoints({ grant: 10 })
-  const first = await points.charge('user_a', 'discover_papers')                       // 2 before it runs
-  assert.deepEqual(await points.settle('user_a', first.cost, 3), { cost: 3, balance: 7 })   // 50 rows came back: 3
-  const second = await points.charge('user_a', 'discover_papers')
-  assert.deepEqual(await points.settle('user_a', second.cost, 1), { cost: 1, balance: 6 })  // 14 rows: 1
-  assert.deepEqual(await points.settle('user_a', 2, 2), { cost: 2, balance: 6 })
-  assert.deepEqual(await points.balance('user_a'), { balance: 6, granted: 10, spent: 4, calls: 2 })
+  const first = await points.reserve('user_a', 'discover_papers')                      // 2 before it runs
+  assert.deepEqual(await points.commit(first.id, 3), { cost: 3, balance: 7 })          // 50 rows came back: 3
+  const second = await points.reserve('user_a', 'discover_papers')
+  assert.deepEqual(await points.commit(second.id, 1), { cost: 1, balance: 6 })         // 14 rows: 1
+  const same = await points.reserve('user_a', 'discover_papers')
+  assert.deepEqual(await points.commit(same.id, 2), { cost: 2, balance: 4 })
+  assert.deepEqual(await points.balance('user_a'), { balance: 4, granted: 10, spent: 6, calls: 3 })
   // A long program on a short balance: all that is left, never below zero.
-  const third = await points.charge('user_a', 'get_record')
-  assert.deepEqual(await points.settle('user_a', third.cost, 30), { cost: 6, balance: 0 })
-  assert.deepEqual(await points.balance('user_a'), { balance: 0, granted: 10, spent: 10, calls: 3 })
+  const third = await points.reserve('user_a', 'get_record')
+  assert.deepEqual(await points.commit(third.id, 30), { cost: 4, balance: 0 })
+  assert.deepEqual(await points.balance('user_a'), { balance: 0, granted: 10, spent: 10, calls: 4 })
   // Lists that start together each pay the tool's price first, so none runs on points another holds.
   const tight = createPoints({ grant: 4 })
-  const started = await Promise.allSettled(Array.from({ length: 5 }, () => tight.charge('user_b', 'discover_papers')))   // 5 x 2 on 4
+  const started = await Promise.allSettled(Array.from({ length: 5 }, () => tight.reserve('user_b', 'discover_papers')))   // 5 x 2 on 4
   assert.deepEqual(started.map(r => r.status), ['fulfilled', 'fulfilled', 'rejected', 'rejected', 'rejected'])
-  assert.deepEqual(await Promise.all([tight.settle('user_b', 2, 3), tight.settle('user_b', 2, 3)]), [{ cost: 2, balance: 0 }, { cost: 2, balance: 0 }])
+  assert.deepEqual(await Promise.all(started.slice(0, 2).map(r => tight.commit(r.value.id, 3))), [{ cost: 2, balance: 0 }, { cost: 2, balance: 0 }])
+  assert.equal(await tight.pending(), 0)
 })
 
-test('the ledger takes all of a price or nothing, and never gives back more than was spent', async () => {
+test('the ledger takes all of a price or nothing, and gives a call\'s price back once', async () => {
   const points = createPoints({ grant: 5 })
-  const taken = await Promise.allSettled(Array.from({ length: 4 }, () => points.charge('user_a', 'compare_papers')))   // 4 x 3 on 5
+  const taken = await Promise.allSettled(Array.from({ length: 4 }, () => points.reserve('user_a', 'compare_papers')))   // 4 x 3 on 5
   assert.deepEqual(taken.map(r => r.status), ['fulfilled', 'rejected', 'rejected', 'rejected'])
   assert.ok(taken[1].reason instanceof PointsError)
   assert.deepEqual(taken[1].reason.points, { cost: 3, balance: 2 })
   assert.deepEqual(await points.balance('user_a'), { balance: 2, granted: 5, spent: 3, calls: 1 })
-  assert.deepEqual(await points.refund('user_a', 3), { balance: 5, granted: 5, spent: 0, calls: 0 })
-  assert.deepEqual(await points.refund('user_a', 3), { balance: 5, granted: 5, spent: 0, calls: 0 })
-  assert.deepEqual(await points.refund('never seen', 3), { balance: 5, granted: 5, spent: 0, calls: 0 })
+  assert.equal(await points.pending(), 1)
+  assert.equal(await points.cancel(taken[0].value.id), true)
+  assert.deepEqual(await points.balance('user_a'), { balance: 5, granted: 5, spent: 0, calls: 0 })
+  // The same call again, a call that was settled, a call nobody made: nothing is given back.
+  assert.equal(await points.cancel(taken[0].value.id), false)
+  const done = await points.reserve('user_a', 'compare_papers')
+  await points.commit(done.id)
+  assert.equal(await points.cancel(done.id), false)
+  assert.equal(await points.commit(done.id), null)
+  assert.equal(await points.cancel('no-such-call'), false)
+  assert.deepEqual(await points.balance('user_a'), { balance: 2, granted: 5, spent: 3, calls: 1 })
+  // The download price is taken at once, with no call left open.
+  assert.deepEqual(await points.charge('user_a', 'download_file', 2), { cost: 2, balance: 0 })
+  assert.equal(await points.pending(), 0)
   // A refused call still gives a new account its gift.
   const poor = createPoints({ grant: 1 })
-  await assert.rejects(poor.charge('user_b', 'compare_papers'), PointsError)
+  await assert.rejects(poor.reserve('user_b', 'compare_papers'), PointsError)
   assert.equal((await poor.balance('user_b')).balance, 1)
+})
+
+// --- A call the service did not live to finish (12-31: two calls cut off by a restart kept their price) ---
+
+const ledgerDir = () => mkdtempSync(join(tmpdir(), 'radar-points-ledger-'))
+const fileOf = dir => JSON.parse(readFileSync(join(dir, 'points.json'), 'utf8'))
+
+test('a call left open by the service before is given back at the start, once, however often the service starts', async () => {
+  const stateDir = ledgerDir()
+  const before = createPoints({ stateDir, grant: 20 })
+  const open = await before.reserve('user_a', 'compare_papers')               // 3, never settled: the service dies here
+  assert.equal((await before.balance('user_a')).balance, 17)
+  assert.deepEqual(Object.keys(fileOf(stateDir).pending), [open.id])
+  assert.deepEqual(fileOf(stateDir).pending[open.id].tool, 'compare_papers')
+  const told = []
+  for (let start = 1; start <= 5; start++) {
+    const points = createPoints({ stateDir, grant: 20 })
+    const back = await points.recover({ report: holds => told.push(...holds) })
+    assert.deepEqual(back, start === 1 ? { calls: 1, points: 3, waiting: 0 } : { calls: 0, points: 0, waiting: 0 })
+    assert.deepEqual(await points.recover(), { calls: 0, points: 0, waiting: 0 })      // and asking twice in one life changes nothing
+    assert.deepEqual(await points.balance('user_a'), { balance: 20, granted: 20, spent: 0, calls: 0 })
+  }
+  assert.deepEqual(told.map(h => [h.id, h.account, h.cost, h.tool]), [[open.id, 'user_a', 3, 'compare_papers']])
+  assert.equal(fileOf(stateDir).pending, undefined)                             // the file looks as it did before there were open calls
+})
+
+test('a settled call is never given back; only what was reserved is, for a list cut off before it was priced', async () => {
+  const stateDir = ledgerDir()
+  const before = createPoints({ stateDir, grant: 20 })
+  const settled = await before.reserve('user_a', 'get_paper')
+  await before.commit(settled.id)                                              // 1, answered
+  const priced = await before.reserve('user_a', 'discover_papers')
+  await before.commit(priced.id, 3)                                            // 2 reserved, 3 by its rows
+  const cut = await before.reserve('user_a', 'discover_papers')                // 2 reserved, the service dies before the rows are counted
+  assert.equal((await before.balance('user_a')).balance, 14)
+  const points = createPoints({ stateDir, grant: 20 })
+  assert.deepEqual(await points.recover(), { calls: 1, points: 2, waiting: 0 })
+  assert.deepEqual(await points.balance('user_a'), { balance: 16, granted: 20, spent: 4, calls: 2 })
+  assert.equal(await points.cancel(settled.id), false)
+  assert.equal(await points.cancel(cut.id), false)
+  assert.deepEqual(await points.balance('user_a'), { balance: 16, granted: 20, spent: 4, calls: 2 })
+})
+
+test('one account, calls of every kind at once, then the service dies: only the ones still open are given back', async () => {
+  const stateDir = ledgerDir()
+  const before = createPoints({ stateDir, grant: 30 })
+  const holds = await Promise.all(['get_paper', 'compare_papers', 'search_papers', 'discover_papers', 'get_paper_code', 'related_papers', 'report_gap']
+    .map(name => before.reserve('user_a', name)))                              // 1 + 3 + 1 + 2 + 3 + 2 + 0 = 12
+  await Promise.all([before.commit(holds[0].id), before.commit(holds[1].id), before.cancel(holds[2].id), before.commit(holds[3].id, 5)])
+  // settled: 1 + 3 + 5 = 9; failed and given back: 1; still open: get_paper_code 3, related_papers 2, and a free call
+  assert.deepEqual(await before.balance('user_a'), { balance: 16, granted: 30, spent: 14, calls: 6 })
+  assert.equal(await before.pending(), 3)
+  await before.reserve('user_b', 'get_paper')                                  // another account's call is open too
+  const points = createPoints({ stateDir, grant: 30 })
+  assert.deepEqual(await points.recover(), { calls: 4, points: 6, waiting: 0 })
+  assert.deepEqual(await points.balance('user_a'), { balance: 21, granted: 30, spent: 9, calls: 3 })
+  assert.deepEqual(await points.balance('user_b'), { balance: 30, granted: 30, spent: 0, calls: 0 })
+  assert.equal(await points.pending(), 0)
+})
+
+test('calls that come in after the start are not touched by the recovery, also when it has to try again', async () => {
+  const stateDir = ledgerDir()
+  const before = createPoints({ stateDir, grant: 10 })
+  await before.reserve('user_a', 'compare_papers')                             // 3, left open
+  const said = []
+  const points = createPoints({ stateDir, grant: 10, retry: 30, log: line => said.push(line) })
+  // The state directory cannot be written when the service starts.
+  chmodSync(stateDir, 0o500)
+  const told = []
+  assert.deepEqual(await points.recover({ report: holds => told.push(...holds) }), { calls: 0, points: 0, waiting: 1 })
+  assert.match(said[0], /1 unsettled call\(s\).*could not be given back.*trying again/)
+  assert.equal((await points.balance('user_a')).balance, 7)                    // lower than it should be, never higher
+  chmodSync(stateDir, 0o700)
+  const live = await points.reserve('user_a', 'get_paper')                     // a call of this life, still running
+  await new Promise(done => setTimeout(done, 150))                             // the retry comes round
+  assert.equal(told.length, 1)
+  assert.deepEqual(await points.balance('user_a'), { balance: 9, granted: 10, spent: 1, calls: 1 })
+  assert.deepEqual(Object.keys(fileOf(stateDir).pending), [live.id])
+  await new Promise(done => setTimeout(done, 100))                             // and does not come round again
+  assert.equal(told.length, 1)
+  assert.deepEqual(await points.commit(live.id), { cost: 1, balance: 9 })
+  assert.equal(await points.close(), 0)
+})
+
+test('a write that fails leaves the ledger as the file has it: nothing taken, nothing left open', async () => {
+  const stateDir = ledgerDir()
+  const points = createPoints({ stateDir, grant: 10, log: () => {} })
+  const first = await points.reserve('user_a', 'get_paper')
+  chmodSync(stateDir, 0o500)
+  await assert.rejects(points.reserve('user_a', 'compare_papers'))             // cannot be noted: not taken
+  await assert.rejects(points.commit(first.id))                                // cannot be settled: stays open
+  await assert.rejects(points.cancel(first.id))
+  assert.deepEqual(await points.balance('user_a'), { balance: 9, granted: 10, spent: 1, calls: 1 })
+  assert.equal(await points.pending(), 1)
+  chmodSync(stateDir, 0o700)
+  assert.deepEqual(await points.commit(first.id), { cost: 1, balance: 9 })
+  assert.equal(await points.pending(), 0)
+})
+
+test('a ledger written before there were open calls is read as it is, and an older service keeps the open calls it does not know', async () => {
+  const stateDir = ledgerDir()
+  const old = { accounts: { user_a: { balance: 40, granted: 100, spent: 60, calls: 20, first: '2026-12-30T00:00:00.000Z', last: '2026-12-30T01:00:00.000Z' } } }
+  writeFileSync(join(stateDir, 'points.json'), JSON.stringify(old))
+  const points = createPoints({ stateDir, grant: 100 })
+  assert.deepEqual(await points.recover(), { calls: 0, points: 0, waiting: 0 })
+  assert.deepEqual(await points.balance('user_a'), { balance: 40, granted: 100, spent: 60, calls: 20 })
+  const failed = await points.reserve('user_a', 'compare_papers')
+  await points.cancel(failed.id)
+  const { last, ...kept } = fileOf(stateDir).accounts.user_a                   // a failed call leaves the account as it was, but for when it last called
+  const { last: _, ...was } = old.accounts.user_a
+  assert.deepEqual(kept, was)
+  assert.equal(fileOf(stateDir).pending, undefined)
+  const open = await points.reserve('user_a', 'compare_papers')
+  // The service is put back to the version before: it rewrites the file as { ...data, accounts } and knows nothing of `pending`.
+  const data = fileOf(stateDir)
+  data.accounts.user_a = { ...data.accounts.user_a, balance: data.accounts.user_a.balance - 1, spent: data.accounts.user_a.spent + 1, calls: data.accounts.user_a.calls + 1 }
+  writeFileSync(join(stateDir, 'points.json'), JSON.stringify({ ...data, accounts: data.accounts }))
+  assert.deepEqual(Object.keys(fileOf(stateDir).pending), [open.id])
+  // And forward again: the call left open is given back then.
+  const again = createPoints({ stateDir, grant: 100 })
+  assert.deepEqual(await again.recover(), { calls: 1, points: 3, waiting: 0 })
+  assert.deepEqual(await again.balance('user_a'), { balance: 39, granted: 100, spent: 61, calls: 21 })
+  void last
+})
+
+test('over the endpoint: a call is open while its tool runs and settled before the answer; the log carries its number', async t => {
+  const { call, logged, points, stateDir } = await start(t, { mode: 'required', grant: 5 })
+  const token = await sign('user_a')
+  const ok = await call('/api/v1/search_papers?q=llm', { token })
+  assert.equal(ok.status, 200)
+  const failed = await call('/api/v1/get_paper?id=no-such-paper', { token })
+  assert.equal(failed.status, 404)
+  assert.equal(await points.pending(), 0)
+  assert.equal(fileOf(stateDir).pending, undefined)
+  const health = await call('/healthz')
+  assert.equal(health.body.points_pending, 0)
+  const rows = (await logged()).filter(r => r.tool === 'search_papers' || r.tool === 'get_paper')
+  assert.match(rows[0].req, /^[0-9a-f-]{36}$/)
+  assert.equal(rows[0].points, 1)
+  assert.match(rows[1].req, /^[0-9a-f-]{36}$/)
+  assert.equal(rows[1].points, undefined)
+  assert.notEqual(rows[0].req, rows[1].req)
+  // A call cut off by a restart, given back at the next start: the usage log says which account, which call and how much.
+  const open = await points.reserve('user_a', 'compare_papers')
+  const logDir = mkdtempSync(join(tmpdir(), 'radar-points-log-'))
+  const usage = createUsageLog({ dir: logDir })
+  await createPoints({ stateDir, grant: 5 }).recover(recoveryReport(usage, () => {}))
+  await usage.flush()
+  const [row] = readdirSync(logDir).flatMap(f => readFileSync(join(logDir, f), 'utf8').trim().split('\n').map(l => JSON.parse(l)))
+  assert.deepEqual({ ...row, ts: 0 }, { ts: 0, tool: '(points-back)', via: 'start', ok: true, of: 'compare_papers', points_back: 3, req: open.id, account: 'user_a' })
+})
+
+test('a call made in private mode leaves nothing that names the account in the logs, also when it is given back at a start', async t => {
+  const { call, rpc, logged, points, stateDir } = await start(t, { mode: 'required', grant: 5 })
+  const token = await sign('user_secret')
+  const ok = await call('/mcp/private', { method: 'POST', token, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'search_papers', arguments: { q: 'llm' } } } })
+  assert.equal(ok.status, 200)
+  // A private call cut off by a restart: open in the ledger, without the tool's name.
+  const open = await points.reserve('user_secret', 'compare_papers', { isPrivate: true })
+  assert.deepEqual(Object.keys(fileOf(stateDir).pending[open.id]).sort(), ['account', 'at', 'cost', 'private'])
+  const said = []
+  const logDir = mkdtempSync(join(tmpdir(), 'radar-points-log-'))
+  const usage = createUsageLog({ dir: logDir })
+  const later = createPoints({ stateDir, grant: 5 })
+  const { report } = recoveryReport(usage, line => said.push(line))
+  assert.deepEqual(await later.recover({ report }), { calls: 1, points: 3, waiting: 0 })
+  assert.equal((await later.balance('user_secret')).balance, 4)
+  await usage.flush()
+  const everything = JSON.stringify(await logged()) + said.join('\n') + readdirSync(logDir).map(f => readFileSync(join(logDir, f), 'utf8')).join('\n')
+  assert.ok(!everything.includes('user_secret'), 'the account is in no log')
+  assert.ok(!everything.includes(open.id), 'nor is the call\'s number')
+  assert.match(said.join('\n'), /gave back 3 point\(s\) for 1 call\(s\)/)
+  assert.match(readdirSync(logDir).map(f => readFileSync(join(logDir, f), 'utf8')).join(''), /"tool":"\(points-back\)","via":"start","ok":true,"private":true/)
+  void rpc
 })
 
 test('the gift is set by FPR_POINTS_GRANT and must be a whole number', () => {

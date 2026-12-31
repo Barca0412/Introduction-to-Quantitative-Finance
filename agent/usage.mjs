@@ -70,15 +70,18 @@ export const CONNECT = '(connect)'
 export const AUTH_REQUIRED = '(auth-required)'
 /** A caller got 429. */
 export const RATE_LIMITED = '(rate-limited)'
+/** At the start of the service: a call the service before it did not live to finish got its points back (points.mjs). */
+export const POINTS_BACK = '(points-back)'
 /** Rows that are events, not calls. */
-export const EVENTS = new Set([CONNECT, AUTH_REQUIRED, RATE_LIMITED])
+export const EVENTS = new Set([CONNECT, AUTH_REQUIRED, RATE_LIMITED, POINTS_BACK])
 export const isEvent = row => EVENTS.has(row.tool)
 
 const idsOf = value => (Array.isArray(value) ? value.map(item => item?.id).filter(id => typeof id === 'string') : [])
 
 /** What one finished call looked like, ready to be written. */
-export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason, points }) {
+export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason, points, request }) {
   if (isPrivate) return { ts: now.toISOString(), tool, via, ok: !error, private: true }
+  if (tool === POINTS_BACK) return { ts: now.toISOString(), tool, via, ok: true, ...(reason && { of: reason }), points_back: points.cost, req: request, ...accountFields(account) }
   if (EVENTS.has(tool) && tool !== CONNECT) {
     return { ts: now.toISOString(), tool, via, client, ok: tool !== AUTH_REQUIRED && tool !== RATE_LIMITED, ...(reason && { reason }), ...accountFields(account), ...whoFields(who) }
   }
@@ -111,6 +114,8 @@ export function entry({ tool, via, client, args = {}, result, error, ms, now = n
     ...(meta?.length && { meta }),
     // Points taken for this call and what the account had left afterwards.
     ...(points && { points: points.cost, points_left: points.balance }),
+    // The call's number in the ledger (random, made for this call): what the ledger and this log are matched by.
+    ...(request && { req: request }),
     ...accountFields(account),
     ...whoFields(who),
     ...(hello && { hello: Object.fromEntries(Object.entries(hello).filter(([, v]) => v)) }),
