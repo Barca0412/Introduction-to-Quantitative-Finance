@@ -19,6 +19,7 @@
 // Kept in memory and written to <state dir>/file-quota.json at most once a minute and when the
 // service stops: { day, accounts: { <account>: { d: [pieces], r: [pieces] } } }. Only today is kept.
 import { jsonFile } from './auth.mjs'
+import { PointsError } from './points.mjs'
 
 export const QUOTA = Object.freeze({ freePerDay: 5, downloadPerDay: 30, readPerDay: 100, cost: 5 })
 export const REPORTS = '/files/资料/卖方金工研报/'
@@ -142,15 +143,15 @@ export function createFileQuota({ stateDir = '', config = QUOTA, points = null, 
       // are let through and nothing is charged twice; taken back if the charge does not happen.
       entry.d.push(piece)
       try {
-        const { balance } = await points.balance(account)
-        if (balance < config.cost) throw Object.assign(new Error('not enough points'), { reason: REASONS.noPoints })
+        // All of the price or nothing, checked and taken in one turn of the ledger's queue: two
+        // downloads that arrive together cannot both be paid for with points enough for one.
         await points.charge(account, 'download_file', config.cost) // priced here, not in COSTS (a download is not a tool)
         dirty = true
         return { ok: true, charged: config.cost }
       } catch (error) {
         const i = entry.d.indexOf(piece)
         if (i >= 0) entry.d.splice(i, 1)
-        if (error.reason) return { ok: false, reason: error.reason }
+        if (error instanceof PointsError) return { ok: false, reason: REASONS.noPoints }
         throw error
       }
     },
