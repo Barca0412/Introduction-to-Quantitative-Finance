@@ -509,6 +509,17 @@ class People(unittest.TestCase):
         self.assertEqual(got["presenter"], {"name": "李守伟、王靖源", "org": "东南大学"})
         self.assertEqual(it["authors"][1]["name"], "刘")
 
+    def test_latin_names_run_together(self):
+        it = {"authors": [{"name": "HouKewei", "org": ""}, {"name": "OliverLinton", "org": ""}, {"name": "DuckKi Cho", "org": "KAIST"}],
+              "discussants": [{"name": "Yiling Ouyang", "org": "SUIBE"}, {"name": "This program was last updated on 2026-06-03 23:35:29 EDT", "org": ""},
+                              {"name": "Jiangyuan", "org": "Li，Shanghai University of Finance and Economics"}]}
+        got = people.tidy(it)
+        self.assertEqual([p["name"] for p in got["authors"]], ["Kewei Hou", "Oliver Linton", "DuckKi Cho"])
+        self.assertEqual(got["discussants"], [{"name": "Yiling Ouyang", "org": "SUIBE"}, {"name": "Jiangyuan Li", "org": "Shanghai University of Finance and Economics"}])
+        # A new one is reported; names their owners spell with an inner capital are not.
+        names = ["NewName", "WANGXiao Ming", "DuckKi Cho", "Ed deHaan", "John McConnell", "K.C. John Wei"]
+        self.assertEqual(people.missing([{"authors": [{"name": n, "org": ""} for n in names]}])["names"], ["NewName", "WANGXiao Ming"])
+
     def test_names_in_english(self):
         for zh, en in [("许年行", "Nianhang Xu"), ("刘玚", "Yang Liu"), ("Yang Song（宋阳）", "Yang Song"), ("李守伟、王靖源", "Shouwei Li, Jingyuan Wang"),
                        ("董澍奇", "Shuh-Chyi Doong"), ("欧阳红兵", "Hongbing Ouyang"), ("Wei Xiong", "Wei Xiong")]:

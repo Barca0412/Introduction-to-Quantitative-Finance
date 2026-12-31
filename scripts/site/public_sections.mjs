@@ -120,6 +120,11 @@ export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE
 
 // ---- 会议论文 → 计算机会议 -----------------------------------------------------------------------
 
+// Authors whose given and family names the proceedings run together. The list itself is the weekly
+// research pipeline's (scripts/research/release.py), so the site corrects its own copies.
+const CS_NAMES = { HaitaoYang: 'Haitao Yang', HaonanChen: 'Haonan Chen', XudongNiu: 'Xudong Niu', YuechenLi: 'Yuechen Li' }
+export const csAuthors = names => (names || []).map(name => CS_NAMES[name] || name)
+
 /** data/research/cs-conferences.json. `pageOf(row)` is the slug of the paper's /paper/ page, or ''. */
 export function csPaperDataset(cs, pageOf = () => '', origin = SITE) {
   return {
@@ -127,7 +132,7 @@ export function csPaperDataset(cs, pageOf = () => '', origin = SITE) {
     records: cs.rows.map(r => {
       const slug = r.radar ? '' : pageOf(r)
       return {
-        id: 'cs:' + r.id, title: r.t, authors: r.a || [], date: null, year: r.year,
+        id: 'cs:' + r.id, title: r.t, authors: csAuthors(r.a), date: null, year: r.year,
         venue: { id: r.venue, name: cs.venues?.[r.venue] || r.venue }, track: r.track || null, url: r.u || null,
         // yes: an AI × finance paper; no: read and found not to be; pending: not read yet.
         ai_finance: r.ai, checked: r.checked || null,

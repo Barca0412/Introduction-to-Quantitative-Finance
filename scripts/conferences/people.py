@@ -21,6 +21,10 @@ from ..journals import names_en
 
 FILE = Path(__file__).with_name("people.yaml")
 is_chinese = names_en.is_chinese
+# The foot of an EditorialExpress program, read as the last session's second discussant.
+_FOOTER = re.compile(r"This program was last updated")
+# "HouKewei", "CONGLin William": a Latin name whose parts the program ran together.
+_GLUED = re.compile(r"[^\s]*[a-z][A-Z][^\s]*|[A-Z]{3,}[a-z].*")
 _ORG_WORD = re.compile(r"大学|学院|研究院|研究所|银行|公司")
 
 
@@ -45,6 +49,8 @@ def _people(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for row in rows:
         name = row.get("name") or ""
+        if _FOOTER.match(name):
+            continue
         # "刘", "力": one name of two characters the program set with a space between them.
         if out and len(name) == 1 and is_chinese(name) and len(out[-1]["name"]) == 1 and is_chinese(out[-1]["name"]):
             out[-1] = {**out[-1], "name": out[-1]["name"] + name, "org": out[-1].get("org") or row.get("org") or ""}
@@ -92,7 +98,7 @@ def english(names: Iterable[str], orgs: Iterable[str]) -> Dict[str, str]:
 
 def missing(items: Iterable[Dict[str, Any]]) -> Dict[str, List[str]]:
     """What a new program brings that the tables cannot write: {names, orgs}; names that look like more
-    than one name are listed too."""
+    than one name, or like a name whose parts are run together, are listed too."""
     names, orgs = {}, {}
     for it in items:
         for p in [*(it.get("authors") or []), *(it.get("discussants") or []), *(it.get("chair") or []), it.get("presenter") or {}]:
@@ -100,6 +106,8 @@ def missing(items: Iterable[Dict[str, Any]]) -> Dict[str, List[str]]:
                 glued = len(re.sub(r"[A-Za-z.\s（）()-]", "", name)) > 4 and "·" not in name and name not in _tables()["names"]
                 if glued or _ORG_WORD.search(name) or not name_en(name):
                     names[name] = 1
+            if _GLUED.fullmatch(p.get("name") or ""):
+                names[p["name"]] = 1
             if is_chinese(p.get("org") or ""):
                 orgs.update({part: 1 for part in names_en._parse(p["org"])[1]})
     return {"names": list(names), "orgs": list(orgs)}

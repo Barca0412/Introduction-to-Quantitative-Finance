@@ -26,6 +26,35 @@ printed:
   阿卜杜凯尤木·赛 湖南大学金融与统计学院: [阿卜杜凯尤木·赛麦提 | 湖南大学金融与统计学院]
   阿卜杜凯尤木赛麦提: [阿卜杜凯尤木·赛麦提]
   夏士宏彬: [夏士宏彬]
+  # 2024、2026：外文名的姓和名连写。哪个是姓：查得到发表版或作者主页的照那里写，其余照同一届手册的排法（2024 年姓在前）
+  LiYouwei: [Youwei Li]
+  Degl’InnocentiMarta: [Marta Degl’Innocenti]
+  JiangZhonghao: [Zhonghao Jiang]
+  ZhouYue: [Yue Zhou]
+  GoyalAmit: [Amit Goyal]
+  GoudenegeLudovic: [Ludovic Goudenège]
+  CONGLin William: [Lin William Cong]
+  ParhiMamata: [Mamata Parhi]
+  MishraTapas: [Tapas Mishra]
+  YaoFeng: [Feng Yao]
+  KumbhakarSubal: [Subal Kumbhakar]
+  OliverLinton: [Oliver Linton]
+  GregoryConnor: [Gregory Connor]
+  ParkJunghum: [Junghum Park]
+  HouKewei: [Kewei Hou]
+  TingtingCheng: [Tingting Cheng]
+  BoZhao: [Bo Zhao]
+  ZengHongchao: [Hongchao Zeng]
+  HorstmanDora: [Dora Horstman]
+  RongXu: [Rong Xu]
+  JinChengneng: [Chengneng Jin]
+  GaoJianjun: [Jianjun Gao]
+  ZhongYuanguang: [Yuanguang Zhong]
+  Wu Weiping: [Weiping Wu]   # 同一篇的五位作者都是姓在前，报告人印作 吴伟平
+  Lin Yu: [Yu Lin]
+  # 姓被拆进了单位一栏，单位在下面的 orgs 里改
+  Jiangyuan: [Jiangyuan Li]
+  Yunfei: [Yunfei Zhang]
   # CICF 2026：名在前、姓在后
   颖越 程: [程颖越]
   菲菲 朱: [朱菲菲]
@@ -34,6 +63,9 @@ printed:
 orgs:
   ; 张乐乐 ; 上海外国语大学: 上海外国语大学
   南京信息工程大学；江苏省高校哲学社会科学实验室—东南大: 南京信息工程大学   # 后半截在原表里被截断
+  Li，Shanghai University of Finance and Economics: Shanghai University of Finance and Economics
+  Zhang CUHK Shenzhen: CUHK Shenzhen
+  Southwestern University of Finance and Economics）: Southwestern University of Finance and Economics
 
 # 英文页上的写法：学者自己用的英文名，普通话拼音给不出来的。这里按会议名单上的单位确认过是谁，
 # 所以不放进各刊共用的 scripts/journals/names_en.yaml，免得套到同名的人身上。
