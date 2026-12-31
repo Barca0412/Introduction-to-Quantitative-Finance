@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { libraryPaperDataset } from '../public_sections.mjs'
+import { csPaperDataset, libraryPaperDataset } from '../public_sections.mjs'
 import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, meetingAuthors, slugFor } from '../paper_library.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
@@ -107,4 +107,9 @@ test('the paper pages data: unique slugs, required fields, links that resolve', 
   }
   const routes = libraryRoutes('zh')
   assert.equal(routes.length, papers.length)
+})
+
+test('authors the proceedings of a computer-science conference run together are parted', () => {
+  const rows = [{ id: '1', venue: 'neurips', year: 2026, t: 'T', a: ['Zhaowei Liu', 'HaitaoYang'], ai: 'yes' }, { id: '2', venue: 'acl', year: 2026, t: 'U', ai: 'no' }]
+  assert.deepEqual(csPaperDataset({ date: '2026-12-31', rows }).records.map((r) => r.authors), [['Zhaowei Liu', 'Haitao Yang'], []])
 })
