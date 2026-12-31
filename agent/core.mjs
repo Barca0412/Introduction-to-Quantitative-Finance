@@ -233,25 +233,27 @@ export const FIELDS = [
  */
 export function discover(data, table, args, extra = []) {
   const pool = [...data.records, ...extra].filter(p => paperPasses(p, args))
-  const fields = rows => new Map(rows.map(p => [p.id, FIELDS.map(([, , read]) => fold(read(p).flat(Infinity).filter(Boolean).join(' ')))]))
-  const radarTexts = once(data, 'fields', () => fields(data.records))
-  const extraTexts = extra.length ? once(extra, 'fields', () => fields(extra)) : new Map()
-  const texts = { get: id => radarTexts.get(id) || extraTexts.get(id) }
   const keywords = [...new Set((args.keywords || []).map(k => k.trim()).filter(Boolean))]
   const understood = questionTerms(args.question).filter(t => !keywords.some(k => fold(k) === t))
   // Without keywords the words of the question are all there is to go by.
   const groups = [...keywords.map(k => ({ text: k, weight: 1, own: true })), ...understood.map(t => ({ text: t, weight: keywords.length ? 0.35 : 1, own: false }))]
-  // For each group: the best field it hits in each paper.
-  for (const g of groups) {
-    g.hits = new Map()
-    const wanted = compile(g.text)
-    for (const p of pool) {
-      const fields = texts.get(p.id)
-      const at = fields.findIndex(field => wanted.all(field))
-      if (at >= 0) g.hits.set(p.id, FIELDS[at][1])
+  // Score all groups while a paper is in hand. Keeping every folded field for
+  // the snapshot duplicates the full text in the hosted service's limited heap.
+  const tests = groups.map(g => compile(g.text))
+  for (const g of groups) g.hits = new Map()
+  for (const p of pool) {
+    const fields = []
+    for (const [i, test] of tests.entries()) {
+      for (let at = 0; at < FIELDS.length; at++) {
+        fields[at] ??= fold(FIELDS[at][2](p).flat(Infinity).filter(Boolean).join(' '))
+        if (test.all(fields[at])) {
+          groups[i].hits.set(p.id, FIELDS[at][1])
+          break
+        }
+      }
     }
-    g.idf = Math.log(1 + pool.length / (1 + g.hits.size))
   }
+  for (const g of groups) g.idf = Math.log(1 + pool.length / (1 + g.hits.size))
   const lexical = new Map()
   const matched = new Map()
   for (const g of groups) {
@@ -294,10 +296,10 @@ export function discover(data, table, args, extra = []) {
 /** Reports, meeting talks and news that mention any of the given names, most mentions first. */
 export function mentions(name, data, names, { from, limit = 5 } = {}) {
   const wanted = [...new Set(names.map(fold).filter(n => n && n.length > 1))]
-  const texts = once(data, 'text', () => data.records.map(row => fold(searchText(name, row).flat(Infinity).filter(Boolean).join(' '))))
-  return data.records.map((row, i) => {
+  return data.records.map(row => {
     if (from && !(recordDate(name, row) >= from)) return null
-    const hits = wanted.filter(n => texts[i].includes(n)).length
+    const text = fold(searchText(name, row).flat(Infinity).filter(Boolean).join(' '))
+    const hits = wanted.filter(n => text.includes(n)).length
     return hits ? { row, hits } : null
   }).filter(Boolean).sort((a, b) => b.hits - a.hits).slice(0, limit).map(({ row }) => {
     const { links, code_urls, summary, study_code, ...rest } = row
