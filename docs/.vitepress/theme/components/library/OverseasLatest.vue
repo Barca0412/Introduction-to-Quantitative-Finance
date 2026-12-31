@@ -12,12 +12,14 @@
 // its title opens that paper in a panel on the right (JournalPaperDrawer.vue) instead of leaving
 // for the journal, and the address carries #paper=<slug>. Rows without `p` (data written before
 // papers had pages, and the other two kinds) keep the link to the original.
+import SearchMark from '../SearchMark.vue'
+import { pageSearch } from '../../pageSearch.mjs'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
 import { requireLogin, gateFocus } from '../../auth.js'
 import JournalPaperDrawer from './JournalPaperDrawer.vue'
-import { journalSitePath } from './journalPaper.mjs'
+import { authorLine, journalSitePath } from './journalPaper.mjs'
 import { authorSitePath } from './journalAuthor.mjs'
 
 const props = defineProps({ research: { type: Object, required: true }, kind: { type: String, default: 'overseas' } })
@@ -45,33 +47,42 @@ const aiOnly = ref(false)
 // Conference papers: filter by meeting year too.
 const yearList = conferences ? [...new Set(items.map((it) => it.y))].sort((a, b) => b - a) : []
 const year = ref(0)
-const norm = (s) => String(s).toLowerCase().replace(/\s+/g, '')
 // Scholar tags: key on each paper -> the word in the address.
 const tagData = journals && !conferences ? props.research.tags : null
-const FACETS = tagData ? [['f', 'field'], ['m', 'method'], ['dt', 'data'], ['r', 'region']].map(([key, param]) => ({ key, param, options: tagData[key] || [] })).filter((x) => x.options.length) : []
-const picked = reactive({ f: '', m: '', dt: '', r: '' })
-const open = reactive({ f: false, m: false, dt: false, r: false })
-const tagName = (key, id) => { const o = (tagData?.[key] || []).find((x) => x.id === id); return o ? (isZh.value ? o.zh : o.en) : id }
+// Who funded a paper and where it was presented (rk, read from what the paper prints: scripts/journals/recognition.py).
+const recogData = tagData ? props.research.recognition || [] : []
+const FACETS = tagData ? [['f', 'field'], ['m', 'method'], ['dt', 'data'], ['r', 'region'], ['rk', 'recog']].map(([key, param]) => ({ key, param, options: key === 'rk' ? recogData : tagData[key] || [] })).filter((x) => x.options.length) : []
+const picked = reactive({ f: '', m: '', dt: '', r: '', rk: '' })
+const open = reactive({ f: false, m: false, dt: false, r: false, rk: false })
+const tagName = (key, id) => { const o = (key === 'rk' ? recogData : tagData?.[key] || []).find((x) => x.id === id); return o ? (isZh.value ? o.zh : o.en) : id }
 // Fields come in two blocks (finance, economics); the other groups are one list.
 const blocks = (facet) => (facet.key === 'f'
   ? ['finance', 'economics'].map((g) => ({ g, list: facet.options.filter((o) => o.g === g) })).filter((b) => b.list.length)
-  : [{ g: '', list: facet.options }])
+  : facet.key === 'rk'
+    ? ['f', 'c', 'w'].map((g) => ({ g, sub: `jlRecogGroup_${g}`, list: facet.options.filter((o) => o.g === g) })).filter((b) => b.list.length)
+    : [{ g: '', list: facet.options }])
 // "Not stated" says nothing on a row; it stays in the filter.
 const QUIET = { dt: ['unstated'], r: ['none'] }
-const chips = (it) => FACETS.flatMap(({ key }) => (it[key] || []).filter((id) => !(QUIET[key] || []).includes(id)).map((id) => ({ key, id })))
+const chips = (it) => FACETS.filter(({ key }) => key !== 'rk').flatMap(({ key }) => (it[key] || []).filter((id) => !(QUIET[key] || []).includes(id)).map((id) => ({ key, id })))
 const theory = (it) => (isZh.value ? it.th : it.the) || ''
-const tagWords = (it) => (tagData && it.f ? `${FACETS.flatMap(({ key }) => (it[key] || []).map((id) => tagName(key, id))).join(' ')} ${it.th || ''} ${it.the || ''} ${(it.ds || []).join(' ')} ${it.dz || ''} ${it.de || ''}` : '')
+const tagWords = (it) => (tagData && it.f ? `${FACETS.filter(({ key }) => key !== 'rk').flatMap(({ key }) => (it[key] || []).map((id) => tagName(key, id))).join(' ')} ${it.th || ''} ${it.the || ''} ${(it.ds || []).join(' ')} ${it.dz || ''} ${it.de || ''}` : '')
 // 12-28 用户定：筛选和搜索要登录
 const gateReason = journals ? 'journalFilter' : conferences ? 'conferences' : 'overseas'
 const gate = (action) => requireLogin(gateReason, action)
 function pick(key, id) { gate(() => { picked[key] = picked[key] === id ? '' : id }) }
+// Every word, in either language (pageSearch.mjs): titles, authors, summaries, the source, the session, the tags.
+const search = pageSearch((it) => [it.t, it.tz, it.te, it.a, it.ae, it.z, it.e, sname(it.s), it.se, it.see, tagWords(it)],
+  (it) => [it.t, it.tz, it.te])
+const passesFilters = (it) => (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) && (!year.value || it.y === year.value) &&
+  FACETS.every(({ key }) => !picked[key] || (it[key] || []).includes(picked[key]))
 const shown = computed(() => {
-  const q = norm(query.value)
-  return items.filter((it) =>
-    (!inst.value || it.s === inst.value) && (!kind.value || it.k === kind.value) && (!aiOnly.value || it.ai) && (!year.value || it.y === year.value) &&
-    FACETS.every(({ key }) => !picked[key] || (it[key] || []).includes(picked[key])) &&
-    (!q || norm(`${it.t} ${it.tz || ''} ${it.te || ''} ${it.a || ''} ${it.z} ${it.e} ${sname(it.s)} ${tagWords(it)}`).includes(q)))
+  const has = search.matcher(query.value)
+  return items.filter((it) => passesFilters(it) && has(it))
 })
+// Nothing found only because of the filters: how many the words alone find.
+const narrowed = computed(() => inst.value || kind.value || aiOnly.value || year.value || FACETS.some(({ key }) => picked[key]))
+const looser = computed(() => (!shown.value.length && narrowed.value && query.value.trim() ? items.filter(search.matcher(query.value)).length : 0))
+function dropFilters() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; for (const { key } of FACETS) picked[key] = '' }
 const months = computed(() => {
   const by = new Map()
   for (const it of shown.value) {
@@ -79,7 +90,8 @@ const months = computed(() => {
     if (!by.has(m)) by.set(m, [])
     by.get(m).push(it)
   }
-  return [...by.entries()].map(([m, rows]) => ({ m, rows }))
+  // Within a month, papers whose title has the words first.
+  return [...by.entries()].map(([m, rows]) => ({ m, rows: search.titleFirst(rows, query.value) }))
 })
 const monthName = (m) => (isZh.value ? `${m.slice(0, 4)} 年 ${Number(m.slice(5))} 月`
   : new Date(`${m}-15`).toLocaleDateString('en', { year: 'numeric', month: 'long' }))
@@ -89,6 +101,7 @@ const line = (it) => (isZh.value ? it.z || it.e : it.e || it.z)
 // translation (tz), Chinese papers an English one (te).
 const title = (it) => (isZh.value ? it.tz || it.t : it.te || it.t)
 const original = (it) => (title(it) !== it.t ? it.t : '')
+const sessionName = (it) => (isZh.value ? it.se : it.see || it.se)
 const zhText = (text) => /[㐀-鿿]/.test(text)
 const filtered = computed(() => inst.value || kind.value || aiOnly.value || year.value || query.value.trim() || FACETS.some(({ key }) => picked[key]))
 function clear() { inst.value = ''; kind.value = ''; aiOnly.value = false; year.value = 0; query.value = ''; for (const { key } of FACETS) picked[key] = '' }
@@ -101,7 +114,7 @@ const openItem = computed(() => bySlug.get(openSlug.value) || null)
 const openIndex = computed(() => (openItem.value ? shown.value.indexOf(openItem.value) : -1))
 const pageHref = (it) => withBase(journalSitePath(it.p, code.value))
 // Authors with a page of their own (it.ap, the ids in the authors' order): their names on the row link to it.
-const rowAuthors = (it) => String(it.a).replace(/ 等$/, '').split(', ')
+const rowAuthors = (it) => authorLine(it, code.value)
 const authorHref = (id) => withBase(authorSitePath(id, code.value))
 // A plain click opens the panel; with a modifier key (or the middle button) the link opens the paper's page.
 function onTitle(event, it) {
@@ -167,7 +180,7 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
         <details v-for="facet in FACETS" :key="facet.key" class="rc-fold" :open="open[facet.key]" @toggle="open[facet.key] = $event.target.open">
           <summary><span>{{ t(`resources.jlTag_${facet.key}`) }}</span><span class="rc-fold-v">{{ picked[facet.key] ? tagName(facet.key, picked[facet.key]) : t('resources.rcAll') }}</span></summary>
           <template v-for="b in blocks(facet)" :key="b.g">
-            <p v-if="b.g" class="rc-rail-sub">{{ t(`resources.jlFieldGroup_${b.g}`) }}</p>
+            <p v-if="b.g" class="rc-rail-sub">{{ t(b.sub ? `resources.${b.sub}` : `resources.jlFieldGroup_${b.g}`) }}</p>
             <ul class="rc-opts">
               <li v-for="o in b.list" :key="o.id">
                 <button type="button" :aria-pressed="picked[facet.key] === o.id" @click="pick(facet.key, o.id)"><span>{{ isZh ? o.zh : o.en }}</span><span class="num">{{ o.n }}</span></button>
@@ -218,7 +231,8 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
         {{ L('Showing', { n: shown.length, total: items.length }) }}
         <button v-if="filtered" type="button" @click="clear">{{ t('resources.rcClear') }}</button>
       </p>
-      <p v-if="!shown.length" class="rc-empty">{{ L('None') }}</p>
+      <p v-if="!shown.length && looser" class="rc-empty">{{ t('resources.searchLooser', { n: looser }) }} <button type="button" class="rc-looser" @click="dropFilters">{{ t('resources.searchLooserShow') }}</button></p>
+      <p v-else-if="!shown.length" class="rc-empty">{{ L('None') }}</p>
 
       <section v-for="g in months" :key="g.m" class="rc-group">
         <header class="rc-group-head"><h2>{{ monthName(g.m) }}</h2><span class="rc-group-n num">{{ g.rows.length }}</span></header>
@@ -227,12 +241,12 @@ watch([inst, kind, query, aiOnly, year, picked], () => {
             <span class="rc-date num">{{ it.dm ? '' : day(it.d) }}</span>
             <div class="rc-body">
               <span class="ol-tags"><b>{{ sname(it.s) }}</b><span v-if="it.ai" class="ol-ai">AI</span><span v-if="it.k">{{ t(`resources.olKind_${it.k}`) }}</span></span>
-              <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)">{{ title(it) }}</a>
-              <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'">{{ title(it) }}</a>
+              <a v-if="paged && it.p" class="rc-title vp-raw" :href="pageHref(it)" :lang="zhText(title(it)) ? 'zh' : 'en'" @click="onTitle($event, it)"><SearchMark :text="title(it)" :q="query" /></a>
+              <a v-else class="rc-title" :href="it.u" target="_blank" rel="noopener" :lang="zhText(title(it)) ? 'zh' : 'en'"><SearchMark :text="title(it)" :q="query" /></a>
               <span v-if="original(it)" class="ol-orig" :lang="zhText(it.t) ? 'zh' : 'en'">{{ original(it) }}</span>
-              <span v-if="it.a && it.ap" class="ol-orig ol-authors"><template v-for="(name, index) in rowAuthors(it)" :key="index"><template v-if="index">, </template><a v-if="it.ap[index]" class="ol-author" :href="authorHref(it.ap[index])" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template><template v-if="/ 等$/.test(it.a)"> 等</template></span>
-              <span v-else-if="it.a" class="ol-orig ol-authors">{{ it.a }}</span>
-              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ it.se }}</a><template v-else>{{ it.se }}</template></span>
+              <span v-if="it.a && it.ap" class="ol-orig ol-authors"><template v-for="(name, index) in rowAuthors(it).names" :key="index"><template v-if="index">, </template><a v-if="it.ap[index]" class="ol-author" :href="authorHref(it.ap[index])" :title="t('resources.jaLink', { name })">{{ name }}</a><template v-else>{{ name }}</template></template>{{ rowAuthors(it).more }}</span>
+              <span v-else-if="it.a" class="ol-orig ol-authors">{{ rowAuthors(it).names.join(', ') }}{{ rowAuthors(it).more }}</span>
+              <span v-if="it.se" class="ol-orig">{{ t('resources.clSession') }}<a v-if="it.si" class="ol-session" :href="`${link('/library/session')}?m=${it.s}-${it.y}&s=${encodeURIComponent(it.si)}`">{{ sessionName(it) }}</a><template v-else>{{ sessionName(it) }}</template></span>
               <span v-if="line(it)" class="rc-note" :lang="isZh && it.z ? undefined : 'en'">{{ line(it) }}</span>
               <span v-if="tagData && it.f" class="ol-facets">
                 <button v-for="c in chips(it)" :key="c.key + c.id" type="button" :class="`ol-facet ol-facet-${c.key}`" :aria-pressed="picked[c.key] === c.id" :title="t(`resources.jlTag_${c.key}`)" @click="pick(c.key, c.id)">{{ tagName(c.key, c.id) }}</button>

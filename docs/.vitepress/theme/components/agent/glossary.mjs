@@ -80,14 +80,43 @@ a股|a-share|a share|china a|chinese stock
 融资约束|financing constraint|financing constraints|financial constraint|financial constraints
 信息不对称|information asymmetry|asymmetric information
 有限注意|limited attention
+交易|trading
+风控|风险控制|risk control|risk management
+银行|bank|banking
+股票|stock|equity|equities
+信贷|贷款|credit|loan|lending
+资产定价|asset pricing
+文本分析|文本挖掘|textual analysis|text analysis|text mining
+预测|forecast|forecasting|prediction
+公司金融|公司财务|corporate finance
+投资者|investor|investors
+基金|mutual fund|fund manager|fund flow|fund flows
+监管|regulation|regulatory
+数字金融|金融科技|digital finance|fintech
+气候|气候风险|climate|climate risk
+esg|environmental social governance|environmental, social and governance|sustainability
+投资|investment|investing
+文本|text|textual
+人工智能|artificial intelligence|ai
+公告|announcement|announcements
+分析师|analyst|analysts
+并购|merger|mergers|acquisition|acquisitions|m&a
+ipo|首次公开发行|initial public offering
 `
 export const fold = value => String(value || '').normalize('NFKC').toLowerCase()
 const CJK = /[㐀-鿿]/
+// "order-book", "order_book" and "order/book" are "order book".
+const spaced = value => value.replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim()
+// English words a query may carry that say nothing on their own ("pricing of options").
+const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'in', 'on', 'for', 'to', 'with', 'by', 'at', 'from'])
+// An English plural the glossary only knows in the singular: llms → llm, volatilities → volatility.
+const singular = word => (/^[a-z]{4,}$/.test(word) && /[^s]s$/.test(word) ? word.replace(/ies$/, 'y').replace(/s$/, '') : word)
 
 export function createGlossary() {
   const groups = new Map()   // spelling -> Set of spellings
   function addLine(spellings, limit = Infinity) {
-    const words = [...new Set(spellings.map(fold).map(s => s.trim()).filter(s => s.length > 1))]
+    const folded = spellings.map(fold).map(s => s.trim())
+    const words = [...new Set([...folded, ...folded.map(spaced)].filter(s => s.length > 1))]
     if (words.length < 2) return
     const merged = new Set(words)
     for (const w of words) for (const other of groups.get(w) || []) merged.add(other)
@@ -120,10 +149,12 @@ export function createGlossary() {
     /**
      * A query -> its terms. Known phrases of several words ("alpha mining",
      * "limit order book") stay whole; the rest is cut at spaces, and Chinese
-     * runs into the known words they are made of.
+     * runs into the known words they are made of. Hyphens count as spaces, an
+     * English plural the glossary knows in the singular becomes that word, and
+     * small words like "of" are left out unless there is nothing else.
      */
     terms(q) {
-      let rest = ' ' + fold(q).split(/\s+/).filter(Boolean).join(' ') + ' '
+      let rest = ' ' + spaced(fold(q)) + ' '
       phrases ||= [...groups.keys()].filter(w => w.includes(' ')).sort((a, b) => b.length - a.length)
       const found = []
       for (const phrase of phrases) {
@@ -133,7 +164,10 @@ export function createGlossary() {
         rest = rest.slice(0, at) + ' '.repeat(phrase.length + 2) + rest.slice(at + phrase.length + 2)
       }
       const words = [...rest.matchAll(/\S+/g)].flatMap(m => this.split(m[0]).map(term => [m.index, term]))
-      return [...found, ...words].sort((a, b) => a[0] - b[0]).map(([, term]) => term)
+      const all = [...found, ...words].sort((a, b) => a[0] - b[0]).map(([, term]) => term)
+        .map(term => (groups.has(term) || !groups.has(singular(term)) ? term : singular(term)))
+      const kept = all.filter(term => !STOP.has(term))
+      return kept.length ? kept : all
     },
   }
 }

@@ -6,6 +6,7 @@
 import { computed, onMounted, reactive, watch } from 'vue'
 import { ArrowRight, Check, Search } from 'lucide-vue-next'
 import { useI18n } from '../../i18n/index.js'
+import { pageSearch } from '../../pageSearch.mjs'
 import { requireLogin, gateFocus } from '../../auth.js'
 import { data } from '../../industry.data.js'
 import { sectors, tech, regions, roles, labTypes, evidence, steps, VIEWS, pages, tabName, captions, route, UI } from './industry.mjs'
@@ -32,16 +33,18 @@ const filterRows = computed(() => (FIELDS[props.view] || []).filter((k) => k !==
   key, items: Object.entries(tables[key]).map(([id, label]) => ({ id, label, n: rowsOf[props.view].filter((r) => r[key] === id).length })).filter((x) => x.n),
 })))
 const filterName = { task: ['业务', 'Business'], region: ['地区', 'Region'], kind: ['类型', 'Type'], level: ['依据', 'Evidence'] }
-const norm = (s) => String(s || '').toLowerCase()
-function textOf(r) {
-  return [r.zh, r.en, r.name, r.owner, r.person, r.project, ...(r.title || []), ...(r.summary || []), ...(r.role || []),
-    ...(sectors[r.task] || []), ...(r.companies || []).flatMap((id) => [company[id]?.zh, company[id]?.en])].map(norm).join(' ')
-}
+// Every word, in either language (pageSearch.mjs); entries whose name has them first.
+const search = pageSearch((r) => [r.zh, r.en, r.name, r.owner, r.person, r.project, r.title, r.summary, r.role,
+  sectors[r.task], (r.companies || []).map((id) => [company[id]?.zh, company[id]?.en])], (r) => [r.zh, r.en, r.name])
+const passesFilters = (r) => (FIELDS[props.view] || []).every((k) => (k === 'step' ? !f.step || r.steps.includes(f.step) : !f[k] || r[k] === f[k]))
 const shown = computed(() => {
-  const q = norm(f.q).trim()
-  return (rowsOf[props.view] || []).filter((r) => (FIELDS[props.view] || []).every((k) => (k === 'step' ? !f.step || r.steps.includes(f.step) : !f[k] || r[k] === f[k]))
-    && (!q || textOf(r).includes(q)))
+  const has = search.matcher(f.q)
+  return search.titleFirst((rowsOf[props.view] || []).filter((r) => passesFilters(r) && has(r)), f.q)
 })
+// Nothing found only because of the filters: how many the words alone find.
+const looser = computed(() => (!shown.value.length && f.q.trim() && Object.entries(f).some(([k, v]) => k !== 'q' && v)
+  ? (rowsOf[props.view] || []).filter(search.matcher(f.q)).length : 0))
+const dropFilters = () => Object.keys(f).forEach((k) => { if (k !== 'q') f[k] = '' })
 const filtered = computed(() => Object.values(f).some(Boolean))
 const clear = () => Object.keys(f).forEach((k) => { f[k] = '' })
 // 12-28 用户定：筛选和搜索要登录
@@ -188,7 +191,8 @@ const host = (u) => u.split('/')[2].replace(/^www\./, '')
         <p class="in-small">{{ ui('matrixNote') }}</p>
       </div>
 
-      <p v-if="!shown.length" class="in-empty">{{ ui('none') }}</p>
+      <p v-if="!shown.length && looser" class="in-empty">{{ ui('looser', { n: looser }) }} <button type="button" class="in-looser" @click="dropFilters">{{ ui('looserShow') }}</button></p>
+      <p v-else-if="!shown.length" class="in-empty">{{ ui('none') }}</p>
       <ul v-else class="in-grid">
         <!-- 机构 -->
         <template v-if="view === 'companies'">

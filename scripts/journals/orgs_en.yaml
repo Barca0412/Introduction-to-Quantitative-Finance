@@ -1,0 +1,793 @@
+# 中文期刊作者单位的英文写法：英文页面显示用（scripts/journals/names_en.py）。
+#
+# 一条单位先分成“机构 + 院系”再拼：上海财经大学会计学院 = School of Accounting, Shanghai University
+# of Finance and Economics。学校先查 institutions.yaml，再查这里的 institutions。
+#   institutions  学校、机构的官方英文名
+#   units         院系的通行译法，各校通用
+#   units_at      某校院系自己的英文名，优先于 units；键是“机构/院系”
+#   whole         整条单独写的（拆不开的，或英文名里已经带学校名的）
+# 写法以期刊官网英文页和学校官网为准。表里没有的院系只显示学校，学校也没有就不显示，并在
+# site_data 的输出里列出来，照着往这里加一行即可。
+
+institutions:
+  上海大学: Shanghai University
+  上海师范大学: Shanghai Normal University
+  上海海关学院: Shanghai Customs College
+  上海电机学院: Shanghai Dianji University
+  上海社会科学院: Shanghai Academy of Social Sciences
+  上海立信会计金融学院: Shanghai Lixin University of Accounting and Finance
+  上海第二工业大学: Shanghai Polytechnic University
+  上海证券报社: Shanghai Securities News
+  上海资产管理协会: Asset Management Association of Shanghai
+  上海层峰网络科技有限公司: Shanghai Cengfeng Network Technology Co., Ltd.
+  上海市乡村振兴研究中心: Shanghai Rural Revitalization Research Center
+  上海交易集团有限公司: Shanghai Exchange Group Co., Ltd.
+  世坤投资咨询（北京）有限公司: WorldQuant Investment Consulting (Beijing) Co., Ltd.
+  东北大学: Northeastern University (China)
+  东北师范大学: Northeast Normal University
+  东华大学: Donghua University
+  中信证券股份有限公司: CITIC Securities Co., Ltd.
+  中南民族大学: South-Central Minzu University
+  中国东方资产管理股份有限公司: China Orient Asset Management Co., Ltd.
+  中国人民银行: People's Bank of China
+  中国再保险（集团）股份有限公司: China Reinsurance (Group) Corporation
+  中国农业发展银行: Agricultural Development Bank of China
+  中国农业大学: China Agricultural University
+  中国农业银行: Agricultural Bank of China
+  中国出口信用保险公司: China Export & Credit Insurance Corporation
+  中国地质大学（北京）: China University of Geosciences, Beijing
+  中国宏观经济研究院: Chinese Academy of Macroeconomic Research
+  中国工商银行: Industrial and Commercial Bank of China
+  中国投资有限责任公司: China Investment Corporation
+  中国机电设备招标中心: China National Tendering Center of Mechanical and Electrical Equipment
+  中国民生银行: China Minsheng Bank
+  中国民航管理干部学院: Civil Aviation Management Institute of China
+  中国现代金融学会: China Modern Financial Society
+  中国石油大学（华东）: China University of Petroleum (East China)
+  中国矿业大学: China University of Mining and Technology
+  中国科学技术信息研究所: Institute of Scientific and Technical Information of China
+  中国行政管理学会: Chinese Public Administration Society
+  中国财政科学研究院: Chinese Academy of Fiscal Sciences
+  中国金融四十人论坛: China Finance 40 Forum
+  中国金融学会: China Society for Finance and Banking
+  中央国债登记结算有限责任公司: China Central Depository & Clearing Co., Ltd.
+  中央结算公司: China Central Depository & Clearing Co., Ltd.
+  中泰证券股份有限公司: Zhongtai Securities Co., Ltd.
+  中海信托股份有限公司: Zhonghai Trust Co., Ltd.
+  中移数智科技有限公司: China Mobile Digital Intelligence Technology Co., Ltd.
+  中诚信和逸信息科技(上海)有限公司: CCX Heyi Information Technology (Shanghai) Co., Ltd.
+  中车(北京)转型升级基金: CRRC (Beijing) Transformation and Upgrading Fund
+  中金公司: China International Capital Corporation
+  云南大学: Yunnan University
+  云南财经大学: Yunnan University of Finance and Economics
+  云南省昭通市人民政府: People's Government of Zhaotong, Yunnan Province
+  交通银行: Bank of Communications
+  伦敦国王学院: King's College London
+  佛山科学技术学院: Foshan University
+  信阳师范大学: Xinyang Normal University
+  光大证券股份有限公司: Everbright Securities Co., Ltd.
+  兰州财经大学: Lanzhou University of Finance and Economics
+  兴业基金管理有限公司: CIB Fund Management Co., Ltd.
+  兴业银行: Industrial Bank Co., Ltd.
+  内蒙古大学: Inner Mongolia University
+  内蒙古财经大学: Inner Mongolia University of Finance and Economics
+  农业农村部: Ministry of Agriculture and Rural Affairs of China
+  利兹大学: University of Leeds
+  北京交通大学: Beijing Jiaotong University
+  北京农学院: Beijing University of Agriculture
+  北京国家会计学院: Beijing National Accounting Institute
+  北京外国语大学: Beijing Foreign Studies University
+  北京工业大学: Beijing University of Technology
+  北京市住房和城乡建设委员会: Beijing Municipal Commission of Housing and Urban-Rural Development
+  北京市通州区张家湾镇人民政府: People's Government of Zhangjiawan Town, Tongzhou District, Beijing
+  北京快手广告有限公司: Beijing Kuaishou Advertising Co., Ltd.
+  北京源星图创业投资有限公司: Beijing Yuanxingtu Venture Capital Co., Ltd.
+  北京物资学院: Beijing Wuzi University
+  北京第二外国语学院: Beijing International Studies University
+  北京邮电大学: Beijing University of Posts and Telecommunications
+  北京雁栖湖应用数学研究院: Beijing Institute of Mathematical Sciences and Applications
+  北京青年政治学院: Beijing Youth Politics College
+  北卡罗来纳大学: University of North Carolina
+  华东交通大学: East China Jiaotong University
+  华东政法大学: East China University of Political Science and Law
+  华中农业大学: Huazhong Agricultural University
+  华侨大学: Huaqiao University
+  华北电力大学: North China Electric Power University
+  华南农业大学: South China Agricultural University
+  华宝基金管理有限公司: Fortune SG Fund Management Co., Ltd.
+  南京信息工程大学: Nanjing University of Information Science and Technology
+  南京师范大学: Nanjing Normal University
+  南京理工大学: Nanjing University of Science and Technology
+  南京航空航天大学: Nanjing University of Aeronautics and Astronautics
+  南京邮电大学: Nanjing University of Posts and Telecommunications
+  南京银行: Bank of Nanjing
+  南加利福尼亚大学: University of Southern California
+  南昌大学: Nanchang University
+  南通大学: Nantong University
+  台州学院: Taizhou University
+  合肥兴泰金融控股(集团)有限公司: Hefei Xingtai Financial Holdings (Group) Co., Ltd.
+  合肥工业大学: Hefei University of Technology
+  同济大学: Tongji University
+  咸阳师范学院: Xianyang Normal University
+  哈尔滨工业大学（深圳）: Harbin Institute of Technology, Shenzhen
+  哈尔滨工业大学: Harbin Institute of Technology
+  嘉兴大学: Jiaxing University
+  四川新网银行股份有限公司: Sichuan XW Bank Co., Ltd.
+  国信证券股份有限公司: Guosen Securities Co., Ltd.
+  国家发展和改革委员会: National Development and Reform Commission
+  国家外汇管理局: State Administration of Foreign Exchange
+  国家开发银行: China Development Bank
+  国家开放大学: Open University of China
+  国家统计局: National Bureau of Statistics of China
+  国家金融监督管理总局: National Financial Regulatory Administration
+  国泰君安证券股份有限公司: Guotai Junan Securities Co., Ltd.
+  国际关系学院: University of International Relations
+  坦途宏观: Tantu Macro
+  外交学院: China Foreign Affairs University
+  大连海事大学: Dalian Maritime University
+  天水师范大学: Tianshui Normal University
+  天津中德应用技术大学: Tianjin Sino-German University of Applied Sciences
+  天津商业大学: Tianjin University of Commerce
+  太原科技大学: Taiyuan University of Science and Technology
+  宁波大学: Ningbo University
+  宁波诺丁汉大学: University of Nottingham Ningbo China
+  安徽大学: Anhui University
+  安徽师范大学: Anhui Normal University
+  安徽财经大学: Anhui University of Finance and Economics
+  山东工商学院: Shandong Technology and Business University
+  山东师范大学: Shandong Normal University
+  山东省人民政府: People's Government of Shandong Province
+  山东社会科学院: Shandong Academy of Social Sciences
+  山东管理学院: Shandong Management University
+  山西大学: Shanxi University
+  山西省临汾市财政局: Finance Bureau of Linfen, Shanxi Province
+  山西财经大学: Shanxi University of Finance and Economics
+  平安银行股份有限公司: Ping An Bank Co., Ltd.
+  广东省社会科学院: Guangdong Academy of Social Sciences
+  广东财经大学: Guangdong University of Finance and Economics
+  广东金融学院: Guangdong University of Finance
+  广发证券股份有限公司: GF Securities Co., Ltd.
+  广发银行: China Guangfa Bank
+  广州大学: Guangzhou University
+  广西大学: Guangxi University
+  广西师范大学: Guangxi Normal University
+  广西财经学院: Guangxi University of Finance and Economics
+  建信基金管理有限责任公司: CCB Principal Asset Management Co., Ltd.
+  微众银行: WeBank
+  恒丰银行: Hengfeng Bank
+  成都中医药大学: Chengdu University of Traditional Chinese Medicine
+  成都理工大学: Chengdu University of Technology
+  招商银行: China Merchants Bank
+  新疆大学: Xinjiang University
+  新加坡管理大学: Singapore Management University
+  杜伦大学: Durham University
+  杭州师范大学: Hangzhou Normal University
+  杭州汉骑信息技术有限公司: Hangzhou Hanqi Information Technology Co., Ltd.
+  杭州电子科技大学: Hangzhou Dianzi University
+  武汉理工大学: Wuhan University of Technology
+  汕头大学: Shantou University
+  江苏省昆山市人力资源和社会保障信息中心: Human Resources and Social Security Information Center of Kunshan, Jiangsu Province
+  沈阳工业大学: Shenyang University of Technology
+  河北大学: Hebei University
+  河北经贸大学: Hebei University of Economics and Business
+  河南大学: Henan University
+  河南师范大学: Henan Normal University
+  河海大学: Hohai University
+  法国开发署: French Development Agency
+  浙商证券研究所: Zheshang Securities Research Institute
+  浙江农林大学: Zhejiang A&F University
+  浙江工业大学: Zhejiang University of Technology
+  湘潭大学: Xiangtan University
+  海南大学: Hainan University
+  海南自由贸易港金融学会: Hainan Free Trade Port Society for Finance
+  淮北师范大学: Huaibei Normal University
+  深圳市福田区发展研究中心: Development Research Center of Futian District, Shenzhen
+  深圳证券交易所: Shenzhen Stock Exchange
+  温州商学院: Wenzhou Business College
+  湖北大学: Hubei University
+  湖北工业大学: Hubei University of Technology
+  湖北经济学院: Hubei University of Economics
+  湖南工商大学: Hunan University of Technology and Business
+  湖南师范大学: Hunan Normal University
+  湖南财政经济学院: Hunan University of Finance and Economics
+  澳门城市大学: City University of Macau
+  澳门科技大学: Macau University of Science and Technology
+  甘肃农业大学: Gansu Agricultural University
+  石河子大学: Shihezi University
+  福州外语外贸学院: Fuzhou University of International Studies and Trade
+  福州大学: Fuzhou University
+  福建农林大学: Fujian Agriculture and Forestry University
+  福建省科学技术信息研究所: Fujian Institute of Scientific and Technical Information
+  管理世界杂志社: Management World Magazine
+  芝加哥大学: University of Chicago
+  西北大学: Northwest University
+  西华大学: Xihua University
+  西南交通大学: Southwest Jiaotong University
+  西南大学: Southwest University
+  西南政法大学: Southwest University of Political Science and Law
+  西南民族大学: Southwest Minzu University
+  西安建筑科技大学: Xi'an University of Architecture and Technology
+  西安电子科技大学: Xidian University
+  西安邮电大学: Xi'an University of Posts and Telecommunications
+  西部证券股份有限公司: Western Securities Co., Ltd.
+  诺丁汉大学: University of Nottingham
+  贵州大学: Guizhou University
+  贵州财经大学: Guizhou University of Finance and Economics
+  贵州省主权区块链全省重点实验室: Guizhou Provincial Key Laboratory of Sovereign Blockchain
+  软银愿景基金: SoftBank Vision Fund
+  辽宁大学: Liaoning University
+  郑州大学: Zhengzhou University
+  重庆工商大学: Chongqing Technology and Business University
+  重庆市国有资产监督管理委员会: Chongqing State-owned Assets Supervision and Administration Commission
+  重庆理工大学: Chongqing University of Technology
+  长安汽车金融有限公司: Changan Auto Finance Co., Ltd.
+  长春大学: Changchun University
+  长江商学院: Cheung Kong Graduate School of Business
+  长沙理工大学: Changsha University of Science and Technology
+  闽南师范大学: Minnan Normal University
+  陕西师范大学: Shaanxi Normal University
+  集美大学: Jimei University
+  青岛大学: Qingdao University
+  青岛行政学院: Qingdao Administration Institute
+  青岛城市学院: Qingdao City University
+  香港恒生大学: Hang Seng University of Hong Kong
+  魁北克大学蒙特利尔分校: Université du Québec à Montréal
+  魁北克大学: Université du Québec
+  鹏华基金管理有限公司: Penghua Fund Management Co., Ltd.
+  麦考瑞大学: Macquarie University
+  黄河水利职业技术大学: Yellow River Conservancy Technical University
+  东北农业大学: Northeast Agricultural University
+  中国政法大学: China University of Political Science and Law
+  上海理工大学: University of Shanghai for Science and Technology
+  兰州大学: Lanzhou University
+  西北工业大学: Northwestern Polytechnical University
+  西北农林科技大学: Northwest A&F University
+  南京林业大学: Nanjing Forestry University
+  江苏大学: Jiangsu University
+  江南大学: Jiangnan University
+  燕山大学: Yanshan University
+  清华大学深圳国际研究生院: Tsinghua Shenzhen International Graduate School
+  西交利物浦大学: Xi'an Jiaotong-Liverpool University
+  上海纽约大学: NYU Shanghai
+  # 金融学会议（中国金融学年会、CFRC）里出现的单位
+  哈尔滨商业大学: Harbin University of Commerce
+  河北工业大学: Hebei University of Technology
+  温州大学: Wenzhou University
+  河南财经政法大学: Henan University of Economics and Law
+  广西民族大学: Guangxi Minzu University
+  经济学动态编辑部: Editorial Office of Economic Perspectives
+  国际金融研究编辑部: Editorial Office of Studies of International Finance
+  现代财经编辑部: Editorial Office of Modern Finance and Economics
+  淡江大学: Tamkang University
+  台湾淡江大学: Tamkang University
+  天津师范大学: Tianjin Normal University
+  对外经贸大学: University of International Business and Economics
+  江西师范大学: Jiangxi Normal University
+  深圳北理莫斯科大学: Shenzhen MSU-BIT University
+  北师香港浸会大学: Beijing Normal-Hong Kong Baptist University
+  北师港浸大: Beijing Normal-Hong Kong Baptist University
+  青岛科技大学: Qingdao University of Science and Technology
+  罗德岛大学: University of Rhode Island
+  曼尼托巴大学: University of Manitoba
+  国立政治大学: National Chengchi University
+  爱荷华大学: University of Iowa
+  滑铁卢大学: University of Waterloo
+  辛辛那提大学: University of Cincinnati
+  科罗拉多大学: University of Colorado
+  俄勒冈大学: University of Oregon
+  台湾中兴大学: National Chung Hsing University
+  台湾元智大学: Yuan Ze University
+  北方工业大学: North China University of Technology
+  青海民族大学: Qinghai Minzu University
+  山东青年政治学院: Shandong Youth University of Political Science
+  邢台学院: Xingtai University
+  新疆财经大学: Xinjiang University of Finance and Economics
+  香港浸会大学: Hong Kong Baptist University
+  江西水利电力大学: Jiangxi University of Water Resources and Electric Power
+  青海大学: Qinghai University
+  圣母大学: University of Notre Dame
+  重庆师范大学: Chongqing Normal University
+  广州航海学院: Guangzhou Maritime University
+  广州交通大学（筹）: Guangzhou Jiaotong University (in preparation)
+  温州肯恩大学: Wenzhou-Kean University
+  布里斯托大学: University of Bristol
+  天津商务职业学院: Tianjin College of Commerce
+  浙江理工大学: Zhejiang Sci-Tech University
+  西安理工大学: Xi'an University of Technology
+  北京林业大学: Beijing Forestry University
+  厦门大学马来西亚分校: Xiamen University Malaysia
+  南洋理工大学: Nanyang Technological University
+  四川旅游学院: Sichuan Tourism University
+  四川师范大学: Sichuan Normal University
+  河南科技大学: Henan University of Science and Technology
+  上海商学院: Shanghai Business School
+  南昌工程学院: Nanchang Institute of Technology
+  闽江学院: Minjiang University
+  北京联合大学: Beijing Union University
+  济南大学: University of Jinan
+  伯明翰大学: University of Birmingham
+  洛阳理工学院: Luoyang Institute of Science and Technology
+  山东工商大学: Shandong Technology and Business University
+  中国光大集团: China Everbright Group
+  中证数据有限公司: China Securities Data Co., Ltd.
+  香港中文大学深圳校区: Chinese University of Hong Kong, Shenzhen
+  宁波工程学院: Ningbo University of Technology
+  郑州航空工业管理学院: Zhengzhou University of Aeronautics
+  马来西亚城市大学: City University Malaysia
+  东方证券: Orient Securities
+  黑龙江大学: Heilongjiang University
+  南京工业大学: Nanjing Tech University
+  悉尼大学: University of Sydney
+  重庆交通大学: Chongqing Jiaotong University
+  常州大学: Changzhou University
+  黄山学院: Huangshan University
+  山东理工大学: Shandong University of Technology
+  重庆新国大研究院: NUS (Chongqing) Research Institute
+  中国计量大学: China Jiliang University
+  上海国家会计学院: Shanghai National Accounting Institute
+  易方达基金管理有限公司: E Fund Management Co., Ltd.
+  河北工程大学: Hebei University of Engineering
+  晋城市财政局: Jincheng Municipal Finance Bureau
+  广西壮族自治区柳州市财政局: Liuzhou Municipal Finance Bureau, Guangxi
+  普林斯顿大学: Princeton University
+  劳里埃大学: Wilfrid Laurier University
+  中证金融研究院: China Institute of Finance and Capital Markets
+  中国证监会中证金融研究院: China Institute of Finance and Capital Markets
+  俄亥俄州立大学: Ohio State University
+  中欧国际工商学院: China Europe International Business School
+  亚洲发展银行: Asian Development Bank
+  珠海华润银行: China Resources Bank of Zhuhai
+  北京聚源锐思数据科技有限公司: Beijing Juyuan Ruisi Data Technology Co., Ltd.
+  江苏省数字金融重点实验室: Jiangsu Key Laboratory of Digital Finance
+
+units:
+  世界经济与政治研究所: Institute of World Economics and Politics
+  世界经济研究所: Institute of World Economy
+  东北亚研究中心: Northeast Asia Research Center
+  东北亚研究院: Northeast Asian Studies College
+  东北全面振兴研究院: Institute for the Revitalization of Northeast China
+  丝路金融研究中心: Research Center for Silk Road Finance
+  产业经济与技术经济研究所: Institute of Industrial and Technological Economics
+  产业经济研究院: Institute of Industrial Economics
+  人文与社会科学学院: School of Humanities and Social Sciences
+  人文和社会科学高等研究院: Institute for Advanced Studies in Humanities and Social Sciences
+  人文社科研究院: Institute of Humanities and Social Sciences
+  会计与财务研究院: Institute of Accounting and Finance
+  会计发展研究中心: Center for Accounting Studies
+  会计学系: Department of Accounting
+  会计学院: School of Accounting
+  会计系: Department of Accounting
+  保险学院: School of Insurance
+  保险应用创新研究院: Institute for Insurance Application and Innovation
+  保险研究所: Insurance Research Institute
+  信息管理学院: School of Information Management
+  信用管理学院: School of Credit Management
+  全球与区域国别学院: School of Global and Regional Studies
+  全球价值链研究院: Research Institute for Global Value Chains
+  全球健康发展研究院: Institute for Global Health and Development
+  全球新质生产力涌现研究中心: Global Research Center for the Emergence of New Quality Productivity
+  公共收入研究中心: Research Center for Public Revenue
+  公共管理学院: School of Public Administration
+  公共经济与管理学院: School of Public Economics and Administration
+  公共经济管理学院: School of Public Economics and Administration
+  内部审计学院: School of Internal Audit
+  农业与农村发展学院: School of Agricultural Economics and Rural Development
+  农村发展研究所: Rural Development Institute
+  农村社会建设与管理研究中心: Research Center for Rural Social Construction and Management
+  农村经济研究中心: Research Center for Rural Economy
+  创新创业学院: School of Innovation and Entrepreneurship
+  创新发展学院: School of Innovation and Development
+  办公室: General Office
+  劳动人事学院: School of Labor and Human Resources
+  劳动与人事学院: School of Labor and Human Resources
+  北京企业国际化经营研究基地: Beijing Enterprises' Global Management Research Centre
+  北京市习近平新时代中国特色社会主义思想研究中心: Beijing Research Center for Xi Jinping Thought on Socialism with Chinese Characteristics for a New Era
+  北京数字经济发展研究院: Beijing Institute of Digital Economy Development
+  北京高等学校哲学社会科学创新中心(“两区”建设创新中心): Beijing Higher Education Innovation Center for Philosophy and Social Sciences
+  区域协调发展研究中心: Center for Regional Coordinated Development
+  华南财富管理中心研究基地: Research Base of the South China Wealth Management Center
+  南南合作研究中心: Research Center for South-South Cooperation
+  南方高等金融研究院: Southern China Institute of Finance
+  博士后工作站: Postdoctoral Workstation
+  博士后科研工作站: Postdoctoral Research Station
+  历史理论研究所: Institute of Historical Theory
+  发展研究中心: Development Research Center
+  合肥高等研究院: Hefei Institute of Advanced Research
+  哲学博士后流动站: Postdoctoral Research Station in Philosophy
+  商学与管理学院: School of Business and Management
+  商学院: Business School
+  固定收益部: Fixed Income Department
+  国家发展与战略研究院: National Academy of Development and Strategy
+  国家发展与政策研究院: Institute for National Development and Policy
+  国家发展研究院: National School of Development
+  国家发展研究: National School of Development
+  国家安全研究院: Institute of National Security
+  国家审计学院: School of Government Audit
+  国家治理大数据和人工智能创新平台: Innovation Platform for Big Data and Artificial Intelligence in National Governance
+  国家财经战略研究院: National Academy of Economic Strategy
+  国家金融学研究中心: Research Center for National Finance
+  国资国企研究院: Institute of State-owned Assets and Enterprises
+  国际发展合作研究院: Institute of International Development Cooperation
+  国际商学院: International Business School
+  国际学院(苏州研究院): International College (Suzhou Research Institute)
+  国际学院（苏州研究院）: International College (Suzhou Research Institute)
+  国际政治经济学院: School of International Political Economy
+  国际组织与全球南方研究院: Institute of International Organizations and the Global South
+  国际经济与贸易学院: School of International Trade and Economics
+  国际经济学院: School of International Economics
+  国际经济政治学院: School of International Economics and Politics
+  国际经济研究院: Institute of International Economy
+  国际经济研究所: Institute of International Economics
+  国际经济管理学院: International School of Economics and Management
+  国际经济贸易学院: School of International Trade and Economics
+  国际经济贸易研究所: Institute of International Economics and Trade
+  国际经济贸易研究院: Institute of International Economics and Trade
+  国际经贸学院: School of International Economics and Trade
+  国际财务与会计研究中心: Center for International Finance and Accounting Research
+  国际货币研究所: International Monetary Institute
+  国际金融学院: School of International Finance
+  国际金融研究中心: Research Center for International Finance
+  国际金融研究所: Institute of International Finance
+  国际贸易系: Department of International Trade
+  社会科学学院: School of Social Sciences
+  国际问题研究院: Institute of International Studies
+  复杂管理系统实验室: Laboratory of Computation and Analytics of Complex Management Systems
+  大学经济学院: School of Economics
+  大学经济管理学院: School of Economics and Management
+  大数据与统计学院: School of Big Data and Statistics
+  大数据统计学院: School of Big Data Statistics
+  大数据金融交叉实验室: Interdisciplinary Laboratory of Big Data Finance
+  安全科学与应急管理学院: School of Safety Science and Emergency Management
+  宏观研究中心: Macroeconomic Research Center
+  宏观经济研究中心: Center for Macroeconomic Research
+  审计学系: Department of Auditing
+  富国ESG研究院: Fullgoal Institute for ESG Research
+  小微金融学院: School of Small and Micro Finance
+  山东民营经济高质量发展研究院: Shandong Institute for High-Quality Development of the Private Economy
+  山东金融发展研究院: Shandong Institute of Financial Development
+  工业经济研究所: Institute of Industrial Economics
+  工商管理与关务学院: School of Business Administration and Customs Affairs
+  工商管理学院: School of Business Administration
+  工程管理学院: School of Management and Engineering
+  市场管理部: Market Management Department
+  应用经济学博士后流动站: Postdoctoral Research Station in Applied Economics
+  应用经济学系: Department of Applied Economics
+  应用经济学院: School of Applied Economics
+  应用经济学院（数字经济学院）: School of Applied Economics (School of Digital Economy)
+  应用经济研究所: Institute of Applied Economics
+  应用统计科学研究中心: Center for Applied Statistics
+  征信中心: Credit Reference Center
+  总行: Head Office
+  总行投资银行部: Investment Banking Department, Head Office
+  投资二部: Investment Department II
+  投资工程管理学院: School of Investment and Construction Management
+  投资研究所: Institute of Investment
+  拉丁美洲研究所: Institute of Latin American Studies
+  收入分配与现代财政学科创新引智基地: Innovation and Talent Base for Income Distribution and Public Finance
+  政府管理学院: School of Government
+  教育学院: School of Education
+  数字书院: Digital Academy
+  数字创新与全球价值链升级研究中心: Research Center for Digital Innovation and Global Value Chain Upgrading
+  数字技术与现代金融学科创新引智基地: Innovation and Talent Base for Digital Technology and Finance
+  数字经济与管理学院: School of Digital Economy and Management
+  数字经济研究院: Institute of Digital Economy
+  数字经济系: Department of Digital Economics
+  数字金融与高质量发展研究基地: Research Base for Digital Finance and High-Quality Development
+  数字金融研究中心: Institute of Digital Finance
+  数学与信息学院: College of Mathematics and Informatics
+  数学与信息科学学院: School of Mathematics and Information Science
+  数学与系统科学研究院: Academy of Mathematics and Systems Science
+  数学与统计学院: School of Mathematics and Statistics
+  数学学院: School of Mathematics
+  数学科学全国重点实验室: State Key Laboratory of Mathematical Sciences
+  数据科学与人工智能学院: School of Data Science and Artificial Intelligence
+  数据科学与智能决策实验中心: Experimental Center of Data Science and Intelligent Decision-Making
+  数据科学学院: School of Data Science
+  数智审计研究中心: Research Center for Smart Audit
+  数理经济学教育部重点实验室: Key Laboratory of Mathematical Economics, Ministry of Education
+  数量经济与技术经济研究所: Institute of Quantitative and Technological Economics
+  数量经济研究中心: Center for Quantitative Economic Research
+  新制度会计学研究中心: Research Center for New Institutional Accounting
+  新结构产业发展研究院: Institute of New Structure Industry Development
+  新结构经济学研究院: Institute of New Structural Economics
+  晋商学研究所: Institute of Shanxi Merchants Studies
+  智慧治理学院: School of Smart Governance
+  智慧金融创新实验室: Intelligent Finance Innovation Laboratory
+  智能管理会计研究院: Intelligent Management Accounting Institute
+  智能财会管理学院: School of Intelligent Accounting and Finance Management
+  智能金融教育部工程研究中心: Engineering Research Center of Intelligent Finance, Ministry of Education
+  民族学与人类学研究所: Institute of Ethnology and Anthropology
+  气候风险研究中心: Climate Risk Research Center
+  公司治理与管理创新研究中心: Research Center for Corporate Governance and Management Innovation
+  法与经济学院: School of Law and Economics
+  法学院: Faculty of Law
+  浙江省乡村振兴研究院: Zhejiang Institute for Rural Revitalization
+  海关与公共管理学院: School of Customs and Public Administration
+  深圳金融高等研究院: Shenzhen Finance Institute
+  港澳珠江三角洲研究中心: Center for Studies of Hong Kong, Macao and Pearl River Delta
+  湖北省医疗保障改革发展研究院: Hubei Institute for Healthcare Security Reform and Development
+  湖南省中国特色金融研究基地: Hunan Research Base for Finance with Chinese Characteristics
+  中国特色金融研究基地: Research Base for Finance with Chinese Characteristics
+  湾区国际商学院: Bay Area International Business School
+  滴水湖高级金融学院: Dishui Lake Advanced Finance Institute
+  环境和产业经济研究院: Institute of Energy, Environmental and Industrial Economics
+  现代会计与财务研究中心: Research Center for Modern Accounting and Finance
+  现代商贸研究中心: Modern Business Research Center
+  现代金融研究院: Institute of Modern Finance
+  理学院: College of Science
+  生态文明研究院: Institute of Ecological Civilization
+  监察审计学院: School of Supervision and Audit
+  知识产权研究中心: Center for Studies of Intellectual Property Rights
+  知识产权研究院: Intellectual Property Research Institute
+  研究局: Research Bureau
+  研究局(参事室): Research Bureau (Counselors' Office)
+  研究生院: Graduate School
+  研究部: Research Department
+  研究发展中心: Research and Development Center
+  社会保障研究中心: Center for Social Security Studies
+  科技战略咨询研究院: Institutes of Science and Development
+  科研处: Office of Research Affairs
+  管理与决策研究所: Institute of Management and Decision
+  管理与经济学部: College of Management and Economics
+  管理与经济学院: School of Management and Economics
+  管理学院: School of Management
+  管理学院（创业学院）: School of Management
+  管理工程学院: School of Management Science and Engineering
+  管理科学与工程学院: School of Management Science and Engineering
+  管理科学与房地产学院: School of Management Science and Real Estate
+  粤港澳发展研究院: Institute of Guangdong, Hong Kong and Macao Development Studies
+  粤港澳大湾区研究院: Institute of Studies for the Greater Bay Area
+  经济与工商管理学院: School of Economics and Business Administration
+  经济与社会发展研究院: Institute of Economic and Social Development
+  经济与社会研究院: Institute for Economic and Social Research
+  经济与管理学院: School of Economics and Management
+  经济与管理学院福州: School of Economics and Management
+  经济与管理研究院: Research Institute of Economics and Management
+  经济与统计学院: School of Economics and Statistics
+  经济与贸易学院: School of Economics and Trade
+  经济与金融学院: School of Economics and Finance
+  经济及金融系: Department of Economics and Finance
+  经济发展研究中心: Center for Economic Development Research
+  经济学教研部: Department of Economics
+  经济学研究所: Institute of Economics
+  经济学系: Department of Economics
+  经济学院: School of Economics
+  经济改革与发展研究院: Institute of China's Economic Reform and Development
+  经济数据研究中心: Center for Economic Data Research
+  经济研究所: Institute of Economics
+  经济研究院: Institute of Economics
+  经济管理学院: School of Economics and Management
+  经济管理研究中心: Research Center for Economics and Management
+  经济系: Department of Economics
+  经济行为与政策模拟实验室: Laboratory for Economic Behaviors and Policy Simulation
+  经济贸易学院: School of Economics and Trade
+  经济金融学院: School of Economics and Finance
+  经管学院: School of Management and Economics
+  经贸学院: School of Economics and Trade
+  经贸管理学院: School of Economics, Trade and Management
+  统计与数学学院: School of Statistics and Mathematics
+  统计与数据科学学院: School of Statistics and Data Science
+  统计学与数据科学系: Department of Statistics and Data Science
+  统计学院: School of Statistics
+  统计研究中心: Center of Statistical Research
+  统计科学研究所: Institute of Statistical Science
+  综合交通运输协同创新中心: Collaborative Innovation Center for Transport Studies
+  绿色金融国际研究院: International Institute of Green Finance
+  网络空间安全学院: School of Cyber Science and Engineering
+  联合研究院: Joint Research Institute
+  股份有限公司博士后工作站: Postdoctoral Workstation
+  脑机协同信息行为重点实验室: Key Laboratory of Brain-Machine Intelligence for Information Behavior
+  自贸区研究院: Institute of Free Trade Zones
+  航运经济与管理学院: School of Maritime Economics and Management
+  蓝绿发展研究院: Institute of Blue and Green Development
+  规制与竞争研究中心: Center for Regulation and Competition
+  计算机科学与技术学院: School of Computer Science and Technology
+  计量经济学教育部重点实验室: Key Laboratory of Econometrics, Ministry of Education
+  财务会计司: Department of Finance and Accounting
+  财务学系: Department of Finance
+  财务管理与会计研究院: Institute for Financial and Accounting Studies
+  财务金融研究院: Institute of Finance
+  财政与税务学院: School of Public Finance and Taxation
+  财政税务学院: School of Public Finance and Taxation
+  财政系: Department of Public Finance
+  财税系: Department of Public Finance and Taxation
+  财政金融学院: School of Finance
+  财政金融研究所: Institute of Public Finance and Banking
+  财税投资学院: College of Public Finance and Investment
+  财经战略研究院: National Academy of Economic Strategy
+  财经数据科学教育部哲学社会科学实验室(培育): Philosophy and Social Sciences Laboratory of Financial and Economic Data Science, Ministry of Education
+  财经数据科学重点实验室: Key Laboratory of Financial and Economic Data Science
+  财经智库中心: Center for Finance and Economics Think Tank
+  财经研究所: Institute of Finance and Economics
+  财经高等研究院: Institute for Advanced Studies in Finance and Economics
+  财金研究所: Institute of Finance and Public Finance
+  跨国公司研究中心: Center for Transnationals' Studies
+  软件与微电子学院: School of Software and Microelectronics
+  辽宁分公司纪委办公室: Discipline Inspection Office, Liaoning Branch
+  金融与会计学院: School of Finance and Accounting
+  金融与保险研究中心: Research Center for Finance and Insurance
+  金融与投资学院: School of Finance and Investment
+  金融与统计学院: College of Finance and Statistics
+  金融与贸易学院: School of Finance and Trade
+  金融创新及发展研究中心: Center for Financial Innovation and Development
+  金融发展与政策研究中心: Research Center for Financial Development and Policy
+  金融学院: School of Finance
+  金融学院党委: School of Finance
+  ESG研究所: ESG Institute
+  金融市场研究中心: Financial Market Research Center
+  金融市场部: Financial Markets Department
+  金融开放与资产管理研究中心: Research Center for Financial Openness and Asset Management
+  金融开放发展研究院: Institute of Financial Openness and Development
+  金融研究中心: Research Center for Finance
+  金融研究所: Institute of Finance
+  金融研究所博士后流动站: Postdoctoral Research Station, Institute of Finance
+  金融科技学院: School of Fintech
+  金融管理学院: School of Finance
+  金融系: Department of Finance
+  金融贸易学院: School of Finance and Trade
+  长三角智慧绿洲创新中心: Innovation Center of Yangtze River Delta
+  长三角金融科技研究院: Yangtze River Delta Institute of Fintech
+  长江三角洲经济社会发展研究中心: Yangtze River Delta Economics and Social Development Research Center
+  附属中学: Affiliated High School
+  预测科学研究中心: Center for Forecasting Science
+  风控合规处: Risk Control and Compliance Division, Liaoning Branch
+  马克思主义学院: School of Marxism
+  高性能分布式账本与数字金融教育部重点实验室: Key Laboratory of High-Performance Distributed Ledger and Digital Finance, Ministry of Education
+  高校风险预警防控研究中心: Research Center for Risk Early Warning and Prevention in Universities
+  高等管理研究院: Advanced Institute of Business
+  高级研究中心: Institute for Advanced Studies
+  高级金融研究院: Advanced Institute of Finance
+  上海国际金融与经济研究院: Shanghai Institute of International Finance and Economics
+  中国企业营运资金管理研究中心: China Business Working Capital Management Research Center
+  中国保险发展研究中心: Center of Chinese Insurance Studies
+  中国公司治理研究院: China Academy of Corporate Governance
+  中国内部控制研究中心: China Internal Control Research Center
+  中国农村发展研究院: China Academy for Rural Development
+  中国农村研究院: China Institute for Rural Studies
+  中国发展研究院: China Institute for Development
+  中国家庭金融调查与研究中心: Survey and Research Center for China Household Finance
+  中国开放型经济研究中心: Center for Research of China's Open Economy
+  中国式现代化发展研究院: Institute of Chinese Path to Modernization
+  中国数字贸易研究院: China Academy of Digital Trade
+  中国社会主义市场经济研究中心: China Center for Economic Studies
+  中国管理会计研究与发展中心: China Management Accounting Research and Development Center
+  中国精算研究院: China Institute for Actuarial Science
+  中国经济与管理研究院: China Economics and Management Academy
+  中国经济改革与发展研究院: Institute of China's Economic Reform and Development
+  中国经济特区研究中心: China Center for Special Economic Zone Research
+  中国经济研究中心: China Center for Economic Research
+  中国自贸战略研究院: Institute of China Free Trade Strategy
+  中国西部发展研究院: China Academy of West Region Development
+  中国西部经济发展研究院: Research Center of West China's Economic Development
+  中国东南海疆治理实验室: Laboratory for Governance of China's Southeast Maritime Frontier
+  中国中部发展研究院: Institute of Central China Development
+  中国财政发展协同创新中心: Center for China Fiscal Development
+  中国财政金融政策研究中心: China Financial Policy Research Center
+  中国边界与海洋研究院: China Institute of Boundary and Ocean Studies
+  中国金融学院: China School of Banking and Finance
+  中国金融市场与政策研究所: Research Institute for China's Financial Markets and Policy
+  中国金融研究中心: Institute of Chinese Financial Studies
+  中国金融研究院: Institute of Chinese Financial Studies
+  中国能源政策研究院: China Institute for Studies in Energy Policy
+  中美物流研究院: Sino-US Global Logistics Institute
+  中观经济学与区域产业协同发展重点实验室: Key Laboratory of Mesoeconomics and Coordinated Regional Industrial Development
+  中观经济学研究中心: Research Center for Mesoeconomics
+  “一带一路”财经发展研究中心: Belt and Road Research Center for Finance and Economic Development
+  一带一路研究院: The Belt and Road Research Institute
+  东吴资本市场研究院: Soochow Institute of Capital Markets
+  中国-东盟经济学院: China-ASEAN School of Economics
+  中国—东盟经济学院: China-ASEAN School of Economics
+  广东国际战略研究院: Guangdong Institute for International Strategies
+  广西高校统计与管理交叉科学重点实验室: Guangxi University Key Laboratory of Statistics and Management
+  南开-泰康保险与精算研究院: Nankai-Taikang Institute of Insurance and Actuarial Science
+  邹至庄经济研究院: Paula and Gregory Chow Institute for Studies in Economics
+  王亚南经济研究院: Wang Yanan Institute for Studies in Economics
+  五道口金融学院: PBC School of Finance
+  光华管理学院: Guanghua School of Management
+  安泰经济与管理学院: Antai College of Economics and Management
+  上海高级金融学院: Shanghai Advanced Institute of Finance
+  岭南学院: Lingnan College
+  文澜学院: Wenlan School of Business
+  旭日工商管理学院: Glorious Sun School of Business and Management
+  张培刚发展研究院: Zhang Peigang Institute of Development Studies
+  李安民经济研究院: Li Anmin Institute of Economic Research
+  董辅礽经济社会发展研究院: Dong Fureng Institute of Economic and Social Development
+  金禾经济研究中心: Jinhe Center for Economic Research
+  马寅初经济学院: Ma Yinchu School of Economics
+  布斯商学院: Booth School of Business
+  凯南-弗拉格勒商学院: Kenan-Flagler Business School
+  汇丰商学院: HSBC Business School
+  嘉庚学院会计与金融学院: School of Accounting and Finance, Tan Kah Kee College
+  南通分行: Nantong Branch
+  成都分行: Chengdu Branch
+  杭州未来科技城支行: Hangzhou Future Sci-Tech City Subbranch
+  汕头市分行: Shantou Branch
+  江门市分行: Jiangmen Branch
+  浙江省分行: Zhejiang Branch
+  湖北省分行: Hubei Branch
+  湖南省分行: Hunan Provincial Branch
+  广东省分行: Guangdong Branch
+  山东省分行: Shandong Branch
+  股份有限公司重庆分行: Chongqing Branch
+
+units_at:
+  中央财经大学/会计学院: School of Accountancy
+  北京大学/教育学院: Graduate School of Education
+  北京大学/数字金融研究中心: Institute of Digital Finance
+  上海师范大学/商学院: School of Finance and Business
+  南京财经大学/国际经贸学院: School of International Economics and Business
+  清华大学/公共管理学院: School of Public Policy and Management
+  中国人民大学/国际金融学院: International School of Finance
+  对外经济贸易大学/国际商学院: Business School
+  香港中文大学/法学院: Faculty of Law
+  香港城市大学/商学院: College of Business
+  香港大学/经管学院: HKU Business School
+  斯坦福大学/商学院: Graduate School of Business
+  新加坡管理大学/会计学院: School of Accountancy
+  伦敦国王学院/商学院: King's Business School
+  重庆大学/公共管理学院: School of Public Policy and Administration
+  湖南大学/工商管理学院: Business School
+  南京农业大学/金融学院: College of Finance
+  浙江大学/公共管理学院: School of Public Affairs
+  北京师范大学/经济与工商管理学院: Business School
+  上海外国语大学/国际金融贸易学院: School of Economics and Finance
+  中山大学/管理学院: School of Business
+  中山大学/国际金融学院: International School of Business and Finance
+  上海财经大学/商学院: College of Business
+  武汉大学/经济与管理学院: Economics and Management School
+  中国工商银行/现代金融研究院: Modern Finance Research Institute
+  复旦大学/国际金融学院: Fudan International School of Finance
+  上海对外经贸大学/国际经贸学院: School of International Business
+  广东外语外贸大学/国际经济贸易研究院: Institute of International Trade and Economics
+  中央财经大学/国家财经战略研究院: National Academy of Financial and Economic Strategy
+  汕头大学/商学院: School of Business
+  华南师范大学/商学院: School of Business
+  华东理工大学/商学院: School of Business
+  澳门科技大学/商学院: School of Business
+  南京航空航天大学/经济与管理学院: College of Economics and Management
+  吉林大学/数量经济研究中心: Center for Quantitative Economics
+  中国财政科学研究院/金融研究中心: Financial Research Center
+  中国海洋大学/管理学院: College of Management
+  香港中文大学(深圳)/经济管理学院: School of Management and Economics
+  山东社会科学院/财政金融研究所: Institute of Finance
+  南开大学/国家创新与金融研究院: National Institute of Innovation and Finance
+  北京大学/新结构经济学研究中心: Center for New Structural Economics
+  中国科学技术大学/科技商学院: School of Science and Technology Business
+  集美大学/财经学院: School of Finance and Economics
+  西南财经大学/大数据研究院: Big Data Research Institute
+  香港理工大学/会计及金融学院: School of Accounting and Finance
+  重庆工商大学/财政金融学: School of Finance
+  深圳证券交易所/综合研究所: Research Institute
+  中国人民银行/天津分行: Tianjin Branch
+  中国人民银行/深圳市中心支行: Shenzhen Central Sub-branch
+  北京雁栖湖应用数学研究院/数字经济实验室: Digital Economy Laboratory
+  东北大学/工业智能与系统优化国家级前沿科学中心: Frontiers Science Center for Industrial Intelligence and Systems Optimization
+  山西财经大学/数据要素创新与经济决策分析山西省重点实验室: Shanxi Key Laboratory of Data Element Innovation and Economic Decision Analysis
+
+whole:
+  北京大学国家发展研究院 北京大学数字金融研究中心: National School of Development / Institute of Digital Finance, Peking University
+  北京大学汇丰商学院: Peking University HSBC Business School
+  上海交易集团有限公司(上海市公共资源交易中心): Shanghai Exchange Group Co., Ltd. (Shanghai Public Resources Trading Center)
+  中国机电设备招标中心（工业和信息化部政府采购中心）: China National Tendering Center of Mechanical and Electrical Equipment
+  中国财政金融政策研究中心: China Financial Policy Research Center, Renmin University of China
+  中共临沂市委政策研究室: Policy Research Office of Linyi Municipal Committee of the CPC
+  中共四川省委党校区域经济教研部: Department of Regional Economics, Party School of the Sichuan Provincial Committee of the CPC
+  中共成都市委党校经济学教研部: Department of Economics, Party School of the Chengdu Municipal Committee of the CPC
+  中国人民大学附属中学: The High School Affiliated to Renmin University of China
+  厦门大学嘉庚学院会计与金融学院: School of Accounting and Finance, Xiamen University Tan Kah Kee College
+  美国北卡罗来纳大学凯南-弗拉格勒商学院: Kenan-Flagler Business School, University of North Carolina at Chapel Hill
+  香港大学经管学院: HKU Business School, University of Hong Kong
+  天津大学马寅初经济学院,国家能源、环境和产业经济研究院: Ma Yinchu School of Economics / National Institute of Energy, Environmental and Industrial Economics, Tianjin University
+  国家外汇管理局外汇研究中心博士后科研工作站: Postdoctoral Research Station, Foreign Exchange Research Center, State Administration of Foreign Exchange
+  国家外汇管理局外汇研究中心博士后科研工作站和中国人民银行金融研究所博士后科研流动站联合培养: Joint Postdoctoral Program, State Administration of Foreign Exchange Foreign Exchange Research Center and People's Bank of China Research Institute
+  中国人民银行金融研究所: Research Institute, People's Bank of China
+  浙江省义乌市委组织部: Organization Department of the CPC Yiwu Municipal Committee, Zhejiang Province
+  诺丁汉大学商学院(中国): Nottingham University Business School China
+  宁波诺丁汉大学商学院: Nottingham University Business School China
+  北京大学新结构经济学研究院公共性发展金融研究项目组: Research Program on Public Development Finance, Institute of New Structural Economics, Peking University
+  西南财经大学会计学院/教育部哲学社会科学实验室——西南财经大学金融安全与行为大数据实验室: School of Accounting / Laboratory of Financial Security and Behavioral Big Data (Ministry of Education), Southwestern University of Finance and Economics
+  中山大学商学院／中山大学·深圳创新创业与科技金融研究中心: Business School / Shenzhen Research Center for Innovation, Entrepreneurship and Technology Finance, Sun Yat-sen University
+  管理世界杂志社复旦大学: Management World Magazine; Fudan University
+  管理世界杂志社复旦大学经济学院: Management World Magazine; School of Economics, Fudan University
+  日本中央大学: Chuo University
+  新西兰梅西大学: Massey University

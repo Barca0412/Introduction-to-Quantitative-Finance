@@ -57,6 +57,9 @@ export default {
     semReady: '已按语义相近程度排序。英文描述通常更准确。',
     semError: '按意思找暂时不可用，已切回关键词搜索。',
     semRetry: '重试按意思找',
+    // A keyword search in a narrower range, when other dates have more (RadarPapers.vue).
+    searchWider: ({ range, n, all }) => `${range} ${n} 篇，全部时间有 ${all} 篇。`,
+    searchWiderShow: '看全部时间',
     loadError: '论文数据暂时未能加载，请重试。',
     retry: '重试',
     paperMissing: '这篇论文目前不在公开列表里。',
@@ -181,6 +184,8 @@ export default {
     semReady: 'Sorted by semantic similarity to your description.',
     semError: 'Semantic search isn’t available right now, so we’ve switched back to keyword search.',
     semRetry: 'Try semantic search again',
+    searchWider: ({ n, all }) => `${plural(n, 'paper', 'papers')} in this range, ${all} across all dates.`,
+    searchWiderShow: 'Show all dates',
     loadError: 'Could not load the paper data. Please try again.',
     retry: 'Try again',
     paperMissing: 'This paper is not in the public list.',

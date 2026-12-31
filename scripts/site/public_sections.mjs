@@ -91,8 +91,12 @@ export function journalDataset(site, detail = {}, origin = SITE) {
 
 // ---- 论文库: the AI × finance papers with a page of their own (/paper/<slug>/) -----------------
 
-/** data/papers/papers.json. `radarIds` are the radar papers in this export, for the links to them. */
-export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE) {
+/**
+ * data/papers/papers.json. `radarIds` are the radar papers in this export, for the links to them.
+ * `authorsNow` (meetingAuthors in paper_library.mjs) gives a finance meeting's paper the authors and
+ * session its page shows: papers.json keeps those of the day it was built, some with the discussants.
+ */
+export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE, authorsNow = () => null) {
   const slugs = new Set(library.papers.map(p => p.s))
   const similar = id => {
     if (id.startsWith('r:')) return radarIds.has(id.slice(2)) ? { dataset: 'papers', id: id.slice(2), title: library.radar?.[id.slice(2)]?.[0] || null } : null
@@ -100,10 +104,10 @@ export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE
   }
   return {
     generated_at: library.built, source: origin + '/atlas/',
-    records: library.papers.map(p => ({
+    records: library.papers.map(p => [p, authorsNow(p)]).map(([p, now]) => ({
       id: 'library:' + p.s, title: p.t, title_zh: p.tz || null, date: null, year: p.y, meeting_year: p.my || null,
       venue: { id: p.v, name: p.vn }, kind: p.src === 'meeting' ? 'finance-meeting' : 'venue', workshop: p.tr === 'workshop',
-      authors: p.a || [], session: p.se || null, summary: pair(p.zh, p.en),
+      authors: now?.a ? now.a.split(', ') : p.a || [], session: now?.se || p.se || null, summary: pair(p.zh, p.en),
       business_stage: p.st || null, business_segment: p.sg || null, assets: p.as || [],
       citations: p.c ?? null, citations_from: library.cites_from || null,
       doi: p.doi || null, arxiv: p.ax || null,
@@ -116,6 +120,11 @@ export function libraryPaperDataset(library, radarIds = new Set(), origin = SITE
 
 // ---- 会议论文 → 计算机会议 -----------------------------------------------------------------------
 
+// Authors whose given and family names the proceedings run together. The list itself is the weekly
+// research pipeline's (scripts/research/release.py), so the site corrects its own copies.
+const CS_NAMES = { HaitaoYang: 'Haitao Yang', HaonanChen: 'Haonan Chen', XudongNiu: 'Xudong Niu', YuechenLi: 'Yuechen Li' }
+export const csAuthors = names => (names || []).map(name => CS_NAMES[name] || name)
+
 /** data/research/cs-conferences.json. `pageOf(row)` is the slug of the paper's /paper/ page, or ''. */
 export function csPaperDataset(cs, pageOf = () => '', origin = SITE) {
   return {
@@ -123,7 +132,7 @@ export function csPaperDataset(cs, pageOf = () => '', origin = SITE) {
     records: cs.rows.map(r => {
       const slug = r.radar ? '' : pageOf(r)
       return {
-        id: 'cs:' + r.id, title: r.t, authors: r.a || [], date: null, year: r.year,
+        id: 'cs:' + r.id, title: r.t, authors: csAuthors(r.a), date: null, year: r.year,
         venue: { id: r.venue, name: cs.venues?.[r.venue] || r.venue }, track: r.track || null, url: r.u || null,
         // yes: an AI × finance paper; no: read and found not to be; pending: not read yet.
         ai_finance: r.ai, checked: r.checked || null,

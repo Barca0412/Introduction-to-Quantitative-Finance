@@ -2,8 +2,9 @@
 
 import json
 import unittest
+from unittest import mock
 
-from scripts.conferences import collect, describe, site_data
+from scripts.conferences import collect, describe, people, site_data, titles
 from scripts.conferences.schools import display_zh, school
 
 LIST_OLD = ('<article class="session-item" id="2033"> <span class="association-name">American Finance Association</span></article>'
@@ -107,6 +108,19 @@ class Program(unittest.TestCase):
         self.assertEqual(papers[0]["chair"], [{"name": "Xiaoyan Zhang", "org": "Purdue University"}])
         self.assertEqual(papers[2]["chair"], [{"name": "李焰", "org": "中国人民大学"}])
 
+    def test_a_finished_meeting_with_misread_sessions_is_read_again(self):
+        stored = lambda session: {"id": "cfam:2024:2-1", "src": "cfam", "year": 2024, "session": session, "session_id": "2", "title": "t",
+                                  "authors": [], "discussants": [], "chair": [], "zh": "本站的概括"}
+        fetched = {k: v for k, v in stored("风险管理与保险1").items() if k != "zh"}
+        conf = {"id": "cfam", "kind": "cfam_pdf", "editions": [{"year": 2024, "url": "u"}]}
+        with mock.patch.dict(collect.FETCHERS, {"cfam_pdf": lambda *a: [dict(fetched)]}):
+            for wrong in ("点评人：余俊彪 深圳北理莫斯科大学", "时间 11月9日（周六）下午"):
+                store = {"items": [stored(wrong)]}
+                self.assertEqual(collect.collect(conf, store, [2024], this_year=2026)[0]["found"], 1)
+                self.assertEqual([(x["session"], x["zh"]) for x in store["items"]], [("风险管理与保险1", "本站的概括")])
+            [log] = collect.collect(conf, store, [2024], this_year=2026)
+        self.assertEqual(log["skipped"], 1)
+
     def test_cfam_books(self):
         y2025 = ("分会场日程\n分会场 1：实证资产定价\n时间：11 月 1 日下午 13:30-15:15\n地点：紫金厅\n"
                  "1、 Forecast by Parts: Improving Mean-Variance Portfolio Optimization\nand Sparse Covariance Estimation\n"
@@ -130,6 +144,19 @@ class Program(unittest.TestCase):
         self.assertEqual(a["discussants"], [{"name": "王雅斐", "org": "上海交通大学"}])
         self.assertEqual(b["chair"], [{"name": "刘红忠", "org": "复旦大学"}])
         self.assertEqual((b["title"], b["presenter"]["org"]), ("夜班工作的信息价值：来自中国的证据", "深圳北理莫斯科大学"))
+        # A subject of eight characters or more is not a title of the session above, mid-page or after
+        # a page's own time line; a short one and the papers around them read as before.
+        paper = "题 目：{}\n作 者：陈 蓉，胡 震\n报告人：胡 震 厦门大学\n点评人：余俊彪 深圳北理莫斯科大学\n"
+        y2024 = ("金融市场与系统性风险\n分会场1\n主持人：刘红忠 复旦大学\n" + paper.format("城投债担保网络与违约风险传染")
+                 + "        风险管理与保险1\n 分会场2\n        主持人：潘 敏 武汉大学\n" + paper.format("碳价格风险是否被股票市场定价？")
+                 + "\n                 中国·广州 / 13 /\n     华南理工大学经济学科建设40周年\n\n  时间         11月10日（周日）上午\n\n"
+                 + "        锐思数据与行为金融专场\n 分会场3\n        主持人：冯 玲 福州大学\n" + paper.format("监管评级对中小银行风险防控的有效性研究")
+                 + "        公司金融1\n 分会场4\n        主持人：汪冬华 华东理工大学\n" + paper.format("独董的独立性能提升企业ESG表现吗？"))
+        got = collect.cfam_program(y2024, "cfam", 2024, "u", "2024-11-09")
+        self.assertEqual([(x["id"], x["session"], x["date"], x["chair"][0]["name"]) for x in got],
+                         [("cfam:2024:1-1", "金融市场与系统性风险", "2024-11-09", "刘红忠"), ("cfam:2024:2-1", "风险管理与保险1", "2024-11-09", "潘敏"),
+                          ("cfam:2024:3-1", "锐思数据与行为金融专场", "2024-11-10", "冯玲"), ("cfam:2024:4-1", "公司金融1", "2024-11-10", "汪冬华")])
+        self.assertEqual({(x["discussants"][0]["name"], len(x["discussants"])) for x in got}, {("余俊彪", 1)})
         y2026 = ("分会场 1： 高管薪酬与在职消费\n时间： 10 月 24 日 13:30—15:15 地点： 金融学院 105 主持人： 王 垒 中国海洋大学\n"
                  "Finfluencers and Stock Market Quality: Evidence from TikTok\n作者： J. Anthony Cookson; Qingfu Liu\n"
                  "报告人： 刘庆富 复旦大学\n点评人： 王可第 北京理工大学经济学院\n")
@@ -227,6 +254,21 @@ class Describe(unittest.TestCase):
             describe.validate({"title_zh": "x", "zh": "y", "en": "z", "domains": [], "methods": ["ml"], "ai": True}, self.ITEM, self.IDS)
         with self.assertRaises(describe.DescribeError):
             describe.validate({"title_zh": "x", "zh": "增长 9%", "en": "z", "domains": ["general"], "methods": ["ml"], "ai": False}, self.ITEM, self.IDS)
+
+
+    def test_a_chinese_title_needs_its_english(self):
+        item = {"title": "一个表里没有的题目：来自 3 个城市的证据", "session": "从未见过的场次2组"}
+        raw = {"title_zh": "一个表里没有的题目：来自 3 个城市的证据", "zh": "研究 3 个城市。", "en": "Studies 3 cities.",
+               "title_en": "A Title Not in the Table: Evidence from 3 Cities.", "session_en": "New Session 2",
+               "domains": ["general"], "methods": ["empirical"], "ai": False}
+        ok = describe.validate(raw, item, self.IDS)
+        self.assertEqual((ok["title_en"], ok["session_en"]), ("A Title Not in the Table: Evidence from 3 Cities", "New Session 2"))
+        for wrong in ({"title_en": ""}, {"title_en": "证据"}, {"title_en": "Evidence from 4 Cities"}, {"session_en": ""}):
+            with self.assertRaises(describe.DescribeError):
+                describe.validate({**raw, **wrong}, item, self.IDS)
+        # A numeral written out in the Chinese may be a figure in English; an English title asks for nothing.
+        self.assertEqual(describe.english({"title_en": "Firms since the 18th Congress"}, {"title": "十八大以来的企业"}), {"title_en": "Firms since the 18th Congress"})
+        self.assertNotIn("title_en", describe.validate({**raw, "zh": "流量。", "en": "Flows.", "title_zh": "流量"}, self.ITEM, self.IDS))
 
 
 class ApiFailures(unittest.TestCase):
@@ -390,6 +432,111 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(dash["discussantsAll"], [["D", 1, "Yale University", ""]])
         # A program with author names only counts the presenter's school.
         self.assertEqual(dash["byYear"]["2026"]["top"], [["Nankai University", "南开大学", 1, True]])
+
+    def test_people_in_english(self):
+        def paper(i, names, **more):
+            return {"id": i, "src": "x", "year": 2026, "date": "2026-01-05", "title": i, "url": "u" + i, "session": "S", "session_id": "9",
+                    "authors": [{"name": n, "org": ""} for n in names], "keep": True, **more}
+        items = [paper("a", ["熊熊", "刘扬"], presenter={"name": "熊熊", "org": "天津大学"}, chair=[{"name": "谢明华", "org": "国立政治大学"}]),
+                 paper("b", ["Xiong Xiong", "Yang Liu"]), paper("c", ["刘玚", "熊熊", "冯绪", "张维", "李明"], discussants=[{"name": "吴有昌", "org": "俄勒冈大学"}])]
+        conf = {"id": "x", "name": "X", "name_en": "X", "home": "h", "in_china": True}
+        rows = {it["t"]: it for it in site_data.build_list({"items": items}, [conf])["items"]}
+        self.assertEqual((rows["c"]["a"], rows["c"]["ae"]), ("刘玚, 熊熊, 冯绪, 张维 等", ["Yang Liu", "Xiong Xiong", "Xu Feng", "Wei Zhang"]))
+        self.assertNotIn("ae", rows["b"])
+        en = site_data.build_sessions({"items": items}, [conf])["meetings"]["x-2026"]["en"]
+        self.assertEqual((en["谢明华"], en["国立政治大学"], en["天津大学"]), ("Ming-Hua Hsieh", "National Chengchi University", "Tianjin University"))
+        dash = site_data.build_dashboard({"items": items}, conf, [])
+        # One person printed both ways is one row in English; two people spelled alike stay two.
+        self.assertEqual(dash["authorsEn"][0][:2], ["Xiong Xiong", 3])
+        self.assertEqual([r[1] for r in dash["authorsEn"] if r[0] == "Yang Liu"], [1, 1, 1])
+        self.assertEqual(dash["authorsAll"][0][:2], ["熊熊", 2])
+
+
+    def test_titles_and_sessions_in_english(self):
+        zh, own = "第一印象偏差", "一个表里没有的题目"
+        def paper(i, title, session, sid, **more):
+            return {"id": i, "src": "x", "year": 2026, "date": "2026-01-05", "title": title, "url": "u" + i, "session": session, "session_id": sid,
+                    "authors": [], "keep": True, "ai": True, **more}
+        items = [paper("a", zh, "公司金融14组", "9"), paper("b", own, "公司治理", "10", title_en="A Title of Its Own"),
+                 paper("c", "Banks", "公司治理", "11"), paper("d", "Loans", "Credit", "12")]
+        conf = {"id": "x", "name": "X", "name_en": "X", "home": "h"}
+        rows = {it["t"]: it for it in site_data.build_list({"items": items}, [conf])["items"]}
+        self.assertEqual((rows[zh]["te"], rows[zh]["see"]), (titles.title_en({"title": zh}), "Corporate Finance 14"))
+        self.assertEqual(rows[own]["te"], "A Title of Its Own")
+        self.assertFalse({"te", "see"} & set(rows["Loans"]))
+        sessions = {s["id"]: s for s in site_data.build_sessions({"items": items}, [conf])["meetings"]["x-2026"]["sessions"]}
+        self.assertEqual((sessions["9"]["ne"], sessions["9"]["p"][0]["te"]), ("Corporate Finance 14", rows[zh]["te"]))
+        year = site_data.build_dashboard({"items": items}, conf, [])["byYear"]["2026"]
+        self.assertEqual({s["n"]: s.get("ne") for s in year["sessionList"]},
+                         {"公司金融14组": "Corporate Finance 14", "公司治理（分会场 10）": "Corporate Governance (Session 10)",
+                          "公司治理（分会场 11）": "Corporate Governance (Session 11)", "Credit": None})
+        self.assertEqual(next(p for p in year["aiList"] if p["t"] == own)["te"], "A Title of Its Own")
+
+
+    def test_areas_go_by_their_names(self):
+        # The taxonomy's `en` is written for the model ("ONLY when …"); the page shows the name.
+        areas = {d["id"]: d["en"] for d in site_data.build_dashboards({"items": []}, [], describe.domains())["domains"]}
+        self.assertEqual((areas["asset-pricing"], areas["fin-nlp"]), ("Asset Pricing & Factors", "Financial Text & Sentiment"))
+        self.assertIn("ONLY when", describe.prompt({"title": "x", "year": 2026}, "X", describe.domains()))
+
+
+class Titles(unittest.TestCase):
+    def test_numbers_spaces_and_what_is_missing(self):
+        for name, en in [("公司金融 14 组", "Corporate Finance 14"), ("公司金融", "Corporate Finance"), ("分会场 46   公司金融与治理", "Corporate Finance and Governance"),
+                         ("Asset Pricing 2", ""), ("从未见过的场次", "")]:
+            self.assertEqual(titles.session_en(name), en)
+        known = next(iter(titles._tables()["titles"]))
+        self.assertTrue(titles.title_en({"title": " — ".join([known[:3], known[3:]])}))
+        self.assertEqual(titles.missing([{"title": "没有英文的题目", "session": "从未见过的场次"}, {"title": "Banks", "session": "S"}]),
+                         {"titles": ["没有英文的题目"], "sessions": ["从未见过的场次"]})
+
+    def test_the_table_is_clean(self):
+        raw = json.loads(titles.FILE.read_text(encoding="utf-8"))
+        for part in ("titles", "sessions"):
+            for zh, en in raw[part].items():
+                self.assertTrue(people.is_chinese(zh), zh)
+                self.assertTrue(en and not people.is_chinese(en) and en == " ".join(en.split()) and not en.endswith("."), en)
+
+
+class People(unittest.TestCase):
+    def test_names_run_together(self):
+        it = {"authors": [{"name": "李怡宗", "org": ""}, {"name": "刘", "org": ""}, {"name": "力", "org": ""}, {"name": "任小龙朱欢", "org": ""},
+                          {"name": "张云淼南京大学工程管理学院", "org": ""}, {"name": "颖越 程", "org": "CUFE"}],
+              "presenter": {"name": "李守伟/王靖源 东南大学", "org": ""}}
+        got = people.tidy(it)
+        self.assertEqual([p["name"] for p in got["authors"]], ["李怡宗", "刘力", "任小龙", "朱欢", "张云淼", "程颖越"])
+        self.assertEqual([p["org"] for p in got["authors"]][-2:], ["南京大学工程管理学院", "CUFE"])
+        self.assertEqual(got["presenter"], {"name": "李守伟、王靖源", "org": "东南大学"})
+        self.assertEqual(it["authors"][1]["name"], "刘")
+
+    def test_latin_names_run_together(self):
+        it = {"authors": [{"name": "HouKewei", "org": ""}, {"name": "OliverLinton", "org": ""}, {"name": "DuckKi Cho", "org": "KAIST"}],
+              "discussants": [{"name": "Yiling Ouyang", "org": "SUIBE"}, {"name": "This program was last updated on 2026-06-03 23:35:29 EDT", "org": ""},
+                              {"name": "Jiangyuan", "org": "Li，Shanghai University of Finance and Economics"}]}
+        got = people.tidy(it)
+        self.assertEqual([p["name"] for p in got["authors"]], ["Kewei Hou", "Oliver Linton", "DuckKi Cho"])
+        self.assertEqual(got["discussants"], [{"name": "Yiling Ouyang", "org": "SUIBE"}, {"name": "Jiangyuan Li", "org": "Shanghai University of Finance and Economics"}])
+        # A new one is reported; names their owners spell with an inner capital are not.
+        names = ["NewName", "WANGXiao Ming", "DuckKi Cho", "Ed deHaan", "John McConnell", "K.C. John Wei"]
+        self.assertEqual(people.missing([{"authors": [{"name": n, "org": ""} for n in names]}])["names"], ["NewName", "WANGXiao Ming"])
+
+    def test_names_in_english(self):
+        for zh, en in [("许年行", "Nianhang Xu"), ("刘玚", "Yang Liu"), ("Yang Song（宋阳）", "Yang Song"), ("李守伟、王靖源", "Shouwei Li, Jingyuan Wang"),
+                       ("董澍奇", "Shuh-Chyi Doong"), ("欧阳红兵", "Hongbing Ouyang"), ("Wei Xiong", "Wei Xiong")]:
+            self.assertEqual(people.name_en(zh), en)
+
+    def test_what_to_check_is_listed(self):
+        got = people.missing([{"authors": [{"name": "王小明李小红", "org": "某某从未见过的机构"}, {"name": "阿卜杜凯尤木·赛麦提", "org": ""}], "presenter": {"name": "张三 南京大学", "org": ""}}])
+        self.assertEqual(got, {"names": ["王小明李小红", "张三 南京大学"], "orgs": ["某某从未见过的机构"]})
+
+    def test_the_table_leaves_no_chinese(self):
+        for zh in people._tables()["names"]:
+            self.assertFalse(people.is_chinese(people.name_en(zh)))
+        for entries in people._tables()["printed"].values():
+            for entry in entries:
+                name, _, org = (x.strip() for x in entry.partition("|"))
+                self.assertTrue(people.name_en(name) and not people.is_chinese(people.name_en(name)))
+                self.assertFalse(org and not people.english([], [org]))
 
 
 if __name__ == "__main__":

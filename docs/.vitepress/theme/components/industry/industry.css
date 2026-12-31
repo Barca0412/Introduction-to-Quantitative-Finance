@@ -117,6 +117,7 @@
 .in-links .src { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
 .in-small { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .in-empty { margin-block-start: 28px; color: var(--muted); }
+.in-empty .in-looser { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 产业指标 */
 .in-dist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block-start: 32px; }

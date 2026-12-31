@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
-import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, slugFor } from '../paper_library.mjs'
+import { csPaperDataset, libraryPaperDataset } from '../public_sections.mjs'
+import { PAPERS_FILE, libraryPageFinder, libraryRoutes, librarySlugOfPath, libraryView, meetingAuthors, slugFor } from '../paper_library.mjs'
 import { MESSAGES } from '../../../docs/.vitepress/theme/i18n/messages/index.mjs'
 
 test('a paper page address is readable, short and never given twice', () => {
@@ -48,6 +49,45 @@ test('a conference list row finds its page by DOI, else by the same title at the
   assert.equal(pageOf({ id: 'doi:10.1/none', u: '', venue: 'aaai', t: 'Unknown' }), '')
 })
 
+test('a meeting paper takes its authors from the conference list, in English on the English page', () => {
+  const paper = { s: 'cfam-2026-x', k: 'm:x', src: 'meeting', v: 'cfam', vn: 'CFAM', y: 2026, t: '数字金融——与创新', a: ['邓国营', '李欣媛', '徐畅', '王某 等'] }
+  const now = meetingAuthors([{ s: 'cfam', y: 2026, t: '数字金融与创新', a: '邓国营, 李欣媛, 徐畅, 欧阳红兵 等', ae: ['Guoying Deng', 'Xinyuan Li', 'Chang Xu', 'Hongbing Ouyang'] }])
+  const en = libraryView(paper, 'en', null, '', undefined, now)
+  assert.deepEqual([en.authors, en.moreAuthors], [['Guoying Deng', 'Xinyuan Li', 'Chang Xu', 'Hongbing Ouyang'], ' et al.'])
+  const zh = libraryView(paper, 'zh', null, '', undefined, now)
+  assert.deepEqual([zh.authors, zh.moreAuthors], [['邓国营', '李欣媛', '徐畅', '欧阳红兵'], ' 等'])
+  const other = libraryView({ ...paper, t: 'Not in the list', a: ['XI DONG', 'Ann Lee 等'] }, 'en', null, '', undefined, now)
+  assert.deepEqual([other.authors, other.moreAuthors], [['Xi Dong', 'Ann Lee'], ' et al.'], 'a paper the list lacks keeps its own names')
+  assert.equal(now({ ...paper, src: 'venue' }), null)
+})
+
+test('a Chinese title and session name are English on the English page, with the title as printed below', () => {
+  const paper = { s: 'cfam-2026-x', k: 'm:x', src: 'meeting', v: 'cfam', vn: 'CFAM', y: 2026, t: '数字金融与创新', se: '公司金融2', sp: '/library/session?m=cfam-2026&s=7', a: ['邓国营'], near: ['cfam-2026-y', 'cfam-2026-z'] }
+  const other = { ...paper, s: 'cfam-2026-y', t: '绿色信贷', near: [] }
+  const latin = { ...paper, s: 'cfam-2026-z', t: 'Banks', near: [] }
+  const list = [{ s: 'cfam', y: 2026, t: paper.t, te: 'Digital Finance and Innovation', se: '公司金融2', see: 'Corporate Finance 2', si: '7', a: '邓国营', ae: ['Guoying Deng'] }, { s: 'cfam', y: 2026, t: other.t, te: 'Green Credit', si: '8', a: '邓国营' }]
+  const lookup = (id) => ({ [other.s]: other, [latin.s]: latin })[id] || null
+  const en = libraryView(paper, 'en', null, '', lookup, meetingAuthors(list))
+  assert.deepEqual([en.title, en.titleOriginal, en.session], ['Digital Finance and Innovation', paper.t, 'Corporate Finance 2'])
+  assert.deepEqual(en.similar.map((s) => s.title), ['Green Credit', 'Banks'])
+  const zh = libraryView(paper, 'zh', null, '', lookup, meetingAuthors(list))
+  assert.deepEqual([zh.title, zh.titleOriginal, zh.session, zh.similar[0].title], [paper.t, '', '公司金融2', '绿色信贷'])
+  const bare = libraryView(paper, 'en')
+  assert.deepEqual([bare.title, bare.titleOriginal, bare.session], [paper.t, '', '公司金融2'], 'without the list the printed title shows')
+})
+
+test('a meeting paper takes its session from the conference list, on its page and in the Agent data', () => {
+  const paper = { s: 'afa-2019-x', k: 'm:x', src: 'meeting', v: 'afa', vn: 'AFA', y: 2019, t: 'Emerging Risks', a: ['Kathleen Hanley', 'Gerard Hoberg', 'Tyler Muir 等'], se: '点评人：某某 某大学', sp: '/library/session?m=afa-2019&s=2' }
+  const missing = { ...paper, s: 'afa-2019-y', t: 'Not in the list', se: 'Banking' }
+  const now = meetingAuthors([{ s: 'afa', y: 2019, t: 'Emerging Risks', a: 'Kathleen Hanley, Gerard Hoberg', si: '2', se: 'Financial Stability' },
+    { s: 'afa', y: 2019, t: 'Emerging Risks', a: 'Kathleen Hanley, Gerard Hoberg', si: '9', se: 'Poster Session' }])
+  assert.equal(libraryView(paper, 'zh', null, '', undefined, now).session, 'Financial Stability')
+  assert.equal(libraryView(missing, 'zh', null, '', undefined, now).session, 'Banking')
+  // The authors only: papers.json kept the discussants of 27 AFA papers among them.
+  const { records } = libraryPaperDataset({ built: '2026-12-23', papers: [paper, missing] }, new Set(), undefined, now)
+  assert.deepEqual(records.map((r) => [r.authors, r.session]), [[['Kathleen Hanley', 'Gerard Hoberg'], 'Financial Stability'], [paper.a, 'Banking']])
+})
+
 test('every message of the paper pages exists in both languages', () => {
   const keys = (code) => Object.keys(MESSAGES[code]).filter((k) => k.startsWith('libPaper.')).sort()
   assert.ok(keys('zh').length > 20)
@@ -67,4 +107,9 @@ test('the paper pages data: unique slugs, required fields, links that resolve', 
   }
   const routes = libraryRoutes('zh')
   assert.equal(routes.length, papers.length)
+})
+
+test('authors the proceedings of a computer-science conference run together are parted', () => {
+  const rows = [{ id: '1', venue: 'neurips', year: 2026, t: 'T', a: ['Zhaowei Liu', 'HaitaoYang'], ai: 'yes' }, { id: '2', venue: 'acl', year: 2026, t: 'U', ai: 'no' }]
+  assert.deepEqual(csPaperDataset({ date: '2026-12-31', rows }).records.map((r) => r.authors), [['Zhaowei Liu', 'Haitao Yang'], []])
 })

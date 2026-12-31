@@ -36,7 +36,8 @@ const summaryNote = computed(() => (meeting.value && code.value === 'zh' ? t('li
     <p class="pp-meta">{{ paper.venue }} {{ yearLabel }}<template v-if="paper.session"> · <a v-if="paper.sessionHref" :href="site(paper.sessionHref)">{{ paper.session }}</a><template v-else>{{ paper.session }}</template></template></p>
     <h1 class="pp-title" :lang="/[一-鿿]/.test(paper.title) ? 'zh' : 'en'">{{ paper.title }}</h1>
     <p v-if="code === 'zh' && paper.titleZh && paper.titleZh !== paper.title" class="pp-title-zh"><span class="pp-vh">{{ t('libPaper.titleZh') }}: </span>{{ paper.titleZh }}</p>
-    <p v-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('libPaper.authorsTitle') }}: </span>{{ paper.authors.join(', ') }}</p>
+    <p v-if="paper.titleOriginal" class="pp-title-zh" lang="zh"><span class="pp-vh">{{ t('libPaper.titleOriginal') }}: </span>{{ paper.titleOriginal }}</p>
+    <p v-if="paper.authors.length" class="pp-authors"><span class="pp-vh">{{ t('libPaper.authorsTitle') }}: </span>{{ paper.authors.join(', ') }}{{ paper.moreAuthors }}</p>
 
     <section class="pp-summary" aria-labelledby="pp-summary-h">
       <h2 id="pp-summary-h">{{ t('libPaper.summaryTitle') }}</h2>

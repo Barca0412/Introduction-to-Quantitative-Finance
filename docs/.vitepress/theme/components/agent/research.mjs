@@ -25,25 +25,38 @@ export const during = (date, args) => (!args.from && !args.to)
   || Boolean(date && (!args.from || (date + '-12-31'.slice(date.length - 4)) >= args.from)
     && (!args.to || (date + '-01-01'.slice(date.length - 4)) <= args.to))
 
-// A translated spelling must start a word: "option" is not in "adoption".
-const wordStart = new Map()
+/**
+ * An English word or phrase as it may stand in a text: from the start of a word ("option" is not in
+ * "adoption"), with spaces that may also be hyphens ("order-book"), "-y" also as "-ies" ("volatilities"),
+ * and short words (three letters or fewer) whole, plural allowed: "ai" is not in "chain", "llm" is in "llms".
+ * Group 2 is the matched word, for marking it.
+ */
+export function wordRegExp(word, flags = '') {
+  let core = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ +/g, '[\\s_/-]+')
+  if (/[a-z]{3}[^aeiou\s]y$/.test(word)) core = core.slice(0, -1) + '(?:y|ies)'
+  const start = /^[a-z0-9]/.test(word) ? '(^|[^a-z0-9])' : '()'
+  const end = word.length <= 3 && /[a-z0-9]$/.test(word) ? '(?:e?s)?(?![a-z0-9])' : ''
+  return new RegExp(start + '(' + core + end + ')', flags)
+}
+const wordRes = new Map()
 function hasWord(haystack, word) {
   if (/[^\x00-\x7f]/.test(word)) return haystack.includes(word)
-  let re = wordStart.get(word)
-  if (!re) wordStart.set(word, re = new RegExp('(^|[^a-z0-9])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  let re = wordRes.get(word)
+  if (!re) wordRes.set(word, re = wordRegExp(word))
   return re.test(haystack)
 }
 
 /**
  * A query, ready to be tried on many texts. `missing(text)` lists the terms an
- * already folded text lacks; a term counts in either language.
+ * already folded text lacks; a term counts in either language. English words
+ * are matched as words (see wordRegExp), Chinese anywhere.
  */
 export function compile(q) {
   const terms = [...new Set(glossary.terms(q))]
   const others = terms.map(term => glossary.alternatives(term).filter(other => other !== term))
   // A phrase also counts when its words are all there, in any order.
   const words = terms.map(term => (term.includes(' ') ? term.split(' ') : null))
-  const has = (text, i) => text.includes(terms[i]) || Boolean(words[i]?.every(word => text.includes(word)))
+  const has = (text, i) => hasWord(text, terms[i]) || Boolean(words[i]?.every(word => hasWord(text, word)))
     || others[i].some(other => hasWord(text, other))
   return {
     terms,

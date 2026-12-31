@@ -17,7 +17,7 @@ import katex from 'katex'
 import { ROOT } from './lib.mjs'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 import { localizePath } from '../../docs/.vitepress/locales.mjs'
-import { abstractOf, filesOf, fullData, journalView, studyOf, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
+import { abstractOf, filesOf, fullData, journalView, recognitionOf, studyOf, summaryIn } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 import { packStudy } from '../../docs/.vitepress/theme/components/library/mathTags.mjs'
 import { attachAuthorPages } from '../../docs/.vitepress/theme/components/library/journalAuthor.mjs'
 
@@ -50,7 +50,7 @@ const cache = new Map()
 export function loadJournals(file = JOURNALS_FILE) {
   if (cache.has(file)) return cache.get(file)
   const data = existsSync(file) ? readJson(file) : {}
-  const out = { sources: data.sources || [], items: attachAuthorPages((data.items || []).filter((it) => it.p), loadAuthors(authorsFileOf(file)).people), tags: data.tags?.tagged ? data.tags : null }
+  const out = { sources: data.sources || [], items: attachAuthorPages((data.items || []).filter((it) => it.p), loadAuthors(authorsFileOf(file)).people), tags: data.tags?.tagged ? data.tags : null, orgs: data.orgs || {} }
   cache.set(file, out)
   return out
 }
@@ -76,7 +76,7 @@ export function journalRoutes(code, file = JOURNALS_FILE, libraryFile = LIBRARY_
   return data.items.map((item) => {
     const view = journalView(item, data, code)
     const same = view.doi ? atlas.get(view.doi.toLowerCase()) : ''
-    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), files: filesOf(detail[item.p]), data: fullData(detail[item.p], code, tex), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
+    const journalPaper = { ...view, abstract: abstractOf(detail[item.p], code), files: filesOf(detail[item.p]), recognition: recognitionOf(detail[item.p], code), data: fullData(detail[item.p], code, tex), study: studyOf(detail[item.p], code, tex), atlasPath: same ? localizePath(`/paper/${same}/`, code) : '' }
     return { params: { id: item.p, journalPaper, description: journalDescription(journalPaper, code) } }
   })
 }

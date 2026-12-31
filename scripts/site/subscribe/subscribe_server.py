@@ -101,7 +101,7 @@ ID_RE = r"[a-z0-9][a-z0-9\-]{0,40}"
 PICK_RE = re.compile(rf"^(?:d:(?P<d>{ID_RE})(?:\|t:(?P<t>{ID_RE}))?|t:(?P<t2>{ID_RE}))$")
 MAX_DOMAINS = 9
 MAX_BODY = 16384  # room for a suggestion of FEEDBACK_MAX_CHARS characters, however the sender's JSON writes them
-RATE_LIMIT = (5, 3600)  # at most 5 subscribe requests per IP per hour
+RATE_LIMIT = (60, 3600)  # subscribe requests per IP per hour; SUBSCRIBE_PER_IP_HOUR changes the 60 (a room on one Wi-Fi shares an IP)
 CONFIRM_TTL_DAYS = 7
 FEEDBACK_MAX_CHARS = 1000
 FEEDBACK_PER_DAY = 5  # per reader, so that one link cannot flood the team's group
@@ -247,6 +247,15 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def subscribe_limit(cfg: Dict[str, str]) -> int:
+    """Subscribe requests one IP may make in an hour: SUBSCRIBE_PER_IP_HOUR, or RATE_LIMIT's default."""
+    try:
+        n = int(str(cfg.get("SUBSCRIBE_PER_IP_HOUR") or "").strip())
+    except ValueError:
+        return RATE_LIMIT[0]
+    return n if n > 0 else RATE_LIMIT[0]
+
+
 def load_config(path: Optional[str]) -> Dict[str, str]:
     """KEY=VALUE lines; # comments. Secrets (SMTP_PASS) live only in this file on the server."""
     cfg = {
@@ -263,6 +272,7 @@ def load_config(path: Optional[str]) -> Dict[str, str]:
         "SMTP_PORT": "465",
         "SMTP_USER": "",
         "SMTP_PASS": "",
+        "SUBSCRIBE_PER_IP_HOUR": "",  # empty = RATE_LIMIT's 60
         "SEND_PAUSE": "2",  # seconds between two mails of a batch (send-confirms, send-weekly)
         # one <week>.json per issue, written by the site build (scripts/site/weekly_mail.mjs): a folder or a URL
         "WEEKLY_DATA": "/var/www/quant/weekly-mail",
@@ -951,8 +961,17 @@ class RateLimiter:
 CODE_ROOT = "资料/研报复现代码/"  # scripts/site/library_files.mjs
 
 
-def file_page(uri: str) -> str:
-    """The page on the site for a guarded file under /files/ (a path on this site, never another host)."""
+LIMIT_RE = re.compile(r"limit=(confirm|no_points|download_cap|read_cap)&")
+
+
+def file_page(uri: str, limit: str = "") -> str:
+    """The page on the site for a guarded file under /files/ (a path on this site, never another host).
+    With `limit` (why the file was not handed out today) the page says so."""
+    page = _file_page(uri)
+    return page + ("&" if "?" in page else "?") + "limit=" + limit if limit else page
+
+
+def _file_page(uri: str) -> str:
     rel = unquote(urlsplit(uri).path)
     rel = rel[len("/files/"):] if rel.startswith("/files/") else ""
     parts = [x for x in rel.split("/") if x]
@@ -1283,9 +1302,14 @@ def make_handler(store: Store, mailer: Mailer, cfg: Dict[str, str], limiter: Rat
                     return self._json(401, {"ok": False, "error": "signed-out"})
                 return self._json(200, {"ok": True, **store.account_state(email)})
             if path == "/api/subscribe/files-login":
-                # nginx puts the file's address after u= as it came (it may hold & of its own): take all of it
+                # nginx puts the file's address after u= as it came (it may hold & of its own): take all of it.
+                # A reader past today's limit (12-31, file-quota.mjs) comes with limit=<reason>& in front.
                 query = urlsplit(self.path).query
-                return self._redirect(file_page(query[2:] if query.startswith("u=") else ""))
+                limit = ""
+                m = LIMIT_RE.match(query)
+                if m:
+                    limit, query = m.group(1), query[m.end():]
+                return self._redirect(file_page(query[2:] if query.startswith("u=") else "", limit))
             self._json(404, {"ok": False})
 
         def do_POST(self):
@@ -1816,7 +1840,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"{args.command}: {exc}", file=sys.stderr)
             return 1
     server = ThreadingHTTPServer((cfg["HOST"], int(cfg["PORT"])),
-                                 make_handler(store, Mailer(cfg), cfg, RateLimiter(*RATE_LIMIT), Feishu(cfg)))
+                                 make_handler(store, Mailer(cfg), cfg, RateLimiter(subscribe_limit(cfg), RATE_LIMIT[1]), Feishu(cfg)))
     sys.stderr.write(f"{now_iso()} listening on {cfg['HOST']}:{cfg['PORT']}\n")
     server.serve_forever()
     return 0

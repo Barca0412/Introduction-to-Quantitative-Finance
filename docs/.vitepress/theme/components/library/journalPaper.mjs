@@ -27,9 +27,21 @@ export const summaryIn = (item, code) => (zh(code) ? item.z : item.e) || ''
 // the same way as the research map's paper pages (scripts/site/paper_library.mjs).
 const personName = (name) => (/\p{Ll}/u.test(name) || !/\p{Lu}/u.test(name) ? name : name.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, sep, c) => sep + c.toUpperCase()))
 /** All authors: the full list when the line was cut to four, else the line itself. */
+// The English pages of a Chinese paper take item.ae, the same authors in English (scripts/journals/names_en.py);
+// a name it could not spell stays as printed rather than leave an author out.
+export const authorsOf = (item, code = 'zh') => {
+  const printed = (item.al || String(item.a || '').replace(/ 等$/, '').split(', ').filter(Boolean)).map(personName)
+  return zh(code) || !item.ae ? printed : printed.map((name, i) => item.ae[i] || name)
+}
+/** An institution line in the page's language: `orgs` (site.json) has the English of the Chinese ones; one it lacks is left out. */
+export const orgIn = (line, orgs, code = 'zh') => (zh(code) || !/[㐀-鿿]/.test(line || '') ? line || '' : orgs?.[line] || '')
 // item.ao: each author's institution in the authors' order ('' where the journal names none).
-export const peopleOf = (item) => authorsOf(item).map((name, i) => ({ name, org: item.ao?.[i] || '' }))
-export const authorsOf = (item) => (item.al || String(item.a || '').replace(/ 等$/, '').split(', ').filter(Boolean)).map(personName)
+export const peopleOf = (item, code = 'zh', orgs = null) => authorsOf(item, code).map((name, i) => ({ name, org: orgIn(item.ao?.[i], orgs, code) }))
+/** The line under a title in the lists: the first four authors, "等" / "et al." when there are more. */
+export const authorLine = (item, code = 'zh') => {
+  const cut = / 等$/.test(item.a || '')
+  return { names: zh(code) || !item.ae ? String(item.a || '').replace(/ 等$/, '').split(', ').filter(Boolean) : authorsOf(item, code).slice(0, 4), more: cut ? (zh(code) ? ' 等' : ' et al.') : '' }
+}
 
 /**
  * Up to `n` tagged papers on the same question: they share a field with `item`; more shared
@@ -77,6 +89,24 @@ export function fileSize(bytes) {
  * lists them: { heading, items: [{ kind, ext, size, entries, has, url, name, broken }] }. heading is
  * 'code' when there is data or code among them, 'appendix' when there are only appendices, else
  * 'files'. A file that is damaged at the journal has no url. null without files.
+ */
+export function recognitionOf(detail, code = 'zh') {
+  const rc = detail?.rc
+  if (!rc) return null
+  const lang = zh(code) ? 'zh' : 'en'
+  const out = {
+    grants: (rc.f || []).map((g) => ({ name: g[lang] || g.zh, code: g.c || '' })),
+    meetings: (rc.c || []).map((m) => (m[lang] || m.zh) + (m.y ? ` ${m.y}` : '')),
+    places: rc.s || [],
+    awards: (rc.w || []).map((a) => a.n + (a.y ? ` ${a.y}` : '')),
+  }
+  return out.grants.length || out.meetings.length || out.places.length || out.awards.length ? out : null
+}
+
+/**
+ * Who funded a paper and where it was presented (`rc` of one entry of detail.json, read from what the
+ * paper prints: scripts/journals/recognition.py), in the page's language: grants (name, number), named
+ * conferences with the year, the universities and institutions of its seminars, prizes. See recognitionOf above.
  */
 export function filesOf(detail) {
   const files = detail?.files || []
@@ -189,13 +219,39 @@ export function richBlocks(text, tex = null) {
   return blocks
 }
 
+// A hypothesis's label as the paper prints it (假说 2a（信号渠道）) in English (Hypothesis 2a (Signaling Channel)).
+const LABEL_KINDS = [['假设', 'Hypothesis'], ['假说', 'Hypothesis'], ['命题', 'Proposition'], ['推论', 'Corollary']]
+const LABEL_FIRST = { 核心: 'Core', 核心研究: 'Core', 实证: 'Empirical', 基准: 'Baseline', 机制: 'Mechanism' }
+const LABEL_NOTES = {
+  基准效应: 'Baseline Effect', 作用机制: 'Mechanism', 经济后果: 'Economic Consequences', 主假说: 'Main Hypothesis',
+  资产减值损失渠道: 'Asset Impairment Loss Channel', 漂绿行为渠道: 'Greenwashing Channel', 代理冲突渠道: 'Agency Conflict Channel',
+  信号渠道: 'Signaling Channel', 公司治理渠道: 'Corporate Governance Channel',
+  促进信息获取: 'Easier Access to Information', 降低处理难度: 'Easier Information Processing', 降低抵押要求: 'Less Reliance on Collateral',
+}
+const HAN = /\p{Script=Han}/u
+/**
+ * The label of a hypothesis on the English page. The kind of statement and its number always come out in
+ * English; a remark in Chinese that LABEL_NOTES does not know is left out, so no Chinese is ever shown.
+ */
+export function labelInEnglish(label) {
+  const text = String(label || '').trim()
+  if (!HAN.test(text)) return text
+  const note = text.match(/[（(]([^（）()]*\p{Script=Han}[^（）()]*)[）)]\s*$/u)
+  const head = (note ? text.slice(0, note.index) : text).trim()
+  const kind = LABEL_KINDS.find(([word]) => head.includes(word))
+  const [before, after] = kind ? [head.slice(0, head.indexOf(kind[0])), head.slice(head.indexOf(kind[0]) + kind[0].length)] : ['', head]
+  const number = after.replace(/[一二三四五六七八九]/g, (n) => '一二三四五六七八九'.indexOf(n) + 1).replace(/\p{Script=Han}+/gu, ' ').replace(/（/g, '(').replace(/）/g, ')').trim()
+  const words = [LABEL_FIRST[before.trim()], kind ? kind[1] : /^\d/.test(number) || !number ? 'Hypothesis' : '', number, note && LABEL_NOTES[note[1].trim()] ? `(${LABEL_NOTES[note[1].trim()]})` : '']
+  return words.filter(Boolean).join(' ')
+}
+
 /**
  * What a paper's page shows of what was read from its full text about the study itself (the
  * `study` of one entry of detail.json), in the page's language:
  * { question, object, theories: [{ name, use, page, coined }], model, hypotheses: [{ label, text, page }],
  *   contributions: [text], steps: [{ step, items: [{ name, how }] }], version, differs }; a text is what lineOf() gives.
  * A hypothesis is the paper's own sentence on the page in the paper's language, its translation on
- * the other. `version` ({ kind, dated, uncompared }) is there for overseas papers only: which version was read,
+ * the other. Its label follows the page's language too (labelInEnglish). `version` ({ kind, dated, uncompared }) is there for overseas papers only: which version was read,
  * and `differs` is where the published abstract says something else than that version.
  * null without an entry.
  */
@@ -210,7 +266,7 @@ export function studyOf(detail, code = 'zh', tex = null) {
   return {
     question: line(pick(study, 'question')), object: line(pick(study, 'object')), model: richBlocks(pick(study, 'model'), tex),
     theories: (study.theories || []).map((t) => ({ name: line(named(t)), use: richBlocks(pick(t, 'use'), tex), page: t.page || 0, coined: zh(code) && !study.version && t.named === 'model' })),
-    hypotheses: (study.hypotheses || []).map((h) => ({ label: h.label, text: line(zh(code) ? h.zh : h.en || h.zh), page: h.page || 0 })),
+    hypotheses: (study.hypotheses || []).map((h) => ({ label: zh(code) ? h.label : labelInEnglish(h.label), text: line(zh(code) ? h.zh : h.en || h.zh), page: h.page || 0 })),
     contributions: ((zh(code) ? study.contributions_zh : study.contributions_en) || []).map(line),
     steps: STEP_ORDER.map((step) => ({ step, items: methods.filter((m) => m.step === step) })).filter((g) => g.items.length),
     version: study.version ? { kind: study.version.kind, dated: study.version.dated || '', uncompared: Boolean(study.version.uncompared) } : null, differs: line(pick(study, 'differs')),
@@ -241,7 +297,7 @@ export function journalView(item, data, code = 'zh') {
   return {
     slug: item.p, date: dateOf(item), journalId: item.s, journal: sourceName(source), journalEn: source.name_en,
     title, original: title !== item.t ? item.t : '', rawTitle: item.t,
-    authors: authorsOf(item), people: item.ao?.some(Boolean) ? peopleOf(item) : [], summary: summaryIn(item, code), ai: Boolean(item.ai),
+    authors: authorsOf(item, code), people: item.ao?.some(Boolean) ? peopleOf(item, code, data.orgs) : [], summary: summaryIn(item, code), ai: Boolean(item.ai),
     // The pages of the authors who have one, in the authors' order ('' for the others); absent when none has (journalAuthor.mjs).
     ...(item.ap?.some(Boolean) ? { authorPages: item.ap } : {}),
     url: item.u || '', doi,

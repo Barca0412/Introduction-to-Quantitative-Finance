@@ -89,7 +89,8 @@ class OnePerson(unittest.TestCase):
         self.assertEqual(person["id"], authors.page_id("张三"))
         self.assertEqual(person["papers"], [["jryj-3", 0], ["jryj-2", 1], ["jryj-1", 0]])   # newest first, with the author's place
         self.assertEqual([o["n"] for o in person["orgs"]], ["西南财经大学"])
-        self.assertEqual(person["orgs"][0], {"n": "西南财经大学", "o": "西南财经大学金融学院", "a": "2024-01-25", "b": "2026-01-25"})
+        self.assertEqual(person["orgs"][0], {"n": "西南财经大学", "o": "西南财经大学金融学院",
+                          "oe": "School of Finance, Southwestern University of Finance and Economics", "a": "2024-01-25", "b": "2026-01-25"})
         self.assertEqual(report["unsure"], [])
 
     def test_same_name_at_two_universities_without_a_shared_coauthor_is_two_people(self):
@@ -131,7 +132,7 @@ class OnePerson(unittest.TestCase):
         self.assertEqual(len(build(papers, least=2)[0]["people"]), 3)
         # Co-authors who have a page are linked to it; the others are named only.
         zhang = page_of(data, "张三")[0]
-        self.assertEqual(zhang["co"], [["李四", 3, authors.page_id("李四")]])
+        self.assertEqual(zhang["co"], [["李四", 3, authors.page_id("李四"), "Si Li"]])
 
 
 class Stable(unittest.TestCase):

@@ -1,0 +1,80 @@
+# 金融学会议名单里的人名：印错、粘在一起的怎么改，以及英文页上的写法（scripts/conferences/people.py）。
+# items.json 保留原样，生成页面数据时按这里改。
+
+# 名单上印的 → 实际的人。每位写“姓名”或“姓名 | 单位”；报告人一栏有两位时合成“甲、乙”。
+printed:
+  # 中国金融学年会 2020
+  Charles M.C. Lee。Yang Song（宋阳）: [Charles M.C. Lee, Yang Song（宋阳）]
+  # 2022
+  王淏淼, 东北财经大学: [王淏淼 | 东北财经大学]
+  陈强，上海财经大学: [陈强 | 上海财经大学]
+  # 2024：两位作者之间漏了分隔，拆法按报告人和合作者核对
+  任小龙朱欢: [任小龙, 朱欢]
+  宫铭烜何文彬: [宫铭烜, 何文彬]
+  方霞钱水土: [方霞, 钱水土]
+  蒋骄亮向元高: [蒋骄亮, 向元高]
+  郑海荣中国农业大学: [郑海荣 | 中国农业大学]
+  常卓然，华 夏 西南财经大学: [常卓然 | 西南财经大学, 华夏 | 西南财经大学]
+  杨欣蕾，赵 阳 北京聚源锐思数据科技有限公司: [杨欣蕾 | 北京聚源锐思数据科技有限公司, 赵阳 | 北京聚源锐思数据科技有限公司]
+  # 2025
+  李守伟/王靖源 东南大学: [李守伟 | 东南大学, 王靖源 | 东南大学]
+  孙传旺/何一若 厦门大学: [孙传旺 | 厦门大学, 何一若 | 厦门大学]
+  # 2026
+  张云淼南京大学工程管理学院: [张云淼 | 南京大学工程管理学院]
+  王海宁南京大学工程管理学院: [王海宁 | 南京大学工程管理学院]
+  张逸飞南京大学工程管理学院: [张逸飞 | 南京大学工程管理学院]
+  阿卜杜凯尤木·赛 湖南大学金融与统计学院: [阿卜杜凯尤木·赛麦提 | 湖南大学金融与统计学院]
+  阿卜杜凯尤木赛麦提: [阿卜杜凯尤木·赛麦提]
+  夏士宏彬: [夏士宏彬]
+  # 2024、2026：外文名的姓和名连写。哪个是姓：查得到发表版或作者主页的照那里写，其余照同一届手册的排法（2024 年姓在前）
+  LiYouwei: [Youwei Li]
+  Degl’InnocentiMarta: [Marta Degl’Innocenti]
+  JiangZhonghao: [Zhonghao Jiang]
+  ZhouYue: [Yue Zhou]
+  GoyalAmit: [Amit Goyal]
+  GoudenegeLudovic: [Ludovic Goudenège]
+  CONGLin William: [Lin William Cong]
+  ParhiMamata: [Mamata Parhi]
+  MishraTapas: [Tapas Mishra]
+  YaoFeng: [Feng Yao]
+  KumbhakarSubal: [Subal Kumbhakar]
+  OliverLinton: [Oliver Linton]
+  GregoryConnor: [Gregory Connor]
+  ParkJunghum: [Junghum Park]
+  HouKewei: [Kewei Hou]
+  TingtingCheng: [Tingting Cheng]
+  BoZhao: [Bo Zhao]
+  ZengHongchao: [Hongchao Zeng]
+  HorstmanDora: [Dora Horstman]
+  RongXu: [Rong Xu]
+  JinChengneng: [Chengneng Jin]
+  GaoJianjun: [Jianjun Gao]
+  ZhongYuanguang: [Yuanguang Zhong]
+  Wu Weiping: [Weiping Wu]   # 同一篇的五位作者都是姓在前，报告人印作 吴伟平
+  Lin Yu: [Yu Lin]
+  # 姓被拆进了单位一栏，单位在下面的 orgs 里改
+  Jiangyuan: [Jiangyuan Li]
+  Yunfei: [Yunfei Zhang]
+  # CICF 2026：名在前、姓在后
+  颖越 程: [程颖越]
+  菲菲 朱: [朱菲菲]
+
+# 单位一栏的改正
+orgs:
+  ; 张乐乐 ; 上海外国语大学: 上海外国语大学
+  南京信息工程大学；江苏省高校哲学社会科学实验室—东南大: 南京信息工程大学   # 后半截在原表里被截断
+  Li，Shanghai University of Finance and Economics: Shanghai University of Finance and Economics
+  Zhang CUHK Shenzhen: CUHK Shenzhen
+  Southwestern University of Finance and Economics）: Southwestern University of Finance and Economics
+
+# 英文页上的写法：学者自己用的英文名，普通话拼音给不出来的。这里按会议名单上的单位确认过是谁，
+# 所以不放进各刊共用的 scripts/journals/names_en.yaml，免得套到同名的人身上。
+names:
+  董澍奇: Shuh-Chyi Doong         # 中兴大学财金系，原名 董澍琦
+  谢明华: Ming-Hua Hsieh          # 政治大学风险管理与保险学系
+  聂建中: Chien-Chung Nieh        # 淡江大学，2022 年名单上印的英文名
+  李詩政: Shih-Cheng Lee          # 元智大学英文主页
+  魏国强: K.C. John Wei           # 香港理工大学英文主页
+  黄国明: Alan Guoming Huang      # 滑铁卢大学
+  魏尚进: Shang-Jin Wei           # 亚洲开发银行、哥伦比亚大学
+  纳兰霍安迪: Andy Naranjo        # 按译音和合作者唐岳华（佛罗里达大学）推断，没查到论文原文

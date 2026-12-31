@@ -39,7 +39,9 @@ REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quan
 ASSETS = {"items.json": "journals-items.json", "site.json": "journals-site.json",
           "detail.json": "journals-detail.json", "authors.json": "journals-authors.json",
           "authors-report.json": "journals-authors-report.json", "files.json": "journals-files.json",
-          "collect_log.jsonl": "journals-collect-log.jsonl"}
+          "collect_log.jsonl": "journals-collect-log.jsonl",
+          # who funded each paper and where it was presented (recognition.py), read once and kept apart from items.json
+          "recognition.json": "journals-recognition.json"}
 SITE_ASSETS = ("site.json", "detail.json", "authors.json")
 LOG_KEEP = 3000
 

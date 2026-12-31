@@ -8,6 +8,8 @@ import { useI18n } from '../../i18n/index.js'
 import { orgLabel } from '../../orgNames.mjs'
 import { data as papers } from '../../radarNber.data.js'
 import { paperSitePath } from './paperLinks.mjs'
+import { pageSearch } from '../../pageSearch.mjs'
+import SearchMark from '../SearchMark.vue'
 
 const root = ref(null)
 const locked = computed(() => auth.ready && !signedIn.value)
@@ -15,11 +17,9 @@ const cut = () => beforeElement(root.value, root.value?.querySelector('.nber-lis
 const { t, code } = useI18n()
 const query = ref('')
 const summary = (paper) => paper[code.value] || ''
-const results = computed(() => {
-  const q = query.value.trim().toLowerCase()
-  if (!q) return papers
-  return papers.filter(p => [p.number, p.title, ...p.authors, summary(p)].join(' ').toLowerCase().includes(q))
-})
+// Every word, in either language (pageSearch.mjs); papers whose title has them first.
+const search = pageSearch((p) => [p.number, p.title, p.authors, p.zh, p.en, p.institutions?.en], (p) => p.title)
+const results = computed(() => (query.value.trim() ? search.titleFirst(papers.filter(search.matcher(query.value)), query.value) : papers))
 </script>
 
 <template>
@@ -38,7 +38,7 @@ const results = computed(() => {
           <a :href="`https://www.nber.org/papers/${p.number}`">NBER {{ p.number }}</a>
         </div>
         <div>
-          <h2 lang="en"><a :href="withBase(paperSitePath(p.id, code))">{{ p.title }}</a></h2>
+          <h2 lang="en"><a :href="withBase(paperSitePath(p.id, code))"><SearchMark :text="p.title" :q="query" /></a></h2>
           <p class="authors">{{ p.authors.join(' · ') }}</p>
           <p v-if="p.institutions?.[code]?.length || p.institutions?.en?.length" class="authors">{{ (p.institutions[code] || p.institutions.en).map((n) => orgLabel(n, code === 'zh')).join(' · ') }}</p>
           <p v-if="summary(p)">{{ summary(p) }}</p>

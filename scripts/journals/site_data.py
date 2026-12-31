@@ -7,7 +7,9 @@ first. --all also lists papers not described yet (for a local preview only). Pap
 carry their tags in short keys (dz / de: the data description in Chinese / English), and "tags" lists the names of every id in use (tags.yaml).
 Every paper gets `p`, the address of its own page on the site (/library/paper/<p>/), and `al`, all
 its authors when the list line (`a`) shows only the first four; `ao` gives each author's institution,
-in the authors' order, where the journal's page names them (collect.author_orgs).
+in the authors' order, where the journal's page names them (collect.author_orgs). For the English
+pages a paper with Chinese names carries `ae`, all its authors in English, and the file `orgs`, the
+English of every Chinese institution line in use (names_en.py).
 
 Papers whose data was read from the full text (fulltext.py, item["data_full"]) carry a short `df`
 in the list ({s, se: the sample; t, te: the period; src: the sources' names; n: [variables,
@@ -35,7 +37,7 @@ import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from . import attachments, authors, collect, tag
+from . import attachments, authors, collect, names_en, recognition, tag
 
 SITE_FILE = collect.DATA_DIR / "site.json"
 DETAIL_FILE = collect.DATA_DIR / "detail.json"
@@ -137,7 +139,8 @@ def file_mark(files: List[Dict[str, Any]]) -> int:
     return 0 if not good else 1 if any(f.get("has") or f["kind"] == "replication" for f in good) else 2
 
 
-def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
+def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+            recog: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """slug -> what only the paper's own page shows, for the papers on the page: the abstract (ab,
     abz, abe), the data read from the full text, without the quoted sentence and the page it is on, and
     what the paper studies, its theory and its methods (study)."""
@@ -158,6 +161,8 @@ def details(store: Dict[str, Any], shown: List[Dict[str, Any]], files: Optional[
             entry["study"] = study(item)
         if (files or {}).get(item["id"]):
             entry["files"] = files[item["id"]]
+        if (recog or {}).get(item["id"]) and recognition.page_fields(recog[item["id"]]):
+            entry["rc"] = recognition.page_fields(recog[item["id"]])  # who funded it, where it was presented
         if entry:
             out[key] = entry
     return out
@@ -183,7 +188,7 @@ def tag_names(items: List[Dict[str, Any]], vocabulary: Dict[str, Any]) -> Dict[s
 
 
 def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, everything: bool = False,
-          files: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> Dict[str, Any]:
+          files: Optional[Dict[str, List[Dict[str, Any]]]] = None, recog: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     # Every stored paper is shown, however old: no rolling window (12-25). The window in collect.py
     # only says how far back to look for new papers.
     # A conference program is out before the meeting: its papers carry the opening day, up to 60 days ahead.
@@ -204,14 +209,35 @@ def build(store: Dict[str, Any], journals: List[Dict[str, Any]], today: date, ev
               **({"lk": it["link"]} if it.get("link") and not it.get("offline") else {}), **({"dm": 1} if it.get("month_only") else {}),
               **({"fl": file_mark(files[it["id"]])} if file_mark((files or {}).get(it["id"], [])) else {}),
               **tag_fields(it, vocabulary["version"]),
-              **({"df": full_brief(full_data(it))} if full_data(it) else {})} for it in shown]
+              **({"df": full_brief(full_data(it))} if full_data(it) else {}),
+              **({"rk": recognition.filter_keys(recog[it["id"]])} if (recog or {}).get(it["id"]) and recognition.filter_keys(recog[it["id"]]) else {})} for it in shown]
     sources = []
     for j in journals:
         mine = [it for it in items if it["s"] == j["id"]]
         sources.append({"id": j["id"], "name": j["name"], "name_en": j["name_en"], "group": j["group"],
                         "home": j.get("home", ""), "count": len(mine), "latest": mine[0]["d"] if mine else ""})
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "sources": sources, "tags": tag_names(items, vocabulary), "items": items}
+            "sources": sources, "tags": tag_names(items, vocabulary), "recognition": recognition.filter_names(items), "items": items}
+
+
+def add_english(site: Dict[str, Any], papers: List[Dict[str, Any]], people: List[Dict[str, Any]]) -> Dict[str, List[str]]:
+    """The authors and institutions of the Chinese journals in English, written into `site`; returns
+    what the tables lack (names_en.missing)."""
+    own: Dict[str, Dict[int, str]] = {}
+    for person in people:
+        for paper, place in [*person.get("papers", []), *person.get("abroad", [])]:
+            if person.get("en"):
+                own.setdefault(paper, {})[place] = person["en"]
+    by_slug = {p["p"]: p for p in papers}
+    lines: Dict[str, str] = {}
+    for it in site["items"]:
+        paper = by_slug[it["p"]]
+        english = names_en.paper_en(paper, own.get(it["p"], {}))
+        if english:
+            it["ae"] = english
+        lines.update({o: names_en.org_en(o) for o in paper.get("orgs") or [] if names_en.is_chinese(o)})
+    site["orgs"] = {zh: en for zh, en in sorted(lines.items()) if en}
+    return names_en.missing(papers)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -220,8 +246,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     store, journals = collect.load_store(), collect.load_sources()
     files = load_files()
-    data = build(store, journals, datetime.now(timezone.utc).date(), args.all, files)
-    detail = details(store, data["items"], files)
+    recog = recognition.load_store()["papers"]
+    data = build(store, journals, datetime.now(timezone.utc).date(), args.all, files, recog)
+    detail = details(store, data["items"], files, recog)
+    papers = shown_papers(store, data)
+    people, report = authors.write(papers, journals)
+    lacking = add_english(data, papers, people["people"])
     SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
     SITE_FILE.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
     DETAIL_FILE.write_text(json.dumps(detail, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -231,7 +261,11 @@ def main(argv: Optional[List[str]] = None) -> int:
           f"{sum(1 for d in detail.values() if 'sample_zh' in d)} with data read from the full text, "
           f"{sum(1 for d in detail.values() if 'study' in d)} with question, theory and methods, "
           f"{sum(1 for it in data['items'] if it.get('fl') == 1)} with data or code to download, {sum(1 for it in data['items'] if it.get('fl') == 2)} with other files")
-    print("\n".join(authors.summary(*authors.write(shown_papers(store, data), journals))))
+    print("\n".join(authors.summary(people, report)))
+    print(f"in English: {sum(1 for it in data['items'] if it.get('ae'))} papers with Chinese authors, {len(data['orgs'])} institution lines")
+    if lacking["names"] or lacking["orgs"]:
+        print("::warning::English pages leave these out; add them to scripts/journals/names_en.yaml and orgs_en.yaml: "
+              + ", ".join(lacking["names"] + lacking["orgs"]))
     for s in data["sources"]:
         print(f"- {s['name']}: {s['count']} (latest {s['latest'] or '—'})")
     return 0

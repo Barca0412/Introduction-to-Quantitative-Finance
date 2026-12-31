@@ -73,7 +73,7 @@ test('discover_papers ranks by keywords and neighbours, explains each hit and re
   // A plain question without keywords still works: its own words are searched.
   const plain = await query(get, 'discover_papers', { question: '强化学习交易策略考虑交易成本后是否有效' })
   assert.equal(ids(plain)[0], P.execution.id)
-  assert.deepEqual(plain.terms_read_from_question, ['强化学习', '交易成本'])
+  assert.deepEqual(plain.terms_read_from_question, ['强化学习', '交易成本', '交易'])
 
   const nothing = await query(get, 'discover_papers', { question: 'quantum annealing for bond auctions', keywords: ['quantum annealing'] })
   assert.deepEqual(nothing.keywords_without_any_match, ['quantum annealing'])

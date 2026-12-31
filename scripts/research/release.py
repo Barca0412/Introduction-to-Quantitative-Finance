@@ -37,6 +37,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "research"
 TAG = os.environ.get("RESEARCH_RELEASE_TAG", "research-data")
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quantitative-Finance")
+# Two authors whose names one source gives in characters, as their papers print them (Crossref).
+PRINTED_NAMES = {"胡惠康": "Huikang Hu", "島野拓也": "Takuya Shimano"}
 FILES = ("scholars.json", "scholar-works.json", "cs-conferences.json")
 MANIFEST = "manifest.json"
 PREFIX = "research-"
@@ -161,7 +163,7 @@ def narrow(catalog: dict) -> dict:
     }
     conf = catalog["conferences"]
     rows = [{
-        "id": r["id"], "venue": r["venue"], "year": r["year"], "t": r["title"], "a": r.get("authors") or [],
+        "id": r["id"], "venue": r["venue"], "year": r["year"], "t": r["title"], "a": [PRINTED_NAMES.get(n, n) for n in r.get("authors") or []],
         "track": r["track"], "u": r.get("url") or "", "ai": r["ai"], "radar": r.get("radar") or "", "checked": r.get("checked") or "",
     } for r in conf["rows"]]
     conferences = {"date": catalog["date"], "venues": conf["venues"], "coverage": [

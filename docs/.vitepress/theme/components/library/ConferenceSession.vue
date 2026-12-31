@@ -7,12 +7,13 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { useI18n } from '../../i18n/index.js'
-import { orgLabel, orgZh } from '../../orgNames.mjs'
+import { orgZh } from '../../orgNames.mjs'
+import { orgIn } from './journalPaper.mjs'
 import './catalog.css'
 import LoginCut from '../auth/LoginCut.vue'
 import { afterElement, screensFromTop } from '../auth/cut.mjs'
 
-const { t, link, isZh } = useI18n()
+const { t, link, isZh, code } = useI18n()
 // 登录墙样稿（用户 12-27 定）：和会议论文一样，往下 1.5 屏要登录，切在一篇论文前面
 const root = ref(null)
 const sessionCut = () => screensFromTop(root.value, 1.5, '.cs-paper')
@@ -38,11 +39,17 @@ const days = computed(() => {
 })
 
 const zhText = (s) => /[㐀-鿿]/.test(s || '')
-const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
-const original = (p) => (isZh.value && p.tz && p.tz !== p.t ? p.t : '')
+// 英文页：中文题目和场次名用英文（te、ne，scripts/conferences/titles.py），题目下面留中文原题
+const title = (p) => (isZh.value ? p.tz || p.t : p.te || p.t)
+const original = (p) => (title(p) !== p.t ? p.t : '')
+const nameOf = (s) => (isZh.value ? s.n : s.ne || s.n) || t('resources.csUnnamed')
 // 单位有中文名时写在单位后面，用逗号隔开，免得括号套括号（12-28）
 const person = (r) => (r[1] ? `${r[0]}（${r[1]}${orgZh(r[1]) ? `，${orgZh(r[1])}` : ''}）` : r[0])
-const personEn = (r) => (r[1] ? `${r[0]} (${r[1]})` : r[0])
+// 英文页：中文名单上的姓名、单位用英文（meeting.en，scripts/conferences/people.py）；没有英文写法的单位不写
+const personEn = (r) => {
+  const org = orgIn(r[1], meeting.value?.en, code.value)
+  return `${meeting.value?.en?.[r[0]] || r[0]}${org ? ` (${org})` : ''}`
+}
 const who = (r) => (isZh.value ? person(r) : personEn(r))
 const people = (rows) => rows.map(who).join(isZh.value ? '；' : '; ')
 const dayName = (d) => {
@@ -105,7 +112,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
     <template v-else-if="session">
       <header class="cs-head">
         <p class="cs-kicker">{{ confName }} {{ meeting.year }} · {{ t('resources.csSessionOf', { i: index + 1, n: sessions.length }) }}</p>
-        <h1 :lang="zhText(session.n) ? 'zh' : undefined">{{ session.n || t('resources.csUnnamed') }}</h1>
+        <h1 :lang="zhText(nameOf(session)) ? 'zh' : undefined">{{ nameOf(session) }}</h1>
         <dl class="cs-meta">
           <div><dt>{{ t('resources.csWhen') }}</dt><dd>{{ dayName(session.d) }}<template v-if="session.tm"> · <span class="num">{{ session.tm }}</span></template></dd></div>
           <div v-if="session.ch.length"><dt>{{ t('resources.csChair') }}</dt><dd>{{ people(session.ch) }}</dd></div>
@@ -129,15 +136,15 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
               <div v-if="p.ds && p.ds.length"><dt>{{ t('resources.csDiscussant') }}</dt><dd>{{ people(p.ds) }}</dd></div>
             </dl>
           </div>
-          <a v-if="p.u" class="rc-pdf cs-link" :href="p.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${p.t}`">{{ t('resources.olOriginal') }}</a>
+          <a v-if="p.u" class="rc-pdf cs-link" :href="p.u" target="_blank" rel="noopener" :aria-label="`${t('resources.olOriginal')}: ${title(p)}`">{{ t('resources.olOriginal') }}</a>
         </li>
       </ol>
       <p v-if="session.su" class="cd-note">{{ t('resources.csStream') }} <a :href="session.su" target="_blank" rel="noopener">{{ t('resources.csStreamLink') }}</a></p>
       <p v-else-if="meeting.shared.length" class="cd-note">{{ t('resources.csBook') }} <a :href="meeting.shared[0]" target="_blank" rel="noopener">{{ t('resources.csBookLink') }}</a></p>
 
       <nav class="cs-pager" :aria-label="t('resources.csPager')">
-        <a v-if="prev" :href="href(prev)" @click="go($event, prev)"><small>← {{ t('resources.csPrev') }}</small><span>{{ prev.n }}</span></a><span v-else></span>
-        <a v-if="next" :href="href(next)" class="next" @click="go($event, next)"><small>{{ t('resources.csNext') }} →</small><span>{{ next.n }}</span></a>
+        <a v-if="prev" :href="href(prev)" @click="go($event, prev)"><small>← {{ t('resources.csPrev') }}</small><span>{{ nameOf(prev) }}</span></a><span v-else></span>
+        <a v-if="next" :href="href(next)" class="next" @click="go($event, next)"><small>{{ t('resources.csNext') }} →</small><span>{{ nameOf(next) }}</span></a>
       </nav>
     </template>
 
@@ -151,7 +158,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
           <li v-for="s in g.rows" :key="s.id" :class="{ on: session && s.id === session.id }">
             <a :href="href(s)" @click="go($event, s)">
               <span class="cs-t num">{{ s.tm || '' }}</span>
-              <span class="cs-sn">{{ s.n || t('resources.csUnnamed') }}</span>
+              <span class="cs-sn">{{ nameOf(s) }}</span>
               <span class="cs-c num">{{ t('resources.cdSessionPapers', { n: s.p.length }) }}<span v-if="s.p.some((p) => p.ai)" class="ol-ai">AI</span></span>
             </a>
           </li>
@@ -162,7 +169,7 @@ onBeforeUnmount(() => window.removeEventListener('popstate', onPop))
 </template>
 
 <style>
-.content-view.cs { max-inline-size: 920px; margin-inline: auto; padding-block: 28px 64px; }
+.content-view.cs { max-inline-size: calc(920px + 2 * var(--margin)); margin-inline: auto; padding-block: 28px 64px; padding-inline: var(--margin); }
 .content-view .cs-crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.875rem; color: var(--muted); }
 .content-view .cs-crumbs a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control); }
 .content-view .cs-head { margin-block: 20px 8px; }

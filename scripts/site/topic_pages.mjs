@@ -20,7 +20,8 @@ let state
 /** The public records and reference files, read once per build. null without radar data. */
 function source() {
   if (state !== undefined) return state
-  const datasets = publicDatasets(process.env.SITE_BUILT_AT || new Date().toISOString())
+  // Only what topic pages show, kept for the whole build: the radar, broker reports and conference talks (12-30, #199).
+  const datasets = publicDatasets(process.env.SITE_BUILT_AT || new Date().toISOString(), undefined, { only: ['papers', 'reports', 'meetings'] })
   const extras = datasets.papers ? publicExtras() : {}
   if (extras.taxonomy) teach(extras.taxonomy)
   state = datasets.papers && extras.taxonomy ? { datasets, extras } : null

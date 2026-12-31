@@ -21,9 +21,11 @@ import { fileURLToPath } from 'node:url'
 import { translate } from '../../docs/.vitepress/theme/i18n/core.mjs'
 import { localizePath } from '../../docs/.vitepress/locales.mjs'
 import { libraryPaperPath, paperSlug } from '../../docs/.vitepress/theme/components/radar/paperLinks.mjs'
+import { authorLine } from '../../docs/.vitepress/theme/components/library/journalPaper.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 export const PAPERS_FILE = join(ROOT, 'data', 'papers', 'papers.json')
+const MEETINGS_FILE = join(ROOT, 'data', 'conferences', 'site.json')
 const NOTES_FILE = join(ROOT, 'data', 'papers', 'notes.json')
 const CACHE = join(ROOT, 'data', 'atlas', '.cache')
 const SIMILAR = 5
@@ -135,24 +137,50 @@ function loadLibrary(file = PAPERS_FILE) {
   return data
 }
 
+/**
+ * The authors and session of the finance meetings' papers as the conference list has them today (data/conferences/site.json):
+ * with the corrections made since papers.json was built, and in English for the English pages; of a Chinese
+ * title and session name also the English (te, see: scripts/conferences/titles.py).
+ * A talk given in two sessions of one meeting (a session and the poster session) has the name of the session it links to.
+ * Returns paper -> { a, ae, te, se, see }, or null for a paper the list lacks (or without the file): then papers.json's own names show.
+ */
+export function meetingAuthors(items) {
+  const key = (venue, year, title) => `${venue}|${year}|${String(title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}`
+  const byPaper = new Map(items.map((it) => [key(it.s, it.y, it.t), { a: it.a, ae: it.ae, te: it.te }]))
+  const sessions = new Map(items.map((it) => [`${key(it.s, it.y, it.t)}|${it.si}`, { se: it.se, see: it.see }]))
+  return (paper) => {
+    const id = key(paper.v, paper.my || paper.y, paper.t)
+    const found = paper.src === 'meeting' && byPaper.get(id)
+    return found ? { ...found, ...sessions.get(`${id}|${new URLSearchParams((paper.sp || '').split('?')[1]).get('s')}`) } : null
+  }
+}
+let meetings = null
+export const currentAuthors = () => (meetings ||= meetingAuthors(existsSync(MEETINGS_FILE) ? readJson(MEETINGS_FILE).items : []))
+
+/** slug -> the English title of a paper whose own title is Chinese, for the English research map (atlas.data.js). */
+export const englishTitles = (file = PAPERS_FILE) => new Map(loadLibrary(file).papers.map((p) => [p.s, currentAuthors()(p)?.te]).filter(([, te]) => te))
+
 const summaryIn = (paper, code) => (code === 'zh' ? paper.zh : paper.en) || ''
 
 /** Everything a page shows, in the page's language. Links to radar pages that this build lacks fall back to arXiv. */
-export function libraryView(paper, code, radarSlugs = null, built = '', lookup = () => null) {
+export function libraryView(paper, code, radarSlugs = null, built = '', lookup = () => null, authorsNow = () => null) {
   const L = (path) => localizePath(path, code)
+  const titleOf = (p) => (code === 'zh' ? '' : authorsNow(p)?.te) || p.t
   const similarOf = (id) => {
     const found = lookup(id)
     if (!found) return null
-    if (!id.startsWith('r:')) return { title: found.t, href: L(`/paper/${id}/`), venue: found.vn, year: found.my || found.y }
+    if (!id.startsWith('r:')) return { title: titleOf(found), href: L(`/paper/${id}/`), venue: found.vn, year: found.my || found.y }
     const slug = paperSlug(id.slice(2))
     const href = !radarSlugs || radarSlugs.has(slug) ? L(`/arxiv/paper/${slug}/`) : /^\d{4}\.\d{4,5}$/.test(slug) ? `https://arxiv.org/abs/${slug}` : ''
     return { title: found[0], href, venue: found[1], year: found[2] }
   }
+  const now = authorsNow(paper)
+  const line = authorLine(now || { a: (paper.a || []).join(', ') }, code)
   const doi = paper.doi ? `https://doi.org/${paper.doi}` : ''
   return {
-    slug: paper.s, key: paper.k, onMap: paper.map === 1, kind: paper.src, workshop: paper.tr === 'workshop', title: paper.t, titleZh: paper.tz || '', authors: paper.a || [],
+    slug: paper.s, key: paper.k, onMap: paper.map === 1, kind: paper.src, workshop: paper.tr === 'workshop', title: titleOf(paper), titleZh: paper.tz || '', titleOriginal: titleOf(paper) === paper.t ? '' : paper.t, authors: line.names.map(personName), moreAuthors: line.more,
     venue: paper.vn, venueId: paper.v, year: paper.y, meetingYear: paper.my || '',
-    session: paper.se || '', sessionHref: paper.sp ? L(paper.sp) : '',
+    session: (code === 'zh' ? '' : now?.see) || now?.se || paper.se || '', sessionHref: paper.sp ? L(paper.sp) : '',
     summary: summaryIn(paper, code), generated: code === 'zh' ? Boolean(paper.gen) : Boolean(paper.gen_en),
     stage: paper.st || '', segment: paper.sg || '', assets: paper.as || [],
     cites: paper.c ?? null, citesDate: built,
@@ -188,7 +216,7 @@ export function libraryRoutes(code, file = PAPERS_FILE) {
   const bySlug = new Map(data.papers.map((p) => [p.s, p]))
   const lookup = (id) => (id.startsWith('r:') ? data.radar?.[id.slice(2)] || null : bySlug.get(id) || null)
   return data.papers.map((paper) => {
-    const view = libraryView(paper, code, slugs, data.built, lookup)
+    const view = libraryView(paper, code, slugs, data.built, lookup, currentAuthors())
     return { params: { id: paper.s, libraryPaper: view, description: libraryDescription(view, code) } }
   })
 }

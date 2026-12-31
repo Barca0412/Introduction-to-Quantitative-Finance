@@ -30,6 +30,7 @@ import { isExternal, libraryPdfs } from './library_index.mjs'
 import { readerQuery } from './library_files.mjs'
 import { scholarPapers } from './scholar_papers.mjs'
 import { PAPERS_FILE, libraryPageFinder } from './paper_library.mjs'
+import { csAuthors } from './public_sections.mjs'
 
 // A file's link: its GitHub page, or for files kept outside Git (library_index.mjs) the main
 // site's reader. On the server build config.ts turns both into links to its own reader.
@@ -189,6 +190,7 @@ if (isMain) {
     const cs = JSON.parse(readFileSync(csFile, 'utf8'))
     const pageOf = libraryPageFinder(JSON.parse(readFileSync(PAPERS_FILE, 'utf8')).papers || [])
     for (const row of cs.rows || []) {
+      if (row.a) row.a = csAuthors(row.a)
       const slug = row.radar ? '' : pageOf(row)
       if (slug) row.p = slug
     }

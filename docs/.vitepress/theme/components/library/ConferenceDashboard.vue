@@ -12,9 +12,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from '../../i18n/index.js'
 import { requireLogin } from '../../auth.js'
 import { orgLabel } from '../../orgNames.mjs'
+import { authorLine } from './journalPaper.mjs'
 
 const props = defineProps({ data: { type: Object, required: true } })
-const { t, isZh, link } = useI18n()
+const { t, isZh, link, code } = useI18n()
 const confs = props.data.confs
 const conf = ref(confs[0].conf)
 const d = computed(() => confs.find((c) => c.conf === conf.value) || confs[0])
@@ -35,8 +36,14 @@ const abroad = computed(() => d.value.sideKind === 'abroad')
 const sideShare = (b) => pct(b.sidePapers, b.papers)
 const sideTag = (inChina) => (abroad.value ? !inChina : inChina)
 const sessionHref = (s) => `${link('/library/session')}?m=${d.value.conf}-${year.value}${s ? `&s=${encodeURIComponent(s.i)}` : ''}`
-const school = (name, zh) => (isZh.value && zh ? zh : orgLabel(name, isZh.value))
-const title = (p) => (isZh.value && p.tz ? p.tz : p.t)
+// On English pages: a school the programs print in Chinese goes by its English name (d.en), and the lists of
+// people are the English ones, where a person printed both ways is one row (scripts/conferences/people.py).
+const school = (name, zh) => (isZh.value ? zh || orgLabel(name, true) : d.value.en?.[name] || name)
+const topAuthors = computed(() => (!isZh.value && d.value.authorsEn) || d.value.authorsAll)
+const topDiscussants = computed(() => (!isZh.value && d.value.discussantsEn) || d.value.discussantsAll)
+const title = (p) => (isZh.value ? p.tz || p.t : p.te || p.t)
+const sessionName = (s) => (isZh.value ? s.n : s.ne || s.n)
+const authorsText = (p) => { const x = authorLine(p, code.value); return x.names.join(', ') + x.more }
 const sign = (v) => (v > 0 ? `+${v}` : `${v}`)
 
 // 1 every meeting at a glance
@@ -183,7 +190,7 @@ watch([conf, year], ([c, y]) => {
         <ul class="cd-papers">
           <li v-for="p in cur.aiList" :key="p.t">
             <a v-if="p.u" class="rc-title" :href="p.u" target="_blank" rel="noopener">{{ title(p) }}</a><span v-else class="rc-title">{{ title(p) }}</span>
-            <span class="ol-orig">{{ p.a }}</span>
+            <span class="ol-orig">{{ authorsText(p) }}</span>
           </li>
         </ul>
       </details>
@@ -307,7 +314,7 @@ watch([conf, year], ([c, y]) => {
             <ul class="cd-papers">
               <li v-for="p in g.p" :key="p.t">
                 <a v-if="p.u" class="rc-title" :href="p.u" target="_blank" rel="noopener">{{ title(p) }}</a><span v-else class="rc-title">{{ title(p) }}</span>
-                <span class="ol-orig">{{ p.a }}<span v-if="p.ai" class="ol-ai">AI</span></span>
+                <span class="ol-orig">{{ authorsText(p) }}<span v-if="p.ai" class="ol-ai">AI</span></span>
               </li>
             </ul>
             <p v-if="g.n > g.p.length" class="cd-foot">{{ t('resources.cdGroupMore', { n: g.n - g.p.length }) }}</p>
@@ -320,7 +327,7 @@ watch([conf, year], ([c, y]) => {
       <section class="cd-block">
         <h2>{{ t('resources.cdAuthors', { from: years[0], to: years.at(-1) }) }}</h2>
         <ol class="cd-people">
-          <li v-for="(r, i) in d.authorsAll" :key="r[0]"><span class="cd-i num">{{ i + 1 }}</span><b>{{ r[0] }}</b><span class="cd-p-s">{{ school(r[2], r[3]) }}</span><span class="num">{{ r[1] }}</span></li>
+          <li v-for="(r, i) in topAuthors" :key="i"><span class="cd-i num">{{ i + 1 }}</span><b>{{ r[0] }}</b><span class="cd-p-s">{{ school(r[2], r[3]) }}</span><span class="num">{{ r[1] }}</span></li>
         </ol>
         <p class="cd-foot">{{ t('resources.cdAuthorsFoot') }}</p>
       </section>
@@ -328,7 +335,7 @@ watch([conf, year], ([c, y]) => {
         <h2>{{ t('resources.cdDiscussants', { from: years[0], to: years.at(-1) }) }}</h2>
         <p class="cd-lead">{{ t(d.discussantsAll.length ? 'resources.cdDiscussantsLead' : 'resources.cdNoDiscussants') }}</p>
         <ol class="cd-people">
-          <li v-for="(r, i) in d.discussantsAll" :key="r[0]"><span class="cd-i num">{{ i + 1 }}</span><b>{{ r[0] }}</b><span class="cd-p-s">{{ school(r[2], r[3]) }}</span><span class="num">{{ r[1] }}</span></li>
+          <li v-for="(r, i) in topDiscussants" :key="i"><span class="cd-i num">{{ i + 1 }}</span><b>{{ r[0] }}</b><span class="cd-p-s">{{ school(r[2], r[3]) }}</span><span class="num">{{ r[1] }}</span></li>
         </ol>
       </section>
     </div>
@@ -358,7 +365,7 @@ watch([conf, year], ([c, y]) => {
       <p class="cd-lead">{{ t('resources.cdSessionsLead') }}</p>
       <ul class="cd-sessions">
         <li v-for="s in cur.sessionList.slice(0, 12)" :key="s.i || s.n">
-          <a v-if="s.i" class="cd-s-n" :href="sessionHref(s)">{{ s.n }}</a><span v-else class="cd-s-n">{{ s.n }}</span>
+          <a v-if="s.i" class="cd-s-n" :href="sessionHref(s)">{{ sessionName(s) }}</a><span v-else class="cd-s-n">{{ sessionName(s) }}</span>
           <span class="ol-tags"><span v-if="s.d">{{ domainName(s.d) }}</span><span v-if="s.ai" class="ol-ai">AI {{ s.ai }}</span></span>
           <span class="cd-v num">{{ t('resources.cdSessionPapers', { n: s.c }) }}</span>
         </li>

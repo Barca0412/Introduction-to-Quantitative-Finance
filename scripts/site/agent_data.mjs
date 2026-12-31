@@ -10,7 +10,7 @@ import { loadRadar, DATA_DIR } from './paper_pages.mjs'
 import { loadExperiments } from './experiments.mjs'
 import { loadNews } from './news_pages.mjs'
 import { ROOT } from './lib.mjs'
-import { libraryPageFinder } from './paper_library.mjs'
+import { currentAuthors, libraryPageFinder } from './paper_library.mjs'
 import { reproList } from './library_repro.mjs'
 import { loadCapital } from './capital.mjs'
 import { loadRegulation } from './regulation.mjs'
@@ -81,7 +81,7 @@ export const DATASET_BUILDERS = {
   },
   library_papers: ({ origin }, done) => {
     const library = json('papers', 'papers.json')
-    return library && libraryPaperDataset(library, new Set((done.papers?.records || []).map(p => p.id)), origin)
+    return library && libraryPaperDataset(library, new Set((done.papers?.records || []).map(p => p.id)), origin, currentAuthors())
   },
   cs_conference_papers: ({ origin }) => {
     const cs = json('research', 'cs-conferences.json')
@@ -108,15 +108,23 @@ export const DATASET_BUILDERS = {
   atlas_milestones: ({ origin }) => { const atlas = loadAtlas(); return atlas && milestoneDataset(atlas, origin) },
 }
 
-export function publicDatasets(builtAt, origin = SITE) {
+export function publicDatasets(builtAt, origin = SITE, { only = null } = {}) {
   const context = { builtAt, origin, reports: reportCatalog() }
   const done = {}
-  for (const [name, build] of Object.entries(DATASET_BUILDERS)) {
-    const data = build(context, done)
-    if (!data) continue
-    // A list with no date of its own (the replication list, the open-source list) is as new as this build.
-    data.generated_at ||= builtAt
-    done[name] = data
+  try {
+    for (const [name, build] of Object.entries(DATASET_BUILDERS)) {
+      // `only`: a page that needs a few collections builds just those (topic pages: papers, reports, talks).
+      if (only && !only.includes(name)) continue
+      const data = build(context, done)
+      if (!data) continue
+      // A list with no date of its own (the replication list, the open-source list) is as new as this build.
+      data.generated_at ||= builtAt
+      done[name] = data
+    }
+  } finally {
+    // The breakdowns are read once per call, not kept: several parts of the site build call this and
+    // each holds its own copy of this module, so a kept copy each pushed the build past its memory (12-30, #199).
+    studyMemo = null
   }
   return done
 }

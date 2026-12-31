@@ -30,6 +30,8 @@ import './reader.css'
 import { accountMode, auth, loadAuth, signedIn } from '../../auth.js'
 import LoginCover from '../auth/LoginCover.vue'
 import CommentsDrawer from '../auth/CommentsDrawer.vue'
+import FileDownload from './FileDownload.vue'
+import { askQuota, dropLimit, limitOf } from './fileQuota.mjs'
 
 const props = defineProps({ source: { type: String, default: 'library' } })
 // 登录墙样稿：站里托管的报告和论文 PDF（不含 arXiv 的）要登录才能读（用户 12-27 定：打开就要登录）。
@@ -57,6 +59,10 @@ let loadingTask = null // pdf.js 6: the loading task, not the document, is what 
 let reading = null // reading events (readerTracking.mjs)
 let readTimer = 0
 let disposed = false
+// The server sent the reader back here (?limit=…, file-quota.mjs): a download that needs a yes, or
+// today's most reached. readCap: how many different files may be opened a day, once that is reached.
+const limit = ref('')
+const readCap = ref(0)
 
 // What the catalog knows about this file (reports), else its file name (papers).
 const meta = computed(() => {
@@ -237,6 +243,8 @@ onMounted(async () => {
     loadArxivMeta()
   } else {
     const f = new URLSearchParams(location.search).get('f') || ''
+    limit.value = limitOf(location.search)
+    dropLimit()
     path.value = f
     if (!f || !isHosted(f)) { location.replace(backUrl.value); return }
     if (!lib.hosting) {
@@ -330,6 +338,12 @@ async function openPdf() {
     startReading()
   } catch (error) {
     if (disposed) return
+    // Not handed out because today's reading is at its most: say so, not "could not be shown".
+    if (!isArxiv) {
+      const quota = await askQuota(fileUrl.value)
+      if (disposed) return
+      if (quota?.file?.read === 'read_cap') { readCap.value = quota.read_per_day; state.value = 'readcap'; return }
+    }
     console.error('PDF reader:', error)
     state.value = 'error'
     reading?.error(error)
@@ -389,7 +403,7 @@ onBeforeUnmount(() => {
         </button>
         <CommentsDrawer button-class="rd-pill rd-comments" />
         <button v-if="locked" type="button" class="rd-pill rd-dl" :aria-label="t('auth.downloadLocked')" @click="lockForm?.focus()"><span class="rd-dl-long">{{ t('auth.downloadLocked') }}</span><span class="rd-dl-short">{{ t('resources.rdDownload') }}</span></button>
-        <a v-else-if="!isArxiv" class="rd-pill rd-dl" :href="fileUrl" :download="fileName">{{ outLabel }}</a>
+        <FileDownload v-else-if="!isArxiv" :url="fileUrl" :name="fileName" btn-class="rd-pill rd-dl" :label="outLabel" :reason="limit" />
         <a v-else-if="absUrl" class="rd-pill rd-dl" :href="absUrl" target="_blank" rel="noopener" @click="exitSource">{{ outLabel }}</a>
       </div>
     </header>
@@ -404,8 +418,9 @@ onBeforeUnmount(() => {
       <p v-else-if="state === 'error' && !locked" class="rd-msg">
         {{ t('resources.rdError') }}
         <a v-if="isArxiv" :href="outUrl" target="_blank" rel="noopener" @click="exitSource">{{ outLabel }}</a>
-        <a v-else :href="fileUrl" :download="fileName">{{ outLabel }}</a>
+        <FileDownload v-else :url="fileUrl" :name="fileName" :label="outLabel" />
       </p>
+      <p v-else-if="state === 'readcap'" class="rd-msg"><span v-for="(s, i) in t('resources.fqReadCap', { n: readCap }).split(/(?<=。)|(?<=\.)\s+/)" :key="i" class="fq-line">{{ s }}</span> <a :href="link('/contact')">{{ t('resources.fqContact') }}</a></p>
     </div>
     <p v-if="copyNote" class="rd-note">
       {{ t('resources.rdNoteCopyA') }}<a :href="`https://arxiv.org/abs/${copyNote.id}`" target="_blank" rel="noopener">arXiv:{{ copyNote.id }}</a>{{ t('resources.rdNoteCopyB') }}<a :href="copyNote.license.href" target="_blank" rel="noopener license">{{ copyNote.license.label }}</a>{{ t('resources.rdNoteCopyC') }}

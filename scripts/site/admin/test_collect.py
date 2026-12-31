@@ -818,6 +818,193 @@ class Run(unittest.TestCase):
             self.assertTrue(snap["sources"]["subscribe"]["error"])
 
 
+class ServerLoad(unittest.TestCase):
+    """The server's load, connections and errors (12-30), from files like those on the Guangzhou server."""
+
+    def fake_proc(self, d: Path, conns_443: int = 3, load: str = "0.52 0.40 0.31 1/300 999") -> Path:
+        proc = d / "proc"
+        (proc / "net").mkdir(parents=True)
+        (proc / "loadavg").write_text(load + "\n")
+        (proc / "meminfo").write_text("MemTotal:        7864320 kB\nMemFree:  100 kB\nMemAvailable:    4194304 kB\n")
+        head = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"
+        rows = [f"   {i}: 0100007F:01BB 0200007F:C350 01 00000000:00000000 00:00000000 00000000 0 0 1 1" for i in range(conns_443)]
+        rows += ["   9: 00000000:01BB 00000000:0000 0A 00000000:00000000 00:00000000 00000000 0 0 1 1",   # listening, not counted
+                 "  10: 0100007F:2229 0200007F:C351 01 00000000:00000000 00:00000000 00000000 0 0 1 1"]  # another port
+        (proc / "net" / "tcp").write_text(head + "\n".join(rows) + "\n")
+        (proc / "net" / "tcp6").write_text(head + "   0: 00000000000000000000000001000000:0050 00000000000000000000000001000000:C352 01 0 0 0 0 0 0 1 1\n")
+        (proc / "net" / "route").write_text("Iface\tDestination\tGateway\nlo\t0000007F\t00000000\neth0\t00000000\t0100A8C0\n")
+        self.write_dev(proc, 1_000_000)
+        return proc
+
+    @staticmethod
+    def write_dev(proc: Path, tx: int) -> None:
+        (proc / "net" / "dev").write_text(
+            "Inter-|   Receive                                                |  Transmit\n"
+            " face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n"
+            "    lo: 500 5 0 0 0 0 0 0 999999999 5 0 0 0 0 0 0\n"
+            f"  eth0: 2000 20 0 0 0 0 0 0 {tx} 30 0 0 0 0 0 0\n")
+
+    def cfg(self, d: Path, **extra) -> dict:
+        conf = d / "nginx.conf"
+        conf.write_text("worker_processes auto;\n# worker_connections 99;\nevents {\n    worker_connections 768;\n}\n")
+        err = d / "error.log"
+        err.write_text("")
+        return dict(c.DEFAULTS, PROC_DIR=str(self.fake_proc(d)), NGINX_CONF=str(conf), NGINX_ERROR_LOG=str(err),
+                    DASHBOARD_KEY_FILE=str(d / "no.key"), **extra)
+
+    @staticmethod
+    def access(status: int, when: datetime) -> str:
+        stamp = when.astimezone(c.BEIJING).strftime("%d/%b/%Y:%H:%M:%S %z")
+        return f'1.2.3.4 - - [{stamp}] "GET / HTTP/1.1" {status} 10 "-" "TencentCdn"\n'
+
+    def test_connections_load_memory_and_the_nginx_limit(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            out = c.update_load(self.cfg(d), {}, NOW)
+            self.assertEqual(out["connections"], 4)  # three on 443, one on 80; the listening socket and port 8745 left out
+            self.assertEqual(out["load"], [0.52, 0.40, 0.31])
+            self.assertEqual(out["mem"], {"total_mb": 7680, "available_mb": 4096})
+            cpus = os.cpu_count() or 1
+            self.assertEqual(out["capacity"], {"worker_connections": 768, "workers": cpus, "limit": 768 * cpus})
+            self.assertEqual(len(out["series"]), 288)
+            self.assertEqual(out["series"][-1]["conn"], 4)
+            self.assertIsNone(out["series"][0]["conn"])  # no reading 24 hours ago: unknown, not zero
+            self.assertIsNone(c.nginx_capacity(d / "missing.conf", 2))
+            (d / "n2.conf").write_text("worker_processes 3;\n")
+            self.assertEqual(c.nginx_capacity(d / "n2.conf", 2)["limit"], 3 * 512)
+
+    def test_server_errors_and_not_enough_connections_by_the_minute(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            cfg = self.cfg(d)
+            state: dict = {}
+            lines = [self.access(200, NOW - timedelta(minutes=2)), self.access(504, NOW - timedelta(minutes=2)),
+                     self.access(502, NOW - timedelta(minutes=30)), self.access(499, NOW - timedelta(minutes=1)),
+                     self.access(500, NOW - timedelta(days=2))]  # older than a day: dropped
+            c.count_status_minutes(state, lines, NOW)
+            local = lambda dt: dt.astimezone().strftime("%Y/%m/%d %H:%M:%S")  # the error log is in the server's own time
+            Path(cfg["NGINX_ERROR_LOG"]).write_text(
+                f"{local(NOW - timedelta(minutes=1))} [alert] 1#1: 768 worker_connections are not enough\n"
+                f"{local(NOW - timedelta(minutes=1))} [alert] 1#1: 768 worker_connections are not enough\n"
+                f"{local(NOW - timedelta(minutes=40))} [alert] 2#2: 768 worker_connections are not enough\n"
+                f"{local(NOW - timedelta(minutes=1))} [error] 1#1: upstream timed out\n")
+            out = c.update_load(cfg, state, NOW)
+            self.assertEqual(out["last5"], {"requests": 3, "s5xx": 1, "s504": 1, "s499": 1, "not_enough": 2})
+            self.assertEqual(out["last60"]["s5xx"], 2)
+            self.assertEqual(out["last60"]["not_enough"], 3)
+            self.assertEqual(sum(p["not_enough"] for p in out["series"]), 3)
+            again = c.update_load(cfg, state, NOW + timedelta(minutes=1))  # the log is read from where it stopped
+            self.assertEqual(again["last60"]["not_enough"], 3)
+            self.assertTrue(all(k >= c.minute_key(NOW - timedelta(days=1)) for k in state["load_minutes"]))
+
+    def test_alerts_go_to_the_account_service_once_an_hour_and_only_with_the_key(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            cfg = self.cfg(d)
+            load = c.update_load(cfg, {}, NOW)
+            load = dict(load, connections=load["capacity"]["limit"], last5=dict(load["last5"], not_enough=4, s5xx=31), load=[99.0, 1, 1])
+            kinds = [a["kind"] for a in c.gz_alerts(load)]
+            self.assertEqual(kinds, ["gz_connections", "gz_not_enough", "gz_5xx", "gz_load"])
+            state: dict = {}
+            with mock.patch.object(c, "account_call") as call:
+                self.assertEqual(c.send_alerts(cfg, state, load, NOW), [])  # no key: nothing sent
+                (d / "no.key").write_text("k" * 40)
+                self.assertEqual(c.send_alerts(cfg, state, load, NOW), kinds)
+                self.assertEqual(call.call_args_list[0].args[2], {"kind": "gz_connections", "value": load["connections"], "limit": load["capacity"]["limit"]})
+                self.assertEqual(c.send_alerts(cfg, state, load, NOW + timedelta(minutes=30)), [])
+                self.assertEqual(c.send_alerts(cfg, state, load, NOW + timedelta(minutes=61)), kinds)
+                self.assertEqual(c.send_alerts(dict(cfg, ALERTS="0"), {}, load, NOW), [])
+            calm = c.update_load(cfg, {}, NOW)
+            self.assertEqual(c.gz_alerts(calm), [])
+
+    def test_the_key_is_sent_to_the_account_service_and_a_missing_one_says_so(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            cfg = self.cfg(d)
+            with self.assertRaises(LookupError):
+                c.account_call(cfg, cfg["ACCOUNT_STATS_URL"])
+            (d / "no.key").write_text("k" * 40 + "\n")
+            seen = []
+
+            class Answer:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *a): return False
+                def read(self, n): return b'{"mail": {"recipients": 3}}'
+            with mock.patch.object(c.urllib.request, "urlopen", side_effect=lambda req, timeout: seen.append(req) or Answer()):
+                self.assertEqual(c.account_call(cfg, cfg["ACCOUNT_STATS_URL"]), {"mail": {"recipients": 3}})
+                c.account_call(cfg, cfg["ACCOUNT_ALERT_URL"], {"kind": "gz_5xx", "value": 40})
+            self.assertEqual(seen[0].get_header("X-dashboard-key"), "k" * 40)
+            self.assertEqual((seen[0].get_method(), seen[1].get_method()), ("GET", "POST"))
+            self.assertEqual(json.loads(seen[1].data), {"kind": "gz_5xx", "value": 40})
+
+    def test_lights_for_the_load_and_the_codes(self):
+        load = {"cpus": 2, "load": [0.5, 0.4, 0.3], "connections": 300, "capacity": {"limit": 1536},
+                "last5": {"s5xx": 0, "not_enough": 0}, "last60": {"s5xx": 0, "not_enough": 0}}
+        def light(key, ops, subscribe=None):
+            return next(l for l in c.lights({"ops": ops, "subscribe": subscribe}, NOW) if l["key"] == key)
+        self.assertEqual(light("load", {"load": load})["level"], "ok")
+        self.assertEqual(light("load", {"load": dict(load, connections=1200)})["level"], "warn")
+        self.assertEqual(light("load", {"load": dict(load, last5={"s5xx": 0, "not_enough": 3}, last60={"s5xx": 0, "not_enough": 3})})["level"], "bad")
+        self.assertIn("「连接数不够」3 次", light("load", {"load": dict(load, last60={"s5xx": 0, "not_enough": 3})})["text"])
+        self.assertEqual(light("load", {"errors": {"load": "FileNotFoundError"}})["level"], "unknown")
+        mail = {"recipients": 10, "limit": 150, "resets_at": "2026-12-19T00:00:00.000Z", "mailer": {"suspect": False},
+                "hours": [{"limited": {"address_hour": 2}}]}
+        ok = light("codes", {"singapore": {"mail": mail}})
+        self.assertEqual(ok["level"], "ok")
+        self.assertIn("北京时间 08:00 清零", ok["text"])
+        self.assertEqual(light("codes", {"singapore": {"mail": dict(mail, recipients=120)}})["level"], "warn")
+        self.assertEqual(light("codes", {"singapore": {"mail": dict(mail, recipients=150)}})["level"], "bad")
+        self.assertEqual(light("codes", {"singapore": {"mail": dict(mail, mailer={"suspect": True})}})["level"], "bad")
+        self.assertEqual(light("codes", {"errors": {"singapore": "LookupError: 没有看板钥匙"}})["level"], "unknown")
+        # one mailbox: the digest's confirmations and the codes add up against Feishu's limit
+        both = light("mail", {"singapore": {"mail": dict(mail, recipients=150)}}, {"mail_today": {"recipients": 40, "limit": 200}})
+        self.assertEqual(both["level"], "warn")
+        self.assertIn("已发给 190 个收件人", both["text"])
+
+    def test_an_old_state_file_and_a_server_without_proc_still_give_a_snapshot(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            cfg = dict(c.DEFAULTS, DATA_DIR=t, UMAMI_PSQL="false", NGINX_LOG=str(d / "none.log"), SUBSCRIBE_DB=str(d / "none.db"),
+                       SITE_STATS_JSON=str(d / "none.json"), SYNC_LOG=str(d / "none.log"), SUBSCRIBE_HEALTH="http://127.0.0.1:9/",
+                       AGENT_HEALTH="http://127.0.0.1:9/", ACCOUNT_COUNT="http://127.0.0.1:9/", CERT_HOSTS="", GITHUB_EVERY_MINUTES="100000",
+                       PROC_DIR=str(d / "no-proc"), DASHBOARD_KEY_FILE=str(d / "no.key"))
+            Path(t, "state.json").write_text(json.dumps({"github_at": NOW.isoformat(), "github": {"workflows": []}, "log_cursor": {}}))
+            snap = c.run(cfg, NOW)
+            self.assertIn("load", snap["ops"]["errors"])
+            self.assertIn("没有看板钥匙", snap["ops"]["errors"]["singapore"])
+            levels = {l["key"]: l["level"] for l in snap["lights"]}
+            self.assertEqual((levels["load"], levels["codes"]), ("unknown", "unknown"))
+
+    def test_outgoing_bandwidth_by_the_minute_judged_only_once_the_limit_is_set(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            cfg = self.cfg(d)
+            state: dict = {}
+            first = c.update_load(cfg, state, NOW)
+            self.assertIsNone(first["bandwidth"]["mbps"])  # nothing to compare with yet
+            self.assertEqual(first["bandwidth"]["iface"], "eth0")  # the default route's, not lo
+            self.assertNotIn("errors", first)
+            self.write_dev(Path(cfg["PROC_DIR"]), 1_000_000 + 150_000_000)  # 150 MB in a minute: 20 Mbit/s
+            out = c.update_load(cfg, state, NOW + timedelta(minutes=1))
+            self.assertEqual(out["bandwidth"]["mbps"], 20.0)
+            self.assertEqual(out["bandwidth"]["peak60"], 20.0)
+            self.assertIsNone(out["bandwidth"]["limit"])
+            self.assertEqual(out["series"][-1]["mbps"], 20.0)
+            self.assertFalse([a for a in c.gz_alerts(out) if a["kind"] == "gz_bandwidth"])
+            capped = c.update_load(dict(cfg, BANDWIDTH_MBPS="20"), state, NOW + timedelta(minutes=2))
+            self.assertEqual(capped["bandwidth"]["mbps"], 0.0)  # the counter did not move: nothing sent
+            self.assertEqual(capped["bandwidth"]["limit"], 20.0)
+            self.write_dev(Path(cfg["PROC_DIR"]), 1_000_000 + 300_000_000)
+            capped = c.update_load(dict(cfg, BANDWIDTH_MBPS="20"), state, NOW + timedelta(minutes=3))
+            self.assertEqual([a["kind"] for a in c.gz_alerts(capped) if a["kind"] == "gz_bandwidth"], ["gz_bandwidth"])
+            self.write_dev(Path(cfg["PROC_DIR"]), 5)  # the counter went back (a restart): no number, no error
+            self.assertIsNone(c.update_load(cfg, state, NOW + timedelta(minutes=4))["bandwidth"]["mbps"])
+            self.assertIsNone(c.bandwidth_limit({"BANDWIDTH_MBPS": "abc"}))
+
+
 class AgentGaps(unittest.TestCase):
     def test_the_gap_report_joins_the_agent_report_and_is_optional(self):
         with tempfile.TemporaryDirectory() as tmp:

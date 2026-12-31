@@ -79,7 +79,8 @@ const pick = (id) => {
   if (!signedIn.value) return
   pinned.value = pinned.value === id ? '' : id
 }
-const papers = data.map ? data.map.points.slice(0, data.map.papers) : []
+const map = computed(() => (data.map && code.value !== 'zh' ? { ...data.map, points: data.map.points.map((p) => (p.te ? { ...p, t: p.te } : p)) } : data.map))
+const papers = computed(() => (map.value ? map.value.points.slice(0, map.value.papers) : []))
 const image = computed(() => (data.image ? withBase(data.image) : ''))
 </script>
 
@@ -111,7 +112,7 @@ const image = computed(() => (data.image ? withBase(data.image) : ''))
       <figure class="atlas-fig" :class="{ wide: current !== 'scatter' }" :inert="locked || undefined">
         <AtlasFlow v-if="current === 'flow'" :entries="entries" :papers="data.flow || []" :version="atlas.version" :active="active" @hover="hovered = $event" @pick="pick" />
         <AtlasChain v-else-if="current === 'chain'" :entries="entries" :papers="papers" :active="active" @hover="hovered = $event" @pick="pick" />
-        <AtlasMap v-else-if="current === 'map'" :map="data.map" :by-id="byId" :active="active" @hover="hovered = $event" @pick="pick" />
+        <AtlasMap v-else-if="current === 'map'" :map="map" :by-id="byId" :active="active" @hover="hovered = $event" @pick="pick" />
         <AtlasScatter v-else :entries="entries" :fetched="atlas.fetched" :active="active" @hover="hovered = $event" @pick="pick" />
       </figure>
       <p v-if="image && current === 'flow' && !locked" class="atlas-fig-foot"><a :href="image" download>{{ t('atlas.download') }}</a></p>
