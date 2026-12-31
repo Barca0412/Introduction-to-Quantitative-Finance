@@ -832,7 +832,17 @@ class ServerLoad(unittest.TestCase):
                  "  10: 0100007F:2229 0200007F:C351 01 00000000:00000000 00:00000000 00000000 0 0 1 1"]  # another port
         (proc / "net" / "tcp").write_text(head + "\n".join(rows) + "\n")
         (proc / "net" / "tcp6").write_text(head + "   0: 00000000000000000000000001000000:0050 00000000000000000000000001000000:C352 01 0 0 0 0 0 0 1 1\n")
+        (proc / "net" / "route").write_text("Iface\tDestination\tGateway\nlo\t0000007F\t00000000\neth0\t00000000\t0100A8C0\n")
+        self.write_dev(proc, 1_000_000)
         return proc
+
+    @staticmethod
+    def write_dev(proc: Path, tx: int) -> None:
+        (proc / "net" / "dev").write_text(
+            "Inter-|   Receive                                                |  Transmit\n"
+            " face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n"
+            "    lo: 500 5 0 0 0 0 0 0 999999999 5 0 0 0 0 0 0\n"
+            f"  eth0: 2000 20 0 0 0 0 0 0 {tx} 30 0 0 0 0 0 0\n")
 
     def cfg(self, d: Path, **extra) -> dict:
         conf = d / "nginx.conf"
@@ -967,6 +977,32 @@ class ServerLoad(unittest.TestCase):
             self.assertIn("没有看板钥匙", snap["ops"]["errors"]["singapore"])
             levels = {l["key"]: l["level"] for l in snap["lights"]}
             self.assertEqual((levels["load"], levels["codes"]), ("unknown", "unknown"))
+
+    def test_outgoing_bandwidth_by_the_minute_judged_only_once_the_limit_is_set(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            cfg = self.cfg(d)
+            state: dict = {}
+            first = c.update_load(cfg, state, NOW)
+            self.assertIsNone(first["bandwidth"]["mbps"])  # nothing to compare with yet
+            self.assertEqual(first["bandwidth"]["iface"], "eth0")  # the default route's, not lo
+            self.assertNotIn("errors", first)
+            self.write_dev(Path(cfg["PROC_DIR"]), 1_000_000 + 150_000_000)  # 150 MB in a minute: 20 Mbit/s
+            out = c.update_load(cfg, state, NOW + timedelta(minutes=1))
+            self.assertEqual(out["bandwidth"]["mbps"], 20.0)
+            self.assertEqual(out["bandwidth"]["peak60"], 20.0)
+            self.assertIsNone(out["bandwidth"]["limit"])
+            self.assertEqual(out["series"][-1]["mbps"], 20.0)
+            self.assertFalse([a for a in c.gz_alerts(out) if a["kind"] == "gz_bandwidth"])
+            capped = c.update_load(dict(cfg, BANDWIDTH_MBPS="20"), state, NOW + timedelta(minutes=2))
+            self.assertEqual(capped["bandwidth"]["mbps"], 0.0)  # the counter did not move: nothing sent
+            self.assertEqual(capped["bandwidth"]["limit"], 20.0)
+            self.write_dev(Path(cfg["PROC_DIR"]), 1_000_000 + 300_000_000)
+            capped = c.update_load(dict(cfg, BANDWIDTH_MBPS="20"), state, NOW + timedelta(minutes=3))
+            self.assertEqual([a["kind"] for a in c.gz_alerts(capped) if a["kind"] == "gz_bandwidth"], ["gz_bandwidth"])
+            self.write_dev(Path(cfg["PROC_DIR"]), 5)  # the counter went back (a restart): no number, no error
+            self.assertIsNone(c.update_load(cfg, state, NOW + timedelta(minutes=4))["bandwidth"]["mbps"])
+            self.assertIsNone(c.bandwidth_limit({"BANDWIDTH_MBPS": "abc"}))
 
 
 class AgentGaps(unittest.TestCase):

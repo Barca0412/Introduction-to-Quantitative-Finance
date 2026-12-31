@@ -639,5 +639,14 @@ class FeishuSignTest(unittest.TestCase):
         self.assertEqual(ss.Mailer(cfg).mode, "smtp")
 
 
+class SubscribeLimitTest(unittest.TestCase):
+    def test_sixty_an_hour_by_default_and_the_setting_changes_it(self):
+        self.assertEqual(ss.subscribe_limit({}), 60)
+        self.assertEqual(ss.subscribe_limit({"SUBSCRIBE_PER_IP_HOUR": "200"}), 200)
+        for odd in ("", "abc", "0", "-3"):
+            self.assertEqual(ss.subscribe_limit({"SUBSCRIBE_PER_IP_HOUR": odd}), 60)
+        self.assertEqual(ss.load_config(None).get("SUBSCRIBE_PER_IP_HOUR"), "")
+
+
 if __name__ == "__main__":
     unittest.main()

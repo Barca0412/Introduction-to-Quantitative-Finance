@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { createPoints } from '../points.mjs'
 import { createLocalJWKSet, jwtVerify, SignJWT, generateKeyPair } from 'jose'
-import { AccountError, createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, sameKey, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { LOGTO_CODE_KEYS, AccountError, createAccountApp, accountConfig, sessionKey, logtoUsers, cleanEmail, sameKey, cleanProfile, cleanSettings, cleanRequest, requestStore, feishuBody, feishuNotifier, requestNotice, signupNotice, pointsReader, REQUEST_LIMITS, ROLES, COOKIE, SESSION_AUDIENCE } from '../account.mjs'
+import { pacedNotifier, sendQueue } from '../account-stats.mjs'
 
 const URL_ = 'https://site.example.test/account'
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
@@ -41,11 +42,11 @@ function fakeUsers() {
   }
 }
 
-async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, notifySignup, signupWait, wishes } = {}) {
+async function start(t, { env = {}, users = fakeUsers(), clock = { now: Date.parse('2027-01-10T00:00:00Z') }, notify, notifySignup, signupWait, wishes, sendWait, alertNotify } = {}) {
   const config = accountConfig({ ...ENV, ...env })
   const key = await sessionKey('')
   const events = []
-  const app = createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), ...(signupWait && { signupWait }), ...(wishes && { wishes }) })
+  const app = createAccountApp(config, { key, users, now: () => clock.now, log: line => events.push(line), ...(notify && { notify }), ...(notifySignup && { notifySignup }), ...(signupWait && { signupWait }), ...(wishes && { wishes }), ...(sendWait && { sendWait }), ...(alertNotify && { alertNotify }) })
   const server = http.createServer(app)
   await new Promise(done => server.listen(0, '127.0.0.1', done))
   t.after(() => new Promise(done => { server.closeAllConnections(); server.close(done) }))
@@ -437,8 +438,8 @@ test('a reader with a password signs in with it; a wrong password, an unknown ad
   assert.ok(!JSON.stringify(events).includes('battery'), 'passwords stay out of the log')
 })
 
-test('password tries are counted: eight an address in a quarter of an hour, thirty a network', async t => {
-  const { call, users, clock } = await start(t)
+test('password tries are counted: eight an address in a quarter of an hour, FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network', async t => {
+  const { call, users, clock } = await start(t, { env: { FPR_ACCOUNT_PASSWORD_PER_ADDRESS: '30' } })
   const user = users.add('reader@example.com')
   users.passwords.set(user.id, 'correct battery')
   for (let i = 0; i < 8; i++) assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'guess ' + i })).status, 400)
@@ -902,7 +903,7 @@ test('without admin addresses the reader summary says it is not set up', async t
 
 test('a room of readers on one network may all ask for codes: 300 an hour from one address and 150 different addresses a day by default', async t => {
   const { call, events, config } = await start(t)
-  assert.deepEqual([config.codesPerAddressHour, config.requestsPerMinute, config.mailsPerDay], [300, 600, 150])
+  assert.deepEqual([config.codesPerAddressHour, config.requestsPerMinute, config.mailsPerDay, config.passwordPerAddress, config.sendConcurrency], [300, 3000, 150, 300, 4])
   for (let i = 0; i < 150; i++) assert.equal((await call('/code', { email: 'r' + i + '@uni.edu' })).status, 200, 'reader ' + i)
   const full = await call('/code', { email: 'late@uni.edu' })
   assert.deepEqual([full.status, full.body.error], [429, 'mail_full'])
@@ -1017,4 +1018,111 @@ test('the dashboard\'s server passes on its own alerts: only its kinds, worded h
   await signIn('boss@uni.edu')
   assert.equal((await post({ kind: 'gz_5xx', value: 3 }, {})).status, 403, 'only the dashboard\'s server, not a signed-in admin')
   assert.equal(said.length, 1)
+})
+
+test('codes go out four at a time; one that waits too long is told to try again and is not counted against the reader', async t => {
+  const users = fakeUsers()
+  const real = users.sendCode.bind(users)
+  const held = []
+  users.sendCode = email => new Promise(done => held.push(() => done(real(email))))
+  const KEY = 'k'.repeat(40)
+  const { call, events } = await start(t, { users, sendWait: 80, env: { FPR_ACCOUNT_SEND_CONCURRENCY: '2', FPR_ACCOUNT_DASHBOARD_KEY: KEY } })
+  const first = call('/code', { email: 'a@uni.edu' }), second = call('/code', { email: 'b@uni.edu' })
+  await new Promise(done => setTimeout(done, 20))
+  const queued = await call('/admin/stats', null, { headers: { 'x-dashboard-key': KEY } })
+  assert.deepEqual(queued.body.sending, { running: 2, waiting: 0 })
+  assert.equal(queued.body.limits.send_concurrency, 2)
+  const third = await call('/code', { email: 'c@uni.edu' })
+  assert.deepEqual([third.status, third.body.error, third.body.retry_in], [503, 'mail_busy', 30])
+  assert.ok(events.some(e => e.event === 'code' && e.outcome === 'limited' && e.reason === 'mail_busy'))
+  while (held.length) held.shift()()
+  assert.equal((await first).status, 200)
+  assert.equal((await second).status, 200)
+  // a turn frees up: the reader who waited asks again at once, and that is not "too soon"
+  const again = call('/code', { email: 'c@uni.edu' })
+  await new Promise(done => setTimeout(done, 20))
+  held.shift()()
+  assert.equal((await again).status, 200)
+})
+
+test('a code the mail service clearly did not send does not count against the reader; one that timed out does', async t => {
+  const users = fakeUsers()
+  const real = users.sendCode.bind(users)
+  const { call } = await start(t, { users })
+  users.sendCode = async () => { throw Object.assign(new Error('login service refused to send a code: HTTP 500'), { answered: true }) }
+  assert.equal((await call('/code', { email: 'r@uni.edu' })).status, 502)
+  users.sendCode = real
+  assert.equal((await call('/code', { email: 'r@uni.edu' })).status, 200, 'asked again at once')
+  users.sendCode = async () => { throw new Error('The operation was aborted due to timeout') }
+  assert.equal((await call('/code', { email: 's@uni.edu' })).status, 502)
+  users.sendCode = real
+  const soon = await call('/code', { email: 's@uni.edu' })
+  assert.deepEqual([soon.status, soon.body.error], [429, 'too_many'], 'it may have gone out: the reader waits the minute')
+})
+
+test('the codes of Logto\'s own sign-in page count against the day; when its log cannot be read the last number stays', async t => {
+  const users = fakeUsers()
+  let logto = 140, since = null
+  users.pageCodesSince = async from => { since = from; if (logto === null) throw new Error('HTTP 500'); return logto }
+  const KEY = 'k'.repeat(40)
+  const { call, app } = await start(t, { users, env: { FPR_ACCOUNT_DASHBOARD_KEY: KEY } })
+  assert.equal(await app.readLogtoPage(), 140)
+  assert.equal(since, Date.parse('2027-01-10T00:00:00Z'), 'from the start of the UTC day')
+  for (let i = 0; i < 10; i++) assert.equal((await call('/code', { email: 'p' + i + '@uni.edu' })).status, 200)
+  assert.equal((await call('/code', { email: 'late@uni.edu' })).body.error, 'mail_full')
+  let mail = (await call('/admin/stats', null, { headers: { 'x-dashboard-key': KEY } })).body.mail
+  assert.deepEqual([mail.recipients, mail.site, mail.logto_page.n, mail.logto_page.ok], [150, 10, 140, true])
+  logto = null
+  assert.equal(await app.readLogtoPage(), null)
+  mail = (await call('/admin/stats', null, { headers: { 'x-dashboard-key': KEY } })).body.mail
+  assert.deepEqual([mail.recipients, mail.logto_page.n, mail.logto_page.ok], [150, 140, false])
+})
+
+test('Logto\'s log is read for the three ways its page mails a code, newest first, until the day\'s start', async t => {
+  const since = Date.parse('2027-01-10T00:00:00Z')
+  const seen = []
+  const rows = { SignIn: [{ createdAt: since + 5, payload: { result: 'Success' } }, { createdAt: since + 4, payload: { result: 'Error' } }, { createdAt: since - 1, payload: { result: 'Success' } }],
+    Register: [{ createdAt: since + 9, payload: { result: 'Success' } }], ForgotPassword: [] }
+  const fetchFake = async (url) => {
+    const u = new URL(url)
+    if (u.pathname === '/oidc/token') return Response.json({ access_token: 't', expires_in: 3600 })
+    seen.push(u.searchParams.get('logKey'))
+    return Response.json(rows[u.searchParams.get('logKey').split('.')[1]])
+  }
+  const users = logtoUsers(accountConfig(ENV), { fetch: fetchFake })
+  assert.equal(await users.pageCodesSince(since), 2)
+  assert.deepEqual(seen, LOGTO_CODE_KEYS)
+  assert.ok(LOGTO_CODE_KEYS.includes('Interaction.SignIn.Verification.EmailVerificationCode.Create'))
+})
+
+test('group messages go out one at a time; past the backlog the rest become one line', async t => {
+  const said = []
+  let release
+  const send = async text => { said.push(text); if (said.length === 1) await new Promise(done => { release = done }); return true }
+  const notify = pacedNotifier(send, { gap: 1, backlog: 3 })
+  const results = ['1', '2', '3', '4', '5', '6'].map(text => notify(text))
+  await new Promise(done => setTimeout(done, 5))
+  assert.deepEqual(said, ['1'], 'one at a time')
+  release()
+  const answers = await Promise.all(results)
+  await new Promise(done => setTimeout(done, 20))
+  assert.deepEqual(answers, [true, true, true, true, false, false])
+  assert.deepEqual(said.slice(0, 4), ['1', '2', '3', '4'])
+  assert.match(said[4], /另有 2 条通知/)
+  assert.equal(said.length, 5)
+})
+
+test('the send queue lets the next one in when one finishes, and refuses after the wait', async t => {
+  const queue = sendQueue(1, 30)
+  let open
+  const first = queue.run(() => new Promise(done => { open = done }))
+  const second = queue.run(async () => 'second')
+  const third = queue.run(async () => 'third')
+  assert.equal(queue.waiting, 2)
+  open('first')
+  assert.deepEqual(await Promise.all([first, second, third]), ['first', 'second', 'third'])
+  const hold = queue.run(() => new Promise(done => setTimeout(() => done('slow'), 80)))
+  await assert.rejects(queue.run(async () => 'late'), e => e.busy === true)
+  assert.equal(await hold, 'slow')
+  assert.equal(queue.running, 0)
 })

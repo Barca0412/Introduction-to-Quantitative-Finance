@@ -898,7 +898,7 @@ function pagePaths() {
 
 // ---- 运维: the servers' load and the sign-in codes (12-30)
 const REASON_NAMES = { email_minute: '同一邮箱一分钟内又要', email_hour: '同一邮箱一小时超过 5 封', address_hour: '同一网络一小时超过上限',
-  requests_minute: '同一网络一分钟请求太多', day_full: '今天发满了', login_service: '登录服务自己限流' }
+  requests_minute: '同一网络一分钟请求太多', day_full: '今天发满了', login_service: '登录服务自己限流', mail_busy: '同时要的人太多，排队超时' }
 // '' (fine), 'warn' or 'bad': the colour of a number past its thresholds
 const level = (v, warn, bad) => (v == null ? '' : v >= bad ? 'bad' : v >= warn ? 'warn' : '')
 const gb = (mb) => (mb / 1024).toFixed(1) + ' GB'
@@ -910,16 +910,17 @@ function loadCard(o, err) {
     tile('广州 连接数', g.connections, { text: num(g.connections) + (cap ? ' / ' + num(cap) : ''), cls: cap ? level(g.connections / cap, 0.7, 0.9) : '',
       sub: cap ? `nginx 上限 = ${g.capacity.workers} 个进程 × ${num(g.capacity.worker_connections)}` : 'nginx 上限读不到' }),
     tile('广州 负载', g.load[0], { text: String(g.load[0]), cls: level(g.load[0] / g.cpus, 1, 2), sub: `${g.cpus} 核；5 分钟 ${g.load[1]}，15 分钟 ${g.load[2]}` }),
-    tile('广州 可用内存', null, { text: gb(g.mem.available_mb), cls: g.mem.total_mb ? level(1 - g.mem.available_mb / g.mem.total_mb, 0.85, 0.95) : '', sub: `共 ${gb(g.mem.total_mb)}` }),
+    bwTile(g.bandwidth || {}),
     tile('广州 近 5 分钟出错', null, { text: `${num(g.last5.s5xx)} 次`, cls: g.last5.not_enough ? 'bad' : level(g.last5.s5xx, 6, 31),
       sub: `其中 504 ${num(g.last5.s504)} 次；「连接不够」${num(g.last5.not_enough)} 次；读者等不及走了 ${num(g.last5.s499)} 次` }),
   ] : [h('p', { class: 'err', text: `广州的负载查不到（${err.load || ''}）` })]
+  const gzMem = g ? [tile('广州 可用内存', null, { text: gb(g.mem.available_mb), cls: g.mem.total_mb ? level(1 - g.mem.available_mb / g.mem.total_mb, 0.85, 0.95) : '', sub: `共 ${gb(g.mem.total_mb)}` })] : []
   const sgTiles = sg ? [
     tile('新加坡 负载', sg.load[0], { text: String(sg.load[0]), cls: level(sg.load[0] / sg.cpus, 1, 2), sub: `${sg.cpus} 核；5 分钟 ${sg.load[1]}，15 分钟 ${sg.load[2]}` }),
     tile('新加坡 可用内存', null, { text: gb(sg.mem_free / 2 ** 20), cls: level(1 - sg.mem_free / sg.mem_total, 0.85, 0.95), sub: `共 ${gb(sg.mem_total / 2 ** 20)}` }),
     tile('账号服务占内存', null, { text: gb(sg.rss / 2 ** 20), sub: `已连续运行 ${dur(sg.uptime)}` }),
   ] : [h('p', { class: 'err', text: `新加坡的负载查不到（${err.singapore || ''}）` })]
-  const body = [h('div', { class: 'tiles' }, ...gz), h('div', { class: 'tiles', style: '--cols:3' }, ...sgTiles)]
+  const body = [h('div', { class: 'tiles' }, ...gz), h('div', { class: 'tiles' }, ...gzMem, ...sgTiles)]
   if (g && g.series) {
     const labels = g.series.map((p) => bj(p.at))
     // the limit as a line only once the connections come near it: drawn always, it flattens a quiet day into the floor
@@ -930,9 +931,21 @@ function loadCard(o, err) {
       h('p', { class: 'note', text: '广州近 24 小时出错次数（每 5 分钟合计）' }),
       lineChart(labels, [{ name: '服务器错误 5xx', values: g.series.map((p) => p.s5xx) }, { name: '「连接数不够」', values: g.series.map((p) => p.not_enough) },
         { name: '读者等不及走了（499）', values: g.series.map((p) => p.s499) }], { every: 36 }))
+    const bwCap = (g.bandwidth || {}).limit
+    const bwPeak = Math.max(0, ...g.series.map((p) => p.mbps || 0))
+    const bwNear = bwCap && bwPeak >= 0.4 * bwCap
+    body.push(h('p', { class: 'note', text: '广州近 24 小时出网带宽（Mbit/s，每 5 分钟取最高的一分钟）' + (bwCap ? (bwNear ? '' : `；最高 ${bwPeak}，离上限 ${bwCap} 还远，所以不画上限线`) : '；上限还没填，只看走势') }),
+      lineChart(labels, [{ name: '出网带宽', values: g.series.map((p) => p.mbps) }].concat(bwNear ? [{ name: '带宽上限', values: g.series.map(() => bwCap), dash: '5 4' }] : []), { every: 36 }))
   }
   if (g && g.errors && g.errors.error_log) body.push(h('p', { class: 'err', text: 'nginx 错误日志读不到：' + g.errors.error_log }))
-  return card('服务器负载', { full: true, src: '广州每分钟采一次；新加坡由账号服务报', note: '连接数数的是网站 80、443 端口上和读者之间的连接，不含 nginx 连去新加坡的那一段，所以比 nginx 自己算的略少。超过上限的七成标黄、九成标红；负载超过核数标黄、两倍标红。连接数过七成、出现「连接数不够」、5 分钟内 5xx 超过 30 次、负载超过核数两倍，都会往意见群发提醒，同一类一小时最多一条。' }, ...body)
+  if (g && g.errors && g.errors.bandwidth) body.push(h('p', { class: 'err', text: '出网带宽读不到：' + g.errors.bandwidth }))
+  return card('服务器负载', { full: true, src: '广州每分钟采一次；新加坡由账号服务报', note: '连接数数的是网站 80、443 端口上和读者之间的连接，不含 nginx 连去新加坡的那一段，所以比 nginx 自己算的略少。超过上限的七成标黄、九成标红；负载超过核数标黄、两倍标红。出网带宽是每分钟的平均值，填了上限（看板 config.env 的 BANDWIDTH_MBPS，数在腾讯云控制台）才标颜色。连接数过七成、出现「连接数不够」、5 分钟内 5xx 超过 30 次、负载超过核数两倍、出网带宽到上限九成，都会往意见群发提醒，同一类一小时最多一条。' }, ...body)
+}
+
+function bwTile(bw) {
+  const peak = bw.peak60 == null ? '' : `近 1 小时最高 ${bw.peak60}`
+  return tile('广州 出网带宽', bw.mbps, { text: bw.mbps == null ? '—' : `${bw.mbps} Mbit/s`, cls: bw.limit && bw.mbps != null ? level(bw.mbps / bw.limit, 0.7, 0.9) : '',
+    sub: bw.limit ? `上限 ${bw.limit} Mbit/s` + (peak ? '；' + peak : '') : (peak ? peak + '；' : '') + '上限还没填' })
 }
 
 function codesCard(o, err) {
@@ -940,20 +953,26 @@ function codesCard(o, err) {
   if (!m) return card('验证码发送', { full: true }, h('p', { class: 'err', text: `查不到（${err.singapore || ''}）` }))
   const hours = m.hours || []
   const sum = (key, list = hours) => list.reduce((a, x) => a + (x[key] || 0), 0)
-  const limitedOf = (x) => Object.values(x.limited || {}).reduce((a, b) => a + b, 0)
+  // waiting too long to be mailed is the crowd, not one of our limits: shown apart
+  const limitedOf = (x) => Object.entries(x.limited || {}).reduce((a, [k, n]) => a + (k === 'mail_busy' ? 0 : n), 0)
+  const busyOf = (x) => (x.limited || {}).mail_busy || 0
+  const lp = m.logto_page || null, q = (o.singapore || {}).sending
   const last = hours.slice(-1)
   const limitedNow = last.reduce((a, x) => a + limitedOf(x), 0)
   const reasons = {}
   hours.forEach((x) => Object.entries(x.limited || {}).forEach(([k, v]) => { reasons[k] = (reasons[k] || 0) + v }))
   const tiles = h('div', { class: 'tiles' },
-    tile('今天已发给', m.recipients, { text: `${num(m.recipients)} / ${num(m.limit)} 个邮箱`, cls: level(m.recipients / m.limit, 0.8, 1), sub: `北京时间 ${bj(m.resets_at, false)} 清零；同一邮箱一天只算一个` }),
+    tile('今天已发给', m.recipients, { text: `${num(m.recipients)} / ${num(m.limit)} 个邮箱`, cls: level(m.recipients / m.limit, 0.8, 1),
+      sub: (m.site != null ? `网站 ${num(m.site)}、Logto 登录页 ${lp ? num(lp.n) : '—'}` + (lp && !lp.ok ? '（Logto 日志这次没读到，用的是上次的数）' : '') + '；' : '')
+        + `北京时间 ${bj(m.resets_at, false)} 清零；同一邮箱一天只算一个` }),
     tile('这一小时被限额挡住', limitedNow, { text: `${num(limitedNow)} 次`, cls: level(limitedNow, 10, 50),
-      sub: `发出 ${num(sum('sent', last) + sum('resent', last))} 封；没发成 ${num(sum('rejected', last) + sum('failed', last))} 次` }),
+      sub: `发出 ${num(sum('sent', last) + sum('resent', last))} 封；没发成 ${num(sum('rejected', last) + sum('failed', last))} 次；排队超时 ${num(last.reduce((a, x) => a + busyOf(x), 0))} 次` }),
     tile('近 48 小时', null, { text: `新注册 ${num(sum('signup'))} 人`, sub: `验证码对了 ${num(sum('verified'))} 次，填错 ${num(sum('wrong'))} 次` }),
     tile('发信邮箱', null, { text: m.mailer && m.mailer.suspect ? '疑似发不出去' : '正常', cls: m.mailer && m.mailer.suspect ? 'bad' : '',
-      sub: m.mailer && m.mailer.suspect ? `从 ${bj(m.mailer.since)} 起接连几个邮箱都没发成` : '没有接连发不出去的情况' }))
+      sub: (m.mailer && m.mailer.suspect ? `从 ${bj(m.mailer.since)} 起接连几个邮箱都没发成` : '没有接连发不出去的情况')
+        + (q && lim ? `；正在发 ${q.running}、排队 ${q.waiting}（同时最多 ${lim.send_concurrency} 封）` : '') }))
   const labels = hours.map((x) => bj(x.hour))
-  return card('验证码发送', { full: true, src: '新加坡账号服务', note: `一天按飞书发信邮箱的算法：UTC 0 点（北京时间早上 8 点）清零。现在的限额：同一邮箱一分钟 1 封、一小时 5 封；同一网络一小时 ${lim ? num(lim.per_address_hour) : '—'} 封；全站一天 ${num(m.limit)} 个邮箱（改新加坡账号服务的 FPR_ACCOUNT_MAILS_PER_DAY）。到八成和发满时、发信邮箱疑似发不出去时、一小时被挡超过 50 次时，往意见群发提醒。` },
+  return card('验证码发送', { full: true, src: '新加坡账号服务', note: `一天按飞书发信邮箱的算法：UTC 0 点（北京时间早上 8 点）清零。现在的限额：同一邮箱一分钟 1 封、一小时 5 封；同一网络一小时 ${lim ? num(lim.per_address_hour) : '—'} 封；全站一天 ${num(m.limit)} 个邮箱（改新加坡账号服务的 FPR_ACCOUNT_MAILS_PER_DAY），Logto 登录页（AI 客户端连接时登录用）发的码也算在里面；同时最多发 ${lim ? num(lim.send_concurrency) : '—'} 封，其余排队，等 ${lim ? num(lim.send_wait) : '—'} 秒还没轮到就请读者半分钟后再点。两个测试站和团队成员自己用飞书邮箱往外发的邮件不在这里，但也占同一份飞书额度。到八成和发满时、发信邮箱疑似发不出去时、一小时被挡超过 50 次或排队超时 20 次时，往意见群发提醒。` },
     tiles,
     h('p', { class: 'note', text: '近 48 小时，每小时' }),
     lineChart(labels, [{ name: '发出验证码', values: hours.map((x) => (x.sent || 0) + (x.resent || 0)) }, { name: '被限额挡住', values: hours.map(limitedOf) },
@@ -1150,7 +1169,7 @@ const WHY_NAMES = { default: '页头或别处的登录按钮', header: '页头�
   weekly: '订阅周报', request: '提需求', regulation: '监管文件', news: '资讯', launch: '开通提醒', events: '活动日历', paper: '论文',
   download: '下载文件', comment: '评论', tutorial: '教程' }
 const STEP_NAMES = { code: '发验证码', verify: '核对验证码', signup: '建账号', password: '密码登录' }
-const ERROR_NAMES = { wrongCode: '验证码不对', tooMany: '太频繁', badEmail: '邮箱格式不对', emailRejected: '邮箱收不到信', mailFull: '今天发满了', mailDown: '发信服务出问题', serviceDown: '账号服务没回应', wrongPassword: '密码不对',
+const ERROR_NAMES = { wrongCode: '验证码不对', tooMany: '太频繁', badEmail: '邮箱格式不对', emailRejected: '邮箱收不到信', mailFull: '今天发满了', mailDown: '发信服务出问题', mailBusy: '排队太久', serviceDown: '账号服务没回应', wrongPassword: '密码不对',
   ticketExpired: '注册凭证过期', suspended: '账号被停用', required: '缺必填项', weakPassword: '密码太弱' }
 const why = (k) => WHY_NAMES[k] || k
 const LIVE = { state: 'idle', at: 0, data: null, error: null }

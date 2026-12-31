@@ -93,11 +93,13 @@ python3 -m unittest scripts/site/admin/test_collect.py scripts/site/admin/test_a
   - 广州每分钟读一次 `/proc/loadavg`、`/proc/meminfo`；数 `/proc/net/tcp`、`tcp6` 里 80、443 端口已建立的连接，作为连接数。这是近似值：只数网站和读者之间的连接，nginx 连去新加坡的那一段不算，所以比 nginx 自己算的略少。
   - 上限 = `/etc/nginx/nginx.conf` 的 `worker_processes`（auto 即核数）×`worker_connections`。
   - nginx 错误日志（`NGINX_ERROR_LOG`，qgh 在 adm 组里能读）只数「worker_connections are not enough」；访问日志另数 5xx、504、499。都按分钟存在 `state.json` 的 `load_minutes`，留 24 小时，页面上每 5 分钟一个点。
+  - 出网带宽（12-31 起）：每分钟读 `/proc/net/dev` 默认网卡（`/proc/net/route` 里默认路由那张，`NET_IFACE` 可指定）的发送字节，和上一分钟相减得出平均 Mbit/s。`BANDWIDTH_MBPS` 填腾讯云控制台上这台轻量服务器的峰值带宽后，七成标黄、九成标红并提醒；没填只显示数字。
   - 新加坡的负载、内存由账号服务的 `/account/api/admin/stats` 报，带看板钥匙（`DASHBOARD_KEY_FILE`）去取，地址是 `ACCOUNT_STATS_URL`。
 - **验证码发送**（运维，12-30 起）：同一个接口给出今天已发给几个不同邮箱、上限、最近 48 小时每小时的发出、被挡（分原因）、验证、注册次数。
   - 「一天」按飞书发信邮箱的算法，UTC 0 点（北京 8 点）清零。
+  - 今天已发分「网站」「Logto 登录页」两项（12-31 起）；还显示正在发、排队中的个数和排队超时的次数。
   - 「今天的发信量」那盏灯把订阅确认信和验证码的收件人加在一起，比飞书上限 `MAIL_DAILY_RECIPIENTS`（默认 200），因为两者用的是同一个飞书邮箱。
-- **提醒**（12-30 起）：广州连接数过上限七成、近 5 分钟出现「连接数不够」、5 分钟 5xx 超过 30 次、1 分钟负载超过核数两倍时，collect.py 把提醒交给账号服务（`ACCOUNT_ALERT_URL`），由它发到意见群。同一类一小时最多一条，`ALERTS=0` 关掉。验证码那边的提醒由账号服务自己发。
+- **提醒**（12-30 起）：广州连接数过上限七成、近 5 分钟出现「连接数不够」、5 分钟 5xx 超过 30 次、1 分钟负载超过核数两倍、出网带宽到上限九成（填了 `BANDWIDTH_MBPS` 才有）时，collect.py 把提醒交给账号服务（`ACCOUNT_ALERT_URL`），由它发到意见群。同一类一小时最多一条，`ALERTS=0` 关掉。验证码那边的提醒由账号服务自己发。
 - **网站登录和注册**（读者页，12-30 起）：网站的登录组件发 Umami 事件，只记走到哪一步，不记邮箱、验证码或输入的内容。`login-shown`（登录框弹出，`why` 是从哪里弹出）、`login-wall`（登录墙挡住内容，`page` 是哪一页，每页只记第一次）、`login-code`（验证码发出）、`login-verified`（验证码通过，`who` 分新老读者）、`signup-done`（建好账号）、`onboarding-done`（第一次填完两页引导）、`login-password`（密码登录）、`login-close`（没登录就关掉）、`login-error`（`step` 哪一步、`error` 什么错）。注册转化按访客先后做到哪一步算，只算新读者。网站带着这些事件上线以前，这部分是空的。
 - **功能使用、搜索词和出错**（12-30 起，网站 `analytics.js` 发）：
   - `file-download {file, ext}`：本站 `/files/` 下不是 PDF 的文件和带 download 的链接（数据、代码、.ics）；
