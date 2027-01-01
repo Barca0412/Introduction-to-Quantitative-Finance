@@ -23,6 +23,11 @@ export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&
 const stripAnsi = (s) => String(s).replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
 const joined = (v) => (Array.isArray(v) ? v.join('') : String(v ?? ''))
 
+// Images that point at the author's own computer (C:\Users\…\Typora\…, D:\Downloads\…, file:, /Users/…):
+// the picture never came with the code, so it is left out instead of being looked for under /files/
+// (2026-12-31: 23 requests for such paths, all 404).
+const LOCAL_IMAGE = /^(?:[a-z]:(?:\\|\/|%5c)|file:|\\\\|%5c%5c|\/(?:Users|home)\/)/i
+
 /**
  * Markdown with $…$ and $$…$$ formulas: formulas are set aside before markdown-it (so `a_i` is not
  * read as emphasis) and typeset with KaTeX afterwards. `resolve(src)` maps relative image paths.
@@ -42,6 +47,7 @@ export function renderMarkdown(text, { md, katex, resolve = (s) => s, sanitize =
     for (const child of token.children || []) {
       if (child.type === 'image') {
         const src = child.attrGet('src') || ''
+        if (LOCAL_IMAGE.test(src)) { child.type = 'text'; child.content = ''; child.children = null; continue }
         if (!/^(https?:|data:)/i.test(src)) child.attrSet('src', resolve(src))
       }
     }

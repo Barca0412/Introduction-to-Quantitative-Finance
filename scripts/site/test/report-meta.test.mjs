@@ -45,6 +45,10 @@ test('code page rendering: notebooks, formulas, CSV', async () => {
   assert.doesNotMatch(m, /<em>/)
   // Relative images point at the file copies; raw HTML in Markdown is not passed through.
   assert.match(renderMarkdown('![x](img/a.png)<script>x</script>', { md, katex, resolve: (s) => `/files/${s}` }), /src="\/files\/img\/a.png"[\s\S]*&lt;script&gt;/)
+  // Pictures left on the author's own computer are dropped, not requested under /files/.
+  const local = renderMarkdown('![a](C:\\Users\\X\\Typora\\a.png)\n\n![b](D:/Downloads/b.png)\n\n![c](file:///tmp/c.png)\n\n![d](/Users/x/d.png)\n\n![e](img/e.png)', { md, katex, resolve: (s) => `/files/${s}` })
+  assert.equal((local.match(/<img/g) || []).length, 1)
+  assert.match(local, /src="\/files\/img\/e.png"/)
   const nb = { cells: [
     { cell_type: 'markdown', source: ['# 标题'] },
     { cell_type: 'code', execution_count: 1, source: 'print(1)', outputs: [
