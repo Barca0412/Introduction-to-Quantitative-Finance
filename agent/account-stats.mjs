@@ -143,6 +143,9 @@ export const ALERT_KINDS = {
   gz_5xx: v => `广州网站服务器近 ${v.window || 5} 分钟有 ${v.value} 次服务器错误（5xx）。`,
   gz_load: v => `广州网站服务器负载 ${v.value}，CPU ${v.limit} 核，已超过 2 倍。`,
   gz_bandwidth: v => `广州网站服务器出网带宽 ${v.value} Mbit/s，已到上限 ${v.limit} Mbit/s 的 ${Math.round(100 * v.value / Math.max(1, v.limit))}%，读者打开页面会变慢。`,
+  gz_probe: v => `广州网站服务器近 ${v.window || 60} 分钟有 ${v.value} 次可疑试探：有程序在请求后台接口，或者用 ../ 这类写法找不该公开的文件。请求都被挡住了也会提醒；细节看 reports/site-issues 的做法去查访问日志。`,
+  password_guess: v => `有人在猜密码：同一个网络一分钟内输错 ${v.value} 次密码，已让它等一等再试。`,
+  signup_repeat: v => `同一个网络今天已注册 ${v.value} 个账号。活动现场多人共用网络是正常的；不是的话，可能有人在批量注册。`,
   mail_busy: v => `这一小时已有 ${v.value} 个读者因为同时要验证码的人太多、排队超过 ${v.window || 10} 秒没发出。发信本身没坏；人一直这么多，可调大新加坡账号服务的 FPR_ACCOUNT_SEND_CONCURRENCY。`,
 }
 export function alerter(notify, { now = () => Date.now(), every = HOUR } = {}) {

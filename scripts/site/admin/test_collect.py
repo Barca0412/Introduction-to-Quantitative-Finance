@@ -889,13 +889,46 @@ class ServerLoad(unittest.TestCase):
                 f"{local(NOW - timedelta(minutes=40))} [alert] 2#2: 768 worker_connections are not enough\n"
                 f"{local(NOW - timedelta(minutes=1))} [error] 1#1: upstream timed out\n")
             out = c.update_load(cfg, state, NOW)
-            self.assertEqual(out["last5"], {"requests": 3, "s5xx": 1, "s504": 1, "s499": 1, "not_enough": 2})
+            self.assertEqual(out["last5"], {"requests": 3, "s5xx": 1, "s504": 1, "s499": 1, "not_enough": 2, "probe": 0})
             self.assertEqual(out["last60"]["s5xx"], 2)
             self.assertEqual(out["last60"]["not_enough"], 3)
             self.assertEqual(sum(p["not_enough"] for p in out["series"]), 3)
             again = c.update_load(cfg, state, NOW + timedelta(minutes=1))  # the log is read from where it stopped
             self.assertEqual(again["last60"]["not_enough"], 3)
             self.assertTrue(all(k >= c.minute_key(NOW - timedelta(days=1)) for k in state["load_minutes"]))
+
+    def test_probes_are_told_from_ordinary_requests(self):
+        ua = "round8-files-authz-probe/1.0"
+        browser = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+        # The request lines of 2027-01-01's probe, as nginx logged them.
+        for request in ("GET /files/arxiv/../journals/sj/2026-12/21-appendix.pdf HTTP/1.1",
+                        "GET /files/arxiv/%2e%2e/journals/sj/2026-12/21-appendix.pdf HTTP/1.1",
+                        "GET /files/arxiv/%252e%252e/journals/sj/2026-12/21-appendix.pdf HTTP/1.1",
+                        "GET /code-previews//..//..//..//..//etc/passwd HTTP/1.1",
+                        "GET /pdf-covers/%2E%2E/%2e%2e/etc/passwd HTTP/1.1",
+                        "GET /.git/config HTTP/1.1", "GET /.env HTTP/1.1"):
+            self.assertTrue(c.is_probe(request, browser), request)
+        self.assertTrue(c.is_probe("GET /account/api/admin/readers HTTP/2.0", "r8-account-authz/1.0"))
+        self.assertTrue(c.is_probe("GET /account/api/admin/stats HTTP/2.0", "curl/8.21.0"))
+        # The platform's own browser on the admin page, and what readers ask for every day.
+        self.assertFalse(c.is_probe("GET /account/api/admin/readers HTTP/2.0", browser))
+        for request in ("GET /files/journals/sj/2026-12/21-appendix.pdf HTTP/2.0", "GET /account/api/me HTTP/2.0",
+                        "GET /library/paper/mwm-f92ed5f6/ HTTP/2.0", "GET /assets/chunks/a..b.js HTTP/2.0",
+                        "GET /arxiv/paper/2611.15646/ HTTP/1.1", "GET /.well-known/security.txt HTTP/1.1",
+                        "GET /files/%E8%B5%84%E6%96%99/a.pdf HTTP/2.0", "POST /account/api/password-login HTTP/2.0"):
+            self.assertFalse(c.is_probe(request, ua), request)
+        # By the minute, and into the alert once there are ten in an hour.
+        state: dict = {}
+        line = '203.0.113.9 - - [{}] "{}" 404 0 "-" "{}"'
+        stamp = NOW.astimezone(c.BJ).strftime("%d/%b/%Y:%H:%M:%S %z") if hasattr(c, "BJ") else NOW.strftime("%d/%b/%Y:%H:%M:%S %z")
+        lines = [line.format(stamp, "GET /files/arxiv/../x.pdf HTTP/1.1", ua)] * 9 + [line.format(stamp, "GET /about HTTP/1.1", browser)]
+        c.count_status_minutes(state, lines, NOW)
+        rows = list(state["load_minutes"].values())
+        self.assertEqual([sum(r.get(k, 0) for r in rows) for k in ("requests", "probe")], [10, 9])
+        base = {"connections": 1, "capacity": None, "load": [0.1, 0, 0], "cpus": 2, "last5": {"not_enough": 0, "s5xx": 0}}
+        self.assertEqual(c.gz_alerts(dict(base, last60={"probe": 9})), [])
+        self.assertEqual(c.gz_alerts(dict(base, last60={"probe": 10})), [{"kind": "gz_probe", "value": 10, "window": 60}])
+        self.assertEqual(c.gz_alerts(dict(base, last60={})), [])   # a state written before this count existed
 
     def test_alerts_go_to_the_account_service_once_an_hour_and_only_with_the_key(self):
         from unittest import mock

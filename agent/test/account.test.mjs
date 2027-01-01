@@ -438,11 +438,47 @@ test('a reader with a password signs in with it; a wrong password, an unknown ad
   assert.ok(!JSON.stringify(events).includes('battery'), 'passwords stay out of the log')
 })
 
-test('password tries are counted: eight an address in a quarter of an hour, FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network', async t => {
+test('the group is told about password guessing and about several new accounts from one network', async t => {
+  const said = []
+  const { call, users } = await start(t, { alertNotify: async text => { said.push(text) } })
+  for (let i = 0; i < 9; i++) await call('/password-login', { email: 'guess' + i + '@example.com', password: 'x' }, { ip: '198.51.100.30' })
+  assert.equal(said.length, 0)
+  await call('/password-login', { email: 'guess9@example.com', password: 'x' }, { ip: '198.51.100.30' })
+  assert.match(said[0], /^提醒｜注册与服务器\n有人在猜密码：同一个网络一分钟内输错 10 次密码/)
+  const join = async email => {
+    await call('/code', { email }, { ip: '198.51.100.31' })
+    const ticket = (await call('/verify', { email, code: users.mailed.get(email) }, { ip: '198.51.100.31' })).body.signup
+    return call('/signup', { ticket, accept: true }, { ip: '198.51.100.31' })
+  }
+  assert.equal((await join('a@example.com')).status, 200)
+  assert.equal((await join('b@example.com')).status, 200)
+  assert.equal(said.length, 1)
+  assert.equal((await join('c@example.com')).status, 200)
+  assert.match(said[1], /同一个网络今天已注册 3 个账号/)
+})
+
+test('throwaway mailboxes get no code: the listed domain, a sub-domain of it, any letter case', async t => {
+  const { call, users, events } = await start(t)
+  for (const email of ['x@guerrillamailblock.com', 'x@mail.GuerrillaMail.com', 'X@SHARKLASERS.COM']) {
+    const r = await call('/code', { email })
+    assert.deepEqual([r.status, r.body], [400, { error: 'email_disposable' }])
+    assert.equal(users.mailed.has(email.trim().toLowerCase()), false, 'nothing is mailed')
+  }
+  assert.deepEqual([events.at(-1).event, events.at(-1).outcome, events.at(-1).domain], ['code', 'disposable', 'sharklasers.com'])
+  // Ordinary, university and company mailboxes are untouched.
+  for (const email of ['a@qq.com', 'b@163.com', 'c@gmail.com', 'd@outlook.com', 'e@hnu.edu.cn', 'f@u.nus.edu', 'g@waveworld.org'])
+    assert.equal((await call('/code', { email }, { ip: '198.51.100.' + email.length })).status, 200, email)
+  const { isDisposable, disposableDomains } = await import('../disposable.mjs')
+  assert.ok(disposableDomains().size > 5000)
+  assert.equal(isDisposable('a@notguerrillamailblock.com.example'), false)
+  assert.equal(isDisposable(''), false)
+})
+
+test('password tries are counted: five an address in a quarter of an hour, ten wrong ones a minute and FPR_ACCOUNT_PASSWORD_PER_ADDRESS from a network', async t => {
   const { call, users, clock } = await start(t, { env: { FPR_ACCOUNT_PASSWORD_PER_ADDRESS: '30' } })
   const user = users.add('reader@example.com')
   users.passwords.set(user.id, 'correct battery')
-  for (let i = 0; i < 8; i++) assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'guess ' + i })).status, 400)
+  for (let i = 0; i < 5; i++) assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'guess ' + i })).status, 400)
   const stopped = await call('/password-login', { email: 'reader@example.com', password: 'correct battery' })
   assert.equal(stopped.status, 429)
   assert.ok(stopped.body.retry_in > 0)
@@ -450,6 +486,14 @@ test('password tries are counted: eight an address in a quarter of an hour, FPR_
   assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.9' })).status, 200)
   for (let i = 0; i < 30; i++) await call('/password-login', { email: 'other' + i + '@example.com', password: 'x' }, { ip: '198.51.100.7' })
   assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.7' })).status, 429)
+  // Ten wrong passwords in a minute from one network: the next try waits, whatever the address; a minute later it may go on.
+  clock.now += 900_000
+  for (let i = 0; i < 10; i++) assert.equal((await call('/password-login', { email: 'guess' + i + '@example.com', password: 'x' }, { ip: '198.51.100.20' })).status, 400)
+  assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.20' })).status, 429)
+  clock.now += 60_000
+  assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.20' })).status, 200)
+  // Right passwords do not count towards it: a lecture hall signing in from one address is not stopped.
+  for (let i = 0; i < 3; i++) assert.equal((await call('/password-login', { email: 'reader@example.com', password: 'correct battery' }, { ip: '198.51.100.21' })).status, 200)
 })
 
 test('setting a password needs the session and a code mailed to the account itself; the policy and the length are checked', async t => {
