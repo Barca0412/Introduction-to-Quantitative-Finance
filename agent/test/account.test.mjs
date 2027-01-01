@@ -1170,3 +1170,39 @@ test('the send queue lets the next one in when one finishes, and refuses after t
   assert.equal(await hold, 'slow')
   assert.equal(queue.running, 0)
 })
+
+test('a throwaway-mailbox list that cannot be read stops no one: codes still go out, and the group is told once', async t => {
+  const { isDisposable, disposableListProblem, forgetDisposableList } = await import('../disposable.mjs')
+  forgetDisposableList()
+  t.after(forgetDisposableList)
+  // The file is gone, as in a package built without it.
+  assert.equal(disposableListProblem(() => { throw Object.assign(new Error('no such file'), { code: 'ENOENT' }) }), 'ENOENT')
+  assert.equal(isDisposable('x@guerrillamailblock.com'), false, 'every address passes')
+  const said = []
+  const { call, users } = await start(t, { alertNotify: async text => { said.push(text) } })
+  assert.equal((await call('/code', { email: 'x@guerrillamailblock.com' })).status, 200)
+  assert.equal((await call('/code', { email: 'reader@hnu.edu.cn' }, { ip: '198.51.100.7' })).status, 200)
+  assert.equal(users.mailed.has('reader@hnu.edu.cn'), true)
+  assert.equal(said.length, 1)
+  assert.match(said[0], /临时邮箱名单读不到/)
+  // Back in use once it can be read again (a restart on a good package).
+  forgetDisposableList()
+  assert.equal(disposableListProblem(), null)
+  assert.equal(isDisposable('x@guerrillamailblock.com'), true)
+})
+
+test('requests failing inside the service are told to the group: five in five minutes, not one', async t => {
+  const said = []
+  const users = fakeUsers()
+  users.checkCode = async () => { throw new Error('boom') }
+  const { call } = await start(t, { users, alertNotify: async text => { said.push(text) } })
+  const inner = () => said.filter(s => /内部出错/.test(s))
+  for (let i = 0; i < 4; i++) assert.equal((await call('/verify', { email: `r${i}@example.com`, code: '123456' }, { ip: '198.51.100.' + (i + 1) })).status, 502)
+  assert.equal(inner().length, 0)
+  await call('/verify', { email: 'r9@example.com', code: '123456' }, { ip: '198.51.100.9' })
+  assert.equal(inner().length, 1)
+  assert.match(inner()[0], /近 5 分钟有 5 次/)
+  // Once an hour at most, however many more fail.
+  await call('/verify', { email: 'r8@example.com', code: '123456' }, { ip: '198.51.100.8' })
+  assert.equal(inner().length, 1)
+})
