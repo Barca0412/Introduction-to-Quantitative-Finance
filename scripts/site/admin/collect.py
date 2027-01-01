@@ -2045,9 +2045,24 @@ def count_status_minutes(state: Dict, lines: Iterable[str], now: datetime) -> No
             continue
         row, status = _minute(state, key), int(m.group(4))
         row["requests"] = row.get("requests", 0) + 1
-        for name, hit in (("s5xx", status >= 500), ("s504", status == 504), ("s499", status == 499)):
+        for name, hit in (("s5xx", status >= 500), ("s504", status == 504), ("s499", status == 499),
+                          ("probe", is_probe(m.group(3), m.group(5)))):
             if hit:
                 row[name] = row.get(name, 0) + 1
+
+
+# Requests that only someone testing the site's defences sends (2027-01-01: an outside permission probe).
+# Counted whatever the answer was: every one of that day's was refused, and the platform still wants to know.
+PROBE_PATH = re.compile(r"\.\./|%2e%2e|%252e|/etc/passwd|/\.git/|/\.env\b|/\.ssh/|/wp-login|/phpmyadmin", re.I)
+PROBE_ADMIN = re.compile(r"^\S+ /account/api/admin/")
+PROBE_ALERT_PER_HOUR = 10   # the internet's everyday scanners ask for /.git/config a few times a day
+
+
+def is_probe(request: str, user_agent: str) -> bool:
+    """request is the log's "GET /path HTTP/2.0". A browser opening the admin page is the platform itself."""
+    if PROBE_PATH.search(request):
+        return True
+    return bool(PROBE_ADMIN.match(request)) and not user_agent.startswith("Mozilla/")
 
 
 def read_loadavg(proc: Path) -> List[float]:
@@ -2203,8 +2218,8 @@ def update_load(cfg: Dict[str, str], state: Dict, now: datetime) -> Dict[str, An
                        "mbps": max((r["mbps"] for r in rows if "mbps" in r), default=None),
                        **{name: sum(r.get(name, 0) for r in rows) for name in ("requests", "s5xx", "s504", "s499", "not_enough")}})
     out = {"cpus": cpus, "load": load, "mem": mem, "connections": conn, "capacity": nginx_capacity(Path(cfg["NGINX_CONF"]), cpus),
-           "last5": {name: total(timedelta(minutes=5), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough")},
-           "last60": {name: total(timedelta(minutes=60), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough")},
+           "last5": {name: total(timedelta(minutes=5), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough", "probe")},
+           "last60": {name: total(timedelta(minutes=60), name) for name in ("requests", "s5xx", "s504", "s499", "not_enough", "probe")},
            "series": series,
            "bandwidth": {"iface": (state.get("net_last") or {}).get("iface"), "mbps": mbps, "limit": bandwidth_limit(cfg),
                          "peak60": max((v["mbps"] for k, v in minutes.items() if "mbps" in v and k > minute_key(now - timedelta(minutes=60))), default=None)}}
@@ -2250,6 +2265,8 @@ def gz_alerts(load: Dict[str, Any]) -> List[Dict[str, Any]]:
         out.append({"kind": "gz_5xx", "value": load["last5"]["s5xx"], "window": 5})
     if load["load"][0] > 2 * load["cpus"]:
         out.append({"kind": "gz_load", "value": load["load"][0], "limit": load["cpus"]})
+    if load["last60"].get("probe", 0) >= PROBE_ALERT_PER_HOUR:
+        out.append({"kind": "gz_probe", "value": load["last60"]["probe"], "window": 60})
     bw = load.get("bandwidth") or {}
     if bw.get("limit") and bw.get("mbps") is not None and bw["mbps"] >= 0.9 * bw["limit"]:
         out.append({"kind": "gz_bandwidth", "value": bw["mbps"], "limit": bw["limit"]})
@@ -2414,7 +2431,8 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
         cpus = load["cpus"]
         bw = load.get("bandwidth") or {}
         bw_share = bw["mbps"] / bw["limit"] if bw.get("limit") and bw.get("mbps") is not None else 0
-        bad = load["last5"]["not_enough"] or share >= 0.9 or load["last5"]["s5xx"] > 30 or bw_share >= 0.9
+        probes = load["last60"].get("probe", 0)
+        bad = load["last5"]["not_enough"] or share >= 0.9 or load["last5"]["s5xx"] > 30 or bw_share >= 0.9 or probes >= PROBE_ALERT_PER_HOUR
         warn = share >= 0.7 or load["load"][0] > 2 * cpus or load["last60"]["not_enough"] or load["last5"]["s5xx"] > 5 or bw_share >= 0.7
         text = f"广州：连接 {load['connections']}" + (f"/{cap}" if cap else "") + f"，负载 {load['load'][0]:g}（{cpus} 核）"
         if bw.get("mbps") is not None:
@@ -2423,6 +2441,8 @@ def lights(snap: Dict[str, Any], now: datetime) -> List[Dict[str, str]]:
             text += f"，近 1 小时「连接数不够」{load['last60']['not_enough']} 次"
         if load["last5"]["s5xx"]:
             text += f"，近 5 分钟服务器错误 {load['last5']['s5xx']} 次"
+        if probes:
+            text += f"，近 1 小时可疑试探 {probes} 次"
         server = (sg or {}).get("server")
         if server:
             text += f"；新加坡：负载 {server['load'][0]:g}（{server['cpus']} 核）"

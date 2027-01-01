@@ -90,6 +90,7 @@ import os from 'node:os'
 import { PURPOSES as PURPOSE_TEXT } from '../docs/.vitepress/theme/components/auth/purposes.mjs'
 import { SHOWCASE, VOTE_IDS } from '../docs/.vitepress/theme/components/agent/showcase.mjs'
 import { WISHES, WISH_IDS } from '../docs/.vitepress/theme/components/openWishes.mjs'
+import { isDisposable } from './disposable.mjs'
 
 const MAX_BODY = 8 * 1024
 const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
@@ -99,6 +100,8 @@ const SIGNUP_AUDIENCE = 'iqf-signup'
 // 'industry' is the old name of finance + tech (before 12-29); accounts that hold it keep it.
 export const ROLES = ['student', 'faculty', 'finance', 'tech', 'public', 'other', 'industry']
 export const PASSWORD_MIN = 8, PASSWORD_MAX = 128
+export const PASSWORD_TRIES = 5, PASSWORD_FAILS_PER_MINUTE = 10
+export const SIGNUPS_PER_ADDRESS_ALERT = 3
 // The site's one rule for an address (docs/.vitepress/theme/emailRule.mjs, kept equal by a test there): letters,
 // digits and . _ % + - only. Mail servers refuse other characters ("501 Bad address syntax", 12-30).
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
@@ -790,7 +793,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
     }
   }
   const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), tries = counter(900_000)
-  const passwordTries = counter(900_000), passwordCallers = counter(900_000), wishCallers = counter(60_000)
+  const passwordTries = counter(900_000), passwordCallers = counter(900_000), passwordFails = counter(60_000), signupCallers = counter(86400_000), wishCallers = counter(60_000)
   const lastCode = new Map()   // email -> when a code was last mailed
   const hostOf = req => { try { return new URL(String(req.headers.origin || '')).host } catch { return '' } }
   // New accounts not yet told to the group, by account id. Kept in memory: a restart in those 30 minutes loses the message.
@@ -874,6 +877,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
       need()
       const email = cleanEmail((await readJson(req)).email)
       const caller = callerOf(req)
+      // A throwaway mailbox: no code, and the reader is asked for a lasting address (disposable.mjs).
+      if (isDisposable(email)) { event(req, 'code', { domain: email.split('@')[1], outcome: 'disposable' }); throw new AccountError(400, 'email_disposable') }
       // One code a minute for an address, five an hour; FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR from one network; and
       // FPR_ACCOUNT_MAILS_PER_DAY different addresses a day. Each refusal is counted with why.
       const since = now() - (lastCode.get(email) || 0)
@@ -957,6 +962,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'signup', { account: user.id })
       if (!existed) stats.count('signup')
+      // Several new accounts from one network in a day: a lecture hall, or someone making accounts in bulk.
+      if (!existed) { const made = signupCallers(callerOf(req)).n; if (made >= SIGNUPS_PER_ADDRESS_ALERT) alert('signup_repeat', { value: made }) }
       if (!existed && !newcomers.has(user.id)) {
         const timer = setTimeout(() => tellSignup(user.id, false), signupWait.unfinished)
         timer.unref?.()
@@ -969,14 +976,22 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const body = await readJson(req)
       const email = cleanEmail(body.email)
       const password = typeof body.password === 'string' ? body.password : ''
-      // Eight tries an address and FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network in fifteen minutes; then wait, or sign in with a code.
-      const forEmail = passwordTries(email), fromCaller = passwordCallers(callerOf(req))
-      if (forEmail.n > 8) throw tooMany(forEmail.wait)
+      // Five tries an address and FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network in fifteen minutes, and ten wrong
+      // passwords a minute from one network (2027-01-01: eight guesses in three seconds went through); then wait,
+      // or sign in with a code. A shared network's right passwords are not counted by the last one.
+      const caller = callerOf(req)
+      const forEmail = passwordTries(email), fromCaller = passwordCallers(caller), failing = passwordFails(caller, 0)
+      if (forEmail.n > PASSWORD_TRIES) throw tooMany(forEmail.wait)
       if (fromCaller.n > config.passwordPerAddress) throw tooMany(fromCaller.wait)
+      if (failing.n >= PASSWORD_FAILS_PER_MINUTE) throw tooMany(failing.wait)
       if (!password || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_wrong')
       const user = await users.findByEmail(email)
       const outcome = user ? await users.checkPassword(user.id, password) : 'wrong'
-      if (outcome !== 'ok') { event(req, 'password_login', { ok: false }); throw new AccountError(400, 'password_wrong') }
+      if (outcome !== 'ok') {
+        if (passwordFails(caller).n >= PASSWORD_FAILS_PER_MINUTE) alert('password_guess', { value: PASSWORD_FAILS_PER_MINUTE })
+        event(req, 'password_login', { ok: false })
+        throw new AccountError(400, 'password_wrong')
+      }
       if (user.isSuspended) throw new AccountError(403, 'suspended')
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'signin', { account: user.id, by: 'password' })

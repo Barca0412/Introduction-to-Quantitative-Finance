@@ -150,7 +150,7 @@ export function loadAuth() {
 
 // ---- the three steps of the login form (live mode); demo mode answers in LoginForm itself ----
 // The account service's error codes (agent/account.mjs) as the words of auth.mjs.
-const ERRORS = { password_wrong: 'wrongPassword', password_weak: 'weakPassword', too_many: 'tooMany', code_wrong: 'wrongCode', code_expired: 'wrongCode', email_invalid: 'badEmail', email_rejected: 'emailRejected', mail_full: 'mailFull', mail_down: 'mailDown', mail_busy: 'mailBusy',
+const ERRORS = { password_wrong: 'wrongPassword', password_weak: 'weakPassword', too_many: 'tooMany', code_wrong: 'wrongCode', code_expired: 'wrongCode', email_invalid: 'badEmail', email_rejected: 'emailRejected', email_disposable: 'emailDisposable', mail_full: 'mailFull', mail_down: 'mailDown', mail_busy: 'mailBusy',
   ticket_invalid: 'ticketExpired', terms_required: 'required', profile_invalid: 'required', suspended: 'suspended', signed_out: 'signedOut',
   request_daily: 'requestDaily', request_open: 'requestOpen', request_locked: 'requestLocked', request_missing: 'requestLocked', request_invalid: 'requestInvalid' }
 export const failed = (answer) => ({ ok: false, error: ERRORS[answer.error] || 'serviceDown' })
