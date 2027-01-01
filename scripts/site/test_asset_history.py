@@ -50,7 +50,7 @@ class AssetHistoryTest(unittest.TestCase):
 
     def test_the_list_is_readable_by_the_web_server_under_a_strict_umask(self):
         site = self.dir / "site"
-        (site / "assets").mkdir(parents=True)
+        (site / "assets").mkdir(parents=True, exist_ok=True)
         (site / "assets" / "app.1.js").write_text("x")
         old = os.umask(0o077)   # what deploy_server.sh sets
         try:
