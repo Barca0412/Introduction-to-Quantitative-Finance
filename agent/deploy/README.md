@@ -184,7 +184,8 @@ sudo journalctl -u finpaperradar-register -n 20
 - **nginx 要配合**：`/_account/check` 要传 `X-Original-URI`，`/files/` 要把 403 送到 `@files_limit`。写法见 `scripts/site/account/nginx-account.conf` 第 2、4、5 段。没传这个头时，`/check` 只看登录，和以前一样。
 - **计数存在哪**：存在状态目录的 `file-quota.json`；登录关着时存在调用记录目录。服务每分钟写一次、停的时候再写一次，只留当天。
 - **查看**：在服务器上 `curl -s 127.0.0.1:8732/files-quota/today`，可以看到每个账号今天下了几篇、读了几篇。nginx 不转发这个地址。后台看板「读者」页读的也是它。
-- **出错时**：计数出错时照旧给文件，错误记在服务日志里。
+- **出错时**：计数出错时照旧给文件，错误记在服务日志里（轮得到计数的都是已登录的读者）。验登录本身答不上来时不同：nginx 一律回 503，不给文件。
+- **地址的写法**：`/files//资料/…`、`/files/./资料/…`、`/files/x/../资料/…` 这些写法 nginx 都当成同一份文件给出去，计数时先按同样的办法整理地址，算在同一份上。
 
 ## 网站自己的登录（只在登录服务那台服务器上装）
 
@@ -313,7 +314,7 @@ proxy_set_header X-Account-Email "";
 
 邮箱是登录那一刻写进凭证的，最长 30 天不变；读者换了邮箱，重新登录一次就更新。
 
-广州那台完整的 nginx 配置（哪些文件要登录、没登录时跳到哪里、检查服务挂了怎么办）写在 `scripts/site/account/nginx-account.conf`。
+广州那台完整的 nginx 配置（哪些文件要登录、没登录时跳到哪里）写在 `scripts/site/account/nginx-account.conf`。`/check` 答不上来时（出错、超时、服务不在）nginx 在同一次请求里改问备用的验登录小服务（`agent/check-only.mjs`，广州本机 8739，只验登录、不数下载）；两个都答不上来才回 503，不给文件。改完规则用 `scripts/site/account/check_files_guard.py` 复测。
 
 Caddy 的写法（测试站用）：
 

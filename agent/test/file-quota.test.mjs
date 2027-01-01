@@ -28,6 +28,14 @@ test('which files count, and as what', () => {
   for (const other of ['/files/arxiv/2601.00001.pdf', '/files/journals/sj/2026-05/3-replication.zip', '/files/资料/卖方金工研报/../x.pdf', '/files/%E0%A4%A']) {
     assert.equal(parseRequest(other).piece, null, other)
   }
+  // nginx serves /files//x, /files/./x and /files/y/../x as /files/x: they are the same piece, not an uncounted one.
+  for (const same of ['/files//资料/卖方金工研报/券商/报告1.pdf', '/files/./资料/卖方金工研报/券商/报告1.pdf', '/files/x/../资料/卖方金工研报/券商/报告1.pdf',
+    '//files/资料//卖方金工研报/券商/./报告1.pdf', '/files/资料/卖方金工研报/券商/别的/../报告1.pdf']) {
+    assert.equal(parseRequest(encoded(same)).piece, report(1), same)
+    assert.equal(parseRequest(encoded(same) + '?download=1').download, true, same)
+  }
+  assert.equal(parseRequest(encoded('/files//资料/研报复现代码/因子构建/./动量因子/a.ipynb')).piece, code)
+  assert.equal(parseRequest('/../files/' + encoded('资料/卖方金工研报/券商/报告1.pdf')).piece, null) // above the root: nginx answers 400
   assert.deepEqual(quotaConfig({}), { ...QUOTA })
   assert.deepEqual(quotaConfig({ FPR_FILES_FREE_PER_DAY: '3', FPR_FILES_COST: '0' }), { ...QUOTA, freePerDay: 3, cost: 0 })
   assert.throws(() => quotaConfig({ FPR_FILES_READ_PER_DAY: '-1' }), /whole number/)
