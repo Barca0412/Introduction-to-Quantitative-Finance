@@ -90,7 +90,7 @@ import os from 'node:os'
 import { PURPOSES as PURPOSE_TEXT } from '../docs/.vitepress/theme/components/auth/purposes.mjs'
 import { SHOWCASE, VOTE_IDS } from '../docs/.vitepress/theme/components/agent/showcase.mjs'
 import { WISHES, WISH_IDS } from '../docs/.vitepress/theme/components/openWishes.mjs'
-import { isDisposable } from './disposable.mjs'
+import { isDisposable, disposableListProblem } from './disposable.mjs'
 
 const MAX_BODY = 8 * 1024
 const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
@@ -761,6 +761,9 @@ export async function sessionKey(stateDir) {
   return { privateKey: await importJWK(jwk, 'ES256'), publicKey: await importJWK(publicJwk, 'ES256'), kid, jwks: { keys: [{ ...publicJwk, kid, alg: 'ES256', use: 'sig' }] } }
 }
 
+// Requests that failed inside the service (not a reader's mistake, not a limit): this many in this long is told to the group.
+export const INNER_ERRORS_ALERT = 5, INNER_ERRORS_WINDOW = 5 * 60_000
+
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
 export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = pacedNotifier(feishuNotifier(config.feishu)), notifySignup = config.signupFeishu?.url ? pacedNotifier(feishuNotifier(config.signupFeishu)) : notify, log = line => console.log(JSON.stringify(line)), wishes = wishStore(config.wishesFile), signupWait = { unfinished: 30 * 60_000, settle: 15_000 }, alertNotify = notify, sendWait = 10_000 } = {}) {
   const secure = config.url.startsWith('https://')
@@ -794,6 +797,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
   }
   const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), tries = counter(900_000)
   const passwordTries = counter(900_000), passwordCallers = counter(900_000), passwordFails = counter(60_000), signupCallers = counter(86400_000), wishCallers = counter(60_000)
+  const innerErrors = counter(INNER_ERRORS_WINDOW)
   const lastCode = new Map()   // email -> when a code was last mailed
   const hostOf = req => { try { return new URL(String(req.headers.origin || '')).host } catch { return '' } }
   // New accounts not yet told to the group, by account id. Kept in memory: a restart in those 30 minutes loses the message.
@@ -878,6 +882,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const email = cleanEmail((await readJson(req)).email)
       const caller = callerOf(req)
       // A throwaway mailbox: no code, and the reader is asked for a lasting address (disposable.mjs).
+      if (disposableListProblem()) alert('disposable_off', { value: 1 })
       if (isDisposable(email)) { event(req, 'code', { domain: email.split('@')[1], outcome: 'disposable' }); throw new AccountError(400, 'email_disposable') }
       // One code a minute for an address, five an hour; FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR from one network; and
       // FPR_ACCOUNT_MAILS_PER_DAY different addresses a day. Each refusal is counted with why.
@@ -1157,6 +1162,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
         reasons: LIMIT_REASONS,
         server: { load: os.loadavg().map(n => Math.round(n * 100) / 100), cpus: os.availableParallelism?.() || os.cpus().length,
           mem_total: os.totalmem(), mem_free: os.freemem(), rss: memory.rss, uptime: Math.round((now() - started) / 1000), host_uptime: Math.round(os.uptime()) },
+        errors: { recent: innerErrors('all', 0).n, window: INNER_ERRORS_WINDOW / 60_000 }, disposable_list: disposableListProblem() ? 'off' : 'on',
       })
     },
     // An alert from the dashboard's server, which has no Feishu bot of its own: only the kinds listed, worded here.
@@ -1205,6 +1211,9 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (error instanceof AccountError) return send(req, res, error.status, { error: error.error, ...error.extra }, error.extra.retry_in ? { 'Retry-After': String(error.extra.retry_in) } : {})
       // What went wrong inside (the login service's answer may quote settings) stays in the log.
       console.error('account request failed: ' + (error?.stack || error))
+      // Several in a few minutes is the service, not one reader: tell us (12-31's package without its list would have shown here).
+      const failing = innerErrors('all').n
+      if (failing >= INNER_ERRORS_ALERT) alert('account_errors', { value: failing, window: INNER_ERRORS_WINDOW / 60_000 })
       send(req, res, 502, { error: 'unavailable' })
     }
   }

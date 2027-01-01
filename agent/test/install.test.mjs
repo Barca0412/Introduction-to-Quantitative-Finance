@@ -139,3 +139,21 @@ test('the nginx files keep addresses and questions out of every log', () => {
 test('the package carries the data files the program reads beside itself', () => {
   assert.ok(sources(ENTRIES).includes('agent/disposable-domains.txt'))
 })
+
+test('a package is tried before it is built: good as it is, refused without the throwaway-mailbox list', { timeout: 120_000 }, async t => {
+  const { smoke } = await import('../deploy/smoke.mjs')
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const files = sources(ENTRIES)
+  const modules = files.filter(f => f.endsWith('.mjs'))
+  assert.deepEqual(await smoke(root, modules), [])
+  const top = mkdtempSync(join(tmpdir(), 'fpr-smoke-test-'))
+  t.after(() => rmSync(top, { recursive: true, force: true }))
+  for (const file of [...files, 'agent/package.json']) {
+    if (file === 'agent/disposable-domains.txt') continue
+    mkdirSync(dirname(join(top, file)), { recursive: true }); cpSync(join(root, file), join(top, file))
+  }
+  symlinkSync(realpathSync(join(root, 'agent/node_modules')), join(top, 'agent/node_modules'))
+  const problems = await smoke(top, modules)
+  assert.equal(problems.length, 1)
+  assert.match(problems[0], /throwaway-mailbox list is not in use/)
+})

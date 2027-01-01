@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { isEntry } from '../entry.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
-export const DEPLOY = ['install.sh', 'finpaperradar.service', 'finpaperradar-register.service', 'finpaperradar-account.service', 'README.md', 'nginx/log.conf', 'nginx/locations.conf', 'nginx/proxy.conf'].map(f => 'agent/deploy/' + f)
+export const DEPLOY = ['install.sh', 'switch-account.sh', 'finpaperradar.service', 'finpaperradar-register.service', 'finpaperradar-account.service', 'README.md', 'nginx/log.conf', 'nginx/locations.conf', 'nginx/proxy.conf'].map(f => 'agent/deploy/' + f)
 /** The commands the package carries. register.mjs and account.mjs run only beside the login service (see README). */
 export const ENTRIES = ['agent/server.mjs', 'agent/usage.mjs', 'agent/register.mjs', 'agent/account.mjs', 'agent/gaps.mjs']
 
@@ -49,6 +49,9 @@ function pack(out) {
     // The server may be another kind of machine than this one: nothing compiled may travel.
     const native = readdirSync(join(top, 'agent/node_modules'), { recursive: true }).filter(f => String(f).endsWith('.node'))
     if (native.length) throw new Error('Compiled files in the dependencies: ' + native.join(', '))
+    // The package is started once here, before it can reach a server (smoke.mjs says what is tried).
+    try { execFileSync(process.execPath, [fileURLToPath(new URL('./smoke.mjs', import.meta.url)), top, ...files.filter(f => f.endsWith('.mjs'))], { stdio: ['ignore', 'inherit', 'inherit'] }) }
+    catch { throw new Error('The package does not run: nothing was built.') }
     mkdirSync(out, { recursive: true })
     const file = join(out, 'finpaperradar-' + release + '.tgz')
     execFileSync('tar', ['--no-xattrs', '-czf', file, '-C', stage, 'finpaperradar'], { env: { ...process.env, COPYFILE_DISABLE: '1' } })
