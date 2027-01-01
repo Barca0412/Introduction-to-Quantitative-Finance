@@ -60,6 +60,15 @@
 5. 订阅服务 config.env 加 `ACCOUNT_ENDPOINT=1`，重启。
 6. 网站构建打开登录：在 GitHub 仓库的 Settings → Secrets and variables → Actions → Variables 里新建 `SITE_ACCOUNT`，值填 `live`，再运行一次网站部署。发布流程只给服务器那份构建加 `VITE_ACCOUNT=live`，GitHub Pages 那份不加。新版 MCP 开通前，同一处再建 `SKILLS_SOON`（填 `1`）和 `SKILLS_LIVE_AT`（倒计时走到的时刻，如 `2027-01-05T00:00:00+08:00`）。不加这个开关时，网站和现在一样：没有登录，顶栏照旧「一键订阅」。账号服务连不上时，网站也自动退回这个样子。
 
+每次改完挡文件的 nginx 规则、换验登录的服务、或者在网站前面加一层（CDN），都跑一遍复测（不用登录，每个文件只取 1 个字节）：
+
+```bash
+python3 scripts/site/account/check_files_guard.py                      # 正式站
+python3 scripts/site/account/check_files_guard.py --base https://测试域名
+```
+
+它查四件事：没登录要研报会被送去登录；Cookie 里带控制字符、请求头凑到 21 KB 都拿不到文件；不设登录的文件照常能取。验登录的服务答不上来时 nginx 一律回 503，不给文件（2027-01-01 改，原因写在 nginx-account.conf 里）。为了不让已登录的读者在服务重启时看到 503，验登录有主备两个（备用是 `agent/check-only.mjs`，只验登录、不数下载），主服务答不上来时同一次请求里换去问备用；两个都答不上来才 503。
+
 上线顺序建议：先在新加坡测试站把整套跑通（真实验证码信只发 juxue1@waveworld.org），再上国内。上国内时先装账号转发和周报，最后再加挡文件那几段。
 
 ## 本机试

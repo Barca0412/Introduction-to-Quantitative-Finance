@@ -319,8 +319,9 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       // headers, or 401. Only the session cookie counts here, never an AI client's token.
       // With X-Original-URI (the file asked for) the day's downloads and reads are counted too
       // (file-quota.mjs): 403 with the reason in X-Files-Limit when this one is not to be had.
-      // nginx's auth_request treats any other answer as an error and hands the file out, so a
-      // fault here lets the reader through rather than locking everybody out.
+      // nginx's auth_request treats any other answer as an error, and on an error the file is
+      // refused (503, nginx-account.conf): a request this server rejects before it gets here (a
+      // control byte in a header: 400; headers over 16 KB: 431) must not open the files to anybody.
       if (url.pathname === '/check') {
         const reader = await auth.session(req)
         const original = req.headers['x-original-uri']
