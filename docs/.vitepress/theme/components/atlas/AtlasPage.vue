@@ -19,12 +19,13 @@ import AtlasCard from './AtlasCard.vue'
 import './atlas.css'
 import LoginCut from '../auth/LoginCut.vue'
 import { beforeElement } from '../auth/cut.mjs'
-import { auth, signedIn } from '../../auth.js'
+import { signedIn, useLoginLocked } from '../../auth.js'
 
 const { t, fmt, code } = useI18n()
 const root = ref(null)
 const bar = ref(null)
-const locked = computed(() => auth.ready && !signedIn.value)
+// 挂载后才按登录状态锁（auth.js 的 useLoginLocked）：本组件异步加载，接管时登录状态可能已经回来
+const locked = useLoginLocked()
 // 没登录时：研究脉络露出最新的几年，从纵轴「2025」那一行起往下要登录（12-29 定）；其余三张从图的上沿起就要登录。
 const FLOW_CUT_YEAR = '2025'
 const chartCut = () => {

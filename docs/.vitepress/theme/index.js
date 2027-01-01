@@ -36,14 +36,17 @@ import { installStaleBuildReload } from './staleBuild.js'
 import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
+import { patchSvgLinkPathname } from './svgLinks.js'
+import { gateLoader } from './hydrationGate.js'
 const TutorialIndex = view('/tutorials/')
 const HomePage = view('/')
 const loadPdfReader = () => import('./components/library/PdfReader.vue')
-const PdfReader = defineAsyncComponent(loadPdfReader)
-const CodeViewer = defineAsyncComponent(() => import('./components/library/CodeViewer.vue'))
-const ConferenceSession = defineAsyncComponent(() => import('./components/library/ConferenceSession.vue'))
+const PdfReader = defineAsyncComponent(gateLoader(loadPdfReader))
+const CodeViewer = defineAsyncComponent(gateLoader(() => import('./components/library/CodeViewer.vue')))
+const ConferenceSession = defineAsyncComponent(gateLoader(() => import('./components/library/ConferenceSession.vue')))
 const SiteArticle = view('/contact')
-const asyncComponent = name => defineAsyncComponent(name)
+// 后加载的组件都经过 gateLoader：登录状态等它们接管完再放出来（hydrationGate.js，1-1）
+const asyncComponent = load => defineAsyncComponent(gateLoader(load))
 const RadarOverview = view('/arxiv/')
 const RadarPapers = asyncComponent(() => import('./components/radar/RadarPapers.vue'))
 const RadarTrends = asyncComponent(() => import('./components/radar/RadarTrends.vue'))
@@ -100,6 +103,8 @@ const Layout = {setup(){
 export default {extends:DefaultTheme,Layout,enhanceApp({app,router,siteData}){
  // First visit only: the language of the visitor's country (i18n/firstVisit.js).
  if(typeof window!=='undefined') firstVisitLanguage({base:siteData.value.base,pages:typeof __LOCALE_PAGES__==='object'&&__LOCALE_PAGES__?__LOCALE_PAGES__:{}})
+ // SVG 里的链接（全景图的点和小方块）补上 pathname，VitePress 预取读它时不再报错（svgLinks.js，12-30）
+ if(typeof window!=='undefined') patchSvgLinkPathname()
  if(typeof window!=='undefined') {
   installStaleBuildReload()
   installAnalytics(router)

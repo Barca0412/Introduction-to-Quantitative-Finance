@@ -12,7 +12,8 @@
 //         cannot be reached, so a broken service never locks readers out of the text.
 import { currentFeeds } from './components/auth/preferences.mjs'
 import { track, trackOnce, identify } from './analytics.js'
-import { computed, nextTick, reactive, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { afterHydration } from './hydrationGate.js'
 
 const local = import.meta.env.DEV && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const flag = import.meta.env.VITE_ACCOUNT
@@ -26,6 +27,17 @@ export const auth = reactive({ user: null, ready: false, dialog: null, covers: 0
 watch(() => auth.user?.id, (id) => { if (id && accountMode === 'live') identify(id) })
 export const signedIn = computed(() => !accountEnabled || auth.unavailable || Boolean(auth.user))
 export const hasAccount = computed(() => Boolean(auth.user))
+// 「没登录、要挡住」，给页面组件的模板用（12-30）。页面先由服务器按「还不知道谁登录了」写成 HTML；
+// 全景图这类页面组件是异步加载的，接管得比别的组件晚，「谁登录了」的请求可能先回来。接管那一刻若已按
+// 「没登录」算，模板里的属性（inert、href）就和 HTML 对不上，生产版的 Vue 不补属性，之后值不再变也不会改：
+// 图上不带 inert、论文小方块还带着链接，没登录也能直接点进论文页；结构对不上时控制台还会报
+// 「Hydration completed but contains mismatches」。所以组件挂载前一律按服务器的状态（未锁）算，挂载后再用真实状态。
+// 只能在组件的 setup 里调用。
+export function useLoginLocked() {
+  const mounted = ref(false)
+  onMounted(() => { mounted.value = true })
+  return computed(() => mounted.value && auth.ready && !signedIn.value)
+}
 // The two pages asked once after the first sign-in (Onboarding.vue, 12-29). An account whose settings hold no
 // `purposes` has not been asked; so has one with no role, since sign-up no longer asks for it.
 // Settings that could not be read are not "not asked".
@@ -129,23 +141,30 @@ async function fullUser(account) {
 
 let loading = null
 async function refresh() {
+  let user = null, unavailable = false
   try {
     const answer = await api('/me')
     if (answer.status !== 200) throw new Error('HTTP ' + answer.status)
-    auth.user = answer.user ? await fullUser(answer.user) : null
-    auth.unavailable = false
+    user = answer.user ? await fullUser(answer.user) : null
   } catch {
     // The account service is out of reach: read as without accounts rather than lock the page.
-    auth.user = null
-    auth.unavailable = true
+    user = null
+    unavailable = true
   }
+  // 第一次放出登录状态前，等后加载的组件接管完（hydrationGate.js，1-1）
+  if (!auth.ready) await afterHydration()
+  auth.user = user
+  auth.unavailable = unavailable
   auth.ready = true
 }
 export function loadAuth() {
   if (typeof window === 'undefined' || auth.ready || loading) return loading
   if (accountMode === 'live') return (loading = refresh())
-  auth.user = previewRead('current') || null
-  auth.ready = true
+  // 演示模式同样等后加载的组件接管完再放出（hydrationGate.js）
+  return (loading = afterHydration().then(() => {
+    auth.user = previewRead('current') || null
+    auth.ready = true
+  }))
 }
 
 // ---- the three steps of the login form (live mode); demo mode answers in LoginForm itself ----
