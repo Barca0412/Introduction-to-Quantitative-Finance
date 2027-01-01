@@ -5,6 +5,10 @@
 
 The dataset is named by HF_LIBRARY_REPO (e.g. "owner/iqf-library"); HF_TOKEN must be allowed to
 read it (fetch) or write it (push). `push` creates the dataset as private if it does not exist.
+It is private (2027-01-01): sell-side reports, their code and papers whose license does not let
+anybody have them. The web server cannot download a private dataset (the mirror it uses reads
+public ones only), so after `push` the new or changed files are sent to the server by hand, into
+the folder its daily sync checks (scripts/site/server_library_sync.md, "新增或改动研报库文件").
 Every file is checked against its SHA-256 in external.json: fetch fails when one is missing or
 differs, so a deploy never publishes a partial or altered library.
 """
@@ -62,8 +66,14 @@ def push():
             if not target.exists():
                 os.link(ROOT / e["path"], target)
         (stage / "external.json").write_bytes(EXTERNAL.read_bytes())
-        api.upload_large_folder(repo_id=repo, repo_type="dataset", folder_path=str(stage))
+        # upload_large_folder (resumable) is not in every version of huggingface_hub; upload_folder is.
+        if hasattr(api, "upload_large_folder"):
+            api.upload_large_folder(repo_id=repo, repo_type="dataset", folder_path=str(stage))
+        else:
+            api.upload_folder(repo_id=repo, repo_type="dataset", folder_path=str(stage), commit_message="Library files")
     print(f"Uploaded {len(files)} files to https://huggingface.co/datasets/{repo}")
+    print("The web server does not download this dataset: send the new or changed files to it as well, "
+          "see scripts/site/server_library_sync.md.")
 
 
 def pattern(path: str) -> str:

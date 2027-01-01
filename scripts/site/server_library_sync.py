@@ -7,14 +7,20 @@ Runs on the web server (it reads nothing from this machine and needs no deploy k
 
 Setting it up on the server, step by step: scripts/site/server_library_sync.md (in Chinese).
 
-The library files (report and paper PDFs, reproduction code) come from two places:
+The library files (report and paper PDFs, reproduction code) come from three places:
   - files committed to the repository: a shallow, sparse clone of the AtomGit mirror
     (GIT_MIRROR), which GitHub Actions keeps in step with main (sync-atomgit.yml);
-  - files kept outside Git (data/library/external.json): the Hugging Face dataset
-    HF_LIBRARY_REPO through the mirror HF_ENDPOINT (default https://hf-mirror.com), with a
-    read-only token. Each one is checked against its SHA-256 in external.json.
   - copies of arXiv papers under a Creative Commons license (data/library/arxiv_copies.json,
-    scripts/site/arxiv_copies.py): the same dataset, under arxiv/; served at /files/arxiv/.
+    scripts/site/arxiv_copies.py): the public Hugging Face dataset HF_ARXIV_REPO through the
+    mirror HF_ENDPOINT (default https://hf-mirror.com), no token; served at /files/arxiv/;
+  - files kept outside Git (data/library/external.json: sell-side reports, their code, papers):
+    WORKDIR/hf/, where the maintainer puts them (rsync) when they are added or changed. Their
+    Hugging Face dataset is private (2027-01-01) and the mirror reads public datasets only, so
+    this script does not download them, unless HF_LIBRARY_REPO is set (with a read-only token
+    and an HF_ENDPOINT that serves private datasets).
+Each file kept outside Git is checked against its SHA-256 in its list. A listed private file that
+WORKDIR/hf/ does not hold yet (or holds an older copy of) is waited for: it is reported, whatever
+/files/ has under that name is left as it is, and the rest of the run goes on.
 Which files the site serves follows scripts/site/library_files.mjs (HOSTED_ROOTS, CODE_ROOT).
 Only new or changed files are copied (to a temporary name, then renamed); files no longer listed
 are removed from /files/ only, except in files/journals/, which server_journal_sync.py fills.
@@ -25,8 +31,9 @@ Settings (environment variables):
   WORKDIR          where the clone and the downloads are kept, default ~/iqf-library-sync
   GIT_MIRROR       default https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance.git
   HF_ENDPOINT      default https://hf-mirror.com (set to https://huggingface.co to skip the mirror)
-  HF_LIBRARY_REPO  default Barca21412/iqf-library
-  HF_TOKEN         or the file ~/.cache/huggingface/token (`hf auth login`): a read-only token
+  HF_ARXIV_REPO    the public dataset of arXiv copies, default Barca21412/FinPaperRadar-arxiv-copies
+  HF_LIBRARY_REPO  not set by default: the private dataset, only where it can be downloaded
+  HF_TOKEN         only with HF_LIBRARY_REPO: a read-only token (or ~/.cache/huggingface/token)
 Options: --dry-run (say what would change), --skip-git, --skip-hf (use what WORKDIR already has).
 Needs: git, Python 3.8+, `pip install --user huggingface_hub`.
 """
@@ -46,7 +53,8 @@ WEBROOT = Path(os.environ.get("WEBROOT", "/var/www/quant"))
 WORKDIR = Path(os.environ.get("WORKDIR", Path.home() / "iqf-library-sync")).expanduser()
 GIT_MIRROR = os.environ.get("GIT_MIRROR", "https://atomgit.com/Barca12345/Introduction-to-Quantitative-Finance.git")
 HF_ENDPOINT = os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-HF_LIBRARY_REPO = os.environ.get("HF_LIBRARY_REPO", "Barca21412/iqf-library")
+HF_ARXIV_REPO = os.environ.get("HF_ARXIV_REPO", "Barca21412/FinPaperRadar-arxiv-copies")
+HF_LIBRARY_REPO = os.environ.get("HF_LIBRARY_REPO", "").strip()
 
 # Keep in step with scripts/site/library_files.mjs and library_index.mjs.
 HOSTED_ROOTS = ("资料/卖方金工研报/", "论文/")
@@ -116,22 +124,41 @@ def arxiv_copies(repo: Path) -> list:
     return files
 
 
-def update_external(files: list, store: Path, download: bool) -> dict:
-    """Files kept outside Git, downloaded where missing or different, each checked by SHA-256."""
-    def bad():
-        return [e for e in files if not (store / e["path"]).is_file()
-                or (store / e["path"]).stat().st_size != e["size"] or sha256(store / e["path"]) != e["sha256"]]
-    missing = bad()
+def wrong(files: list, store: Path) -> list:
+    """The listed files that store does not hold as listed (missing, another size, another SHA-256)."""
+    return [e for e in files if not (store / e["path"]).is_file()
+            or (store / e["path"]).stat().st_size != e["size"] or sha256(store / e["path"]) != e["sha256"]]
+
+
+def fetch(repo: str, files: list, store: Path, token) -> None:
+    from huggingface_hub import snapshot_download
+    print(f"downloading {len(files)} files from {HF_ENDPOINT} ({repo})", flush=True)
+    escape = lambda p: "".join(f"[{c}]" if c in "*?[]" else c for c in p)
+    snapshot_download(repo, repo_type="dataset", local_dir=str(store), max_workers=8, token=token,
+                      allow_patterns=[escape(e["path"]) for e in files])
+
+
+def update_external(library: list, arxiv: list, store: Path, download: bool, fetch=fetch) -> tuple:
+    """Files kept outside Git: (path -> file in store, or None for one that is waited for; the waited-for paths).
+
+    The arXiv copies are public: downloaded where missing or different, and the run stops if one
+    still is. The library files are private: downloaded only where HF_LIBRARY_REPO is set; one
+    that store does not hold as listed is waited for.
+    """
+    missing = wrong(arxiv, store)
     if missing and download:
-        from huggingface_hub import snapshot_download
-        print(f"downloading {len(missing)} files from {HF_ENDPOINT} ({HF_LIBRARY_REPO})", flush=True)
-        escape = lambda p: "".join(f"[{c}]" if c in "*?[]" else c for c in p)
-        snapshot_download(HF_LIBRARY_REPO, repo_type="dataset", local_dir=str(store), max_workers=8,
-                          token=os.environ.get("HF_TOKEN") or None, allow_patterns=[escape(e["path"]) for e in missing])
-        missing = bad()
+        fetch(HF_ARXIV_REPO, missing, store, False)   # public: no token goes through the mirror
+        missing = wrong(arxiv, store)
     if missing:
-        raise SystemExit(f"{len(missing)} library files missing or different after download, e.g. {missing[0]['path']}")
-    return {e["path"]: store / e["path"] for e in files}
+        raise SystemExit(f"{len(missing)} arXiv copies missing or different after download, e.g. {missing[0]['path']}")
+    waiting = wrong(library, store)
+    if waiting and download and HF_LIBRARY_REPO:
+        fetch(HF_LIBRARY_REPO, waiting, store, os.environ.get("HF_TOKEN") or None)
+        waiting = wrong(library, store)
+    out = {e["path"]: store / e["path"] for e in library + arxiv}
+    for e in waiting:
+        out[e["path"]] = None
+    return out, [e["path"] for e in waiting]
 
 
 def same(a: Path, b: Path) -> bool:
@@ -151,6 +178,8 @@ def sync(wanted: dict, target: Path, dry_run: bool) -> dict:
     """Copy new and changed files into target; remove files there that are no longer listed."""
     counts = {"copied": 0, "unchanged": 0, "removed": 0}
     for rel, src in sorted(wanted.items()):
+        if src is None:   # listed, not here yet: whatever the site has under this name stays
+            continue
         dst = target / rel
         if same(src, dst):
             counts["unchanged"] += 1
@@ -198,12 +227,15 @@ def main(argv=None) -> int:
     if not args.skip_git:
         update_clone(repo)
     wanted = repo_files(repo)
-    external = update_external(external_list(repo) + arxiv_copies(repo), store, download=not args.skip_hf)
+    external, waiting = update_external(external_list(repo), arxiv_copies(repo), store, download=not args.skip_hf)
     overlap = set(wanted) & set(external)
     if overlap:
         raise SystemExit(f"{len(overlap)} files are both committed and external, e.g. {sorted(overlap)[0]}")
     wanted.update(external)
     counts = sync(wanted, WEBROOT / "files", args.dry_run)
+    if waiting:
+        print(f"{len(waiting)} library files are listed but not in {store} as listed (they are put there by hand, "
+              f"see server_library_sync.md); the site keeps what it has. e.g. {waiting[0]}")
     print(f"{len(wanted)} library files: {counts['copied']} copied, {counts['unchanged']} unchanged, "
           f"{counts['removed']} removed{' (dry run)' if args.dry_run else ''} -> {WEBROOT / 'files'}")
     return 0
