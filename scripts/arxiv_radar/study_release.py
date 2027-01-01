@@ -3,9 +3,11 @@
     python -m scripts.arxiv_radar.study_release restore     # before the site build
     python -m scripts.arxiv_radar.study_release stage DIR   # gzip the files under their release names, for upload
 
-Upload with `gh release upload arxiv-study-data <DIR>/* --clobber`. Downloads use the public release
-URL, so the site build needs no token. A missing asset is not an error: the paper pages then show the
-abstract's points as before. Standard library only: the site build installs no extras.
+With HF_DATA_REPO set the files are kept in the private dataset (scripts/data_packages.py): upload with
+`python -m scripts.data_packages push arxiv-study-data <DIR>`, and restore reads them there with
+HF_TOKEN. Without it: `gh release upload arxiv-study-data <DIR>/* --clobber` and the public release URL.
+A missing file is not an error: the paper pages then show the abstract's points as before. Standard
+library only: the site build installs no extras.
 
 A file that is a symbolic link (a local working copy pointing at the readings being written) is never
 overwritten by restore.
@@ -17,9 +19,9 @@ import argparse
 import gzip
 import os
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
+
+from .. import data_packages
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "arxiv_study"
@@ -31,14 +33,8 @@ ASSETS = {"study.json": "arxiv-study.json.gz", "study_doi.json": "arxiv-study-do
 
 
 def fetch(url: str):
-    """The body, or None for 404."""
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "iqf-arxiv-study"}), timeout=120) as response:
-            return response.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
+    """The body, or None if no place has the file. scripts/data_packages.py says where it is read from."""
+    return data_packages.fetch(url, agent="iqf-arxiv-study", timeout=120)
 
 
 def restore(directory: Path = DATA_DIR, get=fetch) -> dict:

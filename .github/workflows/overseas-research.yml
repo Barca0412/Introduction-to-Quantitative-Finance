@@ -36,6 +36,9 @@ env:
   OVERSEAS_RELEASE_TAG: overseas-data
   JOURNALS_RELEASE_TAG: journals-data
   CONFERENCES_RELEASE_TAG: conferences-data
+  # The private Hugging Face dataset that keeps the data packages (scripts/data_packages.py).
+  # Unset: the three packages stay in this repository's public releases, as before.
+  HF_DATA_REPO: ${{ vars.HF_DATA_REPO }}
 
 jobs:
   collect:
@@ -55,6 +58,8 @@ jobs:
       - name: Install dependencies
         run: pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt
       - name: Restore collected articles
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python -m scripts.overseas.release restore
       - name: Collect
         run: python -m scripts.overseas.collect --days "${{ inputs.days || '365' }}" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -72,6 +77,8 @@ jobs:
       - name: Build the page data
         run: python -m scripts.overseas.site_data | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Restore collected journal papers
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python -m scripts.journals.release restore
       - name: Collect journal papers
         env:
@@ -105,20 +112,27 @@ jobs:
         run: |
           python -m scripts.journals.attachments | tee -a "$GITHUB_STEP_SUMMARY"
           python -m scripts.journals.site_data | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Keep the journal data in the journals-data release
+      - name: Keep the journal data (the private dataset, or the journals-data release)
         env:
           GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          gh release view "$JOURNALS_RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$JOURNALS_RELEASE_TAG" --title "Journal papers data" --latest=false \
-              --notes "Data behind 研报库 → 学术论文 → 顶刊新论文, updated weekly by overseas-research.yml. Titles, authors, dates, links and our own Chinese and English lines; abstracts are not kept."
           python -m scripts.journals.release stage .journals-upload
-          gh release upload "$JOURNALS_RELEASE_TAG" .journals-upload/* --clobber
+          if [ -n "$HF_DATA_REPO" ]; then
+            python -m scripts.data_packages push "$JOURNALS_RELEASE_TAG" .journals-upload
+          else
+            gh release view "$JOURNALS_RELEASE_TAG" >/dev/null 2>&1 || \
+              gh release create "$JOURNALS_RELEASE_TAG" --title "Journal papers data" --latest=false \
+                --notes "Data behind 研报库 → 学术论文 → 顶刊新论文, updated weekly by overseas-research.yml. Titles, authors, dates, links and our own Chinese and English lines; abstracts are not kept."
+            gh release upload "$JOURNALS_RELEASE_TAG" .journals-upload/* --clobber
+          fi
       - name: Browser for the AEA program (AFA sessions from 2021 on)
         run: python -m playwright install --with-deps chromium || echo "::warning title=Playwright::browser install failed; AFA years from 2021 on will not be read"
       - name: pdftotext for the 中国金融学年会 program books
         run: sudo apt-get install -y poppler-utils || echo "::warning title=poppler::pdftotext install failed; 中国金融学年会 will not be read"
       - name: Restore collected conference papers
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python -m scripts.conferences.release restore
       - name: Collect conference papers
         # Finished meetings are read once and kept; the current and coming ones are read again.
@@ -138,24 +152,34 @@ jobs:
         run: python -m scripts.conferences.describe --limit 3000 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build the conference list and dashboard
         run: python -m scripts.conferences.site_data | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Keep the conference data in the conferences-data release
+      - name: Keep the conference data (the private dataset, or the conferences-data release)
         env:
           GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          gh release view "$CONFERENCES_RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$CONFERENCES_RELEASE_TAG" --title "Finance conference papers data" --latest=false \
-              --notes "Data behind 研报库 → 金融学会议, updated weekly by overseas-research.yml: AFA and EFA program papers, our Chinese lines and tags, and the AFA dashboard. Abstracts are not kept."
           python -m scripts.conferences.release stage .conferences-upload
-          gh release upload "$CONFERENCES_RELEASE_TAG" .conferences-upload/* --clobber
-      - name: Keep the data in the overseas-data release
+          if [ -n "$HF_DATA_REPO" ]; then
+            python -m scripts.data_packages push "$CONFERENCES_RELEASE_TAG" .conferences-upload
+          else
+            gh release view "$CONFERENCES_RELEASE_TAG" >/dev/null 2>&1 || \
+              gh release create "$CONFERENCES_RELEASE_TAG" --title "Finance conference papers data" --latest=false \
+                --notes "Data behind 研报库 → 金融学会议, updated weekly by overseas-research.yml: AFA and EFA program papers, our Chinese lines and tags, and the AFA dashboard. Abstracts are not kept."
+            gh release upload "$CONFERENCES_RELEASE_TAG" .conferences-upload/* --clobber
+          fi
+      - name: Keep the data (the private dataset, or the overseas-data release)
         env:
           GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
-          gh release view "$OVERSEAS_RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$OVERSEAS_RELEASE_TAG" --title "Overseas research index data" --latest=false \
-              --notes "Data behind 研报库 → 海外机构研究 → 最新研究, updated weekly by overseas-research.yml. Titles, dates, the sites' short descriptions and links only."
           python -m scripts.overseas.release stage .overseas-upload
-          gh release upload "$OVERSEAS_RELEASE_TAG" .overseas-upload/* --clobber
+          if [ -n "$HF_DATA_REPO" ]; then
+            python -m scripts.data_packages push "$OVERSEAS_RELEASE_TAG" .overseas-upload
+          else
+            gh release view "$OVERSEAS_RELEASE_TAG" >/dev/null 2>&1 || \
+              gh release create "$OVERSEAS_RELEASE_TAG" --title "Overseas research index data" --latest=false \
+                --notes "Data behind 研报库 → 海外机构研究 → 最新研究, updated weekly by overseas-research.yml. Titles, dates, the sites' short descriptions and links only."
+            gh release upload "$OVERSEAS_RELEASE_TAG" .overseas-upload/* --clobber
+          fi
 
   deploy-site:
     needs: collect

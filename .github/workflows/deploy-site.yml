@@ -53,6 +53,9 @@ concurrency:
 env:
   HF_DATASET_REPO: ${{ vars.HF_DATASET_REPO }}
   RADAR_RELEASE_TAG: radar-data
+  # The private Hugging Face dataset that keeps the data packages (scripts/data_packages.py).
+  # Unset: they are read from this repository's public releases, as before.
+  HF_DATA_REPO: ${{ vars.HF_DATA_REPO }}
   SITE_URL: https://quant.hfthnu.com
 
 jobs:
@@ -96,28 +99,43 @@ jobs:
         run: npm run arxiv:embeddings
       - name: Build public site data
         run: npm run arxiv:site-data
+      # The six restore steps below: from the public releases a failed download only warns and the
+      # pages come out empty, as before. With HF_DATA_REPO set a failure stops the build instead: an
+      # expired token would otherwise publish the site without those pages, every time.
       - name: Restore news page data
         # data/news/site.json from the news-data release (news-daily.yml). Without it the
         # news pages say there is nothing yet; the rest of the site is unaffected.
-        run: python3 -m scripts.news.release restore --site-only || echo "::warning title=News::news data not restored; news pages will be empty"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python3 -m scripts.news.release restore --site-only || { [ -z "$HF_DATA_REPO" ] || exit 1; echo "::warning title=News::news data not restored; news pages will be empty"; }
       - name: Restore overseas research data
         # data/overseas/site.json from the overseas-data release (overseas-research.yml). Without it
         # 研报库 → 海外机构研究 shows only the institution links.
-        run: python3 -m scripts.overseas.release restore --site-only || echo "::warning title=Overseas::overseas research data not restored; only the institution links will show"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python3 -m scripts.overseas.release restore --site-only || { [ -z "$HF_DATA_REPO" ] || exit 1; echo "::warning title=Overseas::overseas research data not restored; only the institution links will show"; }
       - name: Restore conference papers data
         # data/conferences/site.json and dashboard.json from the conferences-data release.
-        run: python3 -m scripts.conferences.release restore --site-only || echo "::warning title=Conferences::conference data not restored; the conferences page will be empty"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python3 -m scripts.conferences.release restore --site-only || { [ -z "$HF_DATA_REPO" ] || exit 1; echo "::warning title=Conferences::conference data not restored; the conferences page will be empty"; }
       - name: Restore journal papers data
         # data/journals/site.json from the journals-data release. Without it 研报库 → 学术论文 shows only the PDF library.
-        run: python3 -m scripts.journals.release restore --site-only || echo "::warning title=Journals::journal papers data not restored; only the paper library will show"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python3 -m scripts.journals.release restore --site-only || { [ -z "$HF_DATA_REPO" ] || exit 1; echo "::warning title=Journals::journal papers data not restored; only the paper library will show"; }
       - name: Restore scholar directory and CS conference data
         # data/research/*.json from the research-data release (checked against its manifest). Without it
         # 资料库 → 学者名录 and 会议论文 → 计算机会议 say the data is missing.
-        run: python3 -m scripts.research.release restore --site-only || echo "::warning title=Research::scholar and CS conference data not restored; those pages will say the data is missing"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python3 -m scripts.research.release restore --site-only || { [ -z "$HF_DATA_REPO" ] || exit 1; echo "::warning title=Research::scholar and CS conference data not restored; those pages will say the data is missing"; }
       - name: Restore radar full-text readings
         # data/arxiv_study/ from the arxiv-study-data release (scripts/arxiv_radar/study_release.py). Without it the
         # paper pages show the abstract's points instead of what was read from the full text.
-        run: python3 -m scripts.arxiv_radar.study_release restore || echo "::warning title=Radar study::full-text readings not restored; paper pages show the abstract's points"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python3 -m scripts.arxiv_radar.study_release restore || { [ -z "$HF_DATA_REPO" ] || exit 1; echo "::warning title=Radar study::full-text readings not restored; paper pages show the abstract's points"; }
       - name: Cache verified search assets
         uses: actions/cache@v4
         with:

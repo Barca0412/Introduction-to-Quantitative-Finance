@@ -4,7 +4,7 @@
 
 | 步骤 | 命令 | 产出 |
 |---|---|---|
-| 取回已有数据 | `python -m scripts.news.release restore` | 从 GitHub Release `news-data` 下载到 `data/news/` |
+| 取回已有数据 | `python -m scripts.news.release restore` | 从数据包 `news-data` 下载到 `data/news/`（放在哪见 `scripts/data_packages.md`） |
 | 每天采集 | `python -m scripts.news.collect [--days 8]` | `data/news/items.json`，运行记录 `data/news/collect_log.jsonl` |
 | 每天打分 | `python -m scripts.news.enrich`（要 `LLM_API_KEY`） | 每条加上相关度、类型、金融领域、中英文一句话概括、事件键 |
 | 页面数据 | `python -m scripts.news.site_data [--no-llm]` | `data/news/site.json`（网站读它），`data/news/merges.json`（每期合并了哪些重复的事），`data/news/picks.json`（每期的本周要闻），`data/news/ids.json`（每个事件单独页的编号） |
