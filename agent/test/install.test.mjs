@@ -135,3 +135,7 @@ test('the nginx files keep addresses and questions out of every log', () => {
   assert.match(read('proxy.conf'), /error_log \S+ crit;/)
   assert.match(read('locations.conf'), /location ~ \\\.md\$ \{ types \{ \} default_type "text\/markdown; charset=utf-8"; \}/)
 })
+
+test('the package carries the data files the program reads beside itself', () => {
+  assert.ok(sources(ENTRIES).includes('agent/disposable-domains.txt'))
+})

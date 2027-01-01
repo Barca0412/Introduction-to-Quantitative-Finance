@@ -3,7 +3,7 @@
 //   node agent/deploy/pack.mjs [OUT_DIR]      default: .site-build/
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,7 +20,14 @@ export function sources(entries) {
   const visit = file => {
     if (seen.has(file)) return
     seen.add(file)
-    for (const [, spec] of readFileSync(file, 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) visit(resolve(dirname(file), spec))
+    const text = readFileSync(file, 'utf8')
+    for (const [, spec] of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"](\.{1,2}\/[^'"]+)['"]/g)) visit(resolve(dirname(file), spec))
+    // A data file a module reads beside itself (new URL('./list.txt', import.meta.url)) travels too:
+    // on 2027-01-01 the list of throwaway mail domains was left out of the package.
+    for (const [, spec] of text.matchAll(/new URL\(\s*['"](\.{1,2}\/[^'"]+\.(?:txt|json|csv))['"]\s*,\s*import\.meta\.url\s*\)/g)) {
+      const data = resolve(dirname(file), spec)
+      if (existsSync(data)) seen.add(data)
+    }
   }
   entries.forEach(entry => visit(resolve(root, entry)))
   return [...seen].map(file => relative(root, file)).sort()
