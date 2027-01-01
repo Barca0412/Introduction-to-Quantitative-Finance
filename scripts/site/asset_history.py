@@ -80,7 +80,11 @@ def main(argv: list[str] | None = None) -> int:
     previous = read_previous(args.previous)
     history, keep = plan(current, previous, now, args.keep_hours)
     lines = [HEADER] + [f"{history[name]} {name}" for name in sorted(history)]
-    (args.site / "asset-history.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    listing = args.site / "asset-history.txt"
+    listing.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # deploy_server.sh runs under umask 077 (it handles a key), and rsync -a carries the mode over: without this
+    # nginx cannot read the list, the next release gets a 404 for it and keeps nothing (2027-01-01, first release).
+    listing.chmod(0o644)
     args.rules.write_text("".join(f"P /{name}\n" for name in keep), encoding="utf-8")
     note = "no usable history from the live site" if not previous else f"{len(previous)} files in the live history"
     print(f"asset history: {len(current)} files in this build, {len(keep)} older ones kept for up to {args.keep_hours} h ({note})")

@@ -48,6 +48,17 @@ class AssetHistoryTest(unittest.TestCase):
         self.assertIn(f"{NOW - HOUR} assets/app.OLD.js", lines)    # keeps its last-seen time
         self.assertNotIn("b.OLD", history)
 
+    def test_the_list_is_readable_by_the_web_server_under_a_strict_umask(self):
+        site = self.dir / "site"
+        (site / "assets").mkdir(parents=True)
+        (site / "assets" / "app.1.js").write_text("x")
+        old = os.umask(0o077)   # what deploy_server.sh sets
+        try:
+            self.assertEqual(ah.main([str(site), str(self.dir / "none.txt"), str(self.dir / "rules"), "--now", str(NOW)]), 0)
+        finally:
+            os.umask(old)
+        self.assertEqual((site / "asset-history.txt").stat().st_mode & 0o777, 0o644)
+
     def test_damaged_or_missing_history_keeps_nothing(self):
         for text in ("", "<html>not found</html>\n", "1 assets/x.js\n"):
             rules, history = self.run_main(text)
