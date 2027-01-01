@@ -16,8 +16,10 @@ the site shows is kept:
   conferences finance papers at the 14 computer-science conferences, with the AI judgement.
 
 A manifest carries the SHA-256 of each file; restore writes nothing unless every file matches it,
-so a half-uploaded release never reaches the site. Downloads use the public release URL, so the
-site build needs no token. Standard library only.
+so a half-uploaded release never reaches the site. With HF_DATA_REPO set the files are read from
+the private dataset with HF_TOKEN and uploaded with `python -m scripts.data_packages push
+research-data <DIR>` (scripts/data_packages.py); without it, from the public release URL.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -30,8 +32,7 @@ import shutil
 import sys
 from pathlib import Path
 
-import urllib.error
-import urllib.request
+from .. import data_packages
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data" / "research"
@@ -54,15 +55,8 @@ FINANCE_TOPICS = frozenset({
 
 
 def fetch(url: str):
-    """The body, or None for 404."""
-    try:
-        request = urllib.request.Request(url, headers={"User-Agent": "iqf-research"})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            return response.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
+    """The body, or None if no place has the file. scripts/data_packages.py says where it is read from."""
+    return data_packages.fetch(url, agent="iqf-research")
 
 
 def digest(body: bytes) -> str:

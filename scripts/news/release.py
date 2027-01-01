@@ -6,9 +6,11 @@
     python -m scripts.news.release report       # Markdown: sources that failed in the last run
     python -m scripts.news.release stage DIR    # copy the files under their release names, for upload
 
-The workflow uploads with `gh release upload news-data <files> --clobber`. Downloads use
-the public release URL, so the site build needs no token. A missing asset (the first run)
-is not an error.
+With HF_DATA_REPO set the files are kept in the private dataset instead (scripts/data_packages.py):
+restore reads them there with HF_TOKEN, and the workflow uploads with
+`python -m scripts.data_packages push news-data <DIR>`. Without it the workflow uploads with
+`gh release upload news-data <files> --clobber` and restore reads the public release URL. A
+missing file (the first run) is not an error.
 """
 
 from __future__ import annotations
@@ -18,13 +20,12 @@ import json
 import os
 import shutil
 import sys
-import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
 from . import store, weekly
+from .. import data_packages
 
 TAG = os.environ.get("NEWS_RELEASE_TAG", "news-data")
 REPOSITORY = os.environ.get("GITHUB_REPOSITORY", "Barca0412/Introduction-to-Quantitative-Finance")
@@ -47,14 +48,8 @@ def asset_url(name: str) -> str:
 
 
 def fetch(url: str) -> Optional[bytes]:
-    """The body, or None for 404. Standard library only: the site build installs no extras."""
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "iqf-news"}), timeout=60) as response:
-            return response.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
+    """The body, or None if no place has the file. scripts/data_packages.py says where it is read from."""
+    return data_packages.fetch(url, agent="iqf-news")
 
 
 def download(name: str, target: Path, get: Callable[[str], Optional[bytes]] = fetch) -> bool:

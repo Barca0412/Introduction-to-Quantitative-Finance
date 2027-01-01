@@ -3,9 +3,11 @@
     python -m scripts.conferences.release restore [--site-only]
     python -m scripts.conferences.release stage DIR    # copy the files under their release names, for upload
 
-The workflow uploads with `gh release upload conferences-data <files> --clobber`. Downloads use the
-public release URL, so the site build needs no token. A missing asset (the first run) is not an
-error. Standard library only: the site build installs no extras.
+With HF_DATA_REPO set the files are kept in the private dataset instead (scripts/data_packages.py):
+restore reads them there with HF_TOKEN, and the workflow uploads with
+`python -m scripts.data_packages push conferences-data <DIR>`. Without it the workflow uploads with
+`gh release upload conferences-data <files> --clobber` and restore reads the public release URL. A
+missing file (the first run) is not an error. Standard library only: the site build installs no extras.
 """
 
 from __future__ import annotations
@@ -16,21 +18,14 @@ import shutil
 import sys
 from pathlib import Path
 
-import urllib.error
-import urllib.request
+from .. import data_packages
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def fetch(url: str):
-    """The body, or None for 404."""
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "iqf-conferences"}), timeout=60) as response:
-            return response.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
+    """The body, or None if no place has the file. scripts/data_packages.py says where it is read from."""
+    return data_packages.fetch(url, agent="iqf-conferences")
 
 DATA_DIR = ROOT / "data" / "conferences"
 TAG = os.environ.get("CONFERENCES_RELEASE_TAG", "conferences-data")

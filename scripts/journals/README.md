@@ -4,7 +4,7 @@
 
 | 步骤 | 命令 | 产出 |
 |---|---|---|
-| 取回已有数据 | `python -m scripts.journals.release restore` | 从 GitHub Release `journals-data` 下载到 `data/journals/` |
+| 取回已有数据 | `python -m scripts.journals.release restore` | 从数据包 `journals-data` 下载到 `data/journals/`（放在哪见 `scripts/data_packages.md`） |
 | 收集 | `python -m scripts.journals.collect [--days 365] [--only jf,jryj]` | `data/journals/items.json`，运行记录 `collect_log.jsonl` |
 | 写中文 | `python -m scripts.journals.describe`（要 `LLM_API_KEY`） | 中文标题（海外）或英文标题（国内）、一两句中文概括、一句英文 |
 | 页面数据 | `python -m scripts.journals.site_data [--all]` | `data/journals/site.json`；`--all` 连没写中文的也列出，只用于本地预览 |

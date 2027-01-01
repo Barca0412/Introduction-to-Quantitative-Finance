@@ -49,6 +49,9 @@ concurrency:
 
 env:
   NEWS_RELEASE_TAG: news-data
+  # The private Hugging Face dataset that keeps the data packages (scripts/data_packages.py).
+  # Unset: the news data stays in the public news-data release, as before.
+  HF_DATA_REPO: ${{ vars.HF_DATA_REPO }}
   REBUILD_ONLY: ${{ github.event_name == 'push' || inputs.rebuild_only == true }}
 
 jobs:
@@ -65,6 +68,8 @@ jobs:
           python-version: '3.11'
       - name: Skip if today's news is already collected
         id: check
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.auto }}" = "true" ]; then
             pip install -q pyyaml
@@ -101,6 +106,8 @@ jobs:
           fi
 
       - name: Restore collected news
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python -m scripts.news.release restore
 
       - name: Collect
@@ -158,17 +165,22 @@ jobs:
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
         run: python -m scripts.news.benchmark --days 14 >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Keep the data in the news-data release
+      - name: Keep the data (the private dataset, or the news-data release)
         env:
           GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           # A rebuild is not a collection run: it must not mark today as done (the daily guard would skip it).
           [ "$REBUILD_ONLY" = "true" ] || python -m scripts.news.release mark-run
-          gh release view "$NEWS_RELEASE_TAG" >/dev/null 2>&1 || \
-            gh release create "$NEWS_RELEASE_TAG" --title "AI x finance news data" --latest=false \
-              --notes "Data behind the news pages (/news/), updated every day by news-daily.yml. Titles, dates, short summaries and links only."
           python -m scripts.news.release stage .news-upload
-          gh release upload "$NEWS_RELEASE_TAG" .news-upload/* --clobber
+          if [ -n "$HF_DATA_REPO" ]; then
+            python -m scripts.data_packages push "$NEWS_RELEASE_TAG" .news-upload
+          else
+            gh release view "$NEWS_RELEASE_TAG" >/dev/null 2>&1 || \
+              gh release create "$NEWS_RELEASE_TAG" --title "AI x finance news data" --latest=false \
+                --notes "Data behind the news pages (/news/), updated every day by news-daily.yml. Titles, dates, short summaries and links only."
+            gh release upload "$NEWS_RELEASE_TAG" .news-upload/* --clobber
+          fi
 
   deploy-site:
     needs: collect
