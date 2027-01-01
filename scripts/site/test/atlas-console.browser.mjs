@@ -13,6 +13,10 @@
 //   1. SVG 里的链接让 VitePress 的链接预取报 "Cannot read properties of undefined (reading 'replace')"（svgLinks.js）
 //   2. 全景图组件异步加载，「谁登录了」的请求先回来时，接管时属性和 HTML 对不上（auth.js 的 useLoginLocked）：
 //      没登录时图不带 inert、论文小方块仍带链接。脚本把全景图组件的代码拖慢 1.5 秒，稳定造出这种先后顺序。
+//   3. 同一原因的另一种样子（1-1 雷达论文页，正式站复现）：模板里 v-if 出登录框时，Vue 把节点挂错，整条工具栏
+//      被挪进登录框、压到页面最上面，登录表单不见了。小站加一页 /lock-probe/，组件照雷达论文页的结构写
+//      （LoginCover 从工具栏下沿盖起 + 工具栏 inert），同样拖慢 1.5 秒。修法是 hydrationGate.js：
+//      后加载的组件接管完，登录状态才放出来。
 // --repo 指向旧版本的导出目录（要有 node_modules），可以看到修之前会失败在哪。
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
@@ -38,6 +42,26 @@ function writeSite(dir) {
   writeFileSync(join(dir, 'atlas/index.md'), page('zh'))
   writeFileSync(join(dir, 'en/atlas/index.md'), page('en'))
   writeFileSync(join(dir, 'index.md'), '# atlas check\n')
+  mkdirSync(join(dir, 'lock-probe'), { recursive: true })
+  writeFileSync(join(dir, 'lock-probe/index.md'), '---\nlayout: page\nsidebar: false\ntitle: lock probe\n---\n\n<LockProbe />\n')
+  // 照雷达论文页（RadarPapers.vue）的结构：标题、v-if 的登录框从工具栏下沿盖起、工具栏和列表 inert
+  writeFileSync(join(dir, '.vitepress/theme/LockProbe.vue'), `<script setup>
+import { computed, ref } from 'vue'
+import { auth, signedIn } from ${JSON.stringify(join(THEME, 'auth.js'))}
+import LoginCover from ${JSON.stringify(join(THEME, 'components/auth/LoginCover.vue'))}
+const title = ref(null)
+const toolbar = ref(null)
+const locked = computed(() => auth.ready && !signedIn.value)
+</script>
+<template>
+  <div class="probe">
+    <h1 ref="title" class="probe-title">论文列表</h1>
+    <LoginCover v-if="locked" :below="toolbar" :keep="title" title="登录后查看论文列表" lead="检查用" />
+    <div ref="toolbar" class="probe-toolbar" :inert="locked || undefined"><input id="probe-q" placeholder="搜标题"><button type="button">本周</button></div>
+    <div class="probe-list" :inert="locked || undefined"><p v-for="i in 30" :key="i">第 {{ i }} 篇</p></div>
+  </div>
+</template>
+`)
   writeFileSync(join(dir, '.vitepress/config.mjs'), `export default {
   title: 'atlas check',
   vite: {
@@ -49,6 +73,7 @@ function writeSite(dir) {
 }
 `)
   const svgLinks = join(THEME, 'svgLinks.js')
+  const gate = join(THEME, 'hydrationGate.js')
   const theme = (p) => JSON.stringify(join(THEME, p))
   writeFileSync(join(dir, '.vitepress/theme/index.js'), `import { defineAsyncComponent, h } from 'vue'
 import DefaultTheme from 'vitepress/theme'
@@ -57,14 +82,17 @@ import ${theme('content.css')}
 import ${theme('style.css')}
 import LoginDialog from ${theme('components/auth/LoginDialog.vue')}
 ${existsSync(svgLinks) ? `import { patchSvgLinkPathname } from ${JSON.stringify(svgLinks)}` : 'const patchSvgLinkPathname = () => {}'}
-// 和正式站一样：全景图组件异步加载（navigationViews.js 的 view('/atlas/')）
-const AtlasPage = defineAsyncComponent(() => import(${theme('components/atlas/AtlasPage.vue')}))
+${existsSync(gate) ? `import { gateLoader } from ${JSON.stringify(gate)}` : 'const gateLoader = (load) => load'}
+// 和正式站一样：页面组件异步加载，经过 gateLoader（navigationViews.js 的 view()、index.js 的 asyncComponent）
+const AtlasPage = defineAsyncComponent(gateLoader(() => import(${theme('components/atlas/AtlasPage.vue')})))
+const LockProbe = defineAsyncComponent(gateLoader(() => import('./LockProbe.vue')))
 export default {
   extends: DefaultTheme,
   Layout: () => [h(DefaultTheme.Layout), h(LoginDialog)],
   enhanceApp({ app }) {
     if (typeof window !== 'undefined') patchSvgLinkPathname()
     app.component('AtlasPage', AtlasPage)
+    app.component('LockProbe', LockProbe)
   },
 }
 `)
@@ -94,7 +122,7 @@ function serve(dist) {
     if (url.pathname === '/account/api/settings') return json(200, { settings: { purposes: ['research'], role: 'student' } })
     if (url.pathname.startsWith('/account/api') || url.pathname.startsWith('/api/')) return json(404, {})
     // 「谁登录了」先回来：全景图组件的代码拖慢
-    if (cookie.includes('check_slow=1') && /\/AtlasPage\.[\w-]+\.js$/.test(url.pathname)) await sleep(1500)
+    if (cookie.includes('check_slow=1') && /\/(?:AtlasPage|LockProbe)\.[\w-]+\.js$/.test(url.pathname)) await sleep(1500)
     let file = join(dist, decodeURIComponent(url.pathname))
     if (url.pathname.endsWith('/')) file = join(file, 'index.html')
     else if (!extname(file) && existsSync(file + '.html')) file += '.html'
@@ -291,6 +319,45 @@ async function main() {
         clean('切换标签')
       })
     }
+    // 雷达论文页那种结构（1-1）：登录框是 v-if 出来的、从工具栏下沿盖起
+    const PROBE_LOCK = `(() => {
+      const cover = document.querySelector('.login-cover')
+      const bar = document.querySelector('.probe-toolbar')
+      return { cover: !!cover, card: !!cover?.querySelector('.lc-card'), coverInBody: cover?.parentElement === document.body,
+        coverKids: cover ? [...cover.children].map((k) => k.className.split(' ')[0]).join(',') : '',
+        barInProbe: !!bar?.closest('.probe'), barInert: !!bar?.hasAttribute('inert'), barTop: Math.round(bar?.getBoundingClientRect().top ?? -1),
+        titleTop: Math.round(document.querySelector('.probe-title')?.getBoundingClientRect().top ?? -1) }
+    })()`
+    const openProbe = async (who) => {
+      await setCookies(who)
+      await send('Page.navigate', { url: 'about:blank' })
+      log.length = 0
+      await send('Page.navigate', { url: origin + '/lock-probe/' })
+      await waitFor(`performance.getEntriesByType('resource').some((e) => /\\/LockProbe\\.[\\w-]+\\.js$/.test(e.name) && e.responseEnd > 0)`, '/lock-probe/ 的组件')
+      await sleep(1500)
+      return evaluate(PROBE_LOCK)
+    }
+    await scenario('/lock-probe/ 没登录，登录状态先到：登录框在正中，工具栏留在原处', async () => {
+      const p = await openProbe({ slow: true })
+      await shot('lock-probe-signed-out.png', `没登录，登录状态先到（组件拖慢 1.5 秒）\n登录框里有表单：${p.card ? '有' : '没有'}　工具栏还在原处：${p.barInProbe ? '是' : '否'}`)
+      clean('/lock-probe/')
+      if (!p.cover) fail('没有登录框')
+      if (!p.card) fail(`登录框里没有登录表单，装的是：${p.coverKids}`)
+      if (!p.barInProbe) fail('工具栏被挪出了页面原来的位置')
+      if (p.barTop <= p.titleTop) fail(`工具栏跑到了标题上面（工具栏 ${p.barTop}，标题 ${p.titleTop}）`)
+      if (!p.barInert) fail('工具栏没有 inert')
+    })
+    await scenario('/lock-probe/ 已登录，登录状态先到：没有登录框，工具栏能用', async () => {
+      const p = await openProbe({ user: true, slow: true })
+      clean('/lock-probe/')
+      if (p.cover) fail('已登录还有登录框')
+      if (p.barInert) fail('已登录工具栏却是 inert')
+    })
+    await scenario('/lock-probe/ 没登录，正常加载：登录框在正中', async () => {
+      const p = await openProbe({})
+      clean('/lock-probe/')
+      if (!p.card || !p.barInProbe || !p.barInert) fail(JSON.stringify(p))
+    })
     await scenario('已登录，登录状态先到：图可以点，论文小方块带链接', async () => {
       const p = await open('/atlas/', { user: true, slow: true })
       await shot('atlas-signed-in.png', `已登录，登录状态先到\n图上 inert：${p.inert ? '有' : '没有'}　带链接的小方块：${p.linked}/${p.links}`)

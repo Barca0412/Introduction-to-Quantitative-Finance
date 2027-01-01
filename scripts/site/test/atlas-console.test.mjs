@@ -46,3 +46,78 @@ test('全景图组件挂载后才按登录状态锁，接管时和服务器写�
     assert.doesNotMatch(source, /auth\.ready/, name)
   }
 })
+
+// 登录状态等后加载的组件接管完再放出来（hydrationGate.js，1-1）。雷达论文页在正式站复现过：登录状态比组件脚本
+// 先到时，整条工具栏被挪进登录框、压到导航栏上面。每个测试用新的模块副本，互不影响。
+const freshGate = () => import(`../../../docs/.vitepress/theme/hydrationGate.js?t=${Math.random()}`)
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+
+test('后加载的组件还没接管完，登录状态先不放出来', async () => {
+  globalThis.window ??= {}
+  const { gateLoader, afterHydration } = await freshGate()
+  let finish
+  const load = gateLoader(() => new Promise((r) => { finish = r }))
+  const loading = load()
+  let released = false
+  afterHydration().then(() => { released = true })
+  await tick(20)
+  assert.equal(released, false, '组件脚本还没到')
+  finish('component')
+  assert.equal(await loading, 'component', '加载结果原样交给 Vue')
+  await tick(5)
+  assert.equal(released, true, '脚本到了、接管完（下一个宏任务）就放出来')
+})
+
+test('没有后加载的组件时立即放出；放出以后站内跳转的加载不再拦', async () => {
+  globalThis.window ??= {}
+  const { gateLoader, afterHydration } = await freshGate()
+  let released = false
+  afterHydration().then(() => { released = true })
+  await tick()
+  assert.equal(released, true)
+  let finish
+  gateLoader(() => new Promise((r) => { finish = r }))()
+  let again = false
+  afterHydration().then(() => { again = true })
+  await tick()
+  assert.equal(again, true, '第一次放出以后不再等')
+  finish()
+})
+
+test('脚本加载失败也会放出；迟迟不到时最多等 limit 毫秒', async () => {
+  globalThis.window ??= {}
+  const { gateLoader, afterHydration } = await freshGate()
+  const broken = gateLoader(() => Promise.reject(new Error('chunk failed')))
+  await assert.rejects(broken(), /chunk failed/)
+  await tick(5)
+  let released = false
+  afterHydration().then(() => { released = true })
+  await tick()
+  assert.equal(released, true, '失败的加载不会让登录状态一直不放')
+
+  const gate2 = await freshGate()
+  gate2.gateLoader(() => new Promise(() => {}))()
+  let late = false
+  gate2.afterHydration(30).then(() => { late = true })
+  await tick(10)
+  assert.equal(late, false)
+  await tick(40)
+  assert.equal(late, true, '超过 limit 照旧放出，页面不会一直不锁')
+})
+
+test('所有后加载的组件都经过 gateLoader，账号状态放出前先等它们', () => {
+  const index = read('docs/.vitepress/theme/index.js')
+  assert.match(index, /const asyncComponent = load => defineAsyncComponent\(gateLoader\(load\)\)/)
+  for (const name of ['PdfReader', 'CodeViewer', 'ConferenceSession']) assert.match(index, new RegExp(`const ${name} = defineAsyncComponent\\(gateLoader\\(`), name)
+  assert.match(read('docs/.vitepress/theme/navigationViews.js'), /loader: gateLoader\(loaders\[path\]\)/)
+  const catalog = read('docs/.vitepress/theme/components/library/ReportCatalog.vue')
+  assert.equal((catalog.match(/defineAsyncComponent\(gateLoader\(/g) || []).length, 3)
+  // 主题里不许再有不经过 gateLoader 的 defineAsyncComponent
+  for (const file of ['index.js', 'navigationViews.js', 'components/library/ReportCatalog.vue']) {
+    const uses = read(`docs/.vitepress/theme/${file}`).match(/defineAsyncComponent\((?!gateLoader|\{)/g) || []
+    assert.equal(uses.length, 0, file)
+  }
+  const auth = read('docs/.vitepress/theme/auth.js')
+  assert.match(auth, /if \(!auth\.ready\) await afterHydration\(\)\n  auth\.user = user/)
+  assert.match(auth, /return \(loading = afterHydration\(\)\.then\(/)
+})

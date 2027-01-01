@@ -13,6 +13,7 @@
 import { currentFeeds } from './components/auth/preferences.mjs'
 import { track, trackOnce, identify } from './analytics.js'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { afterHydration } from './hydrationGate.js'
 
 const local = import.meta.env.DEV && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const flag = import.meta.env.VITE_ACCOUNT
@@ -140,23 +141,30 @@ async function fullUser(account) {
 
 let loading = null
 async function refresh() {
+  let user = null, unavailable = false
   try {
     const answer = await api('/me')
     if (answer.status !== 200) throw new Error('HTTP ' + answer.status)
-    auth.user = answer.user ? await fullUser(answer.user) : null
-    auth.unavailable = false
+    user = answer.user ? await fullUser(answer.user) : null
   } catch {
     // The account service is out of reach: read as without accounts rather than lock the page.
-    auth.user = null
-    auth.unavailable = true
+    user = null
+    unavailable = true
   }
+  // 第一次放出登录状态前，等后加载的组件接管完（hydrationGate.js，1-1）
+  if (!auth.ready) await afterHydration()
+  auth.user = user
+  auth.unavailable = unavailable
   auth.ready = true
 }
 export function loadAuth() {
   if (typeof window === 'undefined' || auth.ready || loading) return loading
   if (accountMode === 'live') return (loading = refresh())
-  auth.user = previewRead('current') || null
-  auth.ready = true
+  // 演示模式同样等后加载的组件接管完再放出（hydrationGate.js）
+  return (loading = afterHydration().then(() => {
+    auth.user = previewRead('current') || null
+    auth.ready = true
+  }))
 }
 
 // ---- the three steps of the login form (live mode); demo mode answers in LoginForm itself ----

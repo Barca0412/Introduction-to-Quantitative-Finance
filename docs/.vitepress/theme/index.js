@@ -37,14 +37,16 @@ import { splitLocale } from '../locales.mjs'
 import { useI18n } from './i18n/index.js'
 import { firstVisitLanguage } from './i18n/firstVisit.js'
 import { patchSvgLinkPathname } from './svgLinks.js'
+import { gateLoader } from './hydrationGate.js'
 const TutorialIndex = view('/tutorials/')
 const HomePage = view('/')
 const loadPdfReader = () => import('./components/library/PdfReader.vue')
-const PdfReader = defineAsyncComponent(loadPdfReader)
-const CodeViewer = defineAsyncComponent(() => import('./components/library/CodeViewer.vue'))
-const ConferenceSession = defineAsyncComponent(() => import('./components/library/ConferenceSession.vue'))
+const PdfReader = defineAsyncComponent(gateLoader(loadPdfReader))
+const CodeViewer = defineAsyncComponent(gateLoader(() => import('./components/library/CodeViewer.vue')))
+const ConferenceSession = defineAsyncComponent(gateLoader(() => import('./components/library/ConferenceSession.vue')))
 const SiteArticle = view('/contact')
-const asyncComponent = name => defineAsyncComponent(name)
+// 后加载的组件都经过 gateLoader：登录状态等它们接管完再放出来（hydrationGate.js，1-1）
+const asyncComponent = load => defineAsyncComponent(gateLoader(load))
 const RadarOverview = view('/arxiv/')
 const RadarPapers = asyncComponent(() => import('./components/radar/RadarPapers.vue'))
 const RadarTrends = asyncComponent(() => import('./components/radar/RadarTrends.vue'))

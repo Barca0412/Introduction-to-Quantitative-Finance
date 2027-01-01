@@ -1,6 +1,7 @@
 import { defineAsyncComponent, h, shallowRef } from 'vue'
 import { useI18n } from './i18n/index.js'
 import { sharedLoader } from './navigation.mjs'
+import { gateLoader } from './hydrationGate.js'
 
 // The component and the selected collection load in parallel, on both the
 // server and the client. No client-only data fetch or loss of static HTML.
@@ -59,7 +60,7 @@ function FailedView() {
 }
 
 export const view = path => defineAsyncComponent({
-  loader: loaders[path], delay: 120, loadingComponent: LoadingView, errorComponent: FailedView,
+  loader: gateLoader(loaders[path]), delay: 120, loadingComponent: LoadingView, errorComponent: FailedView,
 })
 
 const catalogs = {
