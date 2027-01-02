@@ -72,9 +72,9 @@ test('the heavy tools are one list; a whole conference year or program is heavy 
 })
 
 test('the numbers come from the environment, with defaults; without FPR_MEMORY_GATE_MB there is no memory gate', () => {
-  assert.deepEqual(gateConfig({}), { running: 4, queued: 20, waitMs: 10_000, memoryLimit: 0 })
+  assert.deepEqual(gateConfig({}), { running: 16, queued: 100, waitMs: 10_000, memoryLimit: 0 })
   assert.deepEqual(gateConfig({ FPR_HEAVY_RUNNING: '2', FPR_HEAVY_QUEUE: '0', FPR_HEAVY_WAIT_MS: '500', FPR_MEMORY_GATE_MB: '420' }), { running: 2, queued: 0, waitMs: 500, memoryLimit: 420 * 1024 * 1024 })
-  assert.deepEqual(gateConfig({ FPR_HEAVY_RUNNING: '0', FPR_HEAVY_QUEUE: 'many', FPR_MEMORY_GATE_MB: '' }), { running: 4, queued: 20, waitMs: 10_000, memoryLimit: 0 }, 'a value that makes no sense is the default')
+  assert.deepEqual(gateConfig({ FPR_HEAVY_RUNNING: '0', FPR_HEAVY_QUEUE: 'many', FPR_MEMORY_GATE_MB: '' }), { running: 16, queued: 100, waitMs: 10_000, memoryLimit: 0 }, 'a value that makes no sense is the default')
   assert.equal(typeof collector(), 'function', 'a collection can be asked for without a start-up flag')
 })
 

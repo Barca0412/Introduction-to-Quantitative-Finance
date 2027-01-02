@@ -1,7 +1,10 @@
 // Two gates in front of the heavy tools of the hosted endpoint (http.mjs).
 //
 // The service answers on one thread. Letting a few heavy calls in at a time does not make
-// them faster; what the gates do is
+// them faster; what the gates do is (the numbers were measured on 2027-01-02: with 4 at a time
+// a third fewer heavy calls were answered than with no gate, because a heavy call waits for
+// files in between and the thread stood idle; with 16 it was 95%, and memory no higher.
+// A line of 100 is 3 to 4 seconds of waiting at most on the test machine.)
 //   - tell a caller who cannot be served soon "try again shortly" at once, instead of
 //     letting the call wait until something in front of the service gives up, and
 //   - bound how many heavy calls hold memory together, and stop taking new ones while
@@ -52,8 +55,8 @@ const whole = (value, fallback, min) => { const n = Number(value); return value 
 /** Settings from the environment. FPR_MEMORY_GATE_MB unset or 0: no memory gate. */
 export function gateConfig(env = process.env) {
   return {
-    running: whole(env.FPR_HEAVY_RUNNING, 4, 1),
-    queued: whole(env.FPR_HEAVY_QUEUE, 20, 0),
+    running: whole(env.FPR_HEAVY_RUNNING, 16, 1),
+    queued: whole(env.FPR_HEAVY_QUEUE, 100, 0),
     waitMs: whole(env.FPR_HEAVY_WAIT_MS, 10_000, 0),
     memoryLimit: whole(env.FPR_MEMORY_GATE_MB, 0, 0) * MB,
   }
@@ -65,7 +68,7 @@ export function gateConfig(env = process.env) {
  * gate first asks for a collection (`gc`, at most once in `gcEveryMs`): what it then reads is
  * what is really held, so the gate opens again as soon as the memory is given back.
  */
-export function createGates({ running: max = 4, queued: maxQueued = 20, waitMs = 10_000, memoryLimit = 0, memory = memoryUsed, gc = null, gcEveryMs = 2000, now = () => Date.now() } = {}) {
+export function createGates({ running: max = 16, queued: maxQueued = 100, waitMs = 10_000, memoryLimit = 0, memory = memoryUsed, gc = null, gcEveryMs = 2000, now = () => Date.now() } = {}) {
   let running = 0, stopped = false, peak = 0, lastGc = -Infinity
   const line = []
   const refused = { queue: 0, wait: 0, memory: 0, stopping: 0 }
