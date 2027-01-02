@@ -158,28 +158,10 @@ sources:
     lang: en
     type: rss
     gate: ai
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.boj.or.jp/en/rss/whatsnew.xml'}
 
-  - id: frbsf
-    name: 旧金山联储
-    name_en: Federal Reserve Bank of San Francisco
-    group: regulator
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.frbsf.org/feed/'}
 
-  - id: eba
-    name: 欧洲银行管理局
-    name_en: European Banking Authority
-    group: regulator
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.eba.europa.eu/rss.xml'}
   # 2026-12-28 第二批扩充：国内监管和交易所（试跑）。人民银行 robots.txt 只允许百度，不收。
   # 四家一个月合计二十几条，标题很少直接写 AI（比如查处一家 AI 芯片公司），所以不做关键词预筛，全交给大模型判断。
   # 证监会的栏目列表页从境外打开是几年前的旧缓存，改读首页「证监会要闻」（只有月日）。
@@ -190,7 +172,7 @@ sources:
     lang: zh
     type: html
     gate: none
-    trial: 2026-12-28
+    added: 2027-01-02
     config:
       url: https://www.csrc.gov.cn/
       link_pattern: '<a href="(?P<url>/csrc/c10002[89]/c\d+/content\.shtml)"[^>]*>(?P<title>[^<]{6,200})</a>\s*<span class="time">\s*(?P<m>\d{2})-(?P<d>\d{2})'
@@ -203,7 +185,7 @@ sources:
     lang: zh
     type: json
     gate: none
-    trial: 2026-12-28
+    added: 2027-01-02
     config:
       url: https://www.nfra.gov.cn/cbircweb/DocInfo/SelectDocByItemIdAndChild?itemId=915&pageSize=18&pageIndex=1
       parser: nfra
@@ -215,23 +197,12 @@ sources:
     lang: zh
     type: html
     gate: none
-    trial: 2026-12-28
+    added: 2027-01-02
     config:
       url: https://www.sse.com.cn/aboutus/mediacenter/hotandd/
       link_pattern: '<span>\s*\d{4}-\d{2}-\d{2}\s*</span>\s*<a href="(?P<url>/aboutus/mediacenter/hotandd/c/c_(?P<y>\d{4})(?P<m>\d{2})(?P<d>\d{2})_\d+\.shtml)" title="(?P<title>[^"]+)"'
 
   # 列表的链接和标题写在页面脚本的变量里（curHref、curTitle）。
-  - id: szse
-    name: 深圳证券交易所
-    name_en: Shenzhen Stock Exchange
-    group: regulator
-    lang: zh
-    type: html
-    gate: none
-    trial: 2026-12-28
-    config:
-      url: https://www.szse.cn/aboutus/trends/news/index.html
-      link_pattern: "curHref = '(?P<url>\\./t(?P<y>\\d{4})(?P<m>\\d{2})(?P<d>\\d{2})_\\d+\\.html)';[^']*'(?P<title>[^']+)'"
   # ---------------- 1. 金融机构 ----------------
   - id: jpmorgan
     name: 摩根大通
@@ -272,15 +243,6 @@ sources:
 
 
   # 公司自己发的新闻稿（发稿平台），算机构原文。「银行」栏目和这个 20 条里重 19 条，只收这一个
-  - id: prn-financial
-    name: PR Newswire（金融服务新闻稿）
-    name_en: PR Newswire (financial services)
-    group: institution
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.prnewswire.com/rss/financial-services-latest-news/financial-services-latest-news-list.rss'}
   # ---------------- 1.5 量化机构与量化媒体 ----------------
   - id: jane-street
     name: Jane Street
@@ -338,7 +300,7 @@ sources:
     type: rss
     gate: ai
     paywall: true
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.waterstechnology.com/feeds/rss'}
 
   - id: markets-media
@@ -348,7 +310,7 @@ sources:
     lang: en
     type: rss
     gate: ai
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.marketsmedia.com/feed/'}
   # ---------------- 2. AI 公司和云厂商 ----------------
   - id: openai
@@ -514,7 +476,7 @@ sources:
     lang: zh
     type: rss
     gate: both
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://a.jiemian.com/index.php?m=article&a=rss'}
   # ---------------- 5. 海外媒体 ----------------
   - id: fintech-times
@@ -648,25 +610,7 @@ sources:
     gate: finance
     config: {url: https://www.theinformation.com/feed}
 
-  - id: banking-dive
-    name: Banking Dive
-    name_en: Banking Dive
-    group: news_global
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.bankingdive.com/feeds/news/'}
 
-  - id: payments-dive
-    name: Payments Dive
-    name_en: Payments Dive
-    group: news_global
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.paymentsdive.com/feeds/news/'}
 
   - id: scmp-business
     name: 南华早报（商业）
@@ -675,7 +619,7 @@ sources:
     lang: en
     type: rss
     gate: ai
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.scmp.com/rss/92/feed'}
 
   - id: scmp-tech
@@ -685,5 +629,5 @@ sources:
     lang: en
     type: rss
     gate: finance
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.scmp.com/rss/36/feed'}
