@@ -208,6 +208,24 @@ test('one caller cannot flood the service, and a foreign host name is refused', 
   assert.equal((await strict.json('/healthz')).status, 200, 'the installer asks by address')
 })
 
+test('several messages in one MCP request count as that many, and more than ten are refused', async t => {
+  const { json } = await start(t, { perMinute: 12 })
+  const post = (n, ip) => json('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-real-ip': ip },
+    body: JSON.stringify(Array.from({ length: n }, (_, i) => ({ jsonrpc: '2.0', id: i + 1, method: 'ping' }))) })
+  const ten = await post(10, '198.51.100.30')
+  assert.equal(ten.status, 200)
+  assert.equal(ten.body.length, 10, 'ten messages are all answered')
+  const again = await post(10, '198.51.100.30')
+  assert.equal(again.status, 429, 'the second ten would make twenty of twelve a minute')
+  assert.ok(Number(again.headers.get('retry-after')) > 0)
+  const eleven = await post(11, '198.51.100.31')
+  assert.equal(eleven.status, 400)
+  assert.match(eleven.body.error.message, /at most 10 messages/)
+  const single = await json('/mcp', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'x-real-ip': '198.51.100.31' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) })
+  assert.equal(single.status, 200, 'the refused request did not use up the caller\'s allowance, and one message at a time works as before')
+})
+
 test('a broken data directory is reported as the service\'s problem and the cause stays in the server log', async t => {
   const { get } = fixture()
   const broken = Object.assign(async () => { throw new Error('Snapshot integrity check failed /var/secret/path') }, { extra: get.extra, names: get.names })
