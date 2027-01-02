@@ -67,6 +67,8 @@ jobs:
     outputs:
       source_ref: ${{ steps.source.outputs.ref }}
       artifact_name: ${{ steps.source.outputs.artifact }}
+      # 'true' when a later run will publish a newer main: nothing was built, and the deploy jobs are skipped.
+      stale: ${{ steps.fresh.outputs.stale || steps.fresh_end.outputs.stale }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -163,12 +165,24 @@ jobs:
           echo "::warning title=Page dates::no previous page-dates.json; generated pages get this build's time as lastmod"
       # The build is five steps, so a deployment shows which part it is in and how long each took
       # (scripts/site/build_dual.mjs; they share .site-build/build-state.json).
+      # A merge made while this run waited or built leaves it nothing to publish (the deploy jobs refuse an
+      # outdated build). When a later run already waits for the newer commit, stop here and show as skipped
+      # instead of building for a quarter of an hour and failing; when none is in sight, go on as before,
+      # so a change nobody will publish stays visible as a failure (scripts/site/check_superseded.py).
+      - name: Stop early when a later run will publish a newer main
+        id: fresh
+        if: (inputs.ref || github.ref_name) == 'main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/site/check_superseded.py
       - name: "Site 1/5: prepare the data snapshot and the search model"
+        if: steps.fresh.outputs.stale != 'true'
         env:
           # Read-only token for the GitHub Star count (anonymous calls get rate-limited on shared runners).
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run docs:build:dual -- prepare
       - name: "Site 2/5: build every page"
+        if: steps.fresh.outputs.stale != 'true'
         env:
           PAGE_DATES_PREVIOUS: .site-build/previous-page-dates.json
           GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
@@ -193,15 +207,25 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
         run: npm run docs:build:dual -- build
       - name: "Site 3/5: check the built files"
+        if: steps.fresh.outputs.stale != 'true'
         run: npm run docs:build:dual -- check
       - name: "Site 4/5: check every internal link"
+        if: steps.fresh.outputs.stale != 'true'
         run: npm run docs:build:dual -- links
       - name: "Site 5/5: make the GitHub Pages redirects"
+        if: steps.fresh.outputs.stale != 'true'
         run: npm run docs:build:dual -- redirects
+      - name: Asked once more now that the build is done
+        id: fresh_end
+        if: (inputs.ref || github.ref_name) == 'main' && steps.fresh.outputs.stale != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/site/check_superseded.py
       # The artifact holds the whole built site, and on a public repository anyone signed in to GitHub
       # can download it. One day is enough for the two deploy jobs and a re-run of either; to go back
       # further, revert on main and let this workflow publish that (scripts/site/DEPLOYMENT.md).
       - name: Keep both builds for the two deploy jobs
+        if: steps.fresh.outputs.stale != 'true' && steps.fresh_end.outputs.stale != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.source.outputs.artifact }}
@@ -213,6 +237,7 @@ jobs:
 
   deploy-pages:
     needs: build
+    if: needs.build.outputs.stale != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -259,6 +284,7 @@ jobs:
 
   deploy-server:
     needs: build
+    if: needs.build.outputs.stale != 'true'
     runs-on: ubuntu-latest
     # The library files under /files/ (PDFs and reproduction code, about 2.3 GB) come one of two ways,
     # chosen by the repository variable LIBRARY_FILES_FROM:
@@ -334,6 +360,12 @@ jobs:
           TENCENT_CDN_SECRET_ID: ${{ secrets.TENCENT_CDN_SECRET_ID }}
           TENCENT_CDN_SECRET_KEY: ${{ secrets.TENCENT_CDN_SECRET_KEY }}
         run: bash scripts/site/deploy_server.sh .site-build/server $([ "$LIBRARY_FILES_FROM" = github ] && echo .site-files)
+      # From outside, without signing in: the page, the build just published, the sign-in state, the Agent,
+      # the guarded data and files (scripts/site/check_live.py). The site is already published at this point;
+      # a failure here says it does not answer as it must and needs a look now.
+      - name: Check the live site from outside
+        if: (inputs.ref || github.ref_name) == 'main'
+        run: python3 scripts/site/check_live.py --commit ${{ needs.build.outputs.source_ref }}
       - name: Load the likely entry pages into the CDN
         # Does nothing while CDN_DOMAIN is not set; a failure here never fails the deployment.
         continue-on-error: true
