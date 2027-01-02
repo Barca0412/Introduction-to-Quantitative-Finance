@@ -56,6 +56,16 @@ export function quotaConfig(env = process.env) {
 /** The day in Beijing (the readers' day), as 2026-12-31. */
 export const dayOf = ms => new Date(ms + 8 * 3600_000).toISOString().slice(0, 10)
 
+/** The path as nginx resolves it: empty and "." segments dropped, ".." steps back; null when it steps above the root. */
+function tidy(path) {
+  const out = []
+  for (const part of path.split('/')) {
+    if (part === '' || part === '.') continue
+    if (part === '..') { if (!out.length) return null; out.pop() } else out.push(part)
+  }
+  return '/' + out.join('/') + (/\/\.{0,2}$/.test(path) && out.length ? '/' : '')
+}
+
 /**
  * What nginx asked for, from X-Original-URI ($request_uri: the path as sent, then the query):
  * { piece, download, pay }. `piece` is null for a file that is not counted.
@@ -68,8 +78,11 @@ export function parseRequest(uri) {
   const query = new URLSearchParams(at < 0 ? '' : text.slice(at + 1))
   const download = query.get('download') === '1'
   const pay = query.get('pay') === '1'
-  const parts = path.split('/')
-  if (parts.includes('..') || parts.includes('.')) return { piece: null, download, pay }
+  // nginx looks the file up under the tidied path (// as /, ./ dropped, x/../ resolved) while
+  // $request_uri keeps what the reader typed: tidy it the same way, or /files//… is the same
+  // file to nginx and no piece here (not counted, not charged).
+  path = tidy(path)
+  if (path === null) return { piece: null, download, pay }
   let piece = null
   if (path.startsWith(REPORTS) && /\.pdf$/i.test(path)) piece = path
   else if (path.startsWith(CODE) && CODE_FILE.test(path)) {

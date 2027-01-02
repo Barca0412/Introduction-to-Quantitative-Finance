@@ -6,7 +6,7 @@
 # Google AI、Jane Street、G-Research、Alpha Architect、Quantpedia、Hedgeweek。每天的对照检查见 benchmark.py。
 #
 # 想要但没收的：SEC（要求自动程序在 User-Agent 里写联系方式，等定了公开邮箱再加）；
-# 英国 FCA、IMF、IOSCO、CFPB、Finextra（RSS 返回 403）；人民银行（robots.txt 只允许百度；证监会、
+# 英国 FCA、IMF、Finextra（RSS 返回 403；IOSCO、CFPB 2027-01-02 找到正规渠道，在试跑）；人民银行（robots.txt 只允许百度；证监会、
 # 金融监管总局、沪深交易所 2026-12-28 写了网页解析，在试跑）；WSJ（RSS 停在 2025 年 1 月）、
 # Meta AI、挪威主权基金 NBIM、Citadel、AQR、Two Sigma（没有能用的订阅地址）；Man Group、Bridgewater
 # （只有网页列表，没有发布日期，会把旧文章当新的）。
@@ -150,6 +150,55 @@ sources:
     config: {url: https://www.esma.europa.eu/rss.xml}
 
 
+  # 2027-01-02 第三批扩充（试跑）：补国际组织、欧盟保险监管、北美央行和美国金融监管规则。
+  # 英国 FCA、IMF、澳洲央行、FINRA 用正常浏览器标识也返回 403，纽约联储返回人机验证页，按规矩不收；
+  # 新加坡金管局的新闻页靠脚本加载、站点地图没有日期，要先做「第一次见到才算新」的抓法。
+  - id: iosco
+    name: 国际证监会组织（IOSCO）
+    name_en: IOSCO
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2027-01-02
+    # robots.txt：Content-Signal search=yes, ai-train=no, use=reference；我们只取标题和链接做索引，不用来训练。
+    config: {url: 'https://www.iosco.org/rss/rss.xml'}
+
+  - id: eiopa
+    name: 欧洲保险和职业养老金管理局（EIOPA）
+    name_en: EIOPA
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2027-01-02
+    config: {url: 'https://www.eiopa.europa.eu/node/4816/rss_en'}
+
+  - id: bank-of-canada
+    name: 加拿大央行
+    name_en: Bank of Canada
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2027-01-02
+    config: {url: 'https://www.bankofcanada.ca/content_type/press-releases/feed/'}
+
+  # 美国联邦公报的开放接口（免费、不用密钥）：SEC、FDIC、CFPB、货币监理署、美联储、CFTC、NCUA、财政部
+  # 正文提到 "artificial intelligence" 的正式规则和征求意见稿，一年约 75 份；不收交易所规则备案这类通知。
+  # FDIC、CFPB 官网返回 403，走这里能拿到它们的规则原文。标题很少写 AI，不做关键词预筛。
+  - id: federal-register
+    name: 美国联邦公报（金融监管规则）
+    name_en: Federal Register (US financial regulators)
+    group: regulator
+    lang: en
+    type: json
+    gate: none
+    trial: 2027-01-02
+    config:
+      url: 'https://www.federalregister.gov/api/v1/documents.json?per_page=20&order=newest&fields%5B%5D=title&fields%5B%5D=html_url&fields%5B%5D=publication_date&fields%5B%5D=abstract&fields%5B%5D=type&fields%5B%5D=agencies&conditions%5Bterm%5D=%22artificial+intelligence%22&conditions%5Btype%5D%5B%5D=RULE&conditions%5Btype%5D%5B%5D=PRORULE&conditions%5Bagencies%5D%5B%5D=securities-and-exchange-commission&conditions%5Bagencies%5D%5B%5D=federal-deposit-insurance-corporation&conditions%5Bagencies%5D%5B%5D=consumer-financial-protection-bureau&conditions%5Bagencies%5D%5B%5D=comptroller-of-the-currency&conditions%5Bagencies%5D%5B%5D=federal-reserve-system&conditions%5Bagencies%5D%5B%5D=commodity-futures-trading-commission&conditions%5Bagencies%5D%5B%5D=national-credit-union-administration&conditions%5Bagencies%5D%5B%5D=treasury-department'
+      parser: federalregister
+
   # 2026-12-28 第一批扩充（试跑，见开头「试跑」）
   - id: boj
     name: 日本央行
@@ -158,28 +207,10 @@ sources:
     lang: en
     type: rss
     gate: ai
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.boj.or.jp/en/rss/whatsnew.xml'}
 
-  - id: frbsf
-    name: 旧金山联储
-    name_en: Federal Reserve Bank of San Francisco
-    group: regulator
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.frbsf.org/feed/'}
 
-  - id: eba
-    name: 欧洲银行管理局
-    name_en: European Banking Authority
-    group: regulator
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.eba.europa.eu/rss.xml'}
   # 2026-12-28 第二批扩充：国内监管和交易所（试跑）。人民银行 robots.txt 只允许百度，不收。
   # 四家一个月合计二十几条，标题很少直接写 AI（比如查处一家 AI 芯片公司），所以不做关键词预筛，全交给大模型判断。
   # 证监会的栏目列表页从境外打开是几年前的旧缓存，改读首页「证监会要闻」（只有月日）。
@@ -190,7 +221,7 @@ sources:
     lang: zh
     type: html
     gate: none
-    trial: 2026-12-28
+    added: 2027-01-02
     config:
       url: https://www.csrc.gov.cn/
       link_pattern: '<a href="(?P<url>/csrc/c10002[89]/c\d+/content\.shtml)"[^>]*>(?P<title>[^<]{6,200})</a>\s*<span class="time">\s*(?P<m>\d{2})-(?P<d>\d{2})'
@@ -203,7 +234,7 @@ sources:
     lang: zh
     type: json
     gate: none
-    trial: 2026-12-28
+    added: 2027-01-02
     config:
       url: https://www.nfra.gov.cn/cbircweb/DocInfo/SelectDocByItemIdAndChild?itemId=915&pageSize=18&pageIndex=1
       parser: nfra
@@ -215,23 +246,12 @@ sources:
     lang: zh
     type: html
     gate: none
-    trial: 2026-12-28
+    added: 2027-01-02
     config:
       url: https://www.sse.com.cn/aboutus/mediacenter/hotandd/
       link_pattern: '<span>\s*\d{4}-\d{2}-\d{2}\s*</span>\s*<a href="(?P<url>/aboutus/mediacenter/hotandd/c/c_(?P<y>\d{4})(?P<m>\d{2})(?P<d>\d{2})_\d+\.shtml)" title="(?P<title>[^"]+)"'
 
   # 列表的链接和标题写在页面脚本的变量里（curHref、curTitle）。
-  - id: szse
-    name: 深圳证券交易所
-    name_en: Shenzhen Stock Exchange
-    group: regulator
-    lang: zh
-    type: html
-    gate: none
-    trial: 2026-12-28
-    config:
-      url: https://www.szse.cn/aboutus/trends/news/index.html
-      link_pattern: "curHref = '(?P<url>\\./t(?P<y>\\d{4})(?P<m>\\d{2})(?P<d>\\d{2})_\\d+\\.html)';[^']*'(?P<title>[^']+)'"
   # ---------------- 1. 金融机构 ----------------
   - id: jpmorgan
     name: 摩根大通
@@ -272,15 +292,6 @@ sources:
 
 
   # 公司自己发的新闻稿（发稿平台），算机构原文。「银行」栏目和这个 20 条里重 19 条，只收这一个
-  - id: prn-financial
-    name: PR Newswire（金融服务新闻稿）
-    name_en: PR Newswire (financial services)
-    group: institution
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.prnewswire.com/rss/financial-services-latest-news/financial-services-latest-news-list.rss'}
   # ---------------- 1.5 量化机构与量化媒体 ----------------
   - id: jane-street
     name: Jane Street
@@ -338,7 +349,7 @@ sources:
     type: rss
     gate: ai
     paywall: true
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.waterstechnology.com/feeds/rss'}
 
   - id: markets-media
@@ -348,7 +359,7 @@ sources:
     lang: en
     type: rss
     gate: ai
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.marketsmedia.com/feed/'}
   # ---------------- 2. AI 公司和云厂商 ----------------
   - id: openai
@@ -514,7 +525,7 @@ sources:
     lang: zh
     type: rss
     gate: both
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://a.jiemian.com/index.php?m=article&a=rss'}
   # ---------------- 5. 海外媒体 ----------------
   - id: fintech-times
@@ -648,25 +659,7 @@ sources:
     gate: finance
     config: {url: https://www.theinformation.com/feed}
 
-  - id: banking-dive
-    name: Banking Dive
-    name_en: Banking Dive
-    group: news_global
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.bankingdive.com/feeds/news/'}
 
-  - id: payments-dive
-    name: Payments Dive
-    name_en: Payments Dive
-    group: news_global
-    lang: en
-    type: rss
-    gate: ai
-    trial: 2026-12-28
-    config: {url: 'https://www.paymentsdive.com/feeds/news/'}
 
   - id: scmp-business
     name: 南华早报（商业）
@@ -675,7 +668,7 @@ sources:
     lang: en
     type: rss
     gate: ai
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.scmp.com/rss/92/feed'}
 
   - id: scmp-tech
@@ -685,5 +678,5 @@ sources:
     lang: en
     type: rss
     gate: finance
-    trial: 2026-12-28
+    added: 2027-01-02
     config: {url: 'https://www.scmp.com/rss/36/feed'}

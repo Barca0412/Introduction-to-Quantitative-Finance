@@ -4,7 +4,7 @@
 
 | 步骤 | 命令 | 产出 |
 |---|---|---|
-| 取回已有数据 | `python -m scripts.overseas.release restore` | 从 GitHub Release `overseas-data` 下载到 `data/overseas/` |
+| 取回已有数据 | `python -m scripts.overseas.release restore` | 从数据包 `overseas-data` 下载到 `data/overseas/`（放在哪见 `scripts/data_packages.md`） |
 | 收集 | `python -m scripts.overseas.collect [--days 365] [--only aqr,gmo]` | `data/overseas/items.json`，运行记录 `collect_log.jsonl` |
 | 写说明 | `python -m scripts.overseas.describe`（要 `LLM_API_KEY`） | 每篇加上收不收、类型、中英文一句话 |
 | 页面数据 | `python -m scripts.overseas.site_data [--all]` | `data/overseas/site.json`（网站读它）；`--all` 连没写说明的也列出，只用于本地预览 |

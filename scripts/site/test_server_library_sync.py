@@ -50,3 +50,64 @@ class SyncTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExternalTest(unittest.TestCase):
+    """Files kept outside Git: the arXiv copies are downloaded, the private library files are waited for."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.store, self.target = root / "hf", root / "files"
+        self.library = [self.entry("资料/卖方金工研报/a.pdf", b"report a"), self.entry("资料/卖方金工研报/b.pdf", b"report b, new")]
+        self.arxiv = [self.entry("arxiv/2601.00001.pdf", b"paper")]
+        self.put(self.store, "资料/卖方金工研报/a.pdf", b"report a")
+        self.put(self.store, "资料/卖方金工研报/b.pdf", b"report b, old")     # an older copy than the list names
+        for rel, body in (("资料/卖方金工研报/a.pdf", b"report a"), ("资料/卖方金工研报/b.pdf", b"report b, old")):
+            self.put(self.target, rel, body)
+        self.asked = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    @staticmethod
+    def entry(path, body):
+        import hashlib
+        return {"path": path, "size": len(body), "sha256": hashlib.sha256(body).hexdigest(), "body": body}
+
+    @staticmethod
+    def put(root, rel, body):
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+
+    def fetch(self, repo, files, store, token):
+        self.asked.append((repo, [e["path"] for e in files], token))
+        for e in files:
+            self.put(store, e["path"], e["body"])
+
+    def test_arxiv_copies_come_from_the_public_dataset_without_a_token(self):
+        files, waiting = sls.update_external(self.library, self.arxiv, self.store, True, fetch=self.fetch)
+        self.assertEqual(self.asked, [(sls.HF_ARXIV_REPO, ["arxiv/2601.00001.pdf"], False)])
+        self.assertEqual(files["arxiv/2601.00001.pdf"], self.store / "arxiv/2601.00001.pdf")
+
+    def test_a_private_file_not_here_as_listed_is_waited_for_and_the_site_keeps_what_it_has(self):
+        files, waiting = sls.update_external(self.library, self.arxiv, self.store, True, fetch=self.fetch)
+        self.assertEqual(waiting, ["资料/卖方金工研报/b.pdf"])
+        self.assertIsNone(files["资料/卖方金工研报/b.pdf"])
+        self.assertNotIn("资料/卖方金工研报/b.pdf", [p for _, paths, _ in self.asked for p in paths])   # never downloaded
+        counts = sls.sync(files, self.target, False)
+        self.assertEqual(counts, {"copied": 1, "unchanged": 1, "removed": 0})                          # the arXiv copy; a.pdf
+        self.assertEqual((self.target / "资料/卖方金工研报/b.pdf").read_bytes(), b"report b, old")      # neither removed nor replaced
+        # Once the maintainer has put the new copy into the store, the next run copies it.
+        self.put(self.store, "资料/卖方金工研报/b.pdf", b"report b, new")
+        files, waiting = sls.update_external(self.library, self.arxiv, self.store, True, fetch=self.fetch)
+        self.assertEqual(waiting, [])
+        self.assertEqual(sls.sync(files, self.target, False), {"copied": 1, "unchanged": 2, "removed": 0})
+        self.assertEqual((self.target / "资料/卖方金工研报/b.pdf").read_bytes(), b"report b, new")
+
+    def test_a_missing_arxiv_copy_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            sls.update_external(self.library, self.arxiv, self.store, False, fetch=self.fetch)   # --skip-hf and not in the store
+        with self.assertRaises(SystemExit):
+            sls.update_external(self.library, self.arxiv, self.store, True, fetch=lambda *a: None)   # the download brought nothing

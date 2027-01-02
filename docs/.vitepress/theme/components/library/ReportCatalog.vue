@@ -22,12 +22,13 @@ import { data as tutorials } from '../../tutorials.data.js'
 import TutorialList from '../TutorialList.vue'
 import OverseasLatest from './OverseasLatest.vue'
 // The conferences view carries its own data: loaded only on the conferences page.
-const ConferenceView = defineAsyncComponent(() => import('./ConferenceView.vue'))
-const CsConferences = defineAsyncComponent(() => import('./CsConferences.vue'))
-const ScholarDirectory = defineAsyncComponent(() => import('./ScholarDirectory.vue'))
+const ConferenceView = defineAsyncComponent(gateLoader(() => import('./ConferenceView.vue')))
+const CsConferences = defineAsyncComponent(gateLoader(() => import('./CsConferences.vue')))
+const ScholarDirectory = defineAsyncComponent(gateLoader(() => import('./ScholarDirectory.vue')))
 import ScholarScope from './ScholarScope.vue'
 import { useI18n } from '../../i18n/index.js'
 import { requireLogin, gateFocus } from '../../auth.js'
+import { gateLoader } from '../../hydrationGate.js'
 import { groupName } from '../../libraryNames.mjs'
 import { codeQuery, readerQuery } from '../../../../../scripts/site/library_files.mjs'
 import './catalog.css'

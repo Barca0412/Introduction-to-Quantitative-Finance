@@ -103,6 +103,18 @@ CC BY 4.0 授权；arXiv 元数据（标题、作者、摘要、分类等）本�
 }
 ```
 
+## Other data
+
+PDF copies of the papers here whose authors released them under a Creative Commons license are in
+[Barca21412/FinPaperRadar-arxiv-copies](https://huggingface.co/datasets/Barca21412/FinPaperRadar-arxiv-copies).
+
+Other data on the platform (journal paper readings, the sell-side research index and replication
+code, conference papers and more) are not part of this dataset. If you are interested, please get
+in touch: https://quant.hfthnu.com/about
+
+平台上的其他数据（顶刊论文精读、卖方投研报告索引与复现代码、会议论文等）不在这个数据集里。
+如果你对这些数据感兴趣，欢迎联系我们：https://quant.hfthnu.com/about
+
 ## Acknowledgement
 
 Thank you to arXiv for use of its open access interoperability.

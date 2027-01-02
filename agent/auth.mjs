@@ -18,6 +18,7 @@
 //                      from the login service, for the administrator's dashboard.
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { createHash } from 'node:crypto'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { SITE as OFFICIAL } from '../scripts/site/public_data.mjs'
 
@@ -45,7 +46,9 @@ export function authConfig(env = process.env) {
     stateDir: env.FPR_STATE_DIR || '',
     // The website's own sign-in (account.mjs) keeps a signed session in a cookie. With its public
     // key and its address set here, a reader signed in on the site can see their points balance.
-    session: env.FPR_SESSION_JWKS && env.FPR_SESSION_ISSUER ? { jwks: env.FPR_SESSION_JWKS, issuer: String(env.FPR_SESSION_ISSUER).replace(/\/$/, '') } : null,
+    // FPR_SESSION_ENDED is the account service's list of accounts whose sessions have ended
+    // (.../account/api/ended). Without it a suspended account's cookie is good until it expires.
+    session: env.FPR_SESSION_JWKS && env.FPR_SESSION_ISSUER ? { jwks: env.FPR_SESSION_JWKS, issuer: String(env.FPR_SESSION_ISSUER).replace(/\/$/, ''), ...(env.FPR_SESSION_ENDED && { ended: env.FPR_SESSION_ENDED }) } : null,
     // Asking the login service for an account's e-mail needs a machine-to-machine app of its own.
     management: env.FPR_LOGTO_M2M_ID && env.FPR_LOGTO_M2M_SECRET ? {
       endpoint: (env.FPR_LOGTO_ENDPOINT || issuer.replace(/\/oidc$/, '')).replace(/\/$/, ''),
@@ -118,6 +121,51 @@ export function jsonFile(dir, name, empty) {
   }
 }
 
+/** How an account is named in the list of ended sessions: not by its id. */
+export const accountMark = id => createHash('sha256').update(String(id)).digest('hex')
+
+/**
+ * The accounts whose sessions have ended (suspended in the login service), asked of the account
+ * service every five minutes. When it cannot be reached the last list stands, also across a
+ * restart (kept in the state directory). With no list at all there is no telling, and `has`
+ * throws: whoever asked must refuse, not let the account through.
+ */
+export function endedSessions(url, { fetch: get = fetch, now = () => Date.now(), dir = '', every = 300_000, retry = 30_000, log = console.error } = {}) {
+  const kept = jsonFile(dir, 'session-ended.json', () => null)
+  let marks = null, next = 0, pending = null, loaded = false
+  const usable = list => Array.isArray(list) && list.every(mark => typeof mark === 'string' && /^[0-9a-f]{64}$/.test(mark))
+  async function refresh() {
+    try {
+      const response = await get(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(1500) })
+      if (!response.ok) throw new Error('HTTP ' + response.status)
+      const body = await response.json()
+      if (!usable(body?.accounts)) throw new Error('not a list of accounts')
+      marks = new Set(body.accounts)
+      next = now() + every
+      await kept.write({ accounts: body.accounts }).catch(error => log('ended sessions: could not keep the list: ' + error.message))
+    } catch (error) {
+      next = now() + retry
+      throw new Error('the list of ended sessions could not be read from ' + url + ': ' + error.message)
+    }
+  }
+  return {
+    async has(account) {
+      if (!loaded) {
+        loaded = true
+        const saved = await kept.read().catch(() => null)
+        if (usable(saved?.accounts)) marks = new Set(saved.accounts)
+      }
+      if (now() >= next) {
+        pending ||= refresh().finally(() => { pending = null })
+        if (marks) pending.catch(error => log('ended sessions: ' + error.message + ' (the last list stands)'))
+        else await pending
+      }
+      if (!marks) throw new Error('the list of ended sessions has not been read yet')
+      return marks.has(accountMark(account))
+    },
+  }
+}
+
 export class AuthError extends Error {
   constructor(status, text, { error, description } = {}) { super(text); this.status = status; this.error = error; this.description = description }
 }
@@ -128,6 +176,7 @@ export class AuthError extends Error {
  */
 export function createAuth(config, { verify, keySet, sessionKeySet, fetch: get = fetch, now = () => Date.now() } = {}) {
   const sessionKeys = sessionKeySet || (config.session ? createRemoteJWKSet(new URL(config.session.jwks), { cooldownDuration: 30_000, cacheMaxAge: 6 * 3600_000 }) : null)
+  const ended = config.session?.ended ? endedSessions(config.session.ended, { fetch: get, now, dir: config.stateDir }) : null
 
   /**
    * The account signed in on the website, from its session cookie, or null. Only for what a
@@ -137,13 +186,18 @@ export function createAuth(config, { verify, keySet, sessionKeySet, fetch: get =
     if (!sessionKeys || !config.session) return null
     const token = String(req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith(SESSION_COOKIE + '='))?.slice(SESSION_COOKIE.length + 1)
     if (!token) return null
+    let reader
     try {
       const { payload } = await jwtVerify(token, sessionKeys, { issuer: config.session.issuer, audience: SESSION_AUDIENCE, clockTolerance: 30 })
       // Both go into response headers for the web server (see /check), so only plain, short values pass.
       if (typeof payload.sub !== 'string' || !/^[\w.:=@|+-]{1,128}$/.test(payload.sub)) return null
       const email = typeof payload.email === 'string' && /^[\x21-\x7e]{3,128}$/.test(payload.email) ? payload.email : undefined
-      return { account: payload.sub, cred: 'session', ...(email && { email }) }
+      reader = { account: payload.sub, cred: 'session', ...(email && { email }) }
     } catch { return null }
+    // A good signature is not enough once the account has been suspended. This throws when the
+    // list cannot be had at all: the caller then answers with an error, and nginx refuses the file.
+    if (ended && await ended.has(reader.account)) return null
+    return reader
   }
 
   const entitlements = jsonFile(config.stateDir, 'entitlements.json', () => ({ accounts: {} }))

@@ -34,6 +34,8 @@
 //   GET  /account/api/points                              the signed-in reader's MCP points: { balance, granted, spent, calls }.
 //                                                         Read only: the MCP service (points.mjs) keeps the ledger
 //   GET  /account/api/keys                                the public key that checks a session
+//   GET  /account/api/ended                               public: the suspended accounts, each as a hash of its id,
+//                                                         for whoever checks a session away from here (auth.mjs)
 //
 // Codes are made, mailed, checked and expired by the login service; accounts live only there.
 // What this service adds is the session: a signed token in an HttpOnly cookie. Other services
@@ -90,6 +92,7 @@ import os from 'node:os'
 import { PURPOSES as PURPOSE_TEXT } from '../docs/.vitepress/theme/components/auth/purposes.mjs'
 import { SHOWCASE, VOTE_IDS } from '../docs/.vitepress/theme/components/agent/showcase.mjs'
 import { WISHES, WISH_IDS } from '../docs/.vitepress/theme/components/openWishes.mjs'
+import { isDisposable, disposableListProblem } from './disposable.mjs'
 
 const MAX_BODY = 8 * 1024
 const MAX_SETTINGS = 64 * 1024   // the reading list may hold 200 pages with their titles
@@ -99,6 +102,8 @@ const SIGNUP_AUDIENCE = 'iqf-signup'
 // 'industry' is the old name of finance + tech (before 12-29); accounts that hold it keep it.
 export const ROLES = ['student', 'faculty', 'finance', 'tech', 'public', 'other', 'industry']
 export const PASSWORD_MIN = 8, PASSWORD_MAX = 128
+export const PASSWORD_TRIES = 5, PASSWORD_FAILS_PER_MINUTE = 10
+export const SIGNUPS_PER_ADDRESS_ALERT = 3
 // The site's one rule for an address (docs/.vitepress/theme/emailRule.mjs, kept equal by a test there): letters,
 // digits and . _ % + - only. Mail servers refuse other characters ("501 Bad address syntax", 12-30).
 const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/
@@ -758,12 +763,15 @@ export async function sessionKey(stateDir) {
   return { privateKey: await importJWK(jwk, 'ES256'), publicKey: await importJWK(publicJwk, 'ES256'), kid, jwks: { keys: [{ ...publicJwk, kid, alg: 'ES256', use: 'sig' }] } }
 }
 
+// Requests that failed inside the service (not a reader's mistake, not a limit): this many in this long is told to the group.
+export const INNER_ERRORS_ALERT = 5, INNER_ERRORS_WINDOW = 5 * 60_000
+
 /** The request handler. `users` is logtoUsers() or a stand-in with the same functions; `key` is sessionKey(). */
 export function createAccountApp(config, { key, users = config.management ? logtoUsers(config) : null, now = () => Date.now(), requests = requestStore(config.requestsFile, { now }), points = pointsReader(config), notify = pacedNotifier(feishuNotifier(config.feishu)), notifySignup = config.signupFeishu?.url ? pacedNotifier(feishuNotifier(config.signupFeishu)) : notify, log = line => console.log(JSON.stringify(line)), wishes = wishStore(config.wishesFile), signupWait = { unfinished: 30 * 60_000, settle: 15_000 }, alertNotify = notify, sendWait = 10_000 } = {}) {
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
-  let counted = null, summarized = null
+  let counted = null, summarized = null, ended = null
   const stats = signupStats({ file: config.statsFile, now, limit: config.mailsPerDay })
   const sending = sendQueue(config.sendConcurrency || 4, sendWait)
   const alert = alerter(alertNotify, { now })
@@ -790,7 +798,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
     }
   }
   const perMinute = counter(60_000), codesPerAddress = counter(3600_000), codesPerEmail = counter(3600_000), tries = counter(900_000)
-  const passwordTries = counter(900_000), passwordCallers = counter(900_000), wishCallers = counter(60_000)
+  const passwordTries = counter(900_000), passwordCallers = counter(900_000), passwordFails = counter(60_000), signupCallers = counter(86400_000), wishCallers = counter(60_000)
+  const innerErrors = counter(INNER_ERRORS_WINDOW)
   const lastCode = new Map()   // email -> when a code was last mailed
   const hostOf = req => { try { return new URL(String(req.headers.origin || '')).host } catch { return '' } }
   // New accounts not yet told to the group, by account id. Kept in memory: a restart in those 30 minutes loses the message.
@@ -874,6 +883,9 @@ export function createAccountApp(config, { key, users = config.management ? logt
       need()
       const email = cleanEmail((await readJson(req)).email)
       const caller = callerOf(req)
+      // A throwaway mailbox: no code, and the reader is asked for a lasting address (disposable.mjs).
+      if (disposableListProblem()) alert('disposable_off', { value: 1 })
+      if (isDisposable(email)) { event(req, 'code', { domain: email.split('@')[1], outcome: 'disposable' }); throw new AccountError(400, 'email_disposable') }
       // One code a minute for an address, five an hour; FPR_ACCOUNT_CODES_PER_ADDRESS_HOUR from one network; and
       // FPR_ACCOUNT_MAILS_PER_DAY different addresses a day. Each refusal is counted with why.
       const since = now() - (lastCode.get(email) || 0)
@@ -957,6 +969,8 @@ export function createAccountApp(config, { key, users = config.management ? logt
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'signup', { account: user.id })
       if (!existed) stats.count('signup')
+      // Several new accounts from one network in a day: a lecture hall, or someone making accounts in bulk.
+      if (!existed) { const made = signupCallers(callerOf(req)).n; if (made >= SIGNUPS_PER_ADDRESS_ALERT) alert('signup_repeat', { value: made }) }
       if (!existed && !newcomers.has(user.id)) {
         const timer = setTimeout(() => tellSignup(user.id, false), signupWait.unfinished)
         timer.unref?.()
@@ -969,14 +983,22 @@ export function createAccountApp(config, { key, users = config.management ? logt
       const body = await readJson(req)
       const email = cleanEmail(body.email)
       const password = typeof body.password === 'string' ? body.password : ''
-      // Eight tries an address and FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network in fifteen minutes; then wait, or sign in with a code.
-      const forEmail = passwordTries(email), fromCaller = passwordCallers(callerOf(req))
-      if (forEmail.n > 8) throw tooMany(forEmail.wait)
+      // Five tries an address and FPR_ACCOUNT_PASSWORD_PER_ADDRESS a network in fifteen minutes, and ten wrong
+      // passwords a minute from one network (2027-01-01: eight guesses in three seconds went through); then wait,
+      // or sign in with a code. A shared network's right passwords are not counted by the last one.
+      const caller = callerOf(req)
+      const forEmail = passwordTries(email), fromCaller = passwordCallers(caller), failing = passwordFails(caller, 0)
+      if (forEmail.n > PASSWORD_TRIES) throw tooMany(forEmail.wait)
       if (fromCaller.n > config.passwordPerAddress) throw tooMany(fromCaller.wait)
+      if (failing.n >= PASSWORD_FAILS_PER_MINUTE) throw tooMany(failing.wait)
       if (!password || password.length > PASSWORD_MAX) throw new AccountError(400, 'password_wrong')
       const user = await users.findByEmail(email)
       const outcome = user ? await users.checkPassword(user.id, password) : 'wrong'
-      if (outcome !== 'ok') { event(req, 'password_login', { ok: false }); throw new AccountError(400, 'password_wrong') }
+      if (outcome !== 'ok') {
+        if (passwordFails(caller).n >= PASSWORD_FAILS_PER_MINUTE) alert('password_guess', { value: PASSWORD_FAILS_PER_MINUTE })
+        event(req, 'password_login', { ok: false })
+        throw new AccountError(400, 'password_wrong')
+      }
       if (user.isSuspended) throw new AccountError(403, 'suspended')
       profiles.set(user.id, { user, until: now() + 60_000 })
       event(req, 'signin', { account: user.id, by: 'password' })
@@ -1121,6 +1143,15 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (!counted || now() - counted.at > 600_000) counted = { at: now(), accounts: await users.count() }
       send(req, res, 200, { accounts: counted.accounts }, { 'Cache-Control': 'public, max-age=300' })
     },
+    // Accounts suspended in the login service, each as the SHA-256 of its id (auth.mjs's accountMark). A session
+    // cookie is checked by its signature alone wherever the files are, so that side reads this list and refuses these.
+    async 'GET /ended'(req, res) {
+      need()
+      if (!ended || now() - ended.at > 60_000) {
+        ended = { at: now(), accounts: (await users.all()).filter(user => user.isSuspended).map(user => createHash('sha256').update(String(user.id)).digest('hex')).sort() }
+      }
+      send(req, res, 200, { at: new Date(ended.at).toISOString(), accounts: ended.accounts }, { 'Cache-Control': 'public, max-age=60' })
+    },
     // The reader summary for the admin dashboard (12-30). The dashboard's server asks for it with the dashboard key
     // and passes it on to the page without keeping it; a platform address signed in on the site may read it too.
     async 'GET /admin/readers'(req, res) {
@@ -1142,6 +1173,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
         reasons: LIMIT_REASONS,
         server: { load: os.loadavg().map(n => Math.round(n * 100) / 100), cpus: os.availableParallelism?.() || os.cpus().length,
           mem_total: os.totalmem(), mem_free: os.freemem(), rss: memory.rss, uptime: Math.round((now() - started) / 1000), host_uptime: Math.round(os.uptime()) },
+        errors: { recent: innerErrors('all', 0).n, window: INNER_ERRORS_WINDOW / 60_000 }, disposable_list: disposableListProblem() ? 'off' : 'on',
       })
     },
     // An alert from the dashboard's server, which has no Feishu bot of its own: only the kinds listed, worded here.
@@ -1190,6 +1222,9 @@ export function createAccountApp(config, { key, users = config.management ? logt
       if (error instanceof AccountError) return send(req, res, error.status, { error: error.error, ...error.extra }, error.extra.retry_in ? { 'Retry-After': String(error.extra.retry_in) } : {})
       // What went wrong inside (the login service's answer may quote settings) stays in the log.
       console.error('account request failed: ' + (error?.stack || error))
+      // Several in a few minutes is the service, not one reader: tell us (12-31's package without its list would have shown here).
+      const failing = innerErrors('all').n
+      if (failing >= INNER_ERRORS_ALERT) alert('account_errors', { value: failing, window: INNER_ERRORS_WINDOW / 60_000 })
       send(req, res, 502, { error: 'unavailable' })
     }
   }

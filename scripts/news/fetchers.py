@@ -305,7 +305,22 @@ def _nfra(data: Dict[str, Any]) -> List[tuple]:
     return out
 
 
-JSON_PARSERS = {"wallstreetcn": _wallstreetcn, "sina": _sina, "yicai": _yicai, "nfra": _nfra}
+def _federalregister(data: Dict[str, Any]) -> List[tuple]:
+    """Federal Register API (documents.json): rules and proposed rules of the US financial agencies.
+    The list of agencies and the search term are in the URL; a document that names several agencies
+    is one document with one link."""
+    out = []
+    for r in data.get("results") or []:
+        agencies = "、".join(a["name"] for a in r.get("agencies") or [] if a.get("name"))
+        kind = {"Rule": "Final rule", "Proposed Rule": "Proposed rule"}.get(r.get("type"), r.get("type") or "")
+        lead = " | ".join(x for x in (agencies, kind) if x)
+        summary = f"{lead}. {r.get('abstract') or ''}".strip() if lead else (r.get("abstract") or "")
+        out.append((r.get("title") or "", r.get("html_url") or "", parse_date(r.get("publication_date")), summary))
+    return out
+
+
+JSON_PARSERS = {"wallstreetcn": _wallstreetcn, "sina": _sina, "yicai": _yicai, "nfra": _nfra,
+                "federalregister": _federalregister}
 
 
 def fetch_json(source: Dict[str, Any], since: datetime, http: Callable = get) -> List[Dict[str, Any]]:
