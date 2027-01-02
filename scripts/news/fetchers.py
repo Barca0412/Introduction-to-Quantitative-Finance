@@ -114,6 +114,11 @@ def make_item(source: Dict[str, Any], title: str, url: str, published: Optional[
 
 _last_request: Dict[str, float] = {}
 
+# Sites that ask automated clients to say who they are: this User-Agent instead of the browser one.
+# SEC: "Sample Company Name AdminContact@<sample company domain>.com" (sec.gov/os/accessing-edgar-data);
+# the address is the platform's public newsletter mailbox (decided 2027-01-02).
+HOST_USER_AGENTS = {"www.sec.gov": "AI + Finance Open Platform AI_Finance@hfthnu.com"}
+
 
 def get(url: str, delay: float = 0, referer: str = "", session: Optional[requests.Session] = None) -> requests.Response:
     """GET with the browser UA, honouring a per-host delay (robots.txt Crawl-delay)."""
@@ -121,7 +126,7 @@ def get(url: str, delay: float = 0, referer: str = "", session: Optional[request
     wait = _last_request.get(host, 0) + delay - time.monotonic()
     if wait > 0:
         time.sleep(wait)
-    headers = {"User-Agent": USER_AGENT}
+    headers = {"User-Agent": HOST_USER_AGENTS.get(host, USER_AGENT)}
     if referer:
         headers["Referer"] = referer
     try:

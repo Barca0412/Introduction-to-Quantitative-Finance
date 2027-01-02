@@ -187,10 +187,10 @@ class FetcherTest(unittest.TestCase):
 class StoreTest(unittest.TestCase):
     def test_sources_file_is_valid(self):
         sources = store.load_sources()
-        self.assertEqual(len(sources), 64)
+        self.assertEqual(len(sources), 65)
         self.assertEqual(len(store.shown_sources(sources)), 60)            # the 2026-12-28 trial ended 2027-01-02: 9 kept, 6 dropped
         self.assertEqual({s["id"] for s in sources if "trial" in s},       # third batch, on trial since 2027-01-02
-                         {"iosco", "eiopa", "bank-of-canada", "federal-register"})
+                         {"iosco", "eiopa", "bank-of-canada", "federal-register", "sec"})
         self.assertTrue(all(s["trial"] == "2027-01-02" for s in sources if "trial" in s))
         self.assertEqual(sum(s.get("added") == "2027-01-02" for s in sources), 9)
         self.assertFalse({"guardian-tech", "blackrock"} & {s["id"] for s in sources})   # stopped 2026-12-28
@@ -200,7 +200,7 @@ class StoreTest(unittest.TestCase):
         self.assertTrue(by_id["g-research"]["official"])
         self.assertEqual({s["group"] for s in sources}, set(store.GROUPS))
         self.assertTrue(all(s.get("name_en") for s in sources))          # the English pages need them
-        self.assertNotIn("sec", {s["id"] for s in sources})                # not until a contact e-mail is chosen
+        self.assertIn("AI_Finance@hfthnu.com", fetchers.HOST_USER_AGENTS["www.sec.gov"])   # SEC wants a contact e-mail
 
     def test_trial_and_added_must_be_dates(self):
         def load(extra):
