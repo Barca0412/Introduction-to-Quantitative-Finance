@@ -79,7 +79,7 @@
 
 ## 仓库里的资料
 
-- [卖方金工研报](https://quant.hfthnu.com/library/)：华泰人工智能、华泰多因子、海通、另类交易策略、基金研究等系列，原文件在 [`资料/卖方金工研报`](./资料/卖方金工研报)
+- [卖方金工研报](https://quant.hfthnu.com/library/)：华泰人工智能、华泰多因子、海通、另类交易策略、基金研究等系列，在网站上登录后阅读
 - [学术论文](https://quant.hfthnu.com/library/papers)：投资者情绪、行为金融学等方向，原文件在 [`论文`](./论文)
 - [技术指标回测代码](./资料/技术指标回测代码)
 - [量化研究实习中的代码笔记](https://github.com/Barca0412/Note-for-Programming)
