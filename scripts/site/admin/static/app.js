@@ -453,7 +453,8 @@ function pageSubscribe() {
   const lcnt = (k) => s.readers.filter((r) => r.lang === k).length
   const lang = dropdown('周报语言', [['all', '全部语言'], ['zh', `中文（${lcnt('zh')}）`], ['en', `英文（${lcnt('en')}）`]], filt.lang, (k) => { filt.lang = k; draw() })
   draw()
-  out.push(h('div', { class: 'grid' }, card(`读者（${s.readers.length} 个邮箱）`, { full: true, src: '订阅库', note: '发提醒信、补发确认信、发周报，仍然在服务器上用命令行做；看板只看不发。「订阅页面」从 12 月 22 日起才记，之前订阅的是「—」，周报语言都是中文。' }, h('div', { class: 'filters' }, search, status, lang), holder)))
+  // charts first; the list of addresses goes at the very end of the page
+  const readerList = h('div', { class: 'grid' }, card(`读者（${s.readers.length} 个邮箱）`, { full: true, src: '订阅库', note: '发提醒信、补发确认信、发周报，仍然在服务器上用命令行做；看板只看不发。「订阅页面」从 12 月 22 日起才记，之前订阅的是「—」，周报语言都是中文。' }, h('div', { class: 'filters' }, search, status, lang), holder))
 
   const grid = h('div', { class: 'grid' })
   const g = s.growth.slice(-90)
@@ -528,6 +529,9 @@ function pageSubscribe() {
   out.push(s.feedback.length ? h('ul', { class: 'feedback' }, ...s.feedback.map((f) => h('li', {},
     h('div', { class: 'note', text: `${bj(f.at)} · ${f.email}` }), h('div', { text: f.text }))))
     : h('p', { class: 'empty', text: '还没有' }))
+
+  out.push(h('h2', { text: '读者名单' }))
+  out.push(readerList)
   return out
 }
 
