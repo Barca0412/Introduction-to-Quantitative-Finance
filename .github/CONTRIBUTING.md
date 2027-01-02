@@ -40,16 +40,47 @@ npm ci
 npm run docs:dev
 ```
 
-3. 修改后按下表验证。用 `git status` 检查文件，`git add` 只暂存相关改动，再运行 `git diff --cached --check`、`git commit` 和 `git push -u origin HEAD`。
+3. 修改后运行 `npm run check`（见下一节），再按改动类型补充检查。用 `git status` 检查文件，`git add` 只暂存相关改动，再运行 `git diff --cached --check`、`git commit` 和 `git push -u origin HEAD`。
 4. 在 GitHub 点 **Compare & pull request**。目标选 `Barca0412/Introduction-to-Quantitative-Finance` 的 `main`，来源选个人 Fork 的开发分支。找不到入口时可以[跨 Fork 比较](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork)。
 5. 写明读者遇到的问题、改动和复现步骤，列出实际跑过的检查和未验证的部分。收到意见后继续推送到同一分支，PR 会自动更新。由维护者审核、合并后再部署。
+
+### 提 PR 前：跑一遍 `npm run check`
+
+每个 PR 合并前都要通过同一套检查。GitHub 会在你开 PR、往 PR 推新提交时自动运行它，结果显示在 PR 页面下方，名字是 `check`。维护者不会合并这项没通过的 PR。在自己电脑上先跑一遍，可以少来回一趟。
+
+**准备环境（只需一次）**
+
+- Node.js 20 或更新，在仓库根目录运行 `npm ci`。
+- Python 3.11 或更新。建议在仓库根目录建一个虚拟环境，装好两份依赖：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows 用 .venv\Scripts\activate
+python -m pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt
+```
+
+**运行**
+
+```bash
+npm run check
+```
+
+它会依次跑网站测试、资源清单格式检查和 `scripts/` 下所有 Python 测试（新加的 `test_*.py` 会自动带上），大约半分钟到一分钟，不需要任何密钥。电脑上有好几个 Python 时，可以用 `PYTHON=.venv/bin/python npm run check` 指定。
+
+**看结果**
+
+| 结果 | 意思 | 怎么办 |
+|:-----|:-----|:-----|
+| 最后一行是"N/N 项检查通过" | 全部通过 | 可以提 PR |
+| 某项显示"✗ 没通过" | 改动或数据有问题，输出里有这一项的完整报错 | 修好后再跑一遍。确定和你的改动无关（比如 `main` 本身就没通过），在 PR 里说明 |
+| "环境还没准备好，没有开始检查" | Node.js、Python 版本不够，或缺依赖包，脚本会列出缺什么 | 按提示装好。实在装不上，可以直接提 PR，以 GitHub 上 `check` 的结果为准 |
 
 ### 怎样验证改动
 
 | 改动 | 提交前检查 |
 |:-----|:-----|
-| 站点页面、组件或生成脚本 | `npm run test:site` 和 `npm run docs:build`。涉及界面时检查中英文页面和手机宽度，附访问路径或截图。 |
-| 资源清单 | `npm run registry:check`，具体字段见下文。 |
+| 站点页面、组件或生成脚本 | `npm run check` 和 `npm run docs:build`。涉及界面时检查中英文页面和手机宽度，附访问路径或截图。 |
+| 资源清单 | `npm run check`（其中包括 `npm run registry:check`），具体字段见下文。 |
 | 论文雷达采集 | 说明来源、筛选规则、去重依据和请求失败后的处理。用固定样本测试，列出一条可核对的原文链接。 |
 
 例如，修改 NBER 解析时，可以在 Python 3.11 虚拟环境里运行以下命令，无需模型密钥。
