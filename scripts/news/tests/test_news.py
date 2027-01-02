@@ -138,8 +138,6 @@ class FetcherTest(unittest.TestCase):
                     '<li><a href="/csrc/c100121/c7678960/content.shtml">期货市场主要品种交易统计情况表</a><span class="time">12-21</span></li>',
             "sse": '<dd>\r\n <span>\r\n  2026-12-16\r\n </span>\r\n <a href="/aboutus/mediacenter/hotandd/c/c_20261216_10841002.shtml" '
                    'title="上交所党委传达学习贯彻中央经济工作会议精神" target="_blank">\r\n 上交所党委传达学习贯彻中央经济工作会议精神\r\n </a></dd>',
-            "szse": "<li><script>\n var curHref = './t20261221_624485.html';\n //var curTitle = '深交所“上市公司全球行”活动走进人工智能产业链公司';"
-                    "\n//var subTitle = '';\n var curTitle ='深交所“上市公司全球行”活动走进人工智能产业链公司';\n</script></li>",
         }
         got = {}
         for sid, page in pages.items():
@@ -148,7 +146,6 @@ class FetcherTest(unittest.TestCase):
             got[sid] = [(i["url"], i["published"][:10], i["title"][:6]) for i in items]
         self.assertEqual(got["csrc"], [("https://www.csrc.gov.cn/csrc/c100028/c7680206/content.shtml", "2026-12-25", "中国证监会就")])
         self.assertEqual(got["sse"], [("https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20261216_10841002.shtml", "2026-12-16", "上交所党委传")])
-        self.assertEqual(got["szse"], [("https://www.szse.cn/aboutus/trends/news/t20261221_624485.html", "2026-12-21", "深交所“上市")])
 
     def test_month_and_day_lists_get_the_year_on_or_before_today(self):
         pattern = '<a href="(?P<url>/n/\\d+)">(?P<title>[^<]+)</a><i>(?P<m>\\d{2})-(?P<d>\\d{2})</i>'
@@ -176,10 +173,12 @@ class FetcherTest(unittest.TestCase):
 class StoreTest(unittest.TestCase):
     def test_sources_file_is_valid(self):
         sources = store.load_sources()
-        self.assertEqual(len(sources), 66)
-        self.assertEqual(len(store.shown_sources(sources)), 51)            # 15 on trial since 2026-12-28
-        self.assertTrue(all(s["trial"] == "2026-12-28" for s in sources if "trial" in s))
+        self.assertEqual(len(sources), 60)
+        self.assertEqual(len(store.shown_sources(sources)), 60)            # the 2026-12-28 trial ended 2027-01-02: 9 kept, 6 dropped
+        self.assertFalse(any("trial" in s for s in sources))
+        self.assertEqual(sum(s.get("added") == "2027-01-02" for s in sources), 9)
         self.assertFalse({"guardian-tech", "blackrock"} & {s["id"] for s in sources})   # stopped 2026-12-28
+        self.assertFalse({"frbsf", "eba", "szse", "prn-financial", "banking-dive", "payments-dive"} & {s["id"] for s in sources})   # dropped 2027-01-02
         by_id = {s["id"]: s for s in sources}
         self.assertTrue(by_id["bloomberg-markets"]["paywall"])
         self.assertTrue(by_id["g-research"]["official"])
