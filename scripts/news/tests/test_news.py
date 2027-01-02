@@ -162,6 +162,20 @@ class FetcherTest(unittest.TestCase):
         self.assertEqual([(i["title"], i["published"]) for i in items], [("国家金融监督管理总局 最高人民法院 联合发布典型案例", "2026-12-25T08:57:38Z")])
         self.assertEqual(items[0]["url"], "https://www.nfra.gov.cn/cn/view/pages/ItemDetail.html?docId=1284111&generaltype=0")
 
+    def test_federal_register(self):
+        data = {"count": 2, "results": [
+            {"title": "Regulation Crypto Assets", "type": "Proposed Rule", "publication_date": "2026-08-21",
+             "html_url": "https://www.federalregister.gov/documents/2026/08/21/2026-1/regulation-crypto-assets",
+             "abstract": "The Commission is proposing rules.", "agencies": [{"name": "Securities and Exchange Commission"}]},
+            {"title": "Whistleblower Incentives", "type": "Rule", "publication_date": "2026-12-23",
+             "html_url": "https://www.federalregister.gov/documents/2026/12/23/2026-2/whistleblower", "abstract": None,
+             "agencies": [{"name": "Treasury Department"}, {"raw_name": "no name"}, {"name": "Financial Crimes Enforcement Network"}]}]}
+        source = src(type="json", config={"url": "https://fr", "parser": "federalregister"})
+        items = fetchers.fetch_json(source, SINCE, fake_http({"https://fr": FakeResponse(data=data)}))
+        self.assertEqual([(i["title"], i["published"][:10]) for i in items],
+                         [("Whistleblower Incentives", "2026-12-23")])    # the August one is before SINCE
+        self.assertTrue(items[-1]["summary"].startswith("Treasury Department、Financial Crimes Enforcement Network | Final rule"))
+
     def test_browser_items(self):
         source = src(type="browser", config={"url": "https://www.cls.cn/depth?id=1000", "base": "https://www.cls.cn"})
         items = fetchers.browser_items(source, [{"href": "/detail/1", "text": "Anthropic 创纪录 IPO"},
@@ -173,9 +187,11 @@ class FetcherTest(unittest.TestCase):
 class StoreTest(unittest.TestCase):
     def test_sources_file_is_valid(self):
         sources = store.load_sources()
-        self.assertEqual(len(sources), 60)
+        self.assertEqual(len(sources), 64)
         self.assertEqual(len(store.shown_sources(sources)), 60)            # the 2026-12-28 trial ended 2027-01-02: 9 kept, 6 dropped
-        self.assertFalse(any("trial" in s for s in sources))
+        self.assertEqual({s["id"] for s in sources if "trial" in s},       # third batch, on trial since 2027-01-02
+                         {"iosco", "eiopa", "bank-of-canada", "federal-register"})
+        self.assertTrue(all(s["trial"] == "2027-01-02" for s in sources if "trial" in s))
         self.assertEqual(sum(s.get("added") == "2027-01-02" for s in sources), 9)
         self.assertFalse({"guardian-tech", "blackrock"} & {s["id"] for s in sources})   # stopped 2026-12-28
         self.assertFalse({"frbsf", "eba", "szse", "prn-financial", "banking-dive", "payments-dive"} & {s["id"] for s in sources})   # dropped 2027-01-02
