@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, utimesSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, utimesSync, rmSync, renameSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -178,7 +178,9 @@ test('calls that arrive together read the file once; a bad or missing file keeps
   const file = join(dir, 'coverage-index.json.gz')
   const said = []
   let clock = 0
-  const put = body => { writeFileSync(file, body); clock += 5; utimesSync(file, new Date(1.7e12 + clock * 1000), new Date(1.7e12 + clock * 1000)) }
+  // Swapped in whole, the way a deploy does it: a check still reading the file before keeps reading that one,
+  // rather than a half-written mix of the two that fails for a reason of its own.
+  const put = body => { const next = file + '.next'; writeFileSync(next, body); clock += 5; utimesSync(next, new Date(1.7e12 + clock * 1000), new Date(1.7e12 + clock * 1000)); renameSync(next, file) }
   put(gzipSync(text))
   const coverage = createCoverage(file, { ttl: 0, log: line => said.push(line) })
   const all = await Promise.all(Array.from({ length: 20 }, () => coverage()))
