@@ -40,8 +40,9 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      # The site's tests also load the Agent's code, which has packages of its own.
       - name: Install dependencies
-        run: npm ci
+        run: npm ci && npm --prefix agent ci
       # One test compares the site's pages with a list, and the library's pages are generated, not committed.
       - name: Generate the library pages
         run: npm run docs:library
@@ -69,9 +70,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: agent/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            agent/package-lock.json
+      # The Agent reads the site's own data loaders (docs/.vitepress), which use the site's packages.
       - name: Install dependencies
-        run: npm --prefix agent ci
+        run: npm ci && npm --prefix agent ci
       - name: Agent tests
         run: npm --prefix agent test
 
@@ -96,7 +100,9 @@ jobs:
             scripts/arxiv_radar/requirements.txt
             scripts/news/requirements.txt
       - name: Install dependencies
-        run: pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt pytest
+        # beautifulsoup4 and lxml: the full-text reader (scripts/arxiv_radar/fulltext.py) imports them where it
+        # parses a page; they are in no requirements file because the daily jobs never get there.
+        run: pip install -r scripts/arxiv_radar/requirements.txt -r scripts/news/requirements.txt pytest beautifulsoup4 lxml
       # The same command as on a developer's machine, so both collect the same tests.
       - name: Every Python test under scripts/
         run: python -m pytest scripts -q

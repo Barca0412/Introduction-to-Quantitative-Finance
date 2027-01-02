@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto'
-import { test } from 'node:test'
+import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { join } from 'node:path'
@@ -11,6 +11,12 @@ import { LOGTO_CODE_KEYS, AccountError, createAccountApp, accountConfig, session
 import { pacedNotifier, sendQueue } from '../account-stats.mjs'
 
 const URL_ = 'https://site.example.test/account'
+
+// The service's own timers are unref'd, so they never keep a stopping server alive. In a test nothing
+// else is running while one of them is awaited, and Node 20 (what the servers run) ends the file there:
+// the test is reported as cancelled. This timer keeps the file going until its tests are done.
+const keepAlive = setInterval(() => {}, 1000)
+after(() => clearInterval(keepAlive))
 const ENV = { FPR_AUTH_ISSUER: 'https://auth.example.test/oidc', FPR_ACCOUNT_URL: URL_, FPR_LOGTO_M2M_ID: 'm2m', FPR_LOGTO_M2M_SECRET: 's3cret' }
 
 /** A stand-in for the login service: codes are whatever the test reads from `mailed`. */
