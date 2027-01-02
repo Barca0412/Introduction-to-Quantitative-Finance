@@ -24,6 +24,16 @@ export const EXTERNAL_DIRS = [
   ['论文/研报复现相关论文/', '研报复现'],
   ['资料/卖方金工研报/券商研报合集/', '券商研报合集'],
   ['论文/因子挖掘与AI量化论文/', '券商研报合集'],
+  // The site's first reports, committed until 2027-01-02: the site shows them to signed-in readers only,
+  // so they are no longer kept in the public repository.
+  ['资料/卖方金工研报/华泰人工智能/', '站内整理'],
+  ['资料/卖方金工研报/华泰多因子系列/', '站内整理'],
+  ['资料/卖方金工研报/另类交易策略系列/', '站内整理'],
+  ['资料/卖方金工研报/基金研究/', '站内整理'],
+  ['资料/卖方金工研报/多因子/', '站内整理'],
+  ['资料/卖方金工研报/期货量化/', '站内整理'],
+  ['资料/卖方金工研报/海通报告/', '站内整理'],
+  ['资料/卖方金工研报/量化前景/', '站内整理'],
   // Reproduction code and its small data files: every file, not only PDFs (CODE_ROOT in library_files.mjs).
   ['资料/研报复现代码/', '研报复现'],
 ]
