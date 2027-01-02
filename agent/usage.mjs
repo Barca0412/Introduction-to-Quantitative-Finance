@@ -72,18 +72,21 @@ export const AUTH_REQUIRED = '(auth-required)'
 export const RATE_LIMITED = '(rate-limited)'
 /** At the start of the service: a call the service before it did not live to finish got its points back (points.mjs). */
 export const POINTS_BACK = '(points-back)'
+/** A heavy call was not taken because the service was busy or short of memory (gates.mjs): 503 on the URL
+ * interface, an error result over MCP. `reason` says which (queue, wait, memory, stopping), `of` which tool. Nothing was charged. */
+export const BUSY = '(busy)'
 /** Rows that are events, not calls. */
-export const EVENTS = new Set([CONNECT, AUTH_REQUIRED, RATE_LIMITED, POINTS_BACK])
+export const EVENTS = new Set([CONNECT, AUTH_REQUIRED, RATE_LIMITED, POINTS_BACK, BUSY])
 export const isEvent = row => EVENTS.has(row.tool)
 
 const idsOf = value => (Array.isArray(value) ? value.map(item => item?.id).filter(id => typeof id === 'string') : [])
 
 /** What one finished call looked like, ready to be written. */
-export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason, points, request }) {
+export function entry({ tool, via, client, args = {}, result, error, ms, now = new Date(), isPrivate = false, meta, who, hello, account, reason, points, request, of }) {
   if (isPrivate) return { ts: now.toISOString(), tool, via, ok: !error, private: true }
   if (tool === POINTS_BACK) return { ts: now.toISOString(), tool, via, ok: true, ...(reason && { of: reason }), points_back: points.cost, req: request, ...accountFields(account) }
   if (EVENTS.has(tool) && tool !== CONNECT) {
-    return { ts: now.toISOString(), tool, via, client, ok: tool !== AUTH_REQUIRED && tool !== RATE_LIMITED, ...(reason && { reason }), ...accountFields(account), ...whoFields(who) }
+    return { ts: now.toISOString(), tool, via, client, ok: tool !== AUTH_REQUIRED && tool !== RATE_LIMITED && tool !== BUSY, ...(reason && { reason }), ...(of && { of }), ...accountFields(account), ...whoFields(who) }
   }
   const { task_id: task, ...rest } = redactArgs(args)
   // How much came back, by the shape of the result: a search says `total`, a cross-dataset search

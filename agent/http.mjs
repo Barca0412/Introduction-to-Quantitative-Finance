@@ -5,7 +5,7 @@
 //   GET  /api/v1/              what is here, as JSON
 //   GET  /api/v1/openapi.json  OpenAPI 3.1 description
 //   GET|POST /api/v1/<tool>    one tool; arguments as query string or JSON body
-//   GET  /healthz
+//   GET  /healthz              also memory now and at its highest, and the heavy calls running and in line (gates.mjs)
 //   GET  /api/v1/files/quota[?f=<file address>]   the signed-in reader's downloads and reads of today (file-quota.mjs)
 //   GET  /files-quota/today    every account's counts of today, for the admin dashboard (asked on the server; nginx does not forward it)
 //   GET  /.well-known/oauth-protected-resource[/mcp]   where to sign in (when sign-in is on)
@@ -25,7 +25,8 @@ import { createPoints, pointsConfig, COSTS, PointsError } from './points.mjs'
 import { createFileQuota, quotaConfig } from './file-quota.mjs'
 import { pointsFor } from './queries.mjs'
 import { tools, query, MAX_QUESTION } from './queries.mjs'
-import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED, POINTS_BACK } from './usage.mjs'
+import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED, POINTS_BACK, BUSY } from './usage.mjs'
+import { createGates, gateConfig, isHeavy, collector } from './gates.mjs'
 import { createAuth, authConfig, AuthError, challenge, signInNote, protectedResource, SITE } from './auth.mjs'
 
 const MAX_BODY = 64 * 1024
@@ -135,6 +136,7 @@ function openapi(mode = 'off') {
       400: { description: 'Invalid input', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
       404: { description: 'No record with this ID', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
       429: { description: 'Too many requests' },
+      503: { description: 'The service is busy or its data is unavailable; nothing was charged. Try again after Retry-After seconds.' },
     }
     paths['/api/v1/' + name] = {
       get: {
@@ -188,7 +190,7 @@ export function whoOf(req) {
 }
 
 /** The request handler. `usage` is a createUsageLog(); `allowedHosts` limits the Host header; `auth` is a createAuth(). */
-export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }), points = null, files = null } = {}) {
+export function createApp(source, { usage = createUsageLog(), allowedHosts, perMinute = 120, now = () => Date.now(), auth = createAuth({ mode: 'off' }), points = null, files = null, gates = createGates() } = {}) {
   // Whatever goes wrong while reading the data is the service's fault (503), not the caller's (400).
   const ours = read => async (...args) => { try { return await read(...args) } catch (error) { error.unavailable = true; throw error } }
   // Whatever else the data source carries (study, studies, coverage, applications) goes to the tools
@@ -244,6 +246,24 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
     return result
   }
 
+  /**
+   * A heavy tool (gates.mjs) waits for its turn here, before `call` takes any points: a call that is
+   * told to come back later was never charged and leaves nothing open in the ledger. It is logged as
+   * an event of its own, not as a call that failed.
+   */
+  async function gated(job, res) {
+    if (!isHeavy(job.name, job.args)) return call(job)
+    const gone = new AbortController()
+    const hangUp = () => gone.abort()
+    res.once('close', hangUp)
+    let release
+    try { release = await gates.enter(gone.signal) } catch (error) {
+      if (error.reason !== 'gone') usage.record({ tool: BUSY, via: job.via, isPrivate: job.isPrivate, error: { message: error.reason }, reason: error.reason, of: job.name, client: clientName(job.req.headers['user-agent']), who: whoOf(job.req), account: job.account })
+      throw error
+    } finally { res.off('close', hangUp) }
+    try { return await call(job) } finally { release() }
+  }
+
   const index = () => ({
     name: 'AI + Finance Open Platform', site: SITE, version: VERSION, about: INSTRUCTIONS,
     mcp: { url: SITE + '/mcp', transport: 'streamable-http', sign_in: SIGN_IN[auth.mode], without_usage_log: SITE + '/mcp/private' },
@@ -270,8 +290,9 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       hello: { name: clip(hello.name, 80), version: clip(hello.version, 40), title: clip(hello.title, 80) } })
     const server = createServer(get, {
       hosted: !isPrivate,
-      run: (name, args, context) => call({ name, args, via: 'mcp', req, isPrivate, account,
-        meta: Object.keys(context?._meta || {}).filter(k => k !== 'progressToken' && /^[\w./-]{1,60}$/.test(k)).slice(0, 8) }),
+      // A heavy call that is not taken comes back as an error result saying "try again in a few seconds" (mcp.mjs).
+      run: (name, args, context) => gated({ name, args, via: 'mcp', req, isPrivate, account,
+        meta: Object.keys(context?._meta || {}).filter(k => k !== 'progressToken' && /^[\w./-]{1,60}$/.test(k)).slice(0, 8) }, res),
     })
     if (points && account) {
       server.registerTool('get_points', {
@@ -309,9 +330,10 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       if ([...params.keys()].length) throw new HttpError(400, 'Pass arguments in the JSON body or in the query string, not both')
     } else args = fromQuery(name, params)
     try {
-      send(res, 200, await call({ name, args, via: 'api', req, isPrivate, account }))
+      send(res, 200, await gated({ name, args, via: 'api', req, isPrivate, account }, res))
     } catch (error) {
       if (error instanceof HttpError) throw error
+      if (error.busy) throw new HttpError(503, error.message, { 'Retry-After': String(error.retryAfter) })
       if (error instanceof PointsError) throw new HttpError(402, { error: error.message, points: error.points, docs: SITE + '/agent/' })
       if (error.unavailable) { console.error('data unavailable: ' + error.message); throw new HttpError(503, 'The data is temporarily unavailable. Try again shortly.') }
       throw new HttpError(/not found/i.test(error.message) ? 404 : 400, message(error))
@@ -326,7 +348,7 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       if (url.pathname === '/healthz') {
         // No snapshot on disk (the site has not published one yet) is a state to report, not a crash.
         const names = await get.names().catch(() => [])
-        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode, points: Boolean(points), ...(points && { points_pending: await points.pending() }) })
+        return send(res, names.length ? 200 : 503, { ok: Boolean(names.length), version: VERSION, datasets: names, usage_log: usage.enabled, usage_log_failures: usage.failures(), sign_in: auth.mode, points: Boolean(points), ...(points && { points_pending: await points.pending() }), memory: gates.memoryState(), heavy: gates.state() })
       }
       // Asked by the web server before it hands out a file that needs a sign-in (nginx auth_request,
       // Caddy forward_auth): is the reader's website session good? 204 with the account in two
@@ -432,11 +454,16 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
     const back = await points.recover(recoveryReport(usage))
     if (!back.calls && !back.waiting) console.error('points: no unsettled calls at the start')
   }
-  const server = http.createServer(createApp(get, { usage, allowedHosts, auth, points, files }))
+  // Heavy calls take turns, and none is taken while memory is above FPR_MEMORY_GATE_MB (gates.mjs).
+  const limits = gateConfig(process.env)
+  const gates = createGates({ ...limits, gc: limits.memoryLimit ? collector() : null })
+  // Memory at its highest is seen between calls too.
+  setInterval(gates.sample, 1000).unref()
+  const server = http.createServer(createApp(get, { usage, allowedHosts, auth, points, files, gates }))
   server.requestTimeout = 30_000
   server.headersTimeout = 15_000
   await new Promise((ok, fail) => server.once('error', fail).listen(Number(port), host, ok))
-  console.error('finpaperradar hosted endpoint: http://' + host + ':' + server.address().port + '  (usage log: ' + (logDir ? resolve(logDir) : 'off') + ', sign-in: ' + config.mode + ')')
+  console.error('finpaperradar hosted endpoint: http://' + host + ':' + server.address().port + '  (usage log: ' + (logDir ? resolve(logDir) : 'off') + ', sign-in: ' + config.mode + ', heavy calls: ' + limits.running + ' at a time, ' + limits.queued + ' in line, memory gate: ' + (limits.memoryLimit ? limits.memoryLimit / 1048576 + ' MB' : 'off') + ')')
   // Read the data now, so the first caller does not wait for it. Without data the service
   // still starts and picks the snapshot up when the site publishes one.
   // The paper index after them, so what it takes to load shows at the start and not under a caller.
@@ -445,7 +472,7 @@ export async function listen(get, { port = '8732', host = '127.0.0.1', 'log-dir'
     .then(() => get.coverage?.()).catch(() => {})
   // At a stop the calls being answered are let finish; a call still open after that (there should be none) is given back.
   const settle = async () => { if (points) console.error('points: unsettled calls at the stop: ' + await points.close().catch(error => 'not known (' + error.message + ')')) }
-  const stop = () => { server.close(() => settle().then(() => Promise.all([usage.flush(), auth.flush(), points?.flush(), files.flush()])).finally(() => process.exit(0))); server.closeIdleConnections?.() }
+  const stop = () => { gates.stop(); server.close(() => settle().then(() => Promise.all([usage.flush(), auth.flush(), points?.flush(), files.flush()])).finally(() => process.exit(0))); server.closeIdleConnections?.() }
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)
   return { listening: true, server, usage }

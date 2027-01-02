@@ -6,7 +6,7 @@ After=network.target
 [Service]
 User=finpaperradar
 WorkingDirectory=/opt/finpaperradar/current
-ExecStart=@NODE@ agent/server.mjs --data-dir /var/www/quant/data/v1 serve --port 8732 --log-dir /var/lib/finpaperradar/usage --allowed-host quant.hfthnu.com
+ExecStart=@NODE@ --max-old-space-size=512 agent/server.mjs --data-dir /var/www/quant/data/v1 serve --port 8732 --log-dir /var/lib/finpaperradar/usage --allowed-host quant.hfthnu.com
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
@@ -15,9 +15,15 @@ ProtectHome=true
 PrivateTmp=true
 # Sign-in (off unless /etc/finpaperradar/auth.env sets FPR_AUTH_MODE; see agent/auth.mjs).
 Environment=FPR_STATE_DIR=/var/lib/finpaperradar/state
+Environment=FPR_MEMORY_GATE_MB=420
 EnvironmentFile=-/etc/finpaperradar/auth.env
 ReadWritePaths=/var/lib/finpaperradar/usage /var/lib/finpaperradar/state
-MemoryMax=512M
+# Memory, from the lowest line to the highest (reasons and measurements: README.md, 内存和两道闸):
+# no new heavy call above 420 MB of heap and buffers in use; the JavaScript heap ends at 512 MB;
+# the kernel starts taking memory back at 850 MB; the service is killed at 1 GB.
+# Set before EnvironmentFile, so /etc/finpaperradar/auth.env can change the gate.
+MemoryHigh=850M
+MemoryMax=1G
 
 [Install]
 WantedBy=multi-user.target
