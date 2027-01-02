@@ -65,11 +65,15 @@
 
 ## 发信前先看样子
 
+给读者的信都要有 HTML 版式，没有就发不出去（`Mailer.send` 会报错）。通知、邀请这类信用 `letter_mail` 写，版式和登录验证码邮件一致，纯文字备用版由同一份内容自动生成。
+
 ```bash
 # 给自己的邮箱发一封样信。信里的链接不对应任何读者，点了只会到「链接已失效」页面
 python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱                      # 新读者的确认信
 python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --kind queued       # 补发给老读者的那一种
 python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --kind remind       # 提醒信
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --kind invite       # 新版上线邀请信，英文加 --lang en
+python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --kind launch       # 新版 Agent 接入开通通知
 python3 ~/subscribe/subscribe_server.py send-test --to 你的邮箱 --picks 'd:trading|t:forecasting,d:derivatives'
 
 # 3 天没点确认的读者，提醒一次
@@ -185,7 +189,7 @@ python3 ~/subscribe/subscribe_server.py send-weekly --week 2026-w50
 ```
 SITE_URL=https://quant.hfthnu.com
 MAIL_FROM=AI_Finance@hfthnu.com
-MAIL_FROM_NAME=AI × 金融周报
+MAIL_FROM_NAME=AI + Finance Open Platform
 REPLY_TO=AI_Finance@hfthnu.com
 SMTP_HOST=smtp.feishu.cn
 SMTP_PORT=465

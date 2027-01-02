@@ -1,6 +1,7 @@
 """Tests: python3 -m unittest scripts/site/subscribe/test_subscribe_server.py (binds 127.0.0.1)."""
 import email
 import email.policy
+import html
 import json
 import smtplib
 from contextlib import redirect_stdout
@@ -150,7 +151,7 @@ class FlowTest(unittest.TestCase):
         self.post("/api/subscribe/", {"email": "en@example.com", "domains": ["trading"], "lang": "en", "page": "en"})
         mail = self.outbox_mails()[-1]
         self.assertEqual(mail["Subject"], "Please confirm your subscription: AI × Finance Weekly")
-        self.assertIn("AI × Finance Weekly", mail["From"])
+        self.assertIn("AI + Finance Open Platform", mail["From"])
         body = mail.get_body(("plain",)).get_content()
         self.assertIn("You chose: Trading (all tasks).", body)
         self.assertIn("https://site.test/en/news/", body)
@@ -289,6 +290,7 @@ class FlowTest(unittest.TestCase):
         (mail,) = self.outbox_mails()
         self.assertEqual(mail["Subject"], "请确认订阅：AI × 金融周报")
         self.assertEqual(mail["To"], "m@example.com")
+        self.assertIn("AI + Finance Open Platform", mail["From"])
         self.assertTrue(mail["Date"])
         self.assertEqual(mail["Auto-Submitted"], "auto-generated")
         text = mail.get_body(("plain",)).get_content()
@@ -596,6 +598,53 @@ class AccountTest(unittest.TestCase):
         self.assertIn("https://site.test/en/agent/", sent[0].get_body(("plain",)).get_content())
         ss.send_launch(self.store, ss.Mailer(self.cfg), self.cfg, ss.Feishu({}), send=True)
         self.assertEqual(len(self.outbox_mails()), mails + 1)
+
+
+    def test_invite_goes_once_to_pending_readers_only(self):
+        self.store.subscribe("pending-zh@example.com", [], send=False)
+        self.store.subscribe("pending-en@example.com", [], send=False, lang="en")
+        self.store.subscribe("done@example.com", [], send=False)
+        self.store.db.execute("UPDATE subscribers SET status='subscribed' WHERE email='done@example.com'")
+        mailer, feishu = ss.Mailer(self.cfg), ss.Feishu({})
+        mails = len(self.outbox_mails())
+        self.assertEqual(ss.send_invite(self.store, mailer, self.cfg, feishu), 0)  # listing sends nothing
+        self.assertEqual(len(self.outbox_mails()), mails)
+        self.assertEqual(ss.send_invite(self.store, mailer, self.cfg, feishu, send=True), 0)
+        sent = {m["To"]: m for m in self.outbox_mails()[mails:]}
+        self.assertEqual(set(sent), {"pending-zh@example.com", "pending-en@example.com"})
+        self.assertEqual(sent["pending-zh@example.com"]["Subject"], "AI+金融开放平台新版上线，欢迎您登录使用")
+        self.assertIn("打开平台，登录后确认订阅：https://site.test\n登录按钮在网页右上角", sent["pending-zh@example.com"].get_body(("plain",)).get_content())
+        self.assertIn("https://site.test/en/", sent["pending-en@example.com"].get_body(("plain",)).get_content())
+        for mail in sent.values():
+            self.assertIn("</html>", mail.get_body(("html",)).get_content())
+        self.assertTrue(sent["pending-en@example.com"]["Subject"].startswith("The new AI + Finance Open Platform"))
+        ss.send_invite(self.store, mailer, self.cfg, feishu, send=True)  # nobody twice
+        self.assertEqual(len(self.outbox_mails()), mails + 2)
+
+    def test_letters_have_a_page_and_the_same_words_as_plain_text(self):
+        site = "https://site.test"
+        for make, lang, address in ((ss.invite_mail, "zh", site), (ss.invite_mail, "en", site + "/en/"),
+                                    (ss.launch_mail, "zh", site + "/agent/"), (ss.launch_mail, "en", site + "/en/agent/")):
+            mail = make(lang, site)
+            self.assertIn(f'<a href="{address}" style="display:block;', mail["html"])  # the button
+            self.assertIn(address, mail["text"])
+            shown = html.unescape(re.sub(r"<[^>]+>", "", mail["html"].split("<body")[1])).replace("\xa0", " ")
+            for line in mail["text"].splitlines():
+                if len(line) > 60 and "http" not in line and not re.match(r"\d\. ", line):
+                    self.assertIn(line, shown)
+            for part in (mail["html"], mail["text"]):
+                self.assertNotIn("你", part)
+                self.assertNotIn("/account/", part)
+                self.assertNotIn("None", part)
+            self.assertNotRegex(mail["html"], r"border-left|gradient|box-shadow")
+
+    def test_a_mail_without_a_page_is_refused(self):
+        mails = len(self.outbox_mails())
+        with self.assertRaises(TypeError):
+            ss.Mailer(self.cfg).send("a@example.com", "s", "only text")
+        with self.assertRaises(ValueError):
+            ss.Mailer(self.cfg).send("a@example.com", "s", "only text", "")
+        self.assertEqual(len(self.outbox_mails()), mails)
 
 
 class FilePageTest(unittest.TestCase):

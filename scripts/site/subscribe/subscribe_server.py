@@ -52,7 +52,7 @@ Commands besides `serve`:
   count                      how many addresses per status
   send-confirms [--dry-run]  mail a confirm link to everyone who signed up before there was a mail service
   send-confirms --remind     one reminder to those who got a confirm mail 3+ days ago and did not click
-  send-test --to ADDRESS     one sample confirm mail (--kind confirm | queued | remind); its link confirms nobody
+  send-test --to ADDRESS     one sample confirm mail (--kind confirm | queued | remind | invite); its link confirms nobody
   send-test --to ADDRESS --week 2026-w50 [--picks …]   one sample weekly mail
   send-test … --lang en      the same in English (readers choose Chinese or English when signing up)
   preview-weekly --week 2026-w50 --out DIR   write the week's mails as files, one per set of interests; sends nothing
@@ -63,6 +63,8 @@ Commands besides `serve`:
   send-launch [--send]                       the one mail "the new Agent connection is open" to every reader who
                                              asked for it on the countdown; without --send it only lists them.
                                              Nobody gets it twice, a cancelled request gets nothing
+  send-invite [--send]                       the one mail "the new site is open, sign in to confirm" to every reader
+                                             still pending; without --send it only lists them. Nobody gets it twice
 
 Feishu: if FEISHU_WEBHOOK (a custom group bot) is set, each new subscription and each
 unsubscription is posted to that internal group. FEISHU_SECRET is needed only when the bot has
@@ -160,7 +162,8 @@ CREATE TABLE IF NOT EXISTS subscribers (
   lang           TEXT NOT NULL DEFAULT 'zh',  -- the language of the reader's mails: zh | en (chosen when signing up)
   page_lang      TEXT,                        -- the language of the page the reader signed up on; NULL before 2026-12-22
   source_page    TEXT,                        -- the path of the page whose subscribe box took the sign-up; NULL before 2026-12-23
-  source         TEXT                         -- which button opened the box (header, menu, auto, weekly, …)
+  source         TEXT,                        -- which button opened the box (header, menu, auto, weekly, …)
+  invited_at     TEXT                         -- when the one "the new site is open, sign in" mail went out (send-invite)
 );
 -- one row per weekly mail and reader, so that no issue reaches anybody twice
 CREATE TABLE IF NOT EXISTS sends (
@@ -235,7 +238,9 @@ CREATE TABLE IF NOT EXISTS meta (
 WEEK_RE = re.compile(r"^\d{4}-w\d{2}$")
 LANGS = ("zh", "en")  # the languages a reader can get the mails in
 LANG_NAMES = {"zh": "中文", "en": "英文"}
-FROM_NAME_EN = "AI × Finance Weekly"  # the sender's name on English mails (MAIL_FROM_NAME is the Chinese one)
+# The sender's name on every mail, Chinese and English: the same as the mailbox's own name in Feishu, which the
+# sign-in mails show. MAIL_FROM_NAME / MAIL_FROM_NAME_EN in config.env override it.
+FROM_NAME = "AI + Finance Open Platform"
 # Errors that say the mail server took nothing: safe to try again later.
 NOT_SENT = (smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused, smtplib.SMTPDataError)
 # Errors that say no mail of this run can go out: stop the batch.
@@ -266,7 +271,7 @@ def load_config(path: Optional[str]) -> Dict[str, str]:
         "SITE_URL": "https://quant.hfthnu.com",
         "ALLOWED_ORIGINS": "https://quant.hfthnu.com,https://barca0412.github.io",
         "MAIL_FROM": "",
-        "MAIL_FROM_NAME": "AI × 金融周报",
+        "MAIL_FROM_NAME": FROM_NAME,
         "REPLY_TO": "",
         "SMTP_HOST": "",
         "SMTP_PORT": "465",
@@ -306,7 +311,7 @@ class Store:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN lang TEXT NOT NULL DEFAULT 'zh'")
         if "page_lang" not in columns:
             self.db.execute("ALTER TABLE subscribers ADD COLUMN page_lang TEXT")
-        for column in ("source_page", "source"):  # databases made before the sign-up's page was noted
+        for column in ("source_page", "source", "invited_at"):  # databases made before these were noted
             if column not in columns:
                 self.db.execute(f"ALTER TABLE subscribers ADD COLUMN {column} TEXT")
         self.lock = threading.Lock()
@@ -489,6 +494,16 @@ class Store:
         with self.lock:
             self.db.execute("UPDATE launch_notify SET notified_at=? WHERE email=?", (now_iso(), email))
 
+    def invite_todo(self) -> List[Dict]:
+        """Addresses still pending (never confirmed) that have not had the sign-in invitation."""
+        rows = self.db.execute("SELECT email, lang FROM subscribers WHERE status='pending' AND invited_at IS NULL"
+                               " ORDER BY created_at").fetchall()
+        return [{"email": r[0], "lang": r[1] if r[1] in LANGS else "zh"} for r in rows]
+
+    def invite_mark(self, email: str) -> None:
+        with self.lock:
+            self.db.execute("UPDATE subscribers SET invited_at=? WHERE email=?", (now_iso(), email))
+
     def account_subscribe(self, email: str, lang: str, topics: List[str], page_lang: Optional[str]) -> Optional[str]:
         """Subscribed now, without a confirm mail. Returns what the row was before ('new', 'pending', 'unsubscribed'),
         or None when it was subscribed already."""
@@ -667,7 +682,7 @@ class Mailer:
         cfg = self.cfg
         msg = EmailMessage()
         msg["Subject"] = subject
-        name = (cfg.get("MAIL_FROM_NAME_EN") or FROM_NAME_EN) if lang == "en" else cfg["MAIL_FROM_NAME"]
+        name = (cfg.get("MAIL_FROM_NAME_EN") or FROM_NAME) if lang == "en" else cfg["MAIL_FROM_NAME"]
         msg["From"] = formataddr((name, cfg["MAIL_FROM"] or "noreply@localhost"))
         msg["To"] = to
         msg["Date"] = formatdate(localtime=True)
@@ -684,8 +699,11 @@ class Mailer:
                 page.add_related(data, maintype="image", subtype="png", cid=f"<{cid}>", filename=f"{cid}.png", disposition="inline")
         return msg
 
-    def send(self, to: str, subject: str, text: str, html: Optional[str] = None, headers: Optional[Dict[str, str]] = None,
+    def send(self, to: str, subject: str, text: str, html: str, headers: Optional[Dict[str, str]] = None,
              images: Optional[Dict[str, bytes]] = None, lang: str = "zh") -> None:
+        """Every mail to a reader has a designed page (`html`); `text` is only its fallback for programs that show none."""
+        if not html:
+            raise ValueError("a mail needs its HTML page")
         cfg = self.cfg
         msg = self.message(to, subject, text, html, headers, images, lang)
         if self.mode == "queue":
@@ -1439,18 +1457,115 @@ def send_confirms(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Fei
     return 0 if failed == 0 else 2
 
 
-def launch_words(lang: str, site: str) -> Dict[str, str]:
+def letter_mail(lang: str, site: str, subject: str, title: str, opening: List[str], button: Tuple[str, str], hint: str = "",
+                items_head: str = "", items: Optional[List[Tuple[str, str, str, str]]] = None, more_head: str = "",
+                more: str = "", closing: str = "") -> Dict[str, str]:
+    """A letter to readers as {"subject", "text", "html"}, in the look of the sign-in code mails: the site's name
+    with its yellow dot on top, one white card, a near-black button where those have the code.
+
+    button: (words, address). items: (name, figure, its unit, description), one under the other between thin lines.
+    The plain-text part, for mail programs that show no HTML, is made from the same words."""
+    en = lang == "en"
+
+    def e(words: str) -> str:  # "AI × 金融" stays on one line
+        return html.escape(words).replace(" × ", "&nbsp;×&nbsp;")
+
+    home, host = (f"{site}/en/", (urlsplit(site).netloc or site) + "/en") if en else (site, urlsplit(site).netloc or site)
+    name = "AI + Finance Open Platform" if en else SITE_NAME
+    items = items or []
+
+    lines = ["Hello," if en else "您好！", ""]
+    for para in opening:
+        lines += [para, ""]
+    lines += [f"{button[0]}{': ' if en else '：'}{button[1]}"] + ([hint] if hint else []) + [""]
+    if items:
+        lines += [items_head, ""]
+        for i, (head, figure, unit, about) in enumerate(items, 1):
+            shown = " ".join(x for x in (figure, unit) if x)
+            lines += [f"{i}. {head}" + ((f" ({shown})" if en else f"（{shown}）") if shown else ""), about, ""]
+    if more:
+        lines += [more_head, more, ""]
+    if closing:
+        lines += [closing, ""]
+    text = "\n".join(lines + [name, home]) + "\n"
+
+    ink, body, quiet = "#16181d", "#4a4f59", "#80858f"
+    font = f"font-family:{MAIL_SANS};"
+    para_style = f"margin:0 0 14px;{font}font-size:15px;line-height:25px;color:{body};"
+    head_style = f"margin:0 0 10px;{font}font-size:13px;line-height:20px;color:{quiet};"
+    line = "border-top:1px solid #ecebe6;"
+    rows = "".join(
+        f'''<tr><td style="{line}padding:16px 0 17px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td valign="bottom" style="{font}font-size:16px;line-height:24px;font-weight:600;color:{ink};">{e(head)}</td>
+          <td valign="bottom" align="right" style="{font}padding-left:12px;font-size:13px;line-height:24px;color:{quiet};white-space:nowrap;">{f'<span style="font-size:18px;font-weight:600;color:{ink};">{e(figure)}</span> ' if figure else ''}{e(unit)}</td>
+        </tr></table>
+        <p style="margin:5px 0 0;{font}font-size:14px;line-height:23px;color:{body};">{e(about)}</p>
+      </td></tr>''' for head, figure, unit, about in items)
+    listed = (f'''<p style="{head_style}padding-top:34px;">{e(items_head)}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{rows}</table>''' if items else "")
+    later = (f'''<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="{line}padding-top:20px;">
+        <p style="{head_style}">{e(more_head)}</p>
+        <p style="{para_style}">{e(more)}</p>
+      </td></tr></table>''' if more else "")
+    page = f"""<!doctype html>
+<html lang="{'en' if en else 'zh-CN'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>{e(subject)}</title>
+<style>
+  @media only screen and (max-width: 620px) {{
+    .out {{ padding:28px 12px !important; }}
+    .card {{ padding:30px 22px !important; }}
+    .other {{ display:none !important; }}
+  }}
+</style></head>
+<body style="margin:0;padding:0;background-color:#f4f4f1;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{e(opening[0])}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f1;">
+<tr><td class="out" align="center" style="padding:44px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+    <tr><td style="padding:0 4px 22px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="16" height="16" valign="middle" style="width:16px;height:16px;font-size:0;line-height:0;"><span style="display:inline-block;width:16px;height:16px;box-sizing:border-box;border-radius:8px;background-color:{MAIL_ACCENT};border:1.5px solid {MAIL_INK};">&nbsp;</span></td>
+        <td style="padding-left:9px;{font}font-size:16px;font-weight:600;letter-spacing:-0.2px;color:{ink};white-space:nowrap;">{e(name)}</td>
+        <td class="other" align="right" style="{font}font-size:12px;color:#9a9ea6;white-space:nowrap;">{'' if en else 'AI + Finance Open Platform'}</td>
+      </tr></table>
+    </td></tr>
+    <tr><td class="card" align="left" style="background-color:#ffffff;border:1px solid #e6e4de;border-radius:12px;padding:40px 36px;text-align:left;">
+      <h1 style="margin:0 0 18px;{font}font-size:22px;font-weight:600;line-height:31px;color:{ink};">{e(title)}</h1>
+      <p style="{para_style}">{e(lines[0])}</p>
+      {"".join(f'<p style="{para_style}">{e(x)}</p>' for x in opening)}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:24px;"><tr>
+        <td align="center" bgcolor="{ink}" style="background-color:{ink};border-radius:8px;"><a href="{e(button[1])}" style="display:block;padding:16px 12px;{font}font-size:16px;line-height:24px;font-weight:600;color:#ffffff;text-decoration:none;">{e(button[0])}</a></td>
+      </tr></table>
+      {f'<p style="margin:12px 0 0;{font}font-size:13px;line-height:21px;color:{quiet};text-align:center;">{e(hint)}</p>' if hint else ''}
+      {listed}
+      {later}
+      {f'<p style="{para_style}margin:{"18px" if more else "26px"} 0 0;">{e(closing)}</p>' if closing else ''}
+    </td></tr>
+    <tr><td style="padding:22px 4px 0;{font}font-size:12px;line-height:20px;color:#9a9ea6;"><a href="{e(home)}" style="color:#9a9ea6;text-decoration:underline;">{e(host)}</a></td></tr>
+  </table>
+</td></tr></table>
+</body></html>
+"""
+    return {"subject": subject, "text": text, "html": page}
+
+
+def launch_mail(lang: str, site: str) -> Dict[str, str]:
     """The one mail to readers who asked to hear when the new Agent connection opens."""
     if lang == "en":
-        page = f"{site}/en/agent/"
-        return {"subject": "The new Agent connection is open",
-                "text": "Hello,\n\nYou asked us to tell you when the new Agent connection of AI + Finance Open Platform "
-                        f"opens. It is open now: sign in and connect your AI client here:\n{page}\n\n"
-                        "This is the only mail about it; nothing else was signed up for.\n"}
-    page = f"{site}/agent/"
-    return {"subject": "新版 Agent 接入已经开通",
-            "text": "你好：\n\n你在 AI+金融开放平台登记过，希望新版 Agent 接入开通时收到通知。现在已经开通，"
-                    f"登录后就能把你的 AI 客户端接进来：\n{page}\n\n这件事只发这一封，不会因此给你发别的邮件。\n"}
+        return letter_mail(
+            lang, site, "The new Agent connection is open", "Agent connection is now open",
+            ["You asked to be told when the new Agent connection of AI + Finance Open Platform opens. It is open now: once "
+             "signed in, you can use the platform's papers, reports, news and data directly in AI tools such as Claude, "
+             "ChatGPT and Cursor."],
+            ("Connect my AI client", f"{site}/en/agent/"), "The page has the steps for each AI client.",
+            closing="If you have any thoughts or need anything, just reply to this email.")
+    return letter_mail(
+        lang, site, "新版 Agent 接入已经开通", "新版 Agent 接入已经开通",
+        ["您在 AI+金融开放平台登记过，希望新版 Agent 接入开通时收到通知。现在已经开通，登录后就能在 Claude、ChatGPT、"
+         "Cursor 等 AI 工具里直接使用平台的论文、报告、资讯和数据。"],
+        ("接入我的 AI 客户端", f"{site}/agent/"), "页面里有各个 AI 客户端的接入步骤。",
+        closing="使用中有任何想法或需要的内容，欢迎直接回复这封邮件告诉我们。")
 
 
 def send_launch(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feishu, send: bool = False) -> int:
@@ -1459,7 +1574,7 @@ def send_launch(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
     site = cfg["SITE_URL"].rstrip("/")
     if not send:
         for row in todo:
-            print(f"{row['email']}  {row['lang']}  {launch_words(row['lang'], site)['subject']}")
+            print(f"{row['email']}  {row['lang']}  {launch_mail(row['lang'], site)['subject']}")
         print(f"{len(todo)} launch mails would be sent (add --send to send them)")
         return 0
     if not mailer.sends_now:
@@ -1470,9 +1585,9 @@ def send_launch(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
     for i, row in enumerate(todo):
         if i and pause:
             time.sleep(pause)
-        words = launch_words(row["lang"], site)
+        mail = launch_mail(row["lang"], site)
         try:
-            mailer.send(row["email"], words["subject"], words["text"], lang=row["lang"])
+            mailer.send(row["email"], mail["subject"], mail["text"], mail["html"], lang=row["lang"])
             store.launch_mark(row["email"])
             sent += 1
         except Exception as exc:
@@ -1480,6 +1595,103 @@ def send_launch(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feish
             sys.stderr.write(f"{now_iso()} launch mail failed: {type(exc).__name__}\n")
     print(f"sent {sent}, failed {failed}")
     feishu.notify(f"已发上线通知 {sent} 封，失败 {failed} 封", wait=True)
+    return 0 if failed == 0 else 2
+
+
+def invite_mail(lang: str, site: str) -> Dict[str, str]:
+    """The one mail to readers who signed up for the weekly mail but never confirmed: the new site with
+    accounts is open, and signing in with the same address confirms the subscription (AccountHome.vue)."""
+    if lang == "en":
+        return letter_mail(
+            lang, site, "The new AI + Finance Open Platform is live: you're welcome to sign in",
+            "The new platform is live. Welcome!",
+            ["Thank you for your interest in AI + Finance Open Platform. You left this address to receive our weekly digest, "
+             "but the confirmation email may not have reached you or was not clicked, so the digest has not been coming to "
+             "you. We are sorry about that.",
+             "The new version of the platform now has accounts, and confirming is simpler: sign in with this address, then "
+             "choose Subscribe on your account page. The next issue will reach you on time."],
+            ("Open the platform and sign in", f"{site}/en/"), "Sign in is at the top right of the page.",
+            "In the new version, all open to you once signed in",
+            [("AI × Finance Paper Radar", "1,963", "papers",
+              "AI × finance papers from arXiv, NBER working papers and the accepted papers of top conferences such as KDD, ACL, "
+              "EMNLP, AAAI, WWW, NeurIPS, ICLR and ICML, searchable by finance domain, task and method."),
+             ("News", "54", "regulatory documents",
+              "Daily AI × finance news and a weekly digest, covering regulators and central banks, financial institutions, AI "
+              "companies, and funding and capital markets; financial AI regulatory documents from 10 jurisdictions and "
+              "international bodies; and 1,365 funding, M&A and listing deals of 1,142 AI × finance companies."),
+             ("Atlas", "5", "research lines",
+              "How five research lines in AI × finance developed, where AI research sits across the functions of finance, a map "
+              "of papers and landmark work since 2020, and engineering attention against academic impact."),
+             ("Finance and economics journals", "2,583", "new papers",
+              "From 24 finance and economics journals, nearly 1,000 of them read in full: research question, theory and "
+              "hypotheses, method, data and variables, and the paper's funding, the conferences it was presented at and its "
+              "awards. The data and code the journals publish can be downloaded."),
+             ("Sell-side and institutional research", "946", "reports",
+              "Financial engineering and quantitative reports from 52 brokers in full, 68 of them with replication code; and 657 "
+              "quantitative studies from 9 institutions such as AQR and Man Group."),
+             ("Conferences and scholars", "8,186", "conference papers",
+              "Papers from finance conferences such as AFA and CICF since 2016, a directory of 497 scholars, and the submission "
+              "deadlines of finance and computer science conferences.")],
+            "Coming next",
+            "The new Agent connection, to use the platform's papers, reports, news and data directly in AI tools such as "
+            "Claude, ChatGPT and Cursor, with skills for common research tasks; and more data ready for research.",
+            "We look forward to your visit. If you have any thoughts or need anything, just reply to this email.")
+    return letter_mail(
+        lang, site, "AI+金融开放平台新版上线，欢迎您登录使用", "新版上线，欢迎您登录使用",
+        ["感谢您关注 AI+金融开放平台。您之前留下邮箱订阅周报，当时的确认信可能没有收到或没来得及点，所以周报一直没能发到"
+         "您这里，很抱歉。",
+         "平台新版已经上线账号登录，确认订阅也简单了：用这个邮箱登录，进入个人主页点「确认订阅」，下一期周报就会准时发给您。"],
+        ("打开平台，登录后确认订阅", site), "登录按钮在网页右上角",
+        "新版里有很多新内容，登录后都可以完整使用",
+        [("AI × 金融论文雷达", "1,963", "篇论文",
+          "涵盖 arXiv、NBER 工作论文，以及 KDD、ACL、EMNLP、AAAI、WWW、NeurIPS、ICLR、ICML 等顶会的录用论文，可按领域、"
+          "任务和方法查找。"),
+         ("资讯", "54", "份监管文件",
+          "AI × 金融的每日新闻和每周周报，涉及监管与央行、金融机构、AI 公司、融资与资本市场；10 个司法辖区及国际组织的金融业 "
+          "AI 监管文件；1,142 家 AI × 金融公司的 1,365 笔融资、并购和上市交易。"),
+         ("全景图", "5", "条研究路线",
+          "AI × 金融五条研究路线的演进、AI 在金融各业务环节的研究分布、2020 年以来论文与代表性工作的研究关系图，以及工程关注度"
+          "与学术影响力。"),
+         ("金融经济期刊", "2,583", "篇新论文",
+          "来自 24 本金融学与经济学期刊，其中近 1,000 篇有全文精读，包括研究问题、理论与假设、研究方法、数据与变量，以及论文的"
+          "基金资助、报告过的学术会议和获奖情况；期刊公开的数据与代码附件可以下载。"),
+         ("卖方投研报告与海外机构研究", "946", "份报告",
+          "52 家券商的金融工程与量化报告全文，其中 68 份附复现代码；另有 AQR、Man Group 等 9 家海外机构的 657 篇量化研究。"),
+         ("学术会议与学者", "8,186", "篇会议论文",
+          "AFA、CICF 等金融学会议 2016 年以来的论文，497 位学者的名录，以及金融学和计算机方向会议的截稿日程。")],
+        "接下来还会上线",
+        "新版 Agent 接入，在 Claude、ChatGPT、Cursor 等 AI 工具里直接使用平台的论文、报告、资讯和数据，并提供常用研究任务的"
+        "技能；以及更多可直接用于研究的数据。",
+        "期待您来看看。使用中有任何想法或需要的内容，欢迎直接回复这封邮件告诉我们。")
+
+
+def send_invite(store: Store, mailer: Mailer, cfg: Dict[str, str], feishu: Feishu, send: bool = False) -> int:
+    """The sign-in invitation to every pending reader who has not had it. Without send it only lists them."""
+    todo = store.invite_todo()
+    site = cfg["SITE_URL"].rstrip("/")
+    if not send:
+        for row in todo:
+            print(f"{row['email']}  {row['lang']}")
+        print(f"{len(todo)} invitation mails would be sent (add --send to send them)")
+        return 0
+    if not mailer.sends_now:
+        print("No mail service configured (set SMTP_* in config.env first).", file=sys.stderr)
+        return 1
+    pause = float(cfg.get("SEND_PAUSE") or 0)
+    sent = failed = 0
+    for i, row in enumerate(todo):
+        if i and pause:
+            time.sleep(pause)
+        mail = invite_mail(row["lang"], site)
+        try:
+            mailer.send(row["email"], mail["subject"], mail["text"], mail["html"], lang=row["lang"])
+            store.invite_mark(row["email"])
+            sent += 1
+        except Exception as exc:
+            failed += 1
+            sys.stderr.write(f"{now_iso()} invitation mail failed: {type(exc).__name__}\n")
+    print(f"sent {sent}, failed {failed}")
+    feishu.notify(f"已发登录邀请信 {sent} 封，失败 {failed} 封", wait=True)
     return 0 if failed == 0 else 2
 
 
@@ -1771,6 +1983,9 @@ def send_test(mailer: Mailer, cfg: Dict[str, str], to: str, kind: str = "confirm
             mailer.send(to, ("[Test] " if lang == "en" else "[测试] ") + mail["subject"], mail["text"], html=mail["html"],
                         headers=weekly_headers(cfg, links["unsub"]), images=mail["images"], lang=lang)
             kind = f"weekly {week}"
+        elif kind in ("invite", "launch"):
+            mail = (invite_mail if kind == "invite" else launch_mail)(lang, cfg["SITE_URL"].rstrip("/"))
+            mailer.send(to, ("[Test] " if lang == "en" else "[测试] ") + mail["subject"], mail["text"], mail["html"], lang=lang)
         else:
             send_confirm(mailer, cfg, to, token, picks or [], queued_since=now_iso() if kind == "queued" else None,
                          reminder=kind == "remind", subject_prefix="[Test] " if lang == "en" else "[测试] ", lang=lang)
@@ -1785,11 +2000,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Weekly digest subscription service")
     p.add_argument("--config", default=str(Path.home() / "subscribe" / "config.env"))
     p.add_argument("command", nargs="?", default="serve",
-                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks", "send-launch"])
+                   choices=["serve", "count", "send-confirms", "send-test", "preview-weekly", "send-weekly", "feedback", "clicks", "send-launch", "send-invite"])
     p.add_argument("--dry-run", action="store_true", help="send-confirms: only say how many mails would go out")
     p.add_argument("--remind", action="store_true", help="send-confirms: one reminder to those who have not clicked after 3 days")
     p.add_argument("--to", help="send-test: the address that gets the sample mail")
-    p.add_argument("--kind", default="confirm", choices=["confirm", "queued", "remind"], help="send-test: which confirm mail")
+    p.add_argument("--kind", default="confirm", choices=["confirm", "queued", "remind", "invite", "launch"], help="send-test: which mail")
     p.add_argument("--picks", default="", help="send-test: sample interests, comma-separated, e.g. 'd:trading|t:forecasting,d:derivatives'")
     p.add_argument("--week", help="weekly mail: the issue, e.g. 2026-w50")
     p.add_argument("--lang", default="zh", choices=list(LANGS), help="send-test: the language of the sample mail")
@@ -1798,7 +2013,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--retry-failed", action="store_true", help="send-weekly: also send again to readers the mail server refused")
     p.add_argument("--force", action="store_true", help="send-weekly: send although the week is not over")
     p.add_argument("--due", action="store_true", help="clicks: every issue sent 3+ days ago whose clicks were not posted yet")
-    p.add_argument("--send", action="store_true", help="send-launch: really send (without it the readers are only listed)")
+    p.add_argument("--send", action="store_true", help="send-launch, send-invite: really send (without it the readers are only listed)")
     p.add_argument("--notify", action="store_true", help="clicks: also post the short form to the Feishu group")
     args = p.parse_args(argv)
     cfg = load_config(args.config)
@@ -1819,6 +2034,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.command == "clicks":
         return clicks_command(store, cfg, Feishu(cfg), args.week, due=args.due, notify=args.notify, source=args.data)
+    if args.command == "send-invite":
+        return send_invite(store, Mailer(cfg), cfg, Feishu(cfg), send=args.send)
     if args.command == "send-launch":
         return send_launch(store, Mailer(cfg), cfg, Feishu(cfg), send=args.send)
     if args.command == "send-confirms":
