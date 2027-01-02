@@ -5,8 +5,7 @@
 # 15 个：Bloomberg、FT、Business Insider、Fortune、The Information、Odd Lots 播客、Google DeepMind、
 # Google AI、Jane Street、G-Research、Alpha Architect、Quantpedia、Hedgeweek。每天的对照检查见 benchmark.py。
 #
-# 想要但没收的：SEC（要求自动程序在 User-Agent 里写联系方式，等定了公开邮箱再加）；
-# 英国 FCA、IMF、Finextra（RSS 返回 403；IOSCO、CFPB 2027-01-02 找到正规渠道，在试跑）；人民银行（robots.txt 只允许百度；证监会、
+# 想要但没收的：英国 FCA、IMF、Finextra（RSS 返回 403；IOSCO、CFPB 2027-01-02 找到正规渠道，在试跑）；人民银行（robots.txt 只允许百度；证监会、
 # 金融监管总局、沪深交易所 2026-12-28 写了网页解析，在试跑）；WSJ（RSS 停在 2025 年 1 月）、
 # Meta AI、挪威主权基金 NBIM、Citadel、AQR、Two Sigma（没有能用的订阅地址）；Man Group、Bridgewater
 # （只有网页列表，没有发布日期，会把旧文章当新的）。
@@ -183,6 +182,17 @@ sources:
     gate: ai
     trial: 2027-01-02
     config: {url: 'https://www.bankofcanada.ca/content_type/press-releases/feed/'}
+
+  # SEC 要求自动程序在 User-Agent 里写明身份和联系邮箱：用周报发信邮箱（fetchers.HOST_USER_AGENTS，2027-01-02 定）。
+  - id: sec
+    name: 美国证券交易委员会（SEC）
+    name_en: SEC
+    group: regulator
+    lang: en
+    type: rss
+    gate: ai
+    trial: 2027-01-02
+    config: {url: 'https://www.sec.gov/news/pressreleases.rss'}
 
   # 美国联邦公报的开放接口（免费、不用密钥）：SEC、FDIC、CFPB、货币监理署、美联储、CFTC、NCUA、财政部
   # 正文提到 "artificial intelligence" 的正式规则和征求意见稿，一年约 75 份；不收交易所规则备案这类通知。
