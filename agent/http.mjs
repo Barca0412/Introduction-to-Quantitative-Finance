@@ -29,6 +29,8 @@ import { createUsageLog, clientName, CONNECT, AUTH_REQUIRED, RATE_LIMITED } from
 import { createAuth, authConfig, AuthError, challenge, signInNote, protectedResource, SITE } from './auth.mjs'
 
 const MAX_BODY = 64 * 1024
+// One MCP request may carry several messages. More than this in one request is refused.
+export const MAX_BATCH = 10
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -196,11 +198,11 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
   // Requests per caller in the current minute. Memory only, emptied every minute.
   let windowStart = now()
   let seen = new Map()
-  function limited(req, account) {
+  function limited(req, account, count = 1) {
     if (now() - windowStart >= 60_000) { windowStart = now(); seen = new Map() }
     // A signed-in caller is counted by account, so one network's users do not share a limit.
     const caller = account ? 'account:' + account.account : callerOf(req)
-    const n = (seen.get(caller) || 0) + 1
+    const n = (seen.get(caller) || 0) + count
     seen.set(caller, n)
     return n > perMinute ? Math.ceil((windowStart + 60_000 - now()) / 1000) : 0
   }
@@ -249,6 +251,19 @@ export function createApp(source, { usage = createUsageLog(), allowedHosts, perM
       return send(res, 405, { jsonrpc: '2.0', error: { code: -32000, message: 'This endpoint answers POST only: it keeps no session and opens no event stream.' }, id: null }, { Allow: 'POST, OPTIONS' })
     }
     const body = await readBody(req)
+    // A request with several messages counts as that many, so packing calls together is no way
+    // around the limit. The request itself was counted once on the way in.
+    const messages = Array.isArray(body) ? body.length : 1
+    if (messages > MAX_BATCH) {
+      return send(res, 400, { jsonrpc: '2.0', error: { code: -32600, message: 'One request may carry at most ' + MAX_BATCH + ' messages; this one has ' + messages + '. Send them in smaller groups.' }, id: null })
+    }
+    if (messages > 1) {
+      const wait = limited(req, account, messages - 1)
+      if (wait) {
+        usage.record({ tool: RATE_LIMITED, via: 'mcp', isPrivate, client: clientName(req.headers['user-agent']), who: whoOf(req), account })
+        throw new HttpError(429, 'Too many requests. Try again in ' + wait + ' seconds, or use the downloadable snapshot at ' + SITE + '/data/v1/catalog.json', { 'Retry-After': String(wait) })
+      }
+    }
     // Which programs connect: the name a client gives when it says hello.
     const hello = [].concat(body ?? []).find(m => m?.method === 'initialize')?.params?.clientInfo
     if (hello) usage.record({ tool: CONNECT, via: 'mcp', isPrivate, who: whoOf(req), account,
