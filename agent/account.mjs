@@ -34,6 +34,8 @@
 //   GET  /account/api/points                              the signed-in reader's MCP points: { balance, granted, spent, calls }.
 //                                                         Read only: the MCP service (points.mjs) keeps the ledger
 //   GET  /account/api/keys                                the public key that checks a session
+//   GET  /account/api/ended                               public: the suspended accounts, each as a hash of its id,
+//                                                         for whoever checks a session away from here (auth.mjs)
 //
 // Codes are made, mailed, checked and expired by the login service; accounts live only there.
 // What this service adds is the session: a signed token in an HttpOnly cookie. Other services
@@ -769,7 +771,7 @@ export function createAccountApp(config, { key, users = config.management ? logt
   const secure = config.url.startsWith('https://')
   const base = new URL(config.url).pathname.replace(/\/$/, '') + '/api'
   const seconds = () => Math.floor(now() / 1000)
-  let counted = null, summarized = null
+  let counted = null, summarized = null, ended = null
   const stats = signupStats({ file: config.statsFile, now, limit: config.mailsPerDay })
   const sending = sendQueue(config.sendConcurrency || 4, sendWait)
   const alert = alerter(alertNotify, { now })
@@ -1140,6 +1142,15 @@ export function createAccountApp(config, { key, users = config.management ? logt
     async 'GET /count'(req, res) {
       if (!counted || now() - counted.at > 600_000) counted = { at: now(), accounts: await users.count() }
       send(req, res, 200, { accounts: counted.accounts }, { 'Cache-Control': 'public, max-age=300' })
+    },
+    // Accounts suspended in the login service, each as the SHA-256 of its id (auth.mjs's accountMark). A session
+    // cookie is checked by its signature alone wherever the files are, so that side reads this list and refuses these.
+    async 'GET /ended'(req, res) {
+      need()
+      if (!ended || now() - ended.at > 60_000) {
+        ended = { at: now(), accounts: (await users.all()).filter(user => user.isSuspended).map(user => createHash('sha256').update(String(user.id)).digest('hex')).sort() }
+      }
+      send(req, res, 200, { at: new Date(ended.at).toISOString(), accounts: ended.accounts }, { 'Cache-Control': 'public, max-age=60' })
     },
     // The reader summary for the admin dashboard (12-30). The dashboard's server asks for it with the dashboard key
     // and passes it on to the page without keeping it; a platform address signed in on the site may read it too.

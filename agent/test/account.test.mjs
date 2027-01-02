@@ -1206,3 +1206,19 @@ test('requests failing inside the service are told to the group: five in five mi
   await call('/verify', { email: 'r8@example.com', code: '123456' }, { ip: '198.51.100.8' })
   assert.equal(inner().length, 1)
 })
+
+test('the list of ended sessions names suspended accounts by a hash of their id, and nobody else', async t => {
+  const { accountMark } = await import('../auth.mjs')
+  const { call, users, clock } = await start(t)
+  users.add('reader@example.com')
+  const gone = users.add('gone@example.com', { isSuspended: true })
+  const list = await call('/ended')
+  assert.equal(list.status, 200)
+  assert.deepEqual(list.body.accounts, [accountMark(gone.id)])
+  assert.doesNotMatch(JSON.stringify(list.body), /user_|example\.com/)
+  assert.match(list.headers.get('cache-control'), /max-age=60/)
+  const later = users.add('later@example.com', { isSuspended: true })
+  assert.equal((await call('/ended')).body.accounts.length, 1, 'the login service is asked at most once a minute')
+  clock.now += 61_000
+  assert.deepEqual((await call('/ended')).body.accounts, [accountMark(gone.id), accountMark(later.id)].sort())
+})
