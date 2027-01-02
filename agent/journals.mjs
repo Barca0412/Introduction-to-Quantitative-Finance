@@ -7,7 +7,6 @@
 // Each structured parameter is looked up only where the site has written that part, and the answer
 // says how many papers that is: a paper the site has not read in full cannot match a variable.
 import { compile, fold, during } from '../docs/.vitepress/theme/components/agent/research.mjs'
-import { once } from './core.mjs'
 
 const names = list => (list || []).flatMap(t => [t.zh, t.en, t.id])
 const texts = (...values) => values.flat(Infinity).filter(Boolean)
@@ -59,17 +58,9 @@ function general(r) {
       (f.theories || []).map(t => [t.name_zh, t.name_en])]).join(' ')
 }
 
-/** Folded texts per record, once per snapshot. */
-function indexOf(records) {
-  return once(records, 'journal-index', () => new Map(records.map(r => [r.id, {
-    general: fold(general(r)),
-    facets: Object.fromEntries(STRUCTURED.map(key => {
-      if (!FACETS[key].has(r)) return [key, null]
-      const parts = FACETS[key].parts(r).map(([label, text]) => [label, fold(text)])
-      return [key, { parts }]
-    })),
-  }])))
-}
+// Keep only the matching labels, not a folded copy of every paper's text.
+const hasPart = (r, key) => Boolean(FACETS[key].has(r))
+const partsOf = (r, key) => FACETS[key].parts(r).map(([label, text]) => [label, fold(text)])
 
 const anyOf = (values, wanted) => !wanted?.length || values.some(v => wanted.includes(v))
 const tagIds = (r, key) => (r.tags?.[key] || []).map(t => t.id)
@@ -88,29 +79,21 @@ function passes(r, args) {
     && (!args.read_in_full || Boolean(r.full_text))
 }
 
-/** The labels of the parts that have at least one of the query's terms (what matched, for the answer). */
-function hits(facet, query) {
-  const out = []
-  for (const [label, text] of facet.parts) {
-    if (query.missing(text).length < query.terms.length && !out.includes(label)) out.push(label)
-    if (out.length === 4) break
-  }
-  return out
-}
-
 const TEXTS = ['q', ...STRUCTURED]
 
-/**
- * Every term of the query is in one part (one variable, one source, one analysis step): two words
- * of "limited attention" in two different theories are not a match. Different terms may be in different parts.
- */
-function inOnePart(query, parts) {
+// Match terms across parts of a record. A multi-word term still has to occur
+// in one part. Keep the first four distinct labels even on a partial match,
+// since a relaxed search can return that record.
+function matchParts(parts, query) {
   const left = new Set(query.terms)
-  for (const [, text] of parts) {
-    for (const term of query.terms) if (left.has(term) && !query.missing(text).includes(term)) left.delete(term)
-    if (!left.size) return true
+  const labels = []
+  for (const [label, text] of parts) {
+    const missing = query.missing(text)
+    for (const term of left) if (!missing.includes(term)) left.delete(term)
+    if (missing.length < query.terms.length && labels.length < 4 && !labels.includes(label)) labels.push(label)
+    if (!left.size && labels.length === 4) break
   }
-  return false
+  return { met: parts.length > 0 && !left.size, labels }
 }
 
 /**
@@ -118,20 +101,22 @@ function inOnePart(query, parts) {
  * parameter limits the search to the papers that have that part; scope says how many that is.
  */
 export function searchJournals(records, args) {
-  const index = indexOf(records)
   const asked = STRUCTURED.filter(key => args[key])
   const queries = Object.fromEntries(TEXTS.filter(key => args[key]).map(key => [key, compile(args[key])]))
   const total = records.length
-  const pool = records.filter(r => passes(r, args) && asked.every(key => index.get(r.id).facets[key]))
-  const has = key => records.filter(r => index.get(r.id).facets[key]).length
-  const score = r => {
-    const i = index.get(r.id)
-    let met = 0
-    for (const [key, query] of Object.entries(queries)) if (key === 'q' ? query.all(i.general) : inOnePart(query, i.facets[key].parts)) met += 1
-    return met
-  }
+  const pool = records.filter(r => passes(r, args) && asked.every(key => hasPart(r, key)))
+  const has = key => records.filter(r => hasPart(r, key)).length
+  const scored = pool.map(record => {
+    const matched = {}
+    let met = queries.q?.all(fold(general(record))) ? 1 : 0
+    for (const key of asked) {
+      const result = matchParts(partsOf(record, key), queries[key])
+      if (result.met) met++
+      if (result.labels.length) matched[key] = result.labels
+    }
+    return { record, met, matched }
+  })
   const wanted = Object.keys(queries).length
-  let scored = pool.map(record => ({ record, met: score(record) }))
   let rows = scored.filter(x => x.met === wanted)
   let relaxed = null
   if (!rows.length && wanted > 1) {
@@ -142,11 +127,7 @@ export function searchJournals(records, args) {
         note: 'No paper matches every text parameter. These match ' + best + ' of ' + wanted + '. Say so when you report them.' }
     }
   }
-  rows = rows.map(({ record }) => {
-    const i = index.get(record.id)
-    const matched = Object.fromEntries(asked.filter(key => queries[key]).map(key => [key, hits(i.facets[key], queries[key])]).filter(([, labels]) => labels.length))
-    return { record, matched }
-  })
+  rows = rows.map(({ record, matched }) => ({ record, matched }))
   return { rows, relaxed, scope: scopeOf(asked, pool, total, has) }
 }
 

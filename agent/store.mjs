@@ -6,6 +6,7 @@ import { datasets, recordDate, mayBeUndated } from '../docs/.vitepress/theme/com
 const MAX_FILE = 10 * 1024 * 1024
 const MAX_TOTAL = 96 * 1024 * 1024
 const MAX_PARTS = 512
+const RECENT_STUDIES = 64
 const check = (ok, message) => { if (!ok) throw new Error(message) }
 
 // The host and every allowed pathname are fixed by the adapter. No user query,
@@ -90,7 +91,14 @@ async function fromCatalog(name, catalog, read) {
 // when it changed: a hosted server outlives many deployments of the site.
 export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, dirTtl = 60 * 1000 } = {}) {
   if (dir) ttl = dirTtl
-  const read = dir ? file => readFile(join(dir, file)) : file => fetchFile('data/v1/' + file)
+  // The hosted endpoint warms every collection together. Bound reads across
+  // collections as well as within each one, so buffers can be reused.
+  let queue = Promise.resolve()
+  const read = dir ? file => {
+    const job = queue.then(() => readFile(join(dir, file)))
+    queue = job.then(() => {}, () => {})
+    return job
+  } : file => fetchFile('data/v1/' + file)
   // Resolve the catalog only once per generation, including concurrent calls.
   let current
   function snapshot() {
@@ -156,17 +164,23 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
   }
   // One paper's full-text breakdown (the catalog's `studies`, see writeSnapshot): only the part that
   // holds it is read. null when the paper has none or the snapshot carries no breakdowns.
+  // Discovery can ask for papers across many multi-megabyte parts at once.
+  // Share in-flight reads and keep only a small set of recently viewed papers.
   async function studyPart(studies, at, cache) {
     const part = studies.parts?.[at]
     check(part && /^[a-f0-9]{64}$/.test(part.sha256) && part.file === 'studies-' + part.sha256 + '.json'
       && Number.isSafeInteger(part.bytes) && part.bytes > 0 && part.bytes <= MAX_FILE, 'Invalid study file')
     const key = 'study:' + part.file
     if (!cache.has(key)) {
-      cache.set(key, (async () => {
+      const load = async () => {
         const bytes = await read(part.file)
         check(bytes.length === part.bytes && sha256(bytes) === part.sha256, 'Snapshot integrity check failed')
         return JSON.parse(bytes)
-      })().catch(error => { cache.delete(key); throw error }))
+      }
+      const batch = load()
+      // A remote snapshot keeps its downloads. For a local snapshot, release
+      // the parsed part after the waiting callers have selected their papers.
+      cache.set(key, dir ? batch.finally(() => cache.delete(key)) : batch.catch(error => { cache.delete(key); throw error }))
     }
     return cache.get(key)
   }
@@ -174,7 +188,14 @@ export function createStore({ dir, fetchFile = download, ttl = 60 * 60 * 1000, d
     const { catalog: promise, cache } = snapshot()
     const studies = (await promise)?.studies
     if (!studies?.index || !Object.hasOwn(studies.index, id)) return null
-    return (await studyPart(studies, studies.index[id], cache))[id] ?? null
+    if (!dir) return (await studyPart(studies, studies.index[id], cache))[id] ?? null
+    if (!cache.has('recent-studies')) cache.set('recent-studies', new Map())
+    const recent = cache.get('recent-studies')
+    if (recent.has(id)) return recent.get(id)
+    const item = (await studyPart(studies, studies.index[id], cache))[id] ?? null
+    recent.set(id, item)
+    if (recent.size > RECENT_STUDIES) recent.delete(recent.keys().next().value)
+    return item
   }
   // Every breakdown, for `snapshot` (an offline copy of the whole catalog). null without any.
   dataset.studies = async () => {

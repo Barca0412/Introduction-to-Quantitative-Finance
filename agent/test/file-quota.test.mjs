@@ -150,3 +150,13 @@ test('/check counts through X-Original-URI, and the site can ask what is left', 
   } finally { console.error = original }
   assert.match(errors.join('\n'), /file quota: .*disk full/)
 })
+
+test('two paid downloads arriving together with points for one: one is had, the other refused, nothing for free', async () => {
+  const points = createPoints({ grant: 5 })
+  const files = createFileQuota({ points, config: { ...QUOTA, freePerDay: 0 } })
+  const answers = await Promise.all([1, 2].map(n => files.decide('a', encoded(report(n)) + '?download=1&pay=1')))
+  assert.deepEqual(answers.sort((a, b) => Number(b.ok) - Number(a.ok)), [{ ok: true, charged: 5 }, { ok: false, reason: 'no_points' }])
+  assert.equal((await points.balance('a')).balance, 0)
+  // The refused one is not counted as downloaded: with points again it is charged like any other.
+  assert.equal((await files.view('a')).downloads, 1)
+})

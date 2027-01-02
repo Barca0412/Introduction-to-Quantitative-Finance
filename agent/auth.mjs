@@ -104,11 +104,18 @@ export function jsonFile(dir, name, empty) {
       return cached
     },
     async write(value) {
+      const before = cached
       cached = value
       if (!path) return
-      await mkdir(dir, { recursive: true, mode: 0o700 })
-      await writeFile(path + '.new', JSON.stringify(value, null, 1) + '\n', { mode: 0o600 })
-      await rename(path + '.new', path)
+      try {
+        await mkdir(dir, { recursive: true, mode: 0o700 })
+        await writeFile(path + '.new', JSON.stringify(value, null, 1) + '\n', { mode: 0o600 })
+        await rename(path + '.new', path)
+      } catch (error) {
+        // What could not be written is not what the file says: go back to what it does say.
+        if (cached === value) cached = before
+        throw error
+      }
       mtime = (await stat(path)).mtimeMs; checked = Date.now()
     },
   }

@@ -89,3 +89,20 @@ test('get_paper_code also gives the links the site found in the full text, kept 
   // A paper the site has not read in full comes back as before.
   assert.ok(!('full_text' in plain))
 })
+
+test('local study calls share a read, retain only recent papers and retry after a bad part', async () => {
+  const studies = Object.fromEntries(Array.from({ length: 66 }, (_, i) => ['paper-' + i, study('q' + i)]))
+  const { dir, catalog, get } = fixture({ studies })
+  assert.equal(catalog.studies.parts.length, 1)
+  const [a, b] = await Promise.all([get.study('paper-0'), get.study('paper-0')])
+  assert.equal(a, b)
+  await Promise.all(Object.keys(studies).slice(1).map(id => get.study(id)))
+  const file = join(dir, catalog.studies.parts[0].file)
+  const original = readFileSync(file)
+  writeFileSync(file, 'bad part')
+  assert.equal((await get.study('paper-65')).question_en, 'q65')
+  await assert.rejects(get.study('paper-0'), /integrity/)
+  writeFileSync(file, original)
+  assert.deepEqual(await get.study('paper-0'), a)
+  assert.deepEqual(await get.studies(), studies)
+})
